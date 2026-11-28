@@ -867,12 +867,13 @@ Dikerjakan di sela fitur, per nomor yang disetujui pemilik.
 
 - [x] M2 · Logo resmi VS Code di tombol Open in VS Code (berkas Devicon, MIT; sumber di `src/assets/brand/README.md`); Kova Editor memakai ikon sendiri.
 - [x] M1 · Celah `npm audit` di dependency aplikasi (5 high: `@vue/server-renderer`, `nanoid`, `postcss`, `source-map-js`) ditutup lewat `vue` 3.5.46 dan `npm audit fix` tanpa `--force`; `npm audit --omit=dev` kini 0.
-- [ ] M1b · Sisa di dev dependency (1 high, 4 moderate): `vite` 5.4 (dev server, termasuk `launch-editor`) dan `vue-tsc` 2.2. Hanya dipakai saat `npm run tauri dev` dan build, tidak ikut ke aplikasi. Perbaikannya naik versi mayor (`vite` 8, `vue-tsc` 3): satu PR terpisah bersama M10 (naik Tauri).
+- [x] M1b · Dev dependency naik versi mayor: `vite` 8.4, `@vitejs/plugin-vue` 6, `vue-tsc` 3.3, `vitest` 5.1 (vitest 3 membawa celah critical di `tinypool`). `npm audit` (termasuk dev) = 0. `package-lock.json` dibuat ulang bertahap karena bug resolver peer di npm 10.9.
 - [x] M5 · `cargo clippy --all-targets` di job test CI, hanya laporan (`continue-on-error`) sampai temuannya dibereskan.
 - [x] M6 · Vitest (`npm run test:unit`, juga di CI) untuk fungsi murni frontend: `shouldBlockKey`, `partOf` (dipindah ke `src/utils/logParts.ts`), dan helper Dumps, Inspector, Mail, New project. `src/editor` tidak diuji di sini.
 - [x] M7 · Helper `lock()` / `lock_or_recover()` di `commands/util.rs` yang memakai data mutex yang poisoned alih-alih panic; dipakai untuk `ConfigState`, `SiteProcs`, `Workers` di `process.rs`, `workers.rs`, `lib.rs`, `tray.rs` (bukan `editor/`).
 - [x] M11 · `#[allow(dead_code)]` di `autostart.rs` diganti `cfg` yang tepat (fungsi file entri hanya untuk macOS/Linux, `xml_escape` hanya untuk plist).
-- [ ] M8–M10 · putaran uji perangkat, pecah file besar saat disentuh, naik Tauri terencana.
+- [x] M10 · Tauri 2.11 → 2.12.7 (crate), plugin dialog 2.8.4, opener 2.7.3, notification 2.8.1 (kunci `~2.4` dilepas), updater 2.14.1; wry 0.57, `webview2-com` 0.39.1 (sama dengan wry). JS: `@tauri-apps/api` dan CLI ~2.12 supaya minor sama dengan crate. Tauri 2.13 belum bisa: plugin terbaru masih menuntut `tauri-utils` 2.10. Belum diuji di Windows.
+- [ ] M8–M9 · putaran uji perangkat, pecah file besar saat disentuh.
 - [x] M12 · Hook `KOVA_LSPDEBUG` di `editor/lsp.rs` dipertahankan dan didokumentasikan (docs/testing/kova-editor-spike.md, bagian Language server).
 
 
