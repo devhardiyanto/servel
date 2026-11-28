@@ -18,6 +18,7 @@ import { useProjectActions } from '@/composables/useProjectActions'
 import { useProjectRuntime } from '@/composables/useProjectRuntime'
 import { useServices } from '@/composables/useServices'
 import { tabPanelAttrs } from '@/utils/tabs'
+import { partOf as linePart } from '@/utils/logParts'
 
 const logs = useLogs()
 const { lines } = logs
@@ -107,16 +108,14 @@ watch(projectNames, (names) => {
   if (projectFilter.value && !names.includes(projectFilter.value)) projectFilter.value = ''
 })
 
-// `composer run dev` / `concurrently` memberi prefiks `[server]`,
-// `[queue]`, `[vite]` pada tiap baris. Bila satu project punya ≥ 2 prefiks,
-// tampil sebagai chip kedua supaya satu proses bisa dilihat sendiri.
-const PART_PREFIX = /^\[([A-Za-z0-9_.:-]{1,24})\](?:\s|$)/
+// Bila satu project punya ≥ 2 prefiks `[nama]`, tampil sebagai chip kedua
+// supaya satu proses bisa dilihat sendiri (lihat utils/logParts.ts).
 /** Project dengan proses tambahan: baris tanpa prefiks berasal dari dev server. */
 const withProcesses = computed(
   () => new Set(useConfig().config.value.projects.filter((p) => p.processes?.length).map((p) => p.name)),
 )
 function partOf(text: string, src = ''): string {
-  return PART_PREFIX.exec(text)?.[1] ?? (withProcesses.value.has(src) ? 'server' : '')
+  return linePart(text, withProcesses.value.has(src))
 }
 const scopedProject = computed(() => {
   if (activeTab.value !== 'projects') return ''
