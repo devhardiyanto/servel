@@ -22,6 +22,7 @@ import UiStatusNotice from '@/components/ui/UiStatusNotice.vue'
 import { parseDotenv, serializeDotenv, mergeRows, summarize, type SkippedLine } from '@/utils/dotenv'
 import LogTail from '@/components/LogTail.vue'
 import DumpsPanel from '@/components/DumpsPanel.vue'
+import MailPanel from '@/components/MailPanel.vue'
 import { dumpsEnabled, loadDumpsEnabled, type DumpsStatus } from '@/composables/useDumps'
 import ProcessesPanel from '@/components/ProcessesPanel.vue'
 import { useConfig } from '@/composables/useConfig'
@@ -531,11 +532,18 @@ function onDumpsStatus(s: DumpsStatus): void {
   dumpsCount.value = s.count
 }
 
+// Mail per project: dev server yang dijalankan Kova di PC ini (bukan WSL atau container).
+const mailTab = computed(
+  () => !!p.value.path && !p.value.wsl && (p.value.runMode ?? 'command') === 'command' && services.definitions.value.some((d) => d.id === 'mailpit'),
+)
+watch(mailTab, (ok) => { if (!ok && tab.value === 'mail') tab.value = 'overview' })
+
 const tabs = computed(() => [
   { value: 'overview', label: 'Overview' },
   { value: 'env', label: 'Environment', badge: Object.keys(p.value.env ?? {}).length || undefined },
   { value: 'logs', label: 'Logs' },
   ...(dumpsSupported.value ? [{ value: 'dumps', label: 'Dumps', badge: dumpsCount.value || undefined }] : []),
+  ...(mailTab.value ? [{ value: 'mail', label: 'Mail' }] : []),
 ])
 </script>
 
@@ -823,6 +831,10 @@ const tabs = computed(() => [
 
     <div v-else-if="tab === 'dumps' && dumpsSupported" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
       <DumpsPanel :project="p" :running="up" @status="onDumpsStatus" />
+    </div>
+
+    <div v-else-if="tab === 'mail' && mailTab" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
+      <MailPanel :project="p" :running="up" />
     </div>
 
     <div v-else class="pd-body" v-bind="tabPanelAttrs('pd', tab)">

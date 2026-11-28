@@ -330,6 +330,22 @@ Lanjutan TC-X4–X6. Belum diuji di Windows dan belum diuji dengan project Larav
 | TC-Y6 | Kirim lebih dari 200 dump (loop `dump($i)`). | Hanya 200 terbaru yang tersimpan; badge tab berhenti di 200. | ⬜ | ⬜ | | |
 | TC-Y7 | Project Vue atau Go (tanpa `vendor/symfony/var-dumper`). | Tab Dumps tidak muncul. | ⬜ | ⬜ | | |
 
+## MA · Mail per project (AV)
+
+Rancangan dan batas: [mail-per-project.md](mail-per-project.md). Belum diuji dengan Mailpit dan Laravel asli.
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-MA1 | Mailpit berhenti; buka tab **Mail** project Laravel. | Banner "Mailpit is not running" dengan **Start Mailpit**; klik: Mailpit masuk ke pilihan service dan menyala. | ⬜ | ⬜ | | |
+| TC-MA2 | Mailpit lama (sebelum versi ini) masih jalan; start project. | Log project `[mail] … (restart Mailpit to sort mail per project)`; tab Mail menulis "Mailpit cannot sort mail per project yet" dan **Restart Mailpit**. | ⬜ | ⬜ | | |
+| TC-MA3 | Setelah Mailpit di-restart, restart project, kirim mail (`Mail::raw('hi', fn ($m) => $m->to('a@example.com'))`). | Log `[mail] sending to Mailpit on 127.0.0.1:1025 as <penanda>`; mail muncul di tab Mail dalam 5 detik; di Mailpit penuh mail bertag penanda itu. `.env` project tidak berubah. | ⬜ | ⬜ | | Verifikasi `MP_TAGS_USERNAME` |
+| TC-MA4 | Dua project mengirim mail. | Tab Mail tiap project hanya menampilkan mail project itu; **Show all mail** menampilkan semuanya. | ⬜ | ⬜ | | |
+| TC-MA5 | Buka mail HTML dengan gambar dari internet, `<script>`, dan form. | Isi tampil di bingkai putih; script tidak jalan, gambar luar tidak dimuat, form tidak terkirim. **Text** menampilkan bagian teks. **Open in Mailpit** membuka pesan itu di browser. | ⬜ | ⬜ | | |
+| TC-MA6 | Mail dengan lampiran. | Nama, jenis, dan ukuran lampiran tampil. | ⬜ | ⬜ | | |
+| TC-MA7 | **Clear** di tab Mail. | Hanya mail project ini yang terhapus; mail project lain tetap ada di Mailpit. | ⬜ | ⬜ | | |
+| TC-MA8 | Isi `MAIL_MAILER=log` di tab Environment, restart. Lalu hapus, matikan **Send this project's mail to Mailpit**, restart. | Environment project menang (mail ke log). Saklar mati: Kova tidak mengisi `MAIL_*`; muncul "Restart … to apply." saat diubah ketika berjalan. | ⬜ | ⬜ | | |
+| TC-MA9 | Project WSL atau mode container. | Tab Mail tidak muncul. | ⬜ | ⬜ | | |
+
 ## W · Khusus Windows
 
 | ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |

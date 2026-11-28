@@ -304,6 +304,11 @@ pub async fn start_one<R: Runtime>(app: &AppHandle<R>, site: &Project, p: &Proje
             cmd.envs(env);
         }
     }
+    if wsl_target.is_none() {
+        if let Some(mail) = crate::mail::prepare(app, site).await {
+            cmd.envs(mail);
+        }
+    }
     let env = site.effective_env();
     cmd.envs(&env);
     if wsl_target.is_none() {

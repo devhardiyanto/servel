@@ -16,6 +16,7 @@ mod wsl;
 mod port_owner;
 mod notify;
 mod dumps;
+mod mail;
 mod editor;
 
 use std::collections::HashMap;
@@ -132,6 +133,10 @@ pub fn run() {
             dumps::dumps_list,
             dumps::dumps_clear,
             dumps::dumps_open_source,
+            mail::mail_status,
+            mail::mail_list,
+            mail::mail_message,
+            mail::mail_clear,
             updater::update_check,
             commands::stats::stats_set_mode,
             updater::update_install,

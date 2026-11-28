@@ -57,6 +57,8 @@ export interface Project {
   processes?: ProjectProcess[]
   /** Dumps (Experimental) untuk project PHP ini; kosong = menyala. */
   dumps?: boolean | null
+  /** Mail per project: MAIL_* ke Mailpit saat Mailpit jalan; kosong = menyala. */
+  mail?: boolean | null
   /** Debug: Xdebug untuk dev server project PHP ini. */
   debug?: boolean
 }

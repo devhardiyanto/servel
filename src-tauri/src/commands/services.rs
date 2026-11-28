@@ -207,7 +207,7 @@ pub fn probe_host_port(port: u16) -> bool {
 
 
 /// Inti load_services tanpa #[tauri::command], bisa dipanggil internal.
-pub(crate) async fn load_services_internal(app: &AppHandle) -> Result<Vec<ServiceDef>, String> {
+pub(crate) async fn load_services_internal<R: tauri::Runtime>(app: &AppHandle<R>) -> Result<Vec<ServiceDef>, String> {
     let mut defs = load_builtin_services(app)?;
     if let Some(state) = app.try_state::<std::sync::Mutex<crate::commands::config::ConfigState>>() {
         if let Ok(cfg) = state.lock() {
@@ -230,7 +230,7 @@ pub fn apply_port_overrides(defs: &mut [ServiceDef], ports: &std::collections::B
     }
 }
 
-fn load_builtin_services(app: &AppHandle) -> Result<Vec<ServiceDef>, String> {
+fn load_builtin_services<R: tauri::Runtime>(app: &AppHandle<R>) -> Result<Vec<ServiceDef>, String> {
     let resource_path = app
         .path()
         .resource_dir()

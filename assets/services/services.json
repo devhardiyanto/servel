@@ -88,6 +88,11 @@
       { "host": "1025", "container": "1025" },
       { "host": "8025", "container": "8025" }
     ],
+    "environment": {
+      "MP_SMTP_AUTH_ACCEPT_ANY": "1",
+      "MP_SMTP_AUTH_ALLOW_INSECURE": "1",
+      "MP_TAGS_USERNAME": "1"
+    },
     "ramEstimateMb": 10
   },
   {

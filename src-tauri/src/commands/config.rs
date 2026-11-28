@@ -92,6 +92,9 @@ pub struct Project {
     /// Dumps (Experimental) untuk project PHP ini. `None` = menyala (bawaan).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dumps: Option<bool>,
+    /// Mail per project: env `MAIL_*` ke Mailpit saat Mailpit jalan. `None` = menyala.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mail: Option<bool>,
     /// Debug (Xdebug) untuk dev server dan proses pendamping project PHP ini.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub debug: bool,
@@ -346,6 +349,7 @@ fn migrate(mut cfg: ConfigState) -> ConfigState {
                 container: None,
                 processes: Vec::new(),
                 dumps: None,
+                mail: None,
                 debug: false,
             });
         }
@@ -378,6 +382,7 @@ fn migrate(mut cfg: ConfigState) -> ConfigState {
             container: None,
             processes: Vec::new(),
             dumps: None,
+            mail: None,
             debug: false,
         });
     }
@@ -856,6 +861,7 @@ mod tests {
                 container: None,
                 processes: Vec::new(),
                 dumps: None,
+                mail: None,
                 debug: false,
             }],
             groups: Vec::new(),

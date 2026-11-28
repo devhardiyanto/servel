@@ -855,7 +855,7 @@ Tangkap `dump()` dan `dd()` dari dev server dan proses pendamping (queue, schedu
 
 ### C · Mail per project
 
-- [ ] **AV · Mail per project.** Mailpit tetap satu service; tiap project mengirim dengan penanda project (env `MAIL_*` diisi Kova ke proses dev server, tanpa mengubah `.env`). Tab **Mail** di detail project menampilkan inbox project itu (daftar, isi HTML aman, lampiran), dengan tautan ke Mailpit penuh.
+- [x] **AV · Mail per project.** Mailpit tetap satu service; tiap project mengirim dengan penanda project (env `MAIL_*` diisi Kova ke proses dev server, tanpa mengubah `.env`). Tab **Mail** di detail project menampilkan inbox project itu (daftar, isi HTML aman, lampiran), dengan tautan ke Mailpit penuh. Kode selesai: penanda = username SMTP (Mailpit `MP_TAGS_USERNAME`), diisi hanya bila Mailpit menawarkan AUTH; rancangan dan batas di [docs/testing/mail-per-project.md](docs/testing/mail-per-project.md). Belum diuji dengan Mailpit asli dan di Windows; WSL dan container belum didukung.
 
 ### D · Debug satu klik
 

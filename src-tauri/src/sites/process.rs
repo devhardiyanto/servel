@@ -681,6 +681,12 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
             ),
         }
     }
+    // Mail per project: MAIL_* ke Mailpit, di bawah environment project.
+    if wsl_target.is_none() && cplan.is_none() {
+        if let Some(mail) = crate::mail::prepare(app, site).await {
+            cmd.envs(mail);
+        }
+    }
     // Environment milik project dipasang paling akhir, jadi menimpa nilai mise.
     // Default lalu override environment aktif.
     let env = site.effective_env();
@@ -1171,6 +1177,7 @@ mod tests {
             container: None,
             processes: Vec::new(),
             dumps: None,
+            mail: None,
             debug: false,
         }
     }
