@@ -170,11 +170,25 @@ export function lspFor(path: string, name: string): { ext: Extension; server: Se
       timeout: 10_000,
       sanitizeHTML: sanitize,
       workspace: (c) => new KovaWorkspace(c, display),
-      extensions: languageServerExtensions(),
+      extensions: [...languageServerExtensions(), { clientCapabilities: { textDocument: { documentSymbol: { hierarchicalDocumentSymbolSupport: true } } } }],
     })
     entry = { client, id: null }
     clients.set(s.server, entry)
     startServer(s.server, entry)
   }
   return { ext: languageServerSupport(entry.client, pathUri(path), s.languageId), server: s.server }
+}
+
+/** Request ke server file ini, atau null bila tidak ada server yang jalan. */
+export async function lspRequest<R>(path: string, method: string, params: object): Promise<R | null> {
+  const s = serverFor(path.split(/[\\/]/).pop() ?? path)
+  const entry = s && clients.get(s.server)
+  if (!s || !entry || status[s.server]?.state !== 'running') return null
+  entry.client.sync()
+  return entry.client.request<object, R>(method, params)
+}
+
+/** Simbol dokumen (pohon) untuk Quick Open `@` dan breadcrumbs. */
+export async function documentSymbols(path: string): Promise<unknown> {
+  return lspRequest(path, 'textDocument/documentSymbol', { textDocument: { uri: pathUri(path) } })
 }

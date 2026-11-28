@@ -12,6 +12,7 @@ pub mod encoding;
 pub mod fs;
 pub mod lsp;
 pub mod ops;
+pub mod search;
 pub mod term;
 pub mod watch;
 

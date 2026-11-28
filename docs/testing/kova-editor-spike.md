@@ -83,6 +83,20 @@ Catatan MVP 1:
 - Watcher: Windows memakai satu watch rekursif (ReadDirectoryChangesW); event dari `.git`, `node_modules`, `vendor` dibuang. Linux mendaftarkan watch per folder kecuali tiga folder itu (maks. 8.000 folder).
 - File tanpa BOM yang bukan UTF-8 valid dibuka sebagai Windows-1252.
 
+### MVP 2 · buka dan cari
+
+| No | Uji | Cara | Lulus bila | Hasil |
+|---|---|---|---|---|
+| M2-1 | Quick Open | Ctrl P: `user`, `UserCon:12`, `>save`, `:40:5`. Ctrl Shift O (atau Ctrl P lalu `@`) di file PHP/TS | File terbuka di baris itu; `@` menampilkan class/method dari language server; tanpa server muncul pesan, bukan daftar kosong diam | ⬜ |
+| M2-2 | Search | Ctrl Shift F di project Laravel: kata biasa, Aa (Alt C), kata utuh (Alt W), regex `function\s+\w+` (Alt R), include `*.php`, exclude `tests/**` | Hasil muncul bertahap kurang dari 2 detik; `vendor`/`node_modules` yang ada di .gitignore dilewati; regex salah menampilkan pesan | ⬜ |
+| M2-3 | Replace | Ctrl Shift H, isi Replace, hilangkan centang satu file dan satu baris, Replace all › Replace. Regex `(\w+)Controller` → `$1Handler` | Hanya yang dicentang berubah. File terbuka berubah di editor (belum disimpan, Ctrl Z membatalkan); file lain ditulis dengan encoding dan akhir baris aslinya | ⬜ |
+| M2-4 | Split | Ctrl \, Ctrl 1, Ctrl 2; menu tab › Move to Other Group; tutup semua tab di satu grup | File pindah ke grup sebelah; satu file hanya tampil di satu grup; grup kosong tertutup saat tab terakhirnya ditutup; tata letak dua grup kembali setelah jendela dibuka lagi | ⬜ |
+| M2-5 | Breadcrumbs | Pindahkan kursor ke dalam method; klik nama folder di breadcrumbs; klik nama simbol | Simbol ikut posisi kursor; klik folder membuka Explorer di folder itu; klik simbol melompat ke deklarasinya | ⬜ |
+
+Catatan MVP 2:
+- Search memakai crate ripgrep (`ignore`, `grep-searcher`) di dalam Kova, bukan program `rg`. Batas 20.000 hasil.
+- Split: satu file hanya terbuka di satu grup (Ctrl \ memindahkan, bukan menggandakan). Menampilkan file yang sama di dua grup butuh sinkron dua dokumen dan dua sesi LSP; ditunda sampai diminta.
+
 ## RAM (S6)
 
 Angka "Kova" di status bar jendela utama sudah mencakup jendela editor, language server, dan terminal (semuanya proses anak Kova).

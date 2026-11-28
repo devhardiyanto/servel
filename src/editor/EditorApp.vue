@@ -3,8 +3,8 @@
 // dengan preview, CodeMirror 6, simpan dengan deteksi konflik, watcher,
 // encoding, hot exit, Quick Open (Ctrl P), palet (Ctrl Shift P), LSP, terminal.
 // Editor dibagi per grup (split): satu file hanya terbuka di satu grup.
-import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, type Ref } from 'vue'
-import { Compartment, EditorState, type Extension, type Text } from '@codemirror/state'
+import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch, type Ref } from 'vue'
+import { Compartment, EditorState, Prec, type Extension, type Text } from '@codemirror/state'
 import {
   EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars,
   drawSelection, dropCursor, rectangularSelection, crosshairCursor, type ViewUpdate,
@@ -17,6 +17,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import TerminalPanel from './TerminalPanel.vue'
 import Explorer from './Explorer.vue'
+import SearchPanel from './SearchPanel.vue'
 import QuickPick, { type PickItem } from './QuickPick.vue'
 import ContextMenu, { type MenuItem } from './ContextMenu.vue'
 import {
@@ -27,8 +28,10 @@ import { langFor } from './languages'
 import { kovaTheme, kovaHighlight } from './theme'
 import { rank } from './fuzzy'
 import { chord } from './keys'
-import { lspFor, setupLsp, status as lspStatus, uriPath, type Server } from './lsp'
-import { baseName, isInside, movedPath, relPath, samePath } from './paths'
+import { documentSymbols, lspFor, setupLsp, status as lspStatus, uriPath, type Server } from './lsp'
+import { baseName, dirName, isInside, movedPath, relPath, samePath } from './paths'
+import { chainAt, flatten, kindName, normalize, type FlatSym, type Sym } from './symbols'
+import { applyTextEdits, lineEditsToTextEdits, toOffsets, type LineEdit, type TextEdit } from './edits'
 
 type Eol = '\n' | '\r\n'
 interface Banner { kind: 'conflict' | 'changed' | 'deleted' | 'error' | 'large' | 'restored'; text: string }
@@ -111,6 +114,8 @@ function onUpdate(u: ViewUpdate): void {
     scheduleBackup()
   }
   if ((u.docChanged || u.selectionSet) && g === focused.value) updateCursor(u.state)
+  if (u.docChanged || u.selectionSet) setCrumbPos(g, u.state)
+  if (u.docChanged) scheduleSymbols(t)
 }
 
 function extensions(lang: Extension, readonly: boolean, lsp: Extension = []): Extension[] {
@@ -118,6 +123,7 @@ function extensions(lang: Extension, readonly: boolean, lsp: Extension = []): Ex
     lineNumbers(), highlightActiveLineGutter(), highlightSpecialChars(), history(), foldGutter(), drawSelection(),
     dropCursor(), EditorState.allowMultipleSelections.of(true), indentOnInput(), bracketMatching(), closeBrackets(),
     autocompletion(), rectangularSelection(), crosshairCursor(), highlightActiveLine(), highlightSelectionMatches(),
+    Prec.highest(keymap.of([{ any: (_v, e) => globalKey(e) }])),
     keymap.of([
       // Pintasan VS Code yang berbeda dari default CodeMirror.
       { key: 'Mod-g', run: gotoLine },
@@ -155,7 +161,11 @@ function activate(gi: number, i: number, focus = true): void {
       g.view.dispatch({ effects: wrapComp.reconfigure(wrap.value ? EditorView.lineWrapping : []) })
     }
   }
-  if (t) updateCursor(g.view?.state ?? t.state)
+  if (t) {
+    updateCursor(g.view?.state ?? t.state)
+    setCrumbPos(g, g.view?.state ?? t.state)
+    scheduleSymbols(t, 50)
+  }
   if (focus) g.view?.focus()
 }
 function viewOf(t: Tab): EditorView | null {
@@ -175,7 +185,7 @@ function replaceDoc(t: Tab, text: string): void {
 
 // Klik lalu dobel klik memanggil openFile dua kali sebelum file selesai dibaca.
 const opening = new Map<string, Promise<void>>()
-interface OpenOpts { preview?: boolean; line?: number; col?: number; group?: number; focus?: boolean }
+interface OpenOpts { preview?: boolean; line?: number; col?: number; endCol?: number; group?: number; focus?: boolean }
 async function openFile(path: string, opts: OpenOpts = {}): Promise<void> {
   const key = path.toLowerCase()
   const pending = opening.get(key)
@@ -211,7 +221,7 @@ async function openFileNow(path: string, opts: OpenOpts): Promise<void> {
     const t = groups.value[found.gi].tabs[found.i]
     if (!preview) t.preview = false
     activate(found.gi, found.i, focus)
-    if (opts.line) goLine(opts.line, opts.col)
+    if (opts.line) goLine(opts.line, opts.col, opts.endCol)
     return
   }
   let ft
@@ -237,16 +247,123 @@ async function openFileNow(path: string, opts: OpenOpts): Promise<void> {
   }
   g.active = -1
   activate(gi, at, focus)
-  if (opts.line) goLine(opts.line, opts.col)
+  if (opts.line) goLine(opts.line, opts.col, opts.endCol)
 }
 
-function goLine(n: number, col = 1): void {
+function goLine(n: number, col = 1, endCol?: number): void {
   const v = focused.value.view
   if (!v) return
   const line = v.state.doc.line(Math.max(1, Math.min(n, v.state.doc.lines)))
   const pos = Math.min(line.to, line.from + Math.max(0, col - 1))
-  v.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: 'center' }) })
+  const head = endCol ? Math.min(line.to, line.from + Math.max(0, endCol - 1)) : pos
+  v.dispatch({ selection: { anchor: pos, head }, effects: EditorView.scrollIntoView(pos, { y: 'center' }) })
   v.focus()
+}
+
+// ---------- edit dari search Replace dan LSP (rename, code action)
+/** Terapkan edit ke tab yang terbuka (bisa di-undo, tab jadi belum disimpan). */
+function editTab(t: Tab, edits: TextEdit[]): void {
+  const v = viewOf(t)
+  const st = v?.state ?? t.state
+  const changes = toOffsets(st.doc.toString(), edits).reverse()
+  const tr = st.update({ changes })
+  if (v) v.dispatch(tr)
+  else {
+    t.state = markRaw(tr.state)
+    t.dirty = !tr.state.doc.eq(t.saved)
+    t.preview = false
+    scheduleBackup()
+  }
+}
+/** Terapkan edit ke file: tab bila terbuka, selain itu langsung ke disk. */
+async function editFile(path: string, make: (text: string) => { edits: TextEdit[]; skipped: number }): Promise<{ applied: number; skipped: number }> {
+  const t = tabByPath(path)
+  if (t) {
+    const r = make(docOf(t).doc.toString())
+    if (r.edits.length) editTab(t, r.edits)
+    return { applied: r.edits.length, skipped: r.skipped }
+  }
+  const ft = await readFile(path)
+  const r = make(ft.text)
+  if (r.edits.length) await writeFile(path, applyTextEdits(ft.text, r.edits), ft.eol, ft.bom, ft.encoding, ft.mtime)
+  return { applied: r.edits.length, skipped: r.skipped }
+}
+async function applyReplace(files: { path: string; edits: LineEdit[] }[]): Promise<{ files: number; replaced: number; skipped: number }> {
+  let nf = 0
+  let nr = 0
+  let sk = 0
+  for (const f of files) {
+    const r = await editFile(f.path, (text) => lineEditsToTextEdits(text, f.edits))
+    sk += r.skipped
+    if (r.applied) { nf++; nr += r.applied }
+  }
+  return { files: nf, replaced: nr, skipped: sk }
+}
+
+// ---------- simbol (Quick Open @, breadcrumbs)
+const symCache = new Map<string, { doc: Text; tree: Sym[] | null }>()
+const symTick = ref(0)
+const symTimers = new Map<string, number>()
+function scheduleSymbols(t: Tab, ms = 700): void {
+  if (!t.server) return
+  window.clearTimeout(symTimers.get(t.path))
+  symTimers.set(t.path, window.setTimeout(() => void loadSymbols(t), ms))
+}
+async function loadSymbols(t: Tab): Promise<Sym[] | null> {
+  const doc = docOf(t).doc
+  const hit = symCache.get(t.path)
+  if (hit && hit.doc === doc) return hit.tree
+  let tree: Sym[] | null = null
+  try {
+    const res = await documentSymbols(t.path)
+    tree = res === null ? null : normalize(res)
+  } catch { tree = null }
+  symCache.set(t.path, { doc, tree })
+  symTick.value++
+  return tree
+}
+const crumbPos = reactive(new Map<number, { line: number; character: number }>())
+function setCrumbPos(g: Group, st: EditorState): void {
+  const head = st.selection.main.head
+  const line = st.doc.lineAt(head)
+  crumbPos.set(g.key, { line: line.number - 1, character: head - line.from })
+}
+function crumbSymbols(g: Group): Sym[] {
+  void symTick.value
+  const t = activeOf(g)
+  const pos = crumbPos.get(g.key)
+  const tree = t && symCache.get(t.path)?.tree
+  return tree && pos ? chainAt(tree, pos) : []
+}
+function crumbDirs(t: Tab): { name: string; path: string }[] {
+  const parts = t.rel.split('/')
+  const out: { name: string; path: string }[] = []
+  let p = t.path
+  for (let i = parts.length - 1; i >= 0; i--) {
+    out.unshift({ name: parts[i], path: p })
+    p = dirName(p)
+  }
+  return out
+}
+function revealCrumb(path: string): void {
+  side.value = 'explorer'
+  void explorer.value?.reveal(path)
+  focusTree()
+}
+function goSymbol(gi: number, s: Sym): void {
+  fg.value = gi
+  goLine(s.sel.start.line + 1, s.sel.start.character + 1)
+}
+const quickSyms = shallowRef<FlatSym[] | null>(null)
+const quickSymsBusy = ref(false)
+async function loadQuickSymbols(): Promise<void> {
+  const t = current.value
+  quickSyms.value = null
+  if (!t) return
+  quickSymsBusy.value = true
+  const tree = await loadSymbols(t)
+  quickSymsBusy.value = false
+  quickSyms.value = tree ? flatten(tree) : null
 }
 
 async function save(t: Tab | null = current.value, force = false): Promise<boolean> {
@@ -418,6 +535,14 @@ const commands: Cmd[] = [
   { label: 'File: Reveal Active File in Explorer', run: () => { if (current.value) void explorer.value?.reveal(current.value.path) } },
   { label: 'View: Close Editor', keys: 'Ctrl W', run: () => closeTab() },
   { label: 'Go to Line…', keys: 'Ctrl G', run: () => openQuick(':') },
+  { label: 'Go to Symbol in Editor…', keys: 'Ctrl Shift O', run: () => openQuick('@') },
+  { label: 'Search: Find in Files', keys: 'Ctrl Shift F', run: () => showSearch() },
+  { label: 'Search: Replace in Files', keys: 'Ctrl Shift H', run: () => showSearch(true) },
+  { label: 'View: Split Editor', keys: 'Ctrl \\', run: splitEditor },
+  { label: 'View: Move Editor into Other Group', run: moveToOther },
+  { label: 'View: Focus First Editor Group', keys: 'Ctrl 1', run: () => focusGroup(0) },
+  { label: 'View: Focus Second Editor Group', keys: 'Ctrl 2', run: () => focusGroup(1) },
+  { label: 'View: Close Editor Group', run: () => closeGroup(fg.value) },
   { label: 'View: Toggle Word Wrap', keys: 'Alt Z', run: toggleWrap },
   { label: 'Kova: Show main window', run: () => void showMain() },
   { label: 'Explorer: Focus', keys: 'Ctrl Shift E', run: focusTree },
@@ -435,6 +560,14 @@ const quickItems = computed<PickItem[]>(() => {
   if (t.startsWith('>')) {
     const q = t.slice(1).trim().toLowerCase()
     return commands.filter((c) => c.label.toLowerCase().includes(q))
+  }
+  if (t.startsWith('@')) {
+    const q = t.slice(1).trim().toLowerCase()
+    const list = quickSyms.value ?? []
+    return list
+      .filter((f) => !q || f.sym.name.toLowerCase().includes(q))
+      .slice(0, 300)
+      .map((f) => ({ label: f.sym.name, detail: f.container, kind: kindName(f.sym.kind), run: () => goLine(f.sym.sel.start.line + 1, f.sym.sel.start.character + 1) }))
   }
   if (t.startsWith(':')) {
     const [ln, col] = t.slice(1).split(/[:,]/).map((x) => parseInt(x, 10))
@@ -460,6 +593,11 @@ const quickPlaceholder = computed(() => {
 })
 const quickEmpty = computed(() => {
   if (qo.mode === 'pick') return 'No match.'
+  if (qo.text.startsWith('@')) {
+    if (!current.value) return 'Open a file to see its symbols.'
+    if (quickSymsBusy.value) return 'Loading symbols…'
+    return quickSyms.value === null ? 'No symbols. Symbols come from the language server for this file type.' : 'No symbol matches.'
+  }
   if (qo.text.startsWith('>')) return 'No command matches.'
   return `No files match "${qo.text}". Try fewer letters, or type > for commands.`
 })
@@ -471,7 +609,8 @@ async function loadIndex(): Promise<void> {
 function openQuick(prefix = ''): void {
   if (qo.open && qo.mode === 'pick') resolvePick(null)
   Object.assign(qo, { open: true, text: prefix, mode: 'quick', label: 'Quick Open' })
-  if (!index.value || indexStale) void loadIndex()
+  if (prefix === '@') void loadQuickSymbols()
+  else if (!index.value || indexStale) void loadIndex()
 }
 function pick(items: PickItem[], placeholder: string, label = 'Select'): Promise<PickItem | null> {
   if (pickResolve) resolvePick(null)
@@ -489,6 +628,7 @@ function onPick(it: PickItem): void {
   if (mode === 'pick') resolvePick(it)
   else void it.run?.()
 }
+watch(() => qo.open && qo.mode === 'quick' && qo.text.startsWith('@'), (on, was) => { if (on && !was) void loadQuickSymbols() })
 function closeQuick(): void {
   qo.open = false
   resolvePick(null)
@@ -540,17 +680,83 @@ function toggleWrap(): void {
   for (const g of groups.value) g.view?.dispatch({ effects: wrapComp.reconfigure(wrap.value ? EditorView.lineWrapping : []) })
 }
 function focusTree(): void {
-  explorer.value?.focus()
+  side.value = 'explorer'
+  void nextTick(() => explorer.value?.focus())
+}
+
+// ---------- side bar
+const side = ref<'explorer' | 'search'>('explorer')
+const searchPanel = ref<InstanceType<typeof SearchPanel> | null>(null)
+function showSearch(replace = false): void {
+  side.value = 'search'
+  const v = focused.value.view
+  const sel = v ? v.state.sliceDoc(v.state.selection.main.from, v.state.selection.main.to) : ''
+  void nextTick(() => searchPanel.value?.focus(sel, replace))
+}
+function openHit(path: string, line: number, col: number, endCol: number): void {
+  void openFile(path, { line, col, endCol, preview: true })
+}
+
+// ---------- split (dua grup)
+async function ensureGroups(n: number): Promise<void> {
+  while (groups.value.length < n) groups.value.push({ key: ++groupSeq, tabs: [], active: -1, view: null })
+  await nextTick()
+}
+function moveTab(from: number, i: number, to: number): void {
+  const g = groups.value[from]
+  const dest = groups.value[to]
+  const t = g?.tabs[i]
+  if (!t || !dest || from === to) return
+  const wasActive = i === g.active
+  if (wasActive) stash(g)
+  g.tabs.splice(i, 1)
+  if (wasActive) {
+    g.active = -1
+    if (g.tabs.length) activate(from, Math.min(i, g.tabs.length - 1), false)
+    else g.view?.setState(emptyState())
+  } else if (i < g.active) g.active--
+  stash(dest)
+  const at = dest.active >= 0 ? dest.active + 1 : dest.tabs.length
+  dest.tabs.splice(at, 0, t)
+  dest.active = -1
+  activate(to, at)
+}
+/** Ctrl \\: pindahkan file aktif ke grup sebelah (satu file satu grup). */
+async function splitEditor(): Promise<void> {
+  const from = fg.value
+  const g = focused.value
+  if (g.active < 0) {
+    toast('Open a file first, then split.')
+    return
+  }
+  await ensureGroups(2)
+  moveTab(from, g.active, from === 0 ? 1 : 0)
+}
+async function moveToOther(): Promise<void> {
+  await splitEditor()
+}
+async function focusGroup(gi: number): Promise<void> {
+  if (gi >= groups.value.length) {
+    await splitEditor()
+    return
+  }
+  fg.value = gi
+  const g = groups.value[gi]
+  if (g.active >= 0) activate(gi, g.active)
+  else g.view?.focus()
 }
 
 // ---------- pintasan jendela (fase bubble, setelah CodeMirror)
 let chordK = 0
-function onKey(e: KeyboardEvent): void {
-  if (e.defaultPrevented) return
+/** Pintasan jendela. Dipanggil dari window (fokus di luar editor) dan dari
+ * keymap CodeMirror berprioritas tertinggi, supaya CodeMirror tidak lebih
+ * dulu menangkap mis. Ctrl Shift F sebagai Ctrl F. */
+function globalKey(e: KeyboardEvent): boolean {
+  if (e.type !== 'keydown') return false
   const c = chord(e)
   if (chordK && Date.now() - chordK < 1500) {
     chordK = 0
-    if (c === 'S' || c === 'Ctrl+S') { e.preventDefault(); void saveAll(); return }
+    if (c === 'S' || c === 'Ctrl+S') { void saveAll(); return true }
   }
   const g = focused.value
   const map: Record<string, () => void> = {
@@ -562,6 +768,12 @@ function onKey(e: KeyboardEvent): void {
     'Ctrl+F4': () => void closeTab(),
     'Alt+Z': toggleWrap,
     'Ctrl+Shift+E': focusTree,
+    'Ctrl+Shift+F': () => showSearch(),
+    'Ctrl+Shift+H': () => showSearch(true),
+    'Ctrl+Shift+O': () => openQuick('@'),
+    'Ctrl+\\': () => void splitEditor(),
+    'Ctrl+1': () => void focusGroup(0),
+    'Ctrl+2': () => void focusGroup(1),
     'Ctrl+Tab': () => g.tabs.length && activate(fg.value, (g.active + 1) % g.tabs.length),
     'Ctrl+Shift+Tab': () => g.tabs.length && activate(fg.value, (g.active - 1 + g.tabs.length) % g.tabs.length),
     'Ctrl+K': () => { chordK = Date.now() },
@@ -569,10 +781,12 @@ function onKey(e: KeyboardEvent): void {
     'Ctrl+Shift+`': newTerminal,
   }
   const fn = map[c]
-  if (fn) {
-    e.preventDefault()
-    fn()
-  }
+  if (!fn) return false
+  fn()
+  return true
+}
+function onKey(e: KeyboardEvent): void {
+  if (!e.defaultPrevented && globalKey(e)) e.preventDefault()
 }
 
 // ---------- terminal
@@ -658,11 +872,17 @@ async function restoreSession(): Promise<void> {
   let s: Session | null = null
   try { s = JSON.parse(localStorage.getItem(sessionKey()) ?? 'null') } catch { s = null }
   if (!s?.groups?.length) return
-  const first = s.groups[0]
-  for (const p of first.tabs) await openFile(p, { focus: false, group: 0 })
-  const t = first.tabs[first.active]
-  const at = t ? locate(t) : null
-  if (at) activate(at.gi, at.i, false)
+  const list = s.groups.filter((g) => g.tabs.length).slice(0, 2)
+  if (list.length > 1) await ensureGroups(2)
+  for (let gi = 0; gi < list.length; gi++) {
+    for (const p of list[gi].tabs) await openFile(p, { focus: false, group: gi })
+  }
+  for (let gi = list.length - 1; gi >= 0; gi--) {
+    const t = list[gi].tabs[list[gi].active]
+    const at = t ? locate(t) : null
+    if (at) activate(at.gi, at.i, false)
+  }
+  if (groups.value[1] && !groups.value[1].tabs.length) closeGroup(1)
 }
 let sessionTimer = 0
 watch(() => [allTabs.value.map((t) => t.path + (t.preview ? '?' : '')).join('|'), fg.value], () => {
@@ -706,6 +926,8 @@ function tabMenu(ev: MouseEvent, gi: number, i: number): void {
       { label: 'Close', keys: 'Ctrl W', run: () => closeTab(gi, i) },
       { label: 'Close Others', run: () => closeOthers(gi, t) },
       { label: 'Close Saved', run: () => closeSaved(gi) },
+      { sep: true, label: '' },
+      { label: groups.value.length > 1 ? 'Move to Other Group' : 'Split Right', keys: 'Ctrl \\', run: async () => { await ensureGroups(2); moveTab(gi, i, gi === 0 ? 1 : 0) } },
       { sep: true, label: '' },
       { label: 'Copy Path', run: () => void navigator.clipboard.writeText(t.path) },
       { label: 'Copy Relative Path', run: () => void navigator.clipboard.writeText(t.rel) },
@@ -786,10 +1008,21 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="ke">
-    <Explorer
-      ref="explorer" class="ke-side" :roots="root ? [root] : []" :active-path="current?.path ?? null" :dirty-count="dirtyCount"
-      @open="(p, pv) => openFile(p, { preview: pv, focus: !pv })" @moved="onMoved" @deleted="onDeleted" @changed="onDiskChange" @toast="toast"
-    />
+    <nav class="ke-act" aria-label="Side bar">
+      <button type="button" class="ke-ab" :aria-pressed="side === 'explorer'" aria-label="Explorer" title="Explorer (Ctrl Shift E)" @click="focusTree">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M14 3H6v18h12V7z M14 3v4h4"/></svg>
+      </button>
+      <button type="button" class="ke-ab" :aria-pressed="side === 'search'" aria-label="Search" title="Search (Ctrl Shift F)" @click="showSearch()">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
+      </button>
+    </nav>
+    <div class="ke-side">
+      <Explorer
+        v-show="side === 'explorer'" ref="explorer" :roots="root ? [root] : []" :active-path="current?.path ?? null" :dirty-count="dirtyCount"
+        @open="(p, pv) => openFile(p, { preview: pv, focus: !pv })" @moved="onMoved" @deleted="onDeleted" @changed="onDiskChange" @toast="toast"
+      />
+      <SearchPanel v-show="side === 'search'" ref="searchPanel" :root="root" :apply="applyReplace" @open="openHit" @toast="toast" />
+    </div>
     <p v-if="loadError" class="ke-err" role="alert">{{ loadError }}</p>
 
     <main class="ke-main">
@@ -811,7 +1044,16 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <template v-if="activeOf(g)">
-            <div class="ke-crumb">{{ activeOf(g)!.rel.split('/').join(' › ') }}</div>
+            <nav class="ke-crumb" aria-label="Breadcrumbs">
+              <template v-for="(c, k) in crumbDirs(activeOf(g)!)" :key="c.path">
+                <span v-if="k" class="cs" aria-hidden="true">›</span>
+                <button type="button" class="cb" :title="`Reveal ${c.name} in the Explorer`" @click="revealCrumb(c.path)">{{ c.name }}</button>
+              </template>
+              <template v-for="s in crumbSymbols(g)" :key="s.name + s.sel.start.line">
+                <span class="cs" aria-hidden="true">›</span>
+                <button type="button" class="cb sym" :title="`${kindName(s.kind)} ${s.name}`" @click="goSymbol(gi, s)">{{ s.name }}</button>
+              </template>
+            </nav>
             <div v-if="activeOf(g)!.banner" class="ke-banner" :class="activeOf(g)!.banner!.kind" role="status">
               <span class="bt">{{ activeOf(g)!.banner!.text }}</span>
               <template v-if="activeOf(g)!.banner!.kind === 'conflict' || activeOf(g)!.banner!.kind === 'changed'">
@@ -897,9 +1139,14 @@ html.kova-editor, html.kova-editor body, html.kova-editor #app { height: 100%; m
 </style>
 
 <style scoped>
-.ke { height: 100%; display: grid; grid-template-columns: 260px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 24px; color: var(--text); font: 400 13px/1.4 var(--font-sans); background: var(--bg); }
-.ke-side { grid-row: 1; background: var(--surface); border-right: 1px solid var(--border); }
-.ke-err { position: fixed; left: 270px; top: 40px; color: var(--red); }
+.ke { height: 100%; display: grid; grid-template-columns: 44px 260px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 24px; color: var(--text); font: 400 13px/1.4 var(--font-sans); background: var(--bg); }
+.ke-act { grid-row: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 6px; background: var(--surface); border-right: 1px solid var(--border); }
+.ke-ab { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+.ke-ab:hover { color: var(--text); }
+.ke-ab[aria-pressed="true"] { color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
+.ke-ab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ke-side { grid-row: 1; min-width: 0; min-height: 0; background: var(--surface); border-right: 1px solid var(--border); }
+.ke-err { position: fixed; left: 320px; top: 40px; color: var(--red); }
 .ke-main { grid-row: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
 .ke-groups { flex: 1; min-height: 0; display: flex; }
 .ke-group { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -914,7 +1161,12 @@ html.kova-editor, html.kova-editor body, html.kova-editor #app { height: 100%; m
 .ke-tab .dot { color: var(--amber); font-size: 10px; width: 18px; text-align: center; }
 .ke-tab .x { width: 18px; height: 18px; border: 0; border-radius: 4px; background: none; color: var(--faint); cursor: pointer; font-size: 14px; line-height: 1; }
 .ke-tab .x:hover, .ke-tab .x:focus-visible { background: var(--surface3); color: var(--text); }
-.ke-crumb { height: 24px; flex: none; display: flex; align-items: center; padding: 0 14px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.ke-crumb { height: 24px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 10px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.ke-crumb .cb { height: 20px; padding: 0 4px; border: 0; border-radius: 3px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.ke-crumb .cb:hover { color: var(--text); background: var(--surface2); }
+.ke-crumb .cb:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ke-crumb .cb.sym { color: var(--text); }
+.ke-crumb .cs { color: var(--faint); }
 .ke-banner { display: flex; align-items: center; gap: 8px; margin: 6px 12px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface2); font-size: 13px; }
 .ke-banner .bt { flex: 1; }
 .ke-banner.conflict, .ke-banner.changed { border-color: rgba(240, 198, 116, .45); }
@@ -925,7 +1177,7 @@ html.kova-editor, html.kova-editor body, html.kova-editor #app { height: 100%; m
 .ke-panel { height: 280px; flex: none; }
 .ke-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); text-align: center; padding: 0 16px; }
 .ke-empty p { margin: 4px 0; }
-.ke-status { grid-column: 1 / 3; display: flex; align-items: center; gap: 14px; padding: 0 10px; border-top: 1px solid var(--border); background: var(--surface); font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.ke-status { grid-column: 1 / 4; display: flex; align-items: center; gap: 14px; padding: 0 10px; border-top: 1px solid var(--border); background: var(--surface); font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; }
 .ke-status .sp { flex: 1; }
 .ke-status .spike { color: var(--amber); }
 .ke-status .sb { height: 20px; padding: 0 4px; border: 0; border-radius: 3px; background: none; color: inherit; font: inherit; cursor: pointer; }

@@ -60,6 +60,28 @@ export function encodingLabel(id: string, bom: boolean): string {
   return ENCODINGS.find((e) => e.id === id)?.label ?? id
 }
 
+// Search seluruh workspace (MVP 2), lihat `editor::search`.
+export interface SearchQuery {
+  pattern: string
+  regex: boolean
+  caseSensitive: boolean
+  wholeWord: boolean
+  include: string
+  exclude: string
+  replace: string | null
+}
+export interface SearchHit { line: number; ranges: [number, number][]; found: string[]; replaced: string[] | null; preview: string; offset: number }
+export type SearchMsg =
+  | { file: string; hits: SearchHit[] }
+  | { done: true; files: number; matches: number; truncated: boolean; cancelled: boolean }
+  | { error: string }
+export function searchWorkspace(query: SearchQuery, onMsg: (m: SearchMsg) => void): Promise<number> {
+  const ch = new Channel<SearchMsg>()
+  ch.onmessage = onMsg
+  return invoke<number>('editor_search', { query, onResult: ch })
+}
+export const cancelSearch = () => invoke<void>('editor_search_cancel')
+
 /** Kode error dari Rust ("conflict: …" → "conflict"). */
 export function errorCode(e: unknown): string {
   const m = /^([a-z-]+):/.exec(String(e))
