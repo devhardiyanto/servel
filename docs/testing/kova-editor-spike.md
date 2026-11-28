@@ -57,7 +57,31 @@ Tambahan untuk spike 1:
 - Simpan saat file sudah diubah program lain (mis. `git checkout` di terminal) → banner "changed on disk" dengan Overwrite with mine / Use disk version, bukan menimpa diam-diam.
 - Hapus file dari terminal lalu kembali ke jendela editor → nama tab dicoret, Save to restore menulis ulang.
 - File lebih dari 5 MB (mis. `storage/logs/laravel.log`) → terbuka tanpa highlight, jendela tetap lancar.
-- Menutup jendela editor dengan file belum disimpan → dialog Save / Don't save / Cancel. Jendela utama tidak ikut tertutup.
+- ~~Menutup jendela editor dengan file belum disimpan → dialog Save / Don't save / Cancel.~~ Diganti hot exit di MVP 1 (lihat M1-6).
+
+## MVP (uji Windows, isi kolom Hasil)
+
+Kode MVP diuji di Linux (Rust: `cargo test`; fungsi TS murni: `node --test "src/editor/tests/*.test.mjs"`; tampilan di Chromium dengan mock perintah Tauri). Semua baris di bawah belum diuji di Windows.
+
+### MVP 1 · file dan folder
+
+| No | Uji | Cara | Lulus bila | Hasil |
+|---|---|---|---|---|
+| M1-1 | Buat | Explorer › tombol New file, ketik `app/Support/Helper.php`, Enter. Lalu New folder | Folder perantara dibuat, file terbuka sebagai tab. Nama dengan `?` atau titik di akhir ditolak dengan pesan di bawah input | ⬜ |
+| M1-2 | Rename | Pilih file yang sedang terbuka (belum disimpan), F2, ganti nama, Enter. Ulangi untuk folder yang berisi file terbuka | Tab ikut nama/path baru, isi yang belum disimpan tetap ada. Ganti huruf saja (`user.php` → `User.php`) berhasil | ⬜ |
+| M1-3 | Pindah | Seret file ke folder lain di Explorer; Ctrl X lalu Ctrl V; Ctrl C lalu Ctrl V (salinan bernama `nama copy.ext`) | File pindah/tersalin, tab ikut. Esc saat menyeret membatalkan | ⬜ |
+| M1-4 | Hapus | Pilih file, Delete › Move to Recycle Bin. Klik Undo di toast, atau Ctrl Z di Explorer | File ada di Recycle Bin Windows; Undo mengembalikannya ke tempat semula; tab yang terbuka menampilkan banner "deleted" lalu hilang setelah undo | ⬜ |
+| M1-5 | Undo Explorer | Rename, pindah, buat file, lalu Ctrl Z beberapa kali di Explorer | Tiap Ctrl Z membalik satu operasi (file baru dipindah ke Recycle Bin) | ⬜ |
+| M1-6 | Hot exit | Ketik di dua file tanpa menyimpan, tutup jendela editor (X). Buka lagi folder yang sama | Tidak ada dialog saat menutup. Saat dibuka lagi, tab yang sama kembali dengan isi yang belum disimpan dan banner "Unsaved changes … are back" | ⬜ |
+| M1-7 | Tutup satu tab | Ubah file, Ctrl W | Dialog Save / Don't save / Cancel | ⬜ |
+| M1-8 | Watcher | Di terminal: `git checkout -- file`, `del file`, `mkdir x`, `echo a > b.txt` | Explorer berubah dalam 1 detik tanpa fokus ulang; tab tanpa perubahan dimuat ulang; tab yang diubah dapat banner. Perubahan di `vendor` dan `node_modules` tidak membebani (CPU Kova tetap rendah saat `composer install`) | ⬜ |
+| M1-9 | Encoding | Buka file UTF-16 LE (mis. dari PowerShell 5 `"x" > a.txt`), file Windows-1252 dengan `é`, simpan, cek dengan editor heksa / `git diff` | Status bar menulis UTF-16 LE / Western (Windows 1252); byte tetap sama setelah simpan. Klik encoding di status bar › Reopen with Encoding dan Save with Encoding jalan. Karakter yang tidak ada di Windows-1252 ditolak dengan pesan, file tidak rusak | ⬜ |
+| M1-10 | Batas folder | Rename lewat input ke `..\x`, salin folder ke dalam dirinya | Ditolak dengan pesan | ⬜ |
+
+Catatan MVP 1:
+- Undo hapus memakai Recycle Bin Windows (crate `trash`). Di macOS undo tidak tersedia (pesan menyuruh memulihkan dari Trash).
+- Watcher: Windows memakai satu watch rekursif (ReadDirectoryChangesW); event dari `.git`, `node_modules`, `vendor` dibuang. Linux mendaftarkan watch per folder kecuali tiga folder itu (maks. 8.000 folder).
+- File tanpa BOM yang bukan UTF-8 valid dibuka sebagai Windows-1252.
 
 ## RAM (S6)
 

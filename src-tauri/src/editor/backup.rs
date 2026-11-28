@@ -1,4 +1,4 @@
-//! Cadangan file yang belum disimpan (hot exit sederhana, spike 3).
+//! Cadangan file yang belum disimpan (hot exit, spike 3 dan MVP 1).
 //!
 //! Halaman editor menulis isi tab yang berubah ke folder data Kova, bukan ke
 //! repo, sekitar satu detik setelah mengetik berhenti. Saat jendela dimuat
@@ -18,6 +18,9 @@ pub struct Backup {
     pub text: String,
     pub eol: String,
     pub bom: bool,
+    /// Encoding file (MVP 1); cadangan lama tanpa field ini dianggap UTF-8.
+    #[serde(default)]
+    pub encoding: Option<String>,
     /// mtime file saat dibaca, untuk deteksi konflik saat disimpan nanti.
     pub mtime: Option<u64>,
 }
@@ -86,7 +89,7 @@ mod tests {
 
     #[test]
     fn round_trips_as_json() {
-        let b = Backup { path: "a".into(), text: "x\ny".into(), eol: "\r\n".into(), bom: false, mtime: Some(5) };
+        let b = Backup { path: "a".into(), text: "x\ny".into(), eol: "\r\n".into(), bom: false, encoding: Some("utf-16le".into()), mtime: Some(5) };
         let v: Backup = serde_json::from_slice(&serde_json::to_vec(&b).unwrap()).unwrap();
         assert_eq!(v, b);
     }

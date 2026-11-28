@@ -8,9 +8,12 @@
 //! dinyalakan di Settings › About.
 
 pub mod backup;
+pub mod encoding;
 pub mod fs;
 pub mod lsp;
+pub mod ops;
 pub mod term;
+pub mod watch;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -114,6 +117,7 @@ pub fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
         }
         lsp::stop_window(window.app_handle(), window.label());
         term::stop_window(window.app_handle(), window.label());
+        watch::stop_window(window.app_handle(), window.label());
     }
 }
 

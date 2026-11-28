@@ -1,0 +1,26 @@
+// Uji fungsi murni Kova Editor: `node --test "src/editor/tests/*.test.mjs"`
+// (Node 22.18+ membaca file .ts langsung; versi lebih lama: tambah --experimental-strip-types).
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { baseName, dirName, isInside, joinPath, movedPath, relPath, samePath, splitNewName } from '../paths.ts'
+
+test('paths on Windows and Unix', () => {
+  assert.equal(baseName('C:\\dev\\shop-api\\app\\User.php'), 'User.php')
+  assert.equal(dirName('C:\\dev\\shop-api\\app'), 'C:\\dev\\shop-api')
+  assert.equal(dirName('C:\\dev'), 'C:\\')
+  assert.equal(dirName('/home/dev/x'), '/home/dev')
+  assert.equal(dirName('/x'), '/')
+  assert.equal(joinPath('C:\\dev', 'a.txt'), 'C:\\dev\\a.txt')
+  assert.equal(joinPath('/home/dev/', 'a.txt'), '/home/dev/a.txt')
+})
+
+test('inside and moved', () => {
+  assert.ok(isInside('C:\\Dev\\Shop\\a.php', 'c:\\dev\\shop'))
+  assert.ok(!isInside('C:\\dev\\shop-api\\a.php', 'C:\\dev\\shop'))
+  assert.ok(!isInside('/home/dev/Shop/a', '/home/dev/shop'))
+  assert.ok(samePath('C:\\A', 'c:\\a'))
+  assert.equal(movedPath('/home/dev/app/src/a.ts', '/home/dev/app/src', '/home/dev/app/lib'), '/home/dev/app/lib/a.ts')
+  assert.equal(movedPath('/home/dev/app/srcx/a.ts', '/home/dev/app/src', '/x'), null)
+  assert.equal(relPath('C:\\dev\\shop\\app\\User.php', 'C:\\dev\\shop'), 'app/User.php')
+  assert.deepEqual(splitNewName(' app/ Models/User.php '), ['app', 'Models', 'User.php'])
+})

@@ -125,6 +125,7 @@ pub fn run() {
         .manage(editor::EditorRoots::default())
         .manage(editor::lsp::LspSessions::default())
         .manage(editor::term::Terminals::default())
+        .manage(editor::watch::Watchers::default())
         .invoke_handler(tauri::generate_handler![
             dumps::dumps_enabled,
             dumps::dumps_set_enabled,
@@ -235,6 +236,12 @@ pub fn run() {
             editor::backup::editor_backup_drop,
             editor::backup::editor_backup_list,
             editor::editor_info,
+            editor::ops::editor_create,
+            editor::ops::editor_rename,
+            editor::ops::editor_copy,
+            editor::ops::editor_trash,
+            editor::ops::editor_untrash,
+            editor::watch::editor_watch,
         ])
         .on_window_event(|window, event| {
             if window.label() == tray_popup::LABEL {
