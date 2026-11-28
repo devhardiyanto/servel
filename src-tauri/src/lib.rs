@@ -17,6 +17,7 @@ mod port_owner;
 mod notify;
 mod dumps;
 mod mail;
+mod scaffold;
 mod editor;
 
 use std::collections::HashMap;
@@ -123,6 +124,7 @@ pub fn run() {
         .manage(sites::process::SiteProcs::default())
         .manage(sites::workers::Workers::default())
         .manage(dumps::Dumps::default())
+        .manage(scaffold::Jobs::default())
         .manage(editor::EditorRoots::default())
         .manage(editor::lsp::LspSessions::default())
         .manage(editor::term::Terminals::default())
@@ -137,6 +139,10 @@ pub fn run() {
             mail::mail_list,
             mail::mail_message,
             mail::mail_clear,
+            scaffold::scaffold_runtimes,
+            scaffold::scaffold_check,
+            scaffold::scaffold_run,
+            scaffold::scaffold_cancel,
             updater::update_check,
             commands::stats::stats_set_mode,
             updater::update_install,

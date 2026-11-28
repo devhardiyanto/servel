@@ -346,6 +346,22 @@ Rancangan dan batas: [mail-per-project.md](mail-per-project.md). Belum diuji den
 | TC-MA8 | Isi `MAIL_MAILER=log` di tab Environment, restart. Lalu hapus, matikan **Send this project's mail to Mailpit**, restart. | Environment project menang (mail ke log). Saklar mati: Kova tidak mengisi `MAIL_*`; muncul "Restart … to apply." saat diubah ketika berjalan. | ⬜ | ⬜ | | |
 | TC-MA9 | Project WSL atau mode container. | Tab Mail tidak muncul. | ⬜ | ⬜ | | |
 
+## NP · New project (AT, AU)
+
+Template Go dan Python diuji otomatis di Linux (unit test `scaffold::go_and_python_templates_run_end_to_end`). Laravel, Vue, dan Nuxt belum dijalankan sungguhan (butuh Packagist/npm saat uji); Windows belum diuji.
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-NP1 | Projects › **New project**, pilih Laravel, nama `shop-api`, pilih folder induk, Create project. | Dialog menampilkan langkah dan output `composer create-project` langsung; selesai: project masuk ke daftar dengan perintah `php artisan serve …` dan port bebas; **Start** menjalankannya. | ⬜ | ⬜ | | |
+| TC-NP2 | Vue: nama `docs-site`. Lalu nama `DocsSite`. | Vite vue-ts dibuat, `npm install` jalan, perintah `npm run dev -- --port {port}` terdeteksi. Nama dengan huruf besar ditolak sebelum mulai ("Use lowercase letters…"). | ⬜ | ⬜ | | |
+| TC-NP3 | Nuxt: nama `web`. | nuxi init selesai tanpa prompt yang menggantung; perintah Nuxt terdeteksi. | ⬜ | ⬜ | | Prompt nuxi di non-TTY belum diverifikasi |
+| TC-NP4 | Go dan Python. | Go: `go.mod` dan `main.go`, perintah `go run .`; Python: `main.py` dengan http.server; Start lalu buka localhost menampilkan "Hello from …". | ⬜ | ⬜ | | |
+| TC-NP5 | Pilih versi runtime dari daftar (mis. Node 22). | Perintah dijalankan lewat `mise exec node@22 -- …`; folder baru berisi `mise.toml`. Tanpa mise: pilihan versi hanya "Tools on PATH". | ⬜ | ⬜ | | |
+| TC-NP6 | Nama `a&b`, `con`, `../x`, dan nama folder yang sudah ada. | Ditolak dengan pesan di bawah kolom; tombol Create project mati. | ⬜ | ⬜ | | |
+| TC-NP7 | Putus jaringan, buat project Vue. | Gagal dengan pesan yang menyebut perintah (`npm create … failed: …`) dan bahwa folder disimpan bila sudah ada; **Open folder** dan **Back** bekerja; folder tidak dihapus. | ⬜ | ⬜ | | |
+| TC-NP8 | Klik **Cancel** saat `npm install` berjalan. | Proses berhenti (tidak ada `node` tertinggal), pesan "Cancelled. The folder … was kept…". | ⬜ | ⬜ | | |
+| TC-NP9 | Composer tidak ada di PATH, buat Laravel. | Pesan "composer was not found. Install Composer…" sebelum apa pun dibuat. | ⬜ | ⬜ | | |
+
 ## W · Khusus Windows
 
 | ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |

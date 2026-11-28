@@ -22,6 +22,8 @@ const editingId = ref<string | null>(null)
 const removingId = ref<string | null>(null)
 /** Modal Add project. */
 const adding = ref(false)
+/** Modal New project (dari template). */
+const creating = ref(false)
 /** Project yang harus dipilih saat layar Projects dibuka (dari Logs). */
 const selectRequest = ref<string | null>(null)
 /** Tab panel detail; diubah dari luar ("Environment" di banner). */
@@ -209,6 +211,7 @@ export function useProjectActions() {
     editingId,
     removingId,
     adding,
+    creating,
     detailTab,
     selectRequest,
     draftGroup,

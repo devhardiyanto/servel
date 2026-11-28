@@ -850,7 +850,7 @@ Tangkap `dump()` dan `dd()` dari dev server dan proses pendamping (queue, schedu
 
 ### B · New project dari template
 
-- [ ] **AT · New project 1.** Tombol **New project** di Projects: Laravel, Vue (Vite), Nuxt, Go, Python. Kova memilih runtime lewat mise, menjalankan perintah resmi (`composer create-project`, `npm create vite@latest`, `npx nuxi init`, `go mod init`, `uv init` / venv) dengan output langsung di dialog, lalu project masuk ke Kova dengan port dan perintah start terdeteksi. Gagal di tengah: folder tidak dihapus diam-diam, pesan menyebut perintah yang gagal.
+- [x] **AT · New project 1.** Tombol **New project** di Projects: Laravel, Vue (Vite), Nuxt, Go, Python. Kova memilih runtime lewat mise, menjalankan perintah resmi (`composer create-project`, `npm create vite@latest`, `npx nuxi init`, `go mod init`, `uv init` / venv) dengan output langsung di dialog, lalu project masuk ke Kova dengan port dan perintah start terdeteksi. Gagal di tengah: folder tidak dihapus diam-diam, pesan menyebut perintah yang gagal. Kode selesai (`src-tauri/src/scaffold.rs`, nama folder divalidasi, program + argumen tanpa string shell, versi lewat `mise exec` lalu `mise use`, Cancel). Go dan Python diuji otomatis di Linux; Laravel, Vue, Nuxt, dan Windows belum diuji sungguhan.
 - [ ] **AU · New project 2: tersambung ke service.** Pilih database (MySQL/Postgres) dan cache dari service Kova: database dibuat, `.env` diisi (`DB_*`, `REDIS_*`, `MAIL_*`), migrasi pertama ditawarkan, lalu Start. Project di WSL ikut didukung.
 
 ### C · Mail per project
