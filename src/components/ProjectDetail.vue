@@ -822,7 +822,7 @@ const tabs = computed(() => [
     </div>
 
     <div v-else-if="tab === 'dumps' && dumpsSupported" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
-      <DumpsPanel :project-id="p.id" :project-path="p.path" :running="up" @status="onDumpsStatus" />
+      <DumpsPanel :project="p" :running="up" @status="onDumpsStatus" />
     </div>
 
     <div v-else class="pd-body" v-bind="tabPanelAttrs('pd', tab)">

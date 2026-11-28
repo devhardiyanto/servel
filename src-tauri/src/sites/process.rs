@@ -695,7 +695,7 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
 
     // Dumps (Experimental): prepend milik Kova untuk PHP di Windows/Linux/macOS.
     if wsl_target.is_none() && cplan.is_none() && !unc {
-        if let Some(extra) = crate::dumps::prepare(app, &site.id, &source, &site.path).await {
+        if let Some(extra) = crate::dumps::prepare(app, site).await {
             cmd.envs(extra);
         }
     }
@@ -1170,6 +1170,8 @@ mod tests {
             run_mode: Default::default(),
             container: None,
             processes: Vec::new(),
+            dumps: None,
+            debug: false,
         }
     }
 

@@ -26,8 +26,11 @@ use crate::sites::process::emit_log;
 
 const PREPEND: &str = include_str!("prepend.php");
 const RECEIVER: &str = include_str!("receiver.php");
+const TREE: &str = include_str!("tree.php");
 /// Dump terbaru yang disimpan per project (di memori saja).
 const KEEP: usize = 200;
+/// Batas ukuran dump di memori per project (JSON per baris dijumlahkan).
+const KEEP_BYTES: usize = 16 * 1024 * 1024;
 
 #[derive(Default)]
 pub struct Dumps {
@@ -44,7 +47,22 @@ struct Receiver {
     error: Option<String>,
     php: Option<String>,
     var_dumper: Option<String>,
-    items: VecDeque<Value>,
+    /// Dump dan ukuran barisnya (byte), terlama di depan.
+    items: VecDeque<(Value, usize)>,
+    bytes: usize,
+}
+
+impl Receiver {
+    /// Simpan dump baru, buang yang terlama bila lewat batas jumlah atau ukuran.
+    fn push(&mut self, item: Value, size: usize) {
+        self.items.push_back((item, size));
+        self.bytes += size;
+        while self.items.len() > KEEP || (self.bytes > KEEP_BYTES && self.items.len() > 1) {
+            if let Some((_, s)) = self.items.pop_front() {
+                self.bytes -= s;
+            }
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -101,6 +119,7 @@ fn install(base: &Path) -> std::io::Result<(PathBuf, PathBuf)> {
     let receiver = base.join("receiver.php");
     write_if_changed(&prepend, PREPEND)?;
     write_if_changed(&receiver, RECEIVER)?;
+    write_if_changed(&base.join("tree.php"), TREE)?;
     // Garis miring maju: PHP di Windows menerimanya, dan tidak ada escape di ini.
     let ini = format!(
         "; Kova Dumps (Experimental). Hanya untuk proses yang dijalankan Kova.\nauto_prepend_file=\"{}\"\n",
@@ -146,13 +165,9 @@ fn emit_status<R: Runtime>(app: &AppHandle<R>, project_id: &str) {
 /// Dipanggil sebelum dev server atau proses pendamping PHP dijalankan Kova
 /// (bukan WSL, bukan container). Menyalakan penerima project bila perlu dan
 /// mengembalikan env untuk proses itu. `None` = Dumps tidak dipakai.
-pub async fn prepare<R: Runtime>(
-    app: &AppHandle<R>,
-    project_id: &str,
-    project_name: &str,
-    project_path: &str,
-) -> Option<Vec<(String, String)>> {
-    if !enabled(app) || !supported(project_path) {
+pub async fn prepare<R: Runtime>(app: &AppHandle<R>, site: &crate::commands::config::Project) -> Option<Vec<(String, String)>> {
+    let (project_id, project_name, project_path) = (site.id.as_str(), site.name.as_str(), site.path.as_str());
+    if !enabled(app) || site.dumps == Some(false) || !supported(project_path) {
         return None;
     }
     let base = dir(app)?;
@@ -310,10 +325,7 @@ fn on_line<R: Runtime>(app: &AppHandle<R>, project_id: &str, generation: u64, li
             emit_status(app, project_id);
         }
         Some("dump") => {
-            if r.items.len() >= KEEP {
-                r.items.pop_front();
-            }
-            r.items.push_back(msg.clone());
+            r.push(msg.clone(), line.len());
             drop(map);
             let _ = app.emit("dumps://new", serde_json::json!({ "projectId": project_id, "dump": msg }));
         }
@@ -382,7 +394,7 @@ pub fn dumps_status(app: AppHandle, project_id: String, project_path: String) ->
 pub fn dumps_list(app: AppHandle, project_id: String) -> Vec<Value> {
     let state = app.state::<Dumps>();
     let map = lock(&state.map);
-    map.get(&project_id).map(|r| r.items.iter().cloned().collect()).unwrap_or_default()
+    map.get(&project_id).map(|r| r.items.iter().map(|(v, _)| v.clone()).collect()).unwrap_or_default()
 }
 
 #[tauri::command]
@@ -390,6 +402,7 @@ pub fn dumps_clear(app: AppHandle, project_id: String) {
     let state = app.state::<Dumps>();
     if let Some(r) = lock(&state.map).get_mut(&project_id) {
         r.items.clear();
+        r.bytes = 0;
     }
     emit_status(&app, &project_id);
 }
@@ -440,6 +453,52 @@ mod tests {
         let sep = if cfg!(windows) { ';' } else { ':' };
         assert_eq!(scan_dir_value(None, ours), format!("{}/data/dumps/ini", sep));
         assert_eq!(scan_dir_value(Some("/etc/php"), ours), format!("/etc/php{}/data/dumps/ini", sep));
+    }
+
+    #[test]
+    fn receiver_keeps_count_and_size_limits() {
+        let mut r = Receiver::default();
+        for i in 0..(KEEP + 5) {
+            r.push(serde_json::json!({ "i": i }), 10);
+        }
+        assert_eq!(r.items.len(), KEEP);
+        assert_eq!(r.bytes, KEEP * 10);
+        assert_eq!(r.items.front().unwrap().0["i"], 5);
+        // Satu dump besar menggusur yang lama, tetapi dump terbaru selalu ada.
+        r.push(serde_json::json!({ "big": true }), KEEP_BYTES + 1);
+        assert_eq!(r.items.len(), 1);
+        assert_eq!(r.bytes, KEEP_BYTES + 1);
+    }
+
+    /// `tree.php` dengan stub kelas VarDumper 7. Dilewati bila `php` tidak ada.
+    #[test]
+    fn tree_php_builds_nested_json() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/dumps");
+        let run = |mode: &str| -> Option<Value> {
+            let out = std::process::Command::new("php")
+                .arg(dir.join("testdata/tree_stub.php"))
+                .arg(dir.join("tree.php"))
+                .arg(mode)
+                .output()
+                .ok()?;
+            assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+            Some(serde_json::from_slice(&out.stdout).unwrap())
+        };
+        let Some(full) = run("full") else { return };
+        assert_eq!(full["t"], "array");
+        let user = &full["ch"][1];
+        assert_eq!((user["k"].as_str(), user["t"].as_str(), user["c"].as_str()), (Some("user"), Some("object"), Some("App\\User")));
+        assert_eq!(user["id"], 12);
+        let kinds: Vec<&str> = user["ch"].as_array().unwrap().iter().map(|n| n["kt"].as_str().unwrap()).collect();
+        assert_eq!(kinds, ["public", "protected", "private"]);
+        assert_eq!(full["ch"][2]["cut"], 3);
+        assert_eq!(full["ch"][2]["ch"][1]["cut"], 40);
+        assert_eq!(full["ch"][3]["v"], "1.0");
+        let small = run("small").unwrap();
+        assert_eq!(small["more"], 2);
+        let deep = run("deep").unwrap();
+        assert_eq!(deep["ch"][1]["deep"], true);
+        assert!(deep["ch"][1].get("ch").is_none());
     }
 
     #[test]

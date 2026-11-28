@@ -316,6 +316,20 @@ Ringkasan untuk putaran rilis. Uji rinci: [kova-editor-spike.md](kova-editor-spi
 | TC-X5 | Klik `file:baris` di kartu dump. | VS Code terbuka di baris itu. | ⬜ | ⬜ | | D3 |
 | TC-X6 | Dumps dimatikan; buka route yang sama. | Dump tampil di halaman seperti biasa; proses penerima `receiver.php` berhenti. | ⬜ | ⬜ | | D8 |
 
+## Y · Dumps 1 (AR)
+
+Lanjutan TC-X4–X6. Belum diuji di Windows dan belum diuji dengan project Laravel asli (pohon nilai baru diuji dengan stub VarDumper).
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-Y1 | `dump(['id' => 42, 'user' => User::first(), 'roles' => ['admin']])` dari route. | Kartu dump menampilkan pohon: dua tingkat pertama terbuka, properti objek bertanda `+` / `#` / `-`, string hijau, angka biru. Tombol panah membuka dan menutup simpul; Tab dan Enter/Space bekerja. | ⬜ | ⬜ | | |
+| TC-Y2 | Klik **Text** di kartu yang sama, lalu **Tree**. | Teks CliDumper tampil, lalu kembali ke pohon. | ⬜ | ⬜ | | |
+| TC-Y3 | `dump(range(1, 50000))`. | Pohon menulis "… more not shown" atau hanya teks (pohon di atas 512 KB tidak dikirim); teks dipotong di 256 KB; Kova tetap responsif. | ⬜ | ⬜ | | |
+| TC-Y4 | Dump dari request dan dari `php artisan queue:listen`; pilih **Requests**, lalu **Commands**, lalu ketik sebagian isi dump di Search. | Daftar tersaring sesuai asal dan teks; filter tanpa hasil menulis "No dump matches these filters." | ⬜ | ⬜ | | |
+| TC-Y5 | Matikan **Catch dumps for this project** saat project berjalan. | Muncul "Restart … to apply."; setelah restart dump tampil di halaman lagi; menyalakan kembali memulihkan tangkapan. Settings › Dumps tetap menjadi saklar utama. | ⬜ | ⬜ | | |
+| TC-Y6 | Kirim lebih dari 200 dump (loop `dump($i)`). | Hanya 200 terbaru yang tersimpan; badge tab berhenti di 200. | ⬜ | ⬜ | | |
+| TC-Y7 | Project Vue atau Go (tanpa `vendor/symfony/var-dumper`). | Tab Dumps tidak muncul. | ⬜ | ⬜ | | |
+
 ## W · Khusus Windows
 
 | ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |

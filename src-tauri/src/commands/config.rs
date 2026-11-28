@@ -89,6 +89,12 @@ pub struct Project {
     /// mengabaikan field ini.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub processes: Vec<ProjectProcess>,
+    /// Dumps (Experimental) untuk project PHP ini. `None` = menyala (bawaan).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dumps: Option<bool>,
+    /// Debug (Xdebug) untuk dev server dan proses pendamping project PHP ini.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub debug: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -339,6 +345,8 @@ fn migrate(mut cfg: ConfigState) -> ConfigState {
                 run_mode: Default::default(),
                 container: None,
                 processes: Vec::new(),
+                dumps: None,
+                debug: false,
             });
         }
     }
@@ -369,6 +377,8 @@ fn migrate(mut cfg: ConfigState) -> ConfigState {
             run_mode: Default::default(),
             container: None,
             processes: Vec::new(),
+            dumps: None,
+            debug: false,
         });
     }
 
@@ -845,6 +855,8 @@ mod tests {
                 run_mode: Default::default(),
                 container: None,
                 processes: Vec::new(),
+                dumps: None,
+                debug: false,
             }],
             groups: Vec::new(),
             active_project_id: Some("p1".into()),
