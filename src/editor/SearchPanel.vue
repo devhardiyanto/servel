@@ -5,10 +5,12 @@
 import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef, triggerRef, watch } from 'vue'
 import { searchWorkspace, cancelSearch, type SearchHit, type SearchMsg } from './api'
 import type { LineEdit } from './edits'
-import { baseName, relPath } from './paths'
+import { baseName } from './paths'
 
 const props = defineProps<{
-  root: string
+  rootName: string
+  /** Path tampilan relatif (dengan nama folder bila workspace). */
+  rel: (path: string) => string
   apply: (files: { path: string; edits: LineEdit[] }[]) => Promise<{ files: number; replaced: number; skipped: number }>
 }>()
 const emit = defineEmits<{ open: [path: string, line: number, col: number, endCol: number]; toast: [text: string] }>()
@@ -56,7 +58,7 @@ function run(): void {
   const onMsg = (m: SearchMsg) => {
     if (id !== runId) return
     if ('file' in m) {
-      pending.push({ path: m.file, rel: relPath(m.file, props.root), hits: m.hits, open: true, off: new Set(), skip: false })
+      pending.push({ path: m.file, rel: props.rel(m.file), hits: m.hits, open: true, off: new Set(), skip: false })
       if (!flush) flush = window.setTimeout(push, 60)
     } else if ('done' in m) {
       push()
@@ -226,7 +228,7 @@ onBeforeUnmount(() => { window.clearTimeout(timer); runId++ })
     <p v-if="state === 'searching'" class="ks-msg" role="status">Searching…</p>
     <p v-else-if="state === 'error'" class="ks-msg err" role="alert">{{ error }}</p>
     <p v-else-if="summary" class="ks-msg" role="status">{{ summary }}</p>
-    <p v-else-if="state === 'idle'" class="ks-msg">Type to search every file in {{ baseName(root) }}. Files in .gitignore are skipped.</p>
+    <p v-else-if="state === 'idle'" class="ks-msg">Type to search every file in {{ rootName }}. Files in .gitignore are skipped.</p>
     <div ref="listEl" class="ks-list" role="tree" aria-label="Search results" @keydown="listKey">
       <div v-for="f in results" :key="f.path" class="ks-file" role="treeitem" :aria-expanded="f.open">
         <div class="ks-fh">

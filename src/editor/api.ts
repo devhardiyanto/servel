@@ -18,7 +18,8 @@ export interface FileText {
 
 export const editorRoot = () => invoke<string>('editor_root')
 export const listDir = (path: string) => invoke<DirEntry[]>('editor_list_dir', { path })
-export const indexFiles = () => invoke<string[]>('editor_index')
+/** Index Quick Open: `files[i]` relatif ke `folders[i]` (workspace bisa beberapa folder). */
+export const indexFiles = () => invoke<{ folders: string[]; files: string[][] }>('editor_index')
 export const readFile = (path: string, encoding: string | null = null) => invoke<FileText>('editor_read', { path, encoding })
 export const writeFile = (path: string, text: string, eol: string, bom: boolean, encoding: string, expectedMtime: number | null) =>
   invoke<number>('editor_write', { path, text, eol, bom, encoding, expectedMtime })
@@ -29,7 +30,18 @@ export const backupPut = (backup: Backup) => invoke<void>('editor_backup_put', {
 export const backupDrop = (path: string) => invoke<void>('editor_backup_drop', { path })
 export const backupList = () => invoke<Backup[]>('editor_backup_list')
 export const editorInfo = () => invoke<{ webview: string; os: string }>('editor_info')
-export const openEditor = (folder: string) => invoke<string>('editor_open', { folder })
+export const openEditor = (folder: string, file: string | null = null, line: number | null = null) =>
+  invoke<string>('editor_open', { folder, file, line })
+
+// Workspace dan Kova (MVP 4).
+export interface WorkspaceInfo { name: string; folders: string[]; single: boolean }
+export const editorWorkspace = () => invoke<WorkspaceInfo>('editor_workspace')
+export const openWorkspace = (name: string, folders: string[]) => invoke<string>('editor_open_workspace', { name, folders })
+export interface WsFolder { name: string; path: string; exists: boolean; unsupported: string | null }
+export const kovaGroups = () => invoke<{ id: string; name: string; folders: WsFolder[] }[]>('editor_kova_groups')
+export const readCodeWorkspace = (path: string) => invoke<{ name: string; folders: WsFolder[]; ignored: string[] }>('editor_read_code_workspace', { path })
+export interface Task { label: string; detail: string; command: string; cwd: string; source: string }
+export const listTasks = () => invoke<Task[]>('editor_tasks')
 
 // Operasi file di Explorer (MVP 1). Rust mengembalikan path hasil.
 export const createEntry = (path: string, dir: boolean) => invoke<string>('editor_create', { path, dir })
@@ -83,7 +95,7 @@ export function searchWorkspace(query: SearchQuery, onMsg: (m: SearchMsg) => voi
 export const cancelSearch = () => invoke<void>('editor_search_cancel')
 
 // Formatter PHP dari project (MVP 3): Pint, PHP-CS-Fixer, phpcbf di vendor/bin.
-export const phpFormatter = () => invoke<string | null>('editor_php_formatter')
+export const phpFormatter = (path: string) => invoke<string | null>('editor_php_formatter', { path })
 export const formatFile = (path: string) => invoke<string | null>('editor_format_file', { path })
 
 /** Kode error dari Rust ("conflict: …" → "conflict"). */

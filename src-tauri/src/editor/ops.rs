@@ -147,32 +147,39 @@ pub fn copy(root: &Path, from: &str, to_dir: &str) -> Result<String, String> {
     Ok(display_path(&dst))
 }
 
-fn roots_of(window: &tauri::WebviewWindow, roots: &EditorRoots) -> Result<PathBuf, String> {
-    roots.0.lock().unwrap().get(window.label()).cloned().ok_or_else(|| "this window has no folder".to_string())
+/// Folder workspace yang memuat kedua path. Pindah/salin antar folder
+/// workspace yang berbeda ditolak.
+fn same_root(window: &tauri::WebviewWindow, roots: &EditorRoots, a: &str, b: &str) -> Result<PathBuf, String> {
+    let ra = roots.root_for(window.label(), a)?;
+    let rb = roots.root_for(window.label(), b)?;
+    if ra != rb {
+        return Err("name: moving between folders of a workspace is not supported yet".into());
+    }
+    Ok(ra)
 }
 
 #[tauri::command]
 pub fn editor_create(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>, path: String, dir: bool) -> Result<String, String> {
-    create(&roots_of(&window, &roots)?, &path, dir)
+    create(&roots.root_for(window.label(), &path)?, &path, dir)
 }
 
 #[tauri::command]
 pub fn editor_rename(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>, from: String, to: String) -> Result<String, String> {
-    rename(&roots_of(&window, &roots)?, &from, &to)
+    rename(&same_root(&window, &roots, &from, &to)?, &from, &to)
 }
 
 #[tauri::command]
 pub async fn editor_copy(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>, from: String, to_dir: String) -> Result<String, String> {
-    let root = roots_of(&window, &roots)?;
+    let root = same_root(&window, &roots, &from, &to_dir)?;
     tokio::task::spawn_blocking(move || copy(&root, &from, &to_dir)).await.map_err(|e| e.to_string())?
 }
 
 /// Pindahkan ke Recycle Bin (Windows) atau trash (Linux, macOS).
 #[tauri::command]
 pub async fn editor_trash(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>, paths: Vec<String>) -> Result<(), String> {
-    let root = roots_of(&window, &roots)?;
     let mut list = Vec::new();
     for p in &paths {
+        let root = roots.root_for(window.label(), p)?;
         let e = resolve_entry(&root, p)?;
         if e == root {
             return Err("name: the folder itself can't be deleted here".into());
@@ -188,9 +195,9 @@ pub async fn editor_trash(window: tauri::WebviewWindow, roots: tauri::State<'_, 
 /// bila ada beberapa). Tidak tersedia di macOS (API Trash tidak mendukung).
 #[tauri::command]
 pub async fn editor_untrash(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>, paths: Vec<String>) -> Result<(), String> {
-    let root = roots_of(&window, &roots)?;
     let mut want = Vec::new();
     for p in &paths {
+        let root = roots.root_for(window.label(), p)?;
         want.push(resolve_entry(&root, p)?);
     }
     tokio::task::spawn_blocking(move || restore(&want)).await.map_err(|e| e.to_string())?

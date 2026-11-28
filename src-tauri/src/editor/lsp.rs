@@ -87,6 +87,8 @@ struct State {
     settings: Value,
     /// `initializationOptions` untuk server utama (mis. folder cache Intelephense).
     init_options: Value,
+    /// Semua folder workspace (MVP 4); kosong = hanya `root`.
+    folders: Vec<PathBuf>,
     /// Diagnostics terakhir per URI dari tiap server, untuk digabung.
     diags: HashMap<String, (Vec<Value>, Vec<Value>)>,
     sec_wait: HashMap<String, SecWait>,
@@ -316,11 +318,7 @@ impl Session {
     fn answer_server(&self, method: &str, params: &Value) -> Option<Value> {
         match method {
             "client/registerCapability" | "client/unregisterCapability" | "window/workDoneProgress/create" => Some(Value::Null),
-            "workspace/workspaceFolders" => {
-                let uri = path_uri(&self.root);
-                let name = self.root.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-                Some(json!([{ "uri": uri, "name": name }]))
-            }
+            "workspace/workspaceFolders" => Some(self.workspace_folders()),
             "workspace/configuration" => {
                 let st = self.state.lock().unwrap();
                 let items = params.get("items").and_then(|i| i.as_array()).cloned().unwrap_or_default();
@@ -481,12 +479,27 @@ impl Session {
     }
 
     /// Pesan dari halaman editor.
+    fn workspace_folders(&self) -> Value {
+        let folders = self.state.lock().unwrap().folders.clone();
+        let list = if folders.is_empty() { vec![self.root.clone()] } else { folders };
+        Value::Array(list.iter().map(|f| json!({ "uri": path_uri(f), "name": f.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default() })).collect())
+    }
+
     fn from_editor(self: &Arc<Self>, mut msg: Value) {
-        if msg.get("method").and_then(|m| m.as_str()) == Some("initialize") {
+        if msg.get("method").and_then(|m| m.as_str()) == Some("initialize") && msg["params"].is_object() {
             let init = self.state.lock().unwrap().init_options.clone();
-            if !init.is_null() && msg["params"].is_object() {
+            if !init.is_null() {
                 msg["params"]["initializationOptions"] = init;
             }
+            // Workspace: semua folder dikirim, bukan hanya rootUri.
+            msg["params"]["workspaceFolders"] = self.workspace_folders();
+            if !msg["params"]["capabilities"].is_object() {
+                msg["params"]["capabilities"] = json!({});
+            }
+            if !msg["params"]["capabilities"]["workspace"].is_object() {
+                msg["params"]["capabilities"]["workspace"] = json!({});
+            }
+            msg["params"]["capabilities"]["workspace"]["workspaceFolders"] = json!(true);
         }
         if !self.has_secondary() {
             self.send(Side::Primary, &msg);
@@ -655,12 +668,14 @@ pub async fn lsp_start(
     server: String,
     on_message: Channel<String>,
 ) -> Result<Started, String> {
-    let root = roots.0.lock().unwrap().get(window.label()).cloned().ok_or("this window has no folder")?;
+    let folders = roots.folders(window.label())?;
+    let root = folders[0].clone();
     let tag = format!("LSP {}", server);
     let log_app = app.clone();
     let log: Arc<dyn Fn(String) + Send + Sync> = Arc::new(move |l: String| crate::commands::util::emit_log_line(&log_app, &tag, &l));
     let storage = app.path().app_data_dir().ok().map(|d| d.join("language-servers"));
     let (sess, label) = start_session(window.label(), &server, root, on_message, log, storage.as_deref()).await?;
+    sess.state.lock().unwrap().folders = folders;
     crate::commands::util::emit_log_line(&app, &format!("LSP {}", server), &format!("{} started for {}", label, super::fs::display_path(&sess.root)));
     let id = sessions.next.fetch_add(1, Ordering::Relaxed) + 1;
     sessions.map.lock().unwrap().insert(id, sess);
@@ -687,6 +702,7 @@ async fn start_session(
             secondary: None,
             settings,
             init_options,
+            folders: Vec::new(),
             diags: HashMap::new(),
             sec_wait: HashMap::new(),
             merges: HashMap::new(),

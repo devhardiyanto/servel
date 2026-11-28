@@ -61,7 +61,7 @@ pub fn editor_watch(
     watchers: tauri::State<'_, Watchers>,
     on_change: Channel<Vec<String>>,
 ) -> Result<(), String> {
-    let root = roots.0.lock().unwrap().get(window.label()).cloned().ok_or("this window has no folder")?;
+    let folders = roots.folders(window.label())?;
     let (tx, rx) = std::sync::mpsc::channel::<notify::Event>();
     let mut w = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
         if let Ok(ev) = res {
@@ -69,14 +69,18 @@ pub fn editor_watch(
         }
     })
     .map_err(|e| format!("watcher: {}", e))?;
-    #[cfg(target_os = "linux")]
-    add_tree(&mut w, &root, &root);
-    #[cfg(not(target_os = "linux"))]
-    w.watch(&root, RecursiveMode::Recursive).map_err(|e| format!("watcher: {}", e))?;
+    for root in &folders {
+        #[cfg(target_os = "linux")]
+        add_tree(&mut w, root, root);
+        #[cfg(not(target_os = "linux"))]
+        w.watch(root, RecursiveMode::Recursive).map_err(|e| format!("watcher: {}", e))?;
+    }
 
     let app = window.app_handle().clone();
     let label = window.label().to_string();
-    let r = root.clone();
+    let roots_of = folders.clone();
+    // Folder workspace yang memuat path (untuk menilai folder yang dilewati).
+    let root_of = move |p: &Path| roots_of.iter().find(|r| p.starts_with(r)).cloned().unwrap_or_else(|| roots_of[0].clone());
     std::thread::spawn(move || {
         // Selesai saat watcher di-drop (pengirim ikut di-drop).
         while let Ok(first) = rx.recv() {
@@ -95,6 +99,7 @@ pub fn editor_watch(
                     continue;
                 }
                 for p in ev.paths {
+                    let r = root_of(&p);
                     if skipped(&r, &p) {
                         continue;
                     }
@@ -109,7 +114,7 @@ pub fn editor_watch(
                 if let Some(ws) = app.try_state::<Watchers>() {
                     if let Some(w) = ws.0.lock().unwrap().get_mut(&label) {
                         for d in &new_dirs {
-                            add_tree(w, d, &r);
+                            add_tree(w, d, &root_of(d));
                         }
                     }
                 }

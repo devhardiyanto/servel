@@ -38,7 +38,7 @@ pub fn file_name(path: &str) -> String {
 }
 
 fn check(window: &tauri::WebviewWindow, roots: &EditorRoots, path: &str) -> Result<(), String> {
-    let root = roots.0.lock().unwrap().get(window.label()).cloned().ok_or("this window has no folder")?;
+    let root = roots.root_for(window.label(), path)?;
     super::fs::resolve(&root, path).map(|_| ())
 }
 

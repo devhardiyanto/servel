@@ -39,18 +39,33 @@ fn size(cols: u16, rows: u16) -> PtySize {
     PtySize { rows: rows.max(2), cols: cols.max(10), pixel_width: 0, pixel_height: 0 }
 }
 
-/// Buka terminal di folder jendela ini. Byte keluaran dikirim ke `on_data`
-/// (ArrayBuffer di halaman); saat shell keluar dikirim `{"exit": kode}`.
+/// Buka terminal di folder jendela ini (atau `cwd`, folder lain di workspace
+/// ini). Byte keluaran dikirim ke `on_data` (ArrayBuffer di halaman); saat
+/// shell keluar dikirim `{"exit": kode}`. `command` (task, MVP 4) diketik ke
+/// shell setelah terbuka, jadi shell tetap hidup setelah perintahnya selesai.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub fn term_open(
     window: tauri::WebviewWindow,
     roots: tauri::State<'_, EditorRoots>,
     terms: tauri::State<'_, Terminals>,
     cols: u16,
     rows: u16,
+    cwd: Option<String>,
+    command: Option<String>,
     on_data: Channel<InvokeResponseBody>,
 ) -> Result<u64, String> {
-    let root = roots.0.lock().unwrap().get(window.label()).cloned().ok_or("this window has no folder")?;
+    let root = match &cwd {
+        Some(c) => {
+            let r = roots.root_for(window.label(), c)?;
+            let p = super::fs::resolve(&r, c)?;
+            if !p.is_dir() {
+                return Err(format!("{} is not a folder", c));
+            }
+            p
+        }
+        None => roots.primary(window.label())?,
+    };
     let pair = native_pty_system().openpty(size(cols, rows)).map_err(|e| e.to_string())?;
     let (shell, args) = default_shell();
     let mut cmd = CommandBuilder::new(&shell);
@@ -66,7 +81,11 @@ pub fn term_open(
         let _ = crate::sites::process::job::assign(pid);
     }
     let mut reader = pair.master.try_clone_reader().map_err(|e| e.to_string())?;
-    let writer = pair.master.take_writer().map_err(|e| e.to_string())?;
+    let mut writer = pair.master.take_writer().map_err(|e| e.to_string())?;
+    if let Some(c) = command.as_deref().filter(|c| !c.trim().is_empty()) {
+        // Shell membaca input ini setelah prompt pertama.
+        let _ = writer.write_all(format!("{}\r", c.replace(['\r', '\n'], " ")).as_bytes()).and_then(|_| writer.flush());
+    }
     let id = terms.next.fetch_add(1, Ordering::Relaxed) + 1;
     terms.map.lock().unwrap().insert(id, Term { window: window.label().to_string(), master: pair.master, writer, child });
 

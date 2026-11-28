@@ -21,11 +21,16 @@ import SearchPanel from './SearchPanel.vue'
 import ProblemsPanel from './ProblemsPanel.vue'
 import OutputPanel from './OutputPanel.vue'
 import EditPreview, { type PreviewFile } from './EditPreview.vue'
+import EditorSettingsForm from './EditorSettings.vue'
+import { open as openDialog } from '@tauri-apps/plugin-dialog'
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
+import { indentUnit } from '@codemirror/language'
 import QuickPick, { type PickItem } from './QuickPick.vue'
 import ContextMenu, { type MenuItem } from './ContextMenu.vue'
 import {
   editorRoot, indexFiles, readFile, writeFile, statFile, showMain, errorCode, errorText,
   backupPut, backupDrop, backupList, editorInfo, watchFolder, ENCODINGS, encodingLabel, phpFormatter, formatFile,
+  editorWorkspace, openWorkspace, kovaGroups, readCodeWorkspace, listTasks, type WsFolder,
 } from './api'
 import { langFor } from './languages'
 import { kovaTheme, kovaHighlight } from './theme'
@@ -35,7 +40,7 @@ import {
   INSTALL, capabilities, documentSymbols, lspClosed, lspFor, lspRequest, pathUri, problems, restartServer, setupLsp,
   status as lspStatus, uriPath, type LspDiag, type Server,
 } from './lsp'
-import { editorSettings, followSettings } from './settings'
+import { editorSettings, followSettings, setEditorSetting } from './settings'
 import { baseName, dirName, isInside, movedPath, relPath, samePath } from './paths'
 import { chainAt, flatten, kindName, normalize, type FlatSym, type Sym } from './symbols'
 import {
@@ -66,7 +71,21 @@ interface Group { key: number; tabs: Tab[]; active: number; view: EditorView | n
 
 const win = getCurrentWindow()
 const root = ref('')
-const rootName = computed(() => baseName(root.value) || root.value)
+/** Semua folder jendela ini (workspace bisa beberapa; `root` = folder utama). */
+const roots = ref<string[]>([])
+const wsName = ref('')
+const multi = computed(() => roots.value.length > 1)
+const rootName = computed(() => wsName.value || baseName(root.value) || root.value)
+/** Folder workspace yang memuat path. */
+function rootOf(p: string): string {
+  return roots.value.find((r) => isInside(p, r)) ?? root.value
+}
+/** Path untuk ditampilkan: relatif ke foldernya, dengan nama folder bila workspace. */
+function relOf(p: string): string {
+  const r = rootOf(p)
+  const rel = relPath(p, r)
+  return multi.value ? `${baseName(r)}/${rel}` : rel
+}
 const sep = computed(() => (root.value.includes('\\') ? '\\' : '/'))
 const loadError = ref('')
 const explorer = ref<InstanceType<typeof Explorer> | null>(null)
@@ -81,7 +100,17 @@ const current = computed<Tab | null>(() => focused.value.tabs[focused.value.acti
 const allTabs = computed(() => groups.value.flatMap((g) => g.tabs))
 const cursor = reactive({ line: 1, col: 1, sel: 0 })
 const wrapComp = new Compartment()
-const wrap = ref(false)
+const styleComp = new Compartment()
+const wrap = computed(() => editorSettings.wordWrap)
+/** Ukuran huruf dan indent dari Settings › Editor. */
+function styleExt(): Extension {
+  const unit = editorSettings.insertSpaces ? ' '.repeat(editorSettings.tabSize) : '\t'
+  return [
+    EditorView.theme({ '&.cm-editor': { fontSize: `${editorSettings.fontSize}px` }, '&.cm-editor .cm-scroller': { lineHeight: `${Math.round(editorSettings.fontSize * 1.54)}px` } }),
+    EditorState.tabSize.of(editorSettings.tabSize),
+    indentUnit.of(unit),
+  ]
+}
 
 function activeOf(g: Group): Tab | null {
   return g.tabs[g.active] ?? null
@@ -121,6 +150,7 @@ function onUpdate(u: ViewUpdate): void {
     t.dirty = !u.state.doc.eq(t.saved)
     if (t.preview) t.preview = false
     scheduleBackup()
+    editTick.value++
   }
   if ((u.docChanged || u.selectionSet) && g === focused.value) {
     updateCursor(u.state)
@@ -143,7 +173,7 @@ function extensions(lang: Extension, readonly: boolean, lsp: Extension = []): Ex
       ...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap,
       indentWithTab,
     ]),
-    kovaTheme, kovaHighlight, lang, wrapComp.of(wrap.value ? EditorView.lineWrapping : []),
+    kovaTheme, kovaHighlight, lang, wrapComp.of(wrap.value ? EditorView.lineWrapping : []), styleComp.of(styleExt()),
     EditorState.readOnly.of(readonly), lsp,
     EditorView.contentAttributes.of({ 'aria-label': 'Editor' }),
     EditorView.updateListener.of(onUpdate),
@@ -163,6 +193,7 @@ function stash(g: Group): void {
 function activate(gi: number, i: number, focus = true): void {
   const g = groups.value[gi]
   if (!g) return
+  if (i !== g.active) saveOnFocusChange()
   fg.value = gi
   const t = g.tabs[i]
   if (i !== g.active || g.view?.state !== t?.state) {
@@ -170,7 +201,7 @@ function activate(gi: number, i: number, focus = true): void {
     g.active = i
     if (t && g.view) {
       g.view.setState(t.state)
-      g.view.dispatch({ effects: wrapComp.reconfigure(wrap.value ? EditorView.lineWrapping : []) })
+      g.view.dispatch({ effects: [wrapComp.reconfigure(wrap.value ? EditorView.lineWrapping : []), styleComp.reconfigure(styleExt())] })
     }
   }
   if (t) {
@@ -218,7 +249,7 @@ async function newTab(path: string, ft: Awaited<ReturnType<typeof readFile>>, pr
   const lsp = ft.large ? { ext: [], server: null } : lspFor(path, name)
   const state = EditorState.create({ doc: ft.text, extensions: extensions(langExt, ft.readonly, lsp.ext) })
   return {
-    path, name, rel: relPath(path, root.value), state: markRaw(state), saved: markRaw(state.doc), mtime: ft.mtime,
+    path, name, rel: relOf(path), state: markRaw(state), saved: markRaw(state.doc), mtime: ft.mtime,
     eol: ft.eol, bom: ft.bom, encoding: ft.encoding, large: ft.large, readonly: ft.readonly, lang: lang?.name ?? 'Plain text',
     preview, dirty: false, server: lsp.server,
     banner: ft.large ? { kind: 'large', text: `${name} is ${Math.round(ft.size / 1024 / 1024)} MB. Opened as plain text without highlighting, so the window stays fast.` } : null,
@@ -382,7 +413,7 @@ async function save(t: Tab | null = current.value, force = false): Promise<boole
   if (!t) return false
   // Format on save: PHP memakai formatter project (setelah file ditulis),
   // bahasa lain (dan PHP tanpa formatter project) memakai LSP sebelum ditulis.
-  const phpTool = editorSettings.formatOnSave && !t.large && isPhp(t) ? await projectFormatter() : null
+  const phpTool = editorSettings.formatOnSave && !t.large && isPhp(t) ? await projectFormatter(t.path) : null
   if (editorSettings.formatOnSave && !t.large && !phpTool && !force) await formatTab(t, true)
   const st = docOf(t)
   try {
@@ -474,7 +505,7 @@ async function retarget(t: Tab, path: string): Promise<void> {
   const v = viewOf(t)
   if (t.dirty) void backupDrop(t.path).catch(() => {})
   const old = t.path
-  Object.assign(t, { path, name, rel: relPath(path, root.value), lang: lang?.name ?? 'Plain text', server: lsp.server, state: ns })
+  Object.assign(t, { path, name, rel: relOf(path), lang: lang?.name ?? 'Plain text', server: lsp.server, state: ns })
   if (v) v.setState(ns)
   lspClosed(old)
   if (t.dirty) scheduleBackup()
@@ -544,7 +575,9 @@ function closeGroup(gi: number): void {
 // ---------- Quick Open, palet, pilihan
 const qo = reactive({ open: false, text: '', label: 'Quick Open', placeholder: '', mode: 'quick' as 'quick' | 'pick', items: [] as PickItem[] })
 let pickResolve: ((v: PickItem | null) => void) | null = null
+/** Index Quick Open: path tampilan (dengan nama folder bila workspace) → path absolut. */
 const index = ref<string[] | null>(null)
+let indexAbs = new Map<string, string>()
 const indexing = ref(false)
 interface Cmd { label: string; keys?: string; run: () => void | Promise<void> }
 const commands: Cmd[] = [
@@ -579,6 +612,10 @@ const commands: Cmd[] = [
   { label: 'View: Toggle Problems', keys: 'Ctrl Shift M', run: () => togglePanel('problems') },
   { label: 'View: Show Output', keys: 'Ctrl Shift U', run: () => togglePanel('output') },
   { label: 'Language Server: Restart', run: () => { if (current.value?.server) void restartServer(current.value.server) } },
+  { label: 'Tasks: Run Task…', run: runTask },
+  { label: 'Workspaces: Open Kova Project Group…', run: openGroup },
+  { label: 'Workspaces: Import .code-workspace (Preview)…', run: importCodeWorkspace },
+  { label: 'Preferences: Editor Settings', keys: 'Ctrl ,', run: () => { settingsOpen.value = true } },
 ]
 const quickItems = computed<PickItem[]>(() => {
   const t = qo.text
@@ -613,7 +650,7 @@ const quickItems = computed<PickItem[]>(() => {
   const col = m?.[3] ? parseInt(m[3], 10) : undefined
   return rank(q, index.value ?? []).map((r) => ({
     label: r.path.split('/').pop() ?? r.path, detail: r.path,
-    run: () => openFile(root.value + sep.value + r.path.replace(/\//g, sep.value), { line, col }),
+    run: () => openFile(indexAbs.get(r.path) ?? r.path, { line, col }),
   }))
 })
 const quickPlaceholder = computed(() => {
@@ -633,7 +670,23 @@ const quickEmpty = computed(() => {
 async function loadIndex(): Promise<void> {
   if (indexing.value) return
   indexing.value = true
-  try { index.value = markRaw(await indexFiles()); indexStale = false } catch (e) { toast(errorText(e)) } finally { indexing.value = false }
+  try {
+    const res = await indexFiles()
+    const list: string[] = []
+    const abs = new Map<string, string>()
+    res.folders.forEach((f, i) => {
+      const s = f.includes('\\') ? '\\' : '/'
+      const prefix = res.folders.length > 1 ? `${baseName(f)}/` : ''
+      for (const rel of res.files[i] ?? []) {
+        const shown = prefix + rel
+        list.push(shown)
+        abs.set(shown, f + s + rel.replace(/\//g, s))
+      }
+    })
+    indexAbs = abs
+    index.value = markRaw(list)
+    indexStale = false
+  } catch (e) { toast(errorText(e)) } finally { indexing.value = false }
 }
 function openQuick(prefix = ''): void {
   if (qo.open && qo.mode === 'pick') resolvePick(null)
@@ -705,9 +758,15 @@ async function saveWithEncoding(t: Tab, id: string): Promise<void> {
 }
 
 function toggleWrap(): void {
-  wrap.value = !wrap.value
-  for (const g of groups.value) g.view?.dispatch({ effects: wrapComp.reconfigure(wrap.value ? EditorView.lineWrapping : []) })
+  setEditorSetting('wordWrap', !editorSettings.wordWrap)
 }
+// Settings berubah (di sini atau di jendela utama): terapkan ke semua view.
+watch(() => [editorSettings.wordWrap, editorSettings.fontSize, editorSettings.tabSize, editorSettings.insertSpaces], () => {
+  for (const g of groups.value) {
+    g.view?.dispatch({ effects: [wrapComp.reconfigure(wrap.value ? EditorView.lineWrapping : []), styleComp.reconfigure(styleExt())] })
+  }
+  termPanel.value?.setFontSize(editorSettings.fontSize)
+})
 function focusTree(): void {
   side.value = 'explorer'
   void nextTick(() => explorer.value?.focus())
@@ -812,6 +871,7 @@ function globalKey(e: KeyboardEvent): boolean {
       'Alt+Shift+F': () => { if (current.value) void formatTab(current.value, false) },
     } : {}),
     'Ctrl+Shift+M': () => togglePanel('problems'),
+    'Ctrl+,': () => { settingsOpen.value = true },
     'Ctrl+Shift+U': () => togglePanel('output'),
     'Ctrl+`': toggleTerminal,
     'Ctrl+Shift+`': newTerminal,
@@ -915,7 +975,7 @@ async function restoreBackups(): Promise<void> {
 
 // Sesi per folder: tab yang terbuka dibuka lagi saat jendela dibuka.
 interface Session { groups: { tabs: string[]; active: number }[]; focused: number }
-const sessionKey = () => `kova.editor.session:${root.value.toLowerCase()}`
+const sessionKey = () => `kova.editor.session:${[...roots.value].sort().join('|').toLowerCase()}`
 function saveSession(): void {
   const s: Session = { groups: groups.value.map((g) => ({ tabs: g.tabs.filter((t) => !t.preview || t.dirty).map((t) => t.path), active: g.active })), focused: fg.value }
   try { localStorage.setItem(sessionKey(), JSON.stringify(s)) } catch { /* tanpa storage */ }
@@ -945,8 +1005,8 @@ watch(() => [allTabs.value.map((t) => t.path + (t.preview ? '?' : '')).join('|')
 // ---------- file dari Windows Explorer (S4)
 async function dropped(paths: string[]): Promise<void> {
   for (const p of paths) {
-    if (!isInside(p, root.value)) {
-      toast(`${baseName(p)} is outside ${rootName.value}. Kova Editor opens files from this folder only.`)
+    if (!roots.value.some((r) => isInside(p, r))) {
+      toast(`${baseName(p)} is outside ${rootName.value}. Kova Editor opens files from ${multi.value ? 'the folders of this workspace' : 'this folder'} only.`)
       continue
     }
     await openFile(p)
@@ -1000,6 +1060,84 @@ async function closeSaved(gi: number): Promise<void> {
 const vFocus = { mounted: (el: HTMLElement) => el.focus() }
 
 const dirtyCount = computed(() => allTabs.value.filter((t) => t.dirty).length)
+/** Berubah setiap kali isi tab berubah (untuk auto save setelah jeda). */
+const editTick = ref(0)
+function dirtyCount0(): string {
+  return `${editTick.value}:${dirtyCount.value}`
+}
+// ---------- workspace dan Kova (MVP 4)
+interface WsPreview { title: string; name: string; source: string; folders: WsFolder[]; ignored: string[] }
+const wsPreview = ref<WsPreview | null>(null)
+const usableFolders = computed(() => wsPreview.value?.folders.filter((f) => f.exists && !f.unsupported) ?? [])
+async function openGroup(): Promise<void> {
+  let groups
+  try { groups = await kovaGroups() } catch (e) { toast(`Couldn't read Kova projects: ${errorText(e)}`); return }
+  if (!groups.length) {
+    toast('No project groups in Kova yet. Group projects in Projects first, then open the group here.')
+    return
+  }
+  const it = await pick(groups.map((g) => ({ label: g.name, detail: `${g.folders.length} project${g.folders.length === 1 ? '' : 's'}`, id: g.id })), 'Select a project group', 'Project groups')
+  const g = groups.find((x) => x.id === it?.id)
+  if (g) wsPreview.value = { title: `Open ${g.name} as a workspace`, name: g.name, source: 'Kova project group', folders: g.folders, ignored: [] }
+}
+async function importCodeWorkspace(): Promise<void> {
+  let file: string | null
+  try {
+    const r = await openDialog({ title: 'Import .code-workspace', multiple: false, directory: false, filters: [{ name: 'VS Code workspace', extensions: ['code-workspace'] }] })
+    file = typeof r === 'string' ? r : null
+  } catch (e) {
+    toast(errorText(e))
+    return
+  }
+  if (!file) return
+  try {
+    const cw = await readCodeWorkspace(file)
+    wsPreview.value = { title: `Import ${cw.name}.code-workspace`, name: cw.name, source: file, folders: cw.folders, ignored: cw.ignored }
+  } catch (e) {
+    toast(`Couldn't import: ${errorText(e)}`)
+  }
+}
+async function openPreviewWorkspace(): Promise<void> {
+  const w = wsPreview.value
+  wsPreview.value = null
+  if (!w) return
+  try {
+    await openWorkspace(w.name, usableFolders.value.map((f) => f.path))
+  } catch (e) {
+    toast(`Couldn't open the workspace: ${errorText(e)}`)
+  }
+}
+async function runTask(): Promise<void> {
+  let tasks
+  try { tasks = await listTasks() } catch (e) { toast(`Couldn't read tasks: ${errorText(e)}`); return }
+  if (!tasks.length) {
+    toast('No tasks found. Tasks come from package.json and composer.json scripts and from the Kova project command.')
+    return
+  }
+  const it = await pick(tasks.map((t, i) => ({ label: t.label, detail: t.detail, kind: t.source, id: String(i) })), 'Select a task to run', 'Tasks')
+  const t = it?.id !== undefined ? tasks[Number(it.id)] : null
+  if (!t) return
+  panelOpen.value = true
+  panelTab.value = 'terminal'
+  await nextTick()
+  void termPanel.value?.add({ title: t.label, cwd: t.cwd, command: t.command })
+}
+const settingsOpen = ref(false)
+
+// Auto save (Settings › Editor).
+let autoTimer = 0
+watch(dirtyCount0, () => {
+  if (editorSettings.autoSave !== 'afterDelay') return
+  window.clearTimeout(autoTimer)
+  autoTimer = window.setTimeout(() => {
+    for (const t of allTabs.value) if (t.dirty && t.banner?.kind !== 'conflict' && t.banner?.kind !== 'deleted' && !t.readonly) void save(t)
+  }, 1000)
+})
+function saveOnFocusChange(): void {
+  if (editorSettings.autoSave !== 'onFocusChange') return
+  for (const t of allTabs.value) if (t.dirty && t.banner?.kind !== 'conflict' && t.banner?.kind !== 'deleted' && !t.readonly) void save(t)
+}
+
 const lspOf = (t: Tab) => (t.server ? lspStatus[t.server] : undefined)
 function lspText(t: Tab): string {
   const s = lspOf(t)
@@ -1036,9 +1174,8 @@ const problemCounts = computed(() => {
 function isPhp(t: Tab): boolean {
   return /\.php$/i.test(t.name) && !/\.blade\.php$/i.test(t.name)
 }
-let phpTool: Promise<string | null> | null = null
-function projectFormatter(): Promise<string | null> {
-  return (phpTool ??= phpFormatter().catch(() => null))
+function projectFormatter(path: string): Promise<string | null> {
+  return phpFormatter(path).catch(() => null)
 }
 const formatting = new Set<string>()
 /** Formatter project (Pint, PHP-CS-Fixer, phpcbf) pada file yang baru disimpan. */
@@ -1156,7 +1293,7 @@ async function renameSymbol(): Promise<void> {
     const tab = tabByPath(path)
     let text = ''
     try { text = tab ? docOf(tab).doc.toString() : (await readFile(path)).text } catch { /* file hilang: tampil tanpa baris */ }
-    list.push({ path, rel: relPath(path, root.value), count: f.edits.length, lines: previewLines(text, f.edits), edits: f.edits })
+    list.push({ path, rel: relOf(path), count: f.edits.length, lines: previewLines(text, f.edits), edits: f.edits })
   }
   list.sort((a, b) => a.rel.localeCompare(b.rel))
   preview.value = {
@@ -1259,15 +1396,19 @@ let unFocus: (() => void) | null = null
 let unClose: (() => void) | null = null
 let unDrop: (() => void) | null = null
 let unSettings: (() => void) | null = null
+let unOpenAt: (() => void) | null = null
 onMounted(async () => {
   window.addEventListener('keydown', onKey)
   try {
     root.value = await editorRoot()
+    const ws = await editorWorkspace().catch(() => null)
+    roots.value = ws?.folders.length ? ws.folders : [root.value]
+    wsName.value = ws && !ws.single ? ws.name : ''
   } catch (e) {
     loadError.value = errorText(e)
     return
   }
-  document.title = `${rootName.value} · Kova Editor`
+  document.title = multi.value ? `${rootName.value} (Workspace) · Kova Editor` : `${rootName.value} · Kova Editor`
   // F12 ke file lain: buka sebagai tab biasa, lalu kembalikan view-nya.
   setupLsp(root.value, {
     display: async (uri) => {
@@ -1281,7 +1422,14 @@ onMounted(async () => {
   unSettings = followSettings()
   await nextTick()
   await explorer.value?.init()
-  unFocus = await win.onFocusChanged(({ payload }) => { if (payload) void checkDisk() })
+  unFocus = await win.onFocusChanged(({ payload }) => {
+    if (payload) void checkDisk()
+    else saveOnFocusChange()
+  })
+  // path:line dari Logs Kova (jendela sudah terbuka).
+  unOpenAt = await getCurrentWebviewWindow().listen<{ path: string; line: number | null }>('kova-editor-open', (ev) => {
+    void openFile(ev.payload.path, { line: ev.payload.line ?? undefined })
+  })
   // Hot exit: menutup jendela tidak bertanya. Isi yang belum disimpan
   // ditulis ke cadangan dulu dan kembali saat folder ini dibuka lagi.
   unClose = await win.onCloseRequested(async () => {
@@ -1294,6 +1442,10 @@ onMounted(async () => {
   void watchFolder((paths) => void onDiskChange(paths)).catch((e) => toast(`File watcher is off: ${errorText(e)}. Changes from other programs show when the window gets focus.`))
   await restoreSession()
   await restoreBackups()
+  // path:line dari Logs Kova (jendela baru): ?file=…&line=…
+  const q = new URLSearchParams(location.search)
+  const startFile = q.get('file')
+  if (startFile) await openFile(startFile, { line: Number(q.get('line')) || undefined })
   if (!current.value) focusTree()
   else focused.value.view?.focus()
 })
@@ -1303,7 +1455,9 @@ onBeforeUnmount(() => {
   unClose?.()
   unDrop?.()
   unSettings?.()
+  unOpenAt?.()
   window.clearTimeout(backupTimer)
+  window.clearTimeout(autoTimer)
   for (const g of groups.value) g.view?.destroy()
 })
 </script>
@@ -1320,10 +1474,10 @@ onBeforeUnmount(() => {
     </nav>
     <div class="ke-side">
       <Explorer
-        v-show="side === 'explorer'" ref="explorer" :roots="root ? [root] : []" :active-path="current?.path ?? null" :dirty-count="dirtyCount"
+        v-show="side === 'explorer'" ref="explorer" :roots="roots" :active-path="current?.path ?? null" :dirty-count="dirtyCount"
         @open="(p, pv) => openFile(p, { preview: pv, focus: !pv })" @moved="onMoved" @deleted="onDeleted" @changed="onDiskChange" @toast="toast"
       />
-      <SearchPanel v-show="side === 'search'" ref="searchPanel" :root="root" :apply="applyReplace" @open="openHit" @toast="toast" />
+      <SearchPanel v-show="side === 'search'" ref="searchPanel" :root-name="rootName" :rel="relOf" :apply="applyReplace" @open="openHit" @toast="toast" />
     </div>
     <p v-if="loadError" class="ke-err" role="alert">{{ loadError }}</p>
 
@@ -1387,15 +1541,15 @@ onBeforeUnmount(() => {
           <button type="button" class="ke-pclose" aria-label="Hide panel" title="Hide panel" @click="hideTerminal">×</button>
         </div>
         <div class="ke-pbody">
-          <ProblemsPanel v-if="panelTab === 'problems'" :root="root" @open="(p, l, c) => openFile(p, { line: l, col: c })" />
+          <ProblemsPanel v-if="panelTab === 'problems'" :rel="relOf" @open="(p, l, c) => openFile(p, { line: l, col: c })" />
           <OutputPanel v-else-if="panelTab === 'output'" v-model="outputServer" />
-          <TerminalPanel v-show="panelTab === 'terminal'" ref="termPanel" :folder-name="rootName" @hide="hideTerminal" @error="toast" />
+          <TerminalPanel v-show="panelTab === 'terminal'" ref="termPanel" :folder-name="baseName(root)" :font-size="editorSettings.fontSize" @hide="hideTerminal" @error="toast" />
         </div>
       </section>
     </main>
 
     <footer class="ke-status">
-      <span>{{ rootName }}</span>
+      <span :title="roots.join('\n')">{{ rootName }}<template v-if="multi"> (Workspace)</template></span>
       <span v-if="indexing">Indexing files…</span>
       <button type="button" class="sb" :title="`${problemCounts.e} errors, ${problemCounts.w} warnings (Ctrl Shift M)`" :aria-label="`${problemCounts.e} errors, ${problemCounts.w} warnings`" @click="togglePanel('problems')">
         <span class="pi err" aria-hidden="true"></span>{{ problemCounts.e }} <span class="pi warn" aria-hidden="true"></span>{{ problemCounts.w }}
@@ -1444,6 +1598,32 @@ onBeforeUnmount(() => {
           <button type="submit" class="ke-btn pri">Preview</button>
         </div>
       </form>
+    </div>
+    <div v-if="wsPreview" class="ke-scrim">
+      <div class="ke-modal ke-ws" role="dialog" aria-modal="true" aria-labelledby="ke-ws-t" @keydown.esc="wsPreview = null">
+        <h2 id="ke-ws-t">{{ wsPreview.title }}</h2>
+        <p>Preview: Kova opens the folders below in one window. {{ wsPreview.source === 'Kova project group' ? 'From your Kova project group.' : wsPreview.source }}</p>
+        <ul class="ke-wsl">
+          <li v-for="f in wsPreview.folders" :key="f.path" :class="{ off: !f.exists || f.unsupported }">
+            <b>{{ f.name }}</b><span class="p">{{ f.path }}</span>
+            <span v-if="f.unsupported" class="why">Skipped: {{ f.unsupported }}</span>
+            <span v-else-if="!f.exists" class="why">Skipped: folder not found</span>
+          </li>
+        </ul>
+        <p v-if="wsPreview.ignored.length" class="ke-hint">Not applied: {{ wsPreview.ignored.join(', ') }}. Kova reads the folder list only.</p>
+        <div class="acts">
+          <button type="button" class="ke-btn" @click="wsPreview = null">Cancel</button>
+          <button v-focus type="button" class="ke-btn pri" :disabled="!usableFolders.length" @click="openPreviewWorkspace">Open {{ usableFolders.length }} folder{{ usableFolders.length === 1 ? '' : 's' }}</button>
+        </div>
+      </div>
+    </div>
+    <div v-if="settingsOpen" class="ke-scrim">
+      <div class="ke-modal ke-set" role="dialog" aria-modal="true" aria-labelledby="ke-set-t" @keydown.esc="settingsOpen = false">
+        <h2 id="ke-set-t">Editor settings</h2>
+        <p>Also in Kova › Settings › Editor. Changes apply right away.</p>
+        <EditorSettingsForm />
+        <div class="acts"><button v-focus type="button" class="ke-btn pri" @click="settingsOpen = false; focused.view?.focus()">Done</button></div>
+      </div>
     </div>
     <EditPreview v-if="preview" :title="preview.title" :note="preview.note" :files="preview.files" @apply="applyPreview" @cancel="preview = null; focused.view?.focus()" />
 
@@ -1522,6 +1702,14 @@ html.kova-editor, html.kova-editor body, html.kova-editor #app { height: 100%; m
 .ke-bulb { position: absolute; left: 2px; width: 20px; height: 18px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 3px; background: var(--surface2); color: var(--amber); cursor: pointer; z-index: 5; }
 .ke-input { width: 100%; box-sizing: border-box; height: 30px; padding: 0 10px; border: 1px solid var(--accent); border-radius: 6px; background: var(--bg); color: var(--text); font: 13px var(--font-sans); outline: none; }
 .ke-hint { margin-top: 6px !important; font-size: 12px; }
+.ke-ws { width: min(620px, calc(100% - 32px)); }
+.ke-set { width: min(560px, calc(100% - 32px)); margin-top: 8vh; }
+.ke-wsl { list-style: none; margin: 12px 0 0; padding: 0; max-height: 40vh; overflow: auto; border: 1px solid var(--border); border-radius: 6px; }
+.ke-wsl li { display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.ke-wsl li:last-child { border-bottom: 0; }
+.ke-wsl li .p { color: var(--muted); font-size: 12px; }
+.ke-wsl li .why { width: 100%; color: var(--amber); font-size: 12px; }
+.ke-wsl li.off b { color: var(--muted); }
 .ke-status .pi { display: inline-block; width: 7px; height: 7px; margin: 0 4px 1px 0; border-radius: 50%; background: var(--red); }
 .ke-status .pi.warn { margin-left: 6px; background: var(--amber); border-radius: 1px; transform: rotate(45deg); }
 .ke-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); text-align: center; padding: 0 16px; }

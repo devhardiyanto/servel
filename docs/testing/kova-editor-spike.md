@@ -117,6 +117,21 @@ Catatan MVP 3:
 - Operasi file di WorkspaceEdit (create/rename/delete file) belum didukung; pratinjau dan toast menyebut jumlah yang dilewati.
 - Formatter PHP dijalankan sebagai `php vendor/bin/<formatter> <file>` dengan PHP dari mise project bila ada, selain itu `php` di PATH.
 
+### MVP 4 · workspace dan Kova
+
+| No | Uji | Cara | Lulus bila | Hasil |
+|---|---|---|---|---|
+| M4-1 | Grup sebagai workspace | Kelompokkan 2 project di Projects. Di editor: palet › Workspaces: Open Kova Project Group… › pilih grup › Open | Jendela baru "Nama (Workspace)": Explorer menampilkan dua folder; Ctrl P, search, Problems, terminal jalan di kedua folder; project WSL dan folder yang hilang ditulis "Skipped" | ⬜ |
+| M4-2 | `.code-workspace` | Palet › Workspaces: Import .code-workspace (Preview)… › pilih file berisi `folders` relatif, komentar, dan `settings` | Preview menampilkan folder dan "Not applied: settings"; Open membuka workspace; file tidak diubah | ⬜ |
+| M4-3 | Tasks | Palet › Tasks: Run Task… di project Laravel + Vite | Daftar berisi script `package.json` (npm/pnpm/yarn/bun sesuai lockfile), script `composer.json` (tanpa hook pre/post), dan perintah project Kova (`{port}` terganti). Task berjalan di terminal baru bernama task itu, di folder yang benar | ⬜ |
+| M4-4 | Logs ke editor | Buat error PHP (`throw new Exception`) di project Laravel yang dijalankan Kova; buka Logs | Baris dengan `…\User.php:12` atau `on line 12` punya tombol kecil; klik membuka Kova Editor di file dan baris itu (jendela baru atau jendela yang sudah ada). Path relatif dari Vite (`src/App.vue:12:5`) ikut folder project | ⬜ |
+| M4-5 | Settings › Editor | Settings › About › Editor (tampil bila Kova Editor menyala): ubah ukuran huruf, tab size, word wrap, format on save, auto save. Juga palet › Preferences: Editor Settings (Ctrl ,) | Jendela editor yang terbuka langsung berubah (termasuk terminal); auto save "after a short delay" menyimpan sekitar 1 detik setelah berhenti mengetik; "when focus leaves" menyimpan saat pindah tab atau jendela | ⬜ |
+
+Catatan MVP 4:
+- Pindah atau salin file antar folder workspace yang berbeda ditolak dengan pesan (belum didukung).
+- Workspace memakai satu language server per bahasa untuk semua folder (folder pertama sebagai `rootUri`, semua folder di `workspaceFolders`).
+- Pengaturan editor disimpan di localStorage jendela Kova, bukan di config.
+
 ## RAM (S6)
 
 Angka "Kova" di status bar jendela utama sudah mencakup jendela editor, language server, dan terminal (semuanya proses anak Kova).

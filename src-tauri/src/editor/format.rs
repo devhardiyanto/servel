@@ -39,10 +39,10 @@ fn which_in(name: &str, path: &str) -> Option<PathBuf> {
     None
 }
 
-/// Nama formatter PHP di project ini (tanpa menjalankannya), atau None.
+/// Nama formatter PHP di project yang memuat `path` (tanpa menjalankannya), atau None.
 #[tauri::command]
-pub fn editor_php_formatter(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>) -> Result<Option<String>, String> {
-    let root = roots.0.lock().unwrap().get(window.label()).cloned().ok_or("this window has no folder")?;
+pub fn editor_php_formatter(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>, path: String) -> Result<Option<String>, String> {
+    let root = roots.root_for(window.label(), &path)?;
     Ok(detect(&root).map(|(n, _, _)| n.to_string()))
 }
 
@@ -50,7 +50,7 @@ pub fn editor_php_formatter(window: tauri::WebviewWindow, roots: tauri::State<'_
 /// punya formatter; `Ok(Some(nama))` bila formatter jalan (file mungkin berubah).
 #[tauri::command]
 pub async fn editor_format_file(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>, path: String) -> Result<Option<String>, String> {
-    let root = roots.0.lock().unwrap().get(window.label()).cloned().ok_or("this window has no folder")?;
+    let root = roots.root_for(window.label(), &path)?;
     let file = super::fs::resolve(&root, &path)?;
     let Some((name, script, args)) = detect(&root) else { return Ok(None) };
     let mut env = std::collections::HashMap::new();

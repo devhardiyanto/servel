@@ -1,14 +1,17 @@
-//! Kova Editor (spike): jendela editor terpisah per folder.
+//! Kova Editor: jendela editor terpisah per folder atau workspace.
 //!
-//! Satu folder = satu jendela (label `editor-<hash>`). Membuka folder yang
-//! sama memfokuskan jendela yang ada. Perintah file hanya boleh menyentuh
-//! path di dalam folder milik jendela pemanggil (lihat `fs::resolve`).
+//! Satu folder = satu jendela (label `editor-<hash>`). Workspace (MVP 4: grup
+//! project Kova atau `.code-workspace`) = beberapa folder dalam satu jendela.
+//! Membuka folder/workspace yang sama memfokuskan jendela yang ada. Perintah
+//! file hanya boleh menyentuh path di dalam folder milik jendela pemanggil
+//! (lihat `EditorRoots::root_for` dan `fs::resolve`).
 //!
 //! Status spike: belum dirilis. Dibuka hanya bila "Kova Editor (spike)"
 //! dinyalakan di Settings › About.
 
 pub mod backup;
 pub mod encoding;
+pub mod kova;
 pub mod format;
 pub mod fs;
 pub mod lsp;
@@ -18,15 +21,44 @@ pub mod term;
 pub mod watch;
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::{AppHandle, Manager, Runtime, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewUrl, WebviewWindowBuilder};
 
 pub const LABEL_PREFIX: &str = "editor-";
 
-/// Folder yang dibuka tiap jendela editor (label → root kanonik).
+/// Folder milik satu jendela editor (kanonik). Jendela folder tunggal punya
+/// satu folder; workspace punya beberapa, folder pertama jadi folder utama.
+#[derive(Clone, Debug)]
+pub struct Workspace {
+    pub name: String,
+    pub folders: Vec<PathBuf>,
+    pub single: bool,
+}
+
+/// Workspace per jendela editor (label → folder).
 #[derive(Default)]
-pub struct EditorRoots(pub Mutex<HashMap<String, PathBuf>>);
+pub struct EditorRoots(pub Mutex<HashMap<String, Workspace>>);
+
+impl EditorRoots {
+    pub fn folders(&self, label: &str) -> Result<Vec<PathBuf>, String> {
+        self.0.lock().unwrap().get(label).map(|w| w.folders.clone()).filter(|f| !f.is_empty()).ok_or_else(|| "this window has no folder".to_string())
+    }
+    pub fn primary(&self, label: &str) -> Result<PathBuf, String> {
+        Ok(self.folders(label)?.remove(0))
+    }
+    /// Folder yang memuat `path`. Path relatif dihitung dari folder utama.
+    pub fn root_for(&self, label: &str, path: &str) -> Result<PathBuf, String> {
+        let folders = self.folders(label)?;
+        if !Path::new(path).is_absolute() {
+            return Ok(folders[0].clone());
+        }
+        folders
+            .into_iter()
+            .find(|f| fs::resolve(f, path).is_ok() || ops::resolve_entry(f, path).is_ok())
+            .ok_or_else(|| "path is outside this folder".to_string())
+    }
+}
 
 pub fn is_editor(label: &str) -> bool {
     label.starts_with(LABEL_PREFIX)
@@ -34,8 +66,22 @@ pub fn is_editor(label: &str) -> bool {
 
 /// Label stabil untuk satu folder: membuka folder yang sama memakai jendela yang sama.
 fn label_for(root: &std::path::Path) -> String {
+    label_for_key(&root.to_string_lossy())
+}
+
+/// Label workspace: dari daftar folder (urutan tidak berpengaruh).
+fn label_for_folders(folders: &[PathBuf]) -> String {
+    if folders.len() == 1 {
+        return label_for(&folders[0]);
+    }
+    let mut keys: Vec<String> = folders.iter().map(|f| f.to_string_lossy().to_lowercase()).collect();
+    keys.sort();
+    label_for_key(&format!("workspace|{}", keys.join("|")))
+}
+
+fn label_for_key(key: &str) -> String {
     use sha2::{Digest, Sha256};
-    let key = root.to_string_lossy().to_lowercase();
+    let key = key.to_lowercase();
     let h = Sha256::digest(key.as_bytes());
     format!("{}{}", LABEL_PREFIX, h.iter().take(6).map(|b| format!("{:02x}", b)).collect::<String>())
 }
@@ -51,28 +97,74 @@ fn encode_query(s: &str) -> String {
     out
 }
 
-/// Buka folder di Kova Editor, atau fokuskan jendela yang sudah membukanya.
-/// `async` karena membuat jendela dari command sinkron bisa macet di Windows.
-#[tauri::command]
-pub async fn editor_open(app: AppHandle, folder: String) -> Result<String, String> {
-    let root = std::fs::canonicalize(&folder).map_err(|e| format!("{}: {}", folder, e))?;
+fn canonical_dir(folder: &str) -> Result<PathBuf, String> {
+    let root = std::fs::canonicalize(folder).map_err(|e| format!("{}: {}", folder, e))?;
     if !root.is_dir() {
         return Err(format!("{} is not a folder", folder));
     }
-    let label = label_for(&root);
+    Ok(root)
+}
+
+/// File yang dibuka di baris tertentu (mis. dari path:line di Logs).
+#[derive(serde::Serialize, Clone)]
+struct OpenAt {
+    path: String,
+    line: Option<u32>,
+}
+
+/// Buka folder di Kova Editor, atau fokuskan jendela yang sudah membukanya.
+/// `file` dan `line` (opsional) membuka file itu di baris tersebut.
+/// `async` karena membuat jendela dari command sinkron bisa macet di Windows.
+#[tauri::command]
+pub async fn editor_open(app: AppHandle, folder: String, file: Option<String>, line: Option<u32>) -> Result<String, String> {
+    let root = canonical_dir(&folder)?;
+    let name = root.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| fs::display_path(&root));
+    open_window(app, Workspace { name, folders: vec![root], single: true }, file, line).await
+}
+
+/// Buka beberapa folder sebagai satu workspace (grup project Kova atau
+/// `.code-workspace`). Folder yang tidak ada dilewati; minimal satu harus ada.
+#[tauri::command]
+pub async fn editor_open_workspace(app: AppHandle, name: String, folders: Vec<String>) -> Result<String, String> {
+    let mut list: Vec<PathBuf> = Vec::new();
+    for f in &folders {
+        if let Ok(p) = canonical_dir(f) {
+            if !list.contains(&p) {
+                list.push(p);
+            }
+        }
+    }
+    if list.is_empty() {
+        return Err("none of the folders exist on this PC".to_string());
+    }
+    let name = if name.trim().is_empty() { "Workspace".to_string() } else { name.trim().to_string() };
+    open_window(app, Workspace { name, single: list.len() == 1, folders: list }, None, None).await
+}
+
+async fn open_window(app: AppHandle, ws: Workspace, file: Option<String>, line: Option<u32>) -> Result<String, String> {
+    let label = label_for_folders(&ws.folders);
     if let Some(w) = app.get_webview_window(&label) {
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
+        if let Some(path) = file {
+            let _ = app.emit_to(label.as_str(), "kova-editor-open", OpenAt { path, line });
+        }
         return Ok(label);
     }
-    let display = fs::display_path(&root);
-    let name = root.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| display.clone());
-    app.state::<EditorRoots>().0.lock().unwrap().insert(label.clone(), root.clone());
+    let display = fs::display_path(&ws.folders[0]);
+    let title = if ws.single { format!("{} · Kova Editor", ws.name) } else { format!("{} (Workspace) · Kova Editor", ws.name) };
+    app.state::<EditorRoots>().0.lock().unwrap().insert(label.clone(), ws.clone());
 
-    let url = format!("index.html?view=editor&root={}", encode_query(&display));
+    let mut url = format!("index.html?view=editor&root={}", encode_query(&display));
+    if let Some(f) = &file {
+        url.push_str(&format!("&file={}", encode_query(f)));
+        if let Some(l) = line {
+            url.push_str(&format!("&line={}", l));
+        }
+    }
     let built = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(url.into()))
-        .title(format!("{} · Kova Editor", name))
+        .title(title)
         .inner_size(1200.0, 780.0)
         .min_inner_size(640.0, 400.0)
         .background_color(tauri::window::Color(0x15, 0x17, 0x1b, 0xff))
@@ -85,20 +177,29 @@ pub async fn editor_open(app: AppHandle, folder: String) -> Result<String, Strin
         }
     };
     disable_browser_keys(&win);
-    watch_crashes(&win, display.clone());
+    watch_crashes(&win, ws);
     Ok(label)
 }
 
-/// Folder milik jendela ini (dipakai halaman editor saat dimuat).
+/// Folder utama jendela ini (dipakai halaman editor saat dimuat).
 #[tauri::command]
 pub fn editor_root(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>) -> Result<String, String> {
-    roots
-        .0
-        .lock()
-        .unwrap()
-        .get(window.label())
-        .map(|p| fs::display_path(p))
-        .ok_or_else(|| "this window has no folder".to_string())
+    roots.primary(window.label()).map(|p| fs::display_path(&p))
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceInfo {
+    name: String,
+    folders: Vec<String>,
+    single: bool,
+}
+
+/// Nama dan semua folder jendela ini.
+#[tauri::command]
+pub fn editor_workspace(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>) -> Result<WorkspaceInfo, String> {
+    let ws = roots.0.lock().unwrap().get(window.label()).cloned().ok_or("this window has no folder")?;
+    Ok(WorkspaceInfo { name: ws.name, folders: ws.folders.iter().map(|p| fs::display_path(p)).collect(), single: ws.single })
 }
 
 /// Bawa jendela utama Kova ke depan dari editor.
@@ -164,7 +265,7 @@ pub fn editor_info() -> EditorInfo {
 /// halaman dimuat ulang; file yang belum disimpan kembali dari cadangan
 /// (`backup`). Browser process keluar → jendela dibuka ulang untuk folder yang sama.
 #[cfg(windows)]
-fn watch_crashes(win: &tauri::WebviewWindow, folder: String) {
+fn watch_crashes(win: &tauri::WebviewWindow, ws: Workspace) {
     use webview2_com::Microsoft::Web::WebView2::Win32::*;
     use webview2_com::ProcessFailedEventHandler;
     let app = win.app_handle().clone();
@@ -190,13 +291,13 @@ fn watch_crashes(win: &tauri::WebviewWindow, folder: String) {
                     let _ = s.Reload();
                 }
             } else if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED {
-                let (app, label, folder) = (app.clone(), label.clone(), folder.clone());
+                let (app, label, ws) = (app.clone(), label.clone(), ws.clone());
                 tauri::async_runtime::spawn(async move {
                     if let Some(w) = app.get_webview_window(&label) {
                         let _ = w.destroy();
                     }
                     tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-                    let _ = editor_open(app, folder).await;
+                    let _ = open_window(app, ws, None, None).await;
                 });
             }
             Ok(())
@@ -207,7 +308,7 @@ fn watch_crashes(win: &tauri::WebviewWindow, folder: String) {
 }
 
 #[cfg(not(windows))]
-fn watch_crashes(_win: &tauri::WebviewWindow, _folder: String) {}
+fn watch_crashes(_win: &tauri::WebviewWindow, _ws: Workspace) {}
 
 #[cfg(test)]
 mod tests {
@@ -220,6 +321,32 @@ mod tests {
         assert_eq!(a, b);
         assert!(is_editor(&a));
         assert_ne!(a, label_for(std::path::Path::new("C:\\dev\\other")));
+    }
+
+    #[test]
+    fn workspace_label_ignores_order_and_differs_from_folder() {
+        let a = PathBuf::from("C:\\dev\\shop-api");
+        let b = PathBuf::from("C:\\dev\\docs-site");
+        let ab = label_for_folders(&[a.clone(), b.clone()]);
+        assert_eq!(ab, label_for_folders(&[b, a.clone()]));
+        assert_ne!(ab, label_for(&a));
+        assert_eq!(label_for_folders(std::slice::from_ref(&a)), label_for(&a));
+    }
+
+    #[test]
+    fn root_for_picks_the_folder_that_holds_the_path() {
+        let base = std::env::temp_dir().join(format!("kova-roots-{}", std::process::id()));
+        std::fs::create_dir_all(base.join("a/src")).unwrap();
+        std::fs::create_dir_all(base.join("b")).unwrap();
+        let a = std::fs::canonicalize(base.join("a")).unwrap();
+        let b = std::fs::canonicalize(base.join("b")).unwrap();
+        let roots = EditorRoots::default();
+        roots.0.lock().unwrap().insert("w".into(), Workspace { name: "x".into(), folders: vec![a.clone(), b.clone()], single: false });
+        assert_eq!(roots.root_for("w", &b.join("new.txt").to_string_lossy()).unwrap(), b);
+        assert_eq!(roots.root_for("w", &a.join("src").to_string_lossy()).unwrap(), a);
+        assert_eq!(roots.root_for("w", "src").unwrap(), a);
+        assert!(roots.root_for("w", &base.join("c.txt").to_string_lossy()).is_err());
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]

@@ -192,7 +192,7 @@ pub fn editor_search(
     query: Query,
     on_result: Channel<serde_json::Value>,
 ) -> Result<u64, String> {
-    let root: PathBuf = roots.0.lock().unwrap().get(window.label()).cloned().ok_or("this window has no folder")?;
+    let folders: Vec<PathBuf> = roots.folders(window.label())?;
     let id = searches.next.fetch_add(1, Ordering::Relaxed) + 1;
     let cancel = Arc::new(AtomicBool::new(false));
     if let Some((_, old)) = searches.running.lock().unwrap().insert(window.label().to_string(), (id, cancel.clone())) {
@@ -203,9 +203,28 @@ pub fn editor_search(
         let emit = move |path: String, hits: Vec<Hit>| {
             let _ = ch.send(json!({ "file": path, "hits": hits }));
         };
-        let msg = match run(&root, &query, &cancel, &emit) {
-            Ok((files, matches, truncated)) => json!({ "done": true, "files": files, "matches": matches, "truncated": truncated, "cancelled": cancel.load(Ordering::Relaxed) }),
-            Err(e) => json!({ "error": e }),
+        // Workspace: tiap folder dicari bergantian.
+        let (mut files, mut matches, mut truncated) = (0, 0, false);
+        let mut error = None;
+        for root in &folders {
+            match run(root, &query, &cancel, &emit) {
+                Ok((f, m, t)) => {
+                    files += f;
+                    matches += m;
+                    truncated |= t;
+                }
+                Err(e) => {
+                    error = Some(e);
+                    break;
+                }
+            }
+            if truncated || cancel.load(Ordering::Relaxed) {
+                break;
+            }
+        }
+        let msg = match error {
+            None => json!({ "done": true, "files": files, "matches": matches, "truncated": truncated, "cancelled": cancel.load(Ordering::Relaxed) }),
+            Some(e) => json!({ "error": e }),
         };
         let _ = on_result.send(msg);
     });

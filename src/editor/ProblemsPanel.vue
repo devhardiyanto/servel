@@ -3,9 +3,9 @@
 // Klik baris membuka file di posisi masalahnya.
 import { computed, ref } from 'vue'
 import { problems, type LspDiag } from './lsp'
-import { baseName, relPath } from './paths'
+import { baseName } from './paths'
 
-const props = defineProps<{ root: string }>()
+const props = defineProps<{ rel: (path: string) => string }>()
 const emit = defineEmits<{ open: [path: string, line: number, col: number] }>()
 const filter = ref('')
 const collapsed = ref(new Set<string>())
@@ -16,7 +16,7 @@ const files = computed(() => {
   const list = [...problems.values()]
     .map((f) => ({
       ...f,
-      rel: relPath(f.path, props.root),
+      rel: props.rel(f.path),
       diags: [...f.diags]
         .filter((d) => !q || d.message.toLowerCase().includes(q) || f.path.toLowerCase().includes(q))
         .sort((a, b) => (a.severity ?? 1) - (b.severity ?? 1) || a.range.start.line - b.range.start.line),

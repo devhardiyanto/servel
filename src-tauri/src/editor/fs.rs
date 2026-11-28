@@ -29,8 +29,9 @@ pub fn display_path(p: &Path) -> String {
     }
 }
 
-fn root_of(window: &tauri::WebviewWindow, roots: &EditorRoots) -> Result<PathBuf, String> {
-    roots.0.lock().unwrap().get(window.label()).cloned().ok_or_else(|| "this window has no folder".to_string())
+/// Folder jendela ini yang memuat `path` (workspace bisa punya beberapa).
+fn root_of(window: &tauri::WebviewWindow, roots: &EditorRoots, path: &str) -> Result<PathBuf, String> {
+    roots.root_for(window.label(), path)
 }
 
 /// Path kanonik di dalam `root`, atau error. File yang belum ada diperiksa
@@ -83,7 +84,7 @@ pub fn list_dir(dir: &Path) -> Result<Vec<Entry>, String> {
 
 #[tauri::command]
 pub fn editor_list_dir(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>, path: String) -> Result<Vec<Entry>, String> {
-    let root = root_of(&window, &roots)?;
+    let root = root_of(&window, &roots, &path)?;
     list_dir(&resolve(&root, &path)?)
 }
 
@@ -104,10 +105,19 @@ pub fn index(root: &Path) -> Vec<String> {
     out
 }
 
+/// Index Quick Open per folder workspace: `files[i]` relatif ke `folders[i]`.
+#[derive(Serialize)]
+pub struct Index {
+    folders: Vec<String>,
+    files: Vec<Vec<String>>,
+}
+
 #[tauri::command]
-pub async fn editor_index(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>) -> Result<Vec<String>, String> {
-    let root = root_of(&window, &roots)?;
-    tokio::task::spawn_blocking(move || index(&root)).await.map_err(|e| e.to_string())
+pub async fn editor_index(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>) -> Result<Index, String> {
+    let folders = roots.folders(window.label())?;
+    tokio::task::spawn_blocking(move || Index { folders: folders.iter().map(|f| display_path(f)).collect(), files: folders.iter().map(|f| index(f)).collect() })
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[derive(Serialize, Debug, PartialEq)]
@@ -137,7 +147,7 @@ pub fn decode(bytes: &[u8], forced: Option<&str>) -> Result<(String, String, boo
 /// Baca file. `encoding` diisi saat pengguna memilih "Reopen with encoding".
 #[tauri::command]
 pub fn editor_read(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>, path: String, encoding: Option<String>) -> Result<FileText, String> {
-    let root = root_of(&window, &roots)?;
+    let root = root_of(&window, &roots, &path)?;
     let p = resolve(&root, &path)?;
     read_text(&p, encoding.as_deref())
 }
@@ -192,7 +202,7 @@ pub fn editor_write(
     encoding: Option<String>,
     expected_mtime: Option<u64>,
 ) -> Result<u64, String> {
-    let root = root_of(&window, &roots)?;
+    let root = root_of(&window, &roots, &path)?;
     let p = resolve(&root, &path)?;
     if let (Some(exp), Ok(meta)) = (expected_mtime, std::fs::metadata(&p)) {
         if mtime_ms(&meta) != exp {
@@ -209,7 +219,7 @@ pub fn editor_write(
 /// mendapat fokus untuk mendeteksi perubahan dari luar (watcher menyusul).
 #[tauri::command]
 pub fn editor_stat(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>, path: String) -> Result<Option<u64>, String> {
-    let root = root_of(&window, &roots)?;
+    let root = root_of(&window, &roots, &path)?;
     let p = resolve(&root, &path)?;
     Ok(std::fs::metadata(&p).ok().map(|m| mtime_ms(&m)))
 }
