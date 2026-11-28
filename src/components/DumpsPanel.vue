@@ -10,6 +10,7 @@ import UiInput from '@/components/ui/UiInput.vue'
 import UiSegmented from '@/components/ui/UiSegmented.vue'
 import UiToggle from '@/components/ui/UiToggle.vue'
 import DumpTree from '@/components/DumpTree.vue'
+import InspectorPanel from '@/components/InspectorPanel.vue'
 import { useConfig } from '@/composables/useConfig'
 import type { Dump, DumpsStatus } from '@/composables/useDumps'
 import { filterDumps, type DumpKind } from '@/utils/dumps'
@@ -26,6 +27,13 @@ const status = ref<DumpsStatus | null>(null)
 const paused = ref(false)
 const error = ref('')
 const kind = ref<DumpKind>('all')
+/** Laravel: Dumps atau Requests (Inspector). */
+const view = ref<'dumps' | 'requests'>('dumps')
+const views = [
+  { value: 'dumps', label: 'Dumps' },
+  { value: 'requests', label: 'Requests' },
+]
+const inspector = ref<InstanceType<typeof InspectorPanel> | null>(null)
 const query = ref('')
 /** Dump yang ditampilkan sebagai teks, bukan pohon (kunci = waktu + indeks). */
 const asText = ref(new Set<string>())
@@ -54,6 +62,7 @@ async function refresh(): Promise<void> {
 async function clear(): Promise<void> {
   await invoke('dumps_clear', { projectId: props.project.id })
   items.value = []
+  inspector.value?.clear()
 }
 
 async function toggleProject(): Promise<void> {
@@ -125,6 +134,7 @@ onMounted(async () => {
 })
 watch(() => props.project.id, () => {
   items.value = []
+  view.value = 'dumps'
   changedWhileRunning.value = false
   void refresh()
 })
@@ -138,19 +148,27 @@ onBeforeUnmount(() => { offNew?.(); offStatus?.() })
     <div class="dp-bar">
       <span class="dp-state" :class="status?.state" role="status">{{ stateText }}</span>
       <UiButton :aria-pressed="paused" @click="paused = !paused">{{ paused ? 'Resume' : 'Pause' }}</UiButton>
-      <UiButton :disabled="!items.length" @click="clear">Clear</UiButton>
+      <UiButton :disabled="!items.length && !inspector?.count" @click="clear">Clear</UiButton>
     </div>
+    <UiSegmented v-if="status?.laravel" v-model="view" :options="views" label="Show" />
     <div class="dp-switch">
       <UiToggle size="sm" label="Catch dumps for this project" :on="on" @click="toggleProject" />
       <span>Catch dumps for this project</span>
       <span v-if="changedWhileRunning" class="dp-hint">Restart {{ project.name }} to apply.</span>
     </div>
-    <div v-if="items.length" class="dp-filters">
-      <UiSegmented v-model="kind" :options="kinds" label="Show dumps from" />
-      <UiInput v-model="query" class="dp-search" type="search" aria-label="Search dumps" placeholder="Search dumps" />
+    <div v-if="items.length || view === 'requests'" class="dp-filters">
+      <UiSegmented v-if="view === 'dumps'" v-model="kind" :options="kinds" label="Show dumps from" />
+      <UiInput
+        v-model="query"
+        class="dp-search"
+        type="search"
+        :aria-label="view === 'dumps' ? 'Search dumps' : 'Search requests'"
+        :placeholder="view === 'dumps' ? 'Search dumps' : 'Search requests, SQL, logs'"
+      />
     </div>
     <p v-if="error" class="dp-err" role="alert">{{ error }}</p>
-    <p v-if="!newest.length" class="dp-empty">
+    <InspectorPanel v-if="view === 'requests' && status?.laravel" ref="inspector" :project-id="project.id" :paused="paused" :query="query" />
+    <p v-else-if="!newest.length" class="dp-empty">
       No dumps yet. Call <code>dump($value)</code> or <code>dd($value)</code> in this project; they show up here instead of in the page.
     </p>
     <p v-else-if="!shown.length" class="dp-empty">No dump matches these filters.</p>

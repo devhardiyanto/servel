@@ -316,7 +316,7 @@ Ringkasan untuk putaran rilis. Uji rinci: [kova-editor-spike.md](kova-editor-spi
 | TC-X5 | Klik `file:baris` di kartu dump. | VS Code terbuka di baris itu. | ⬜ | ⬜ | | D3 |
 | TC-X6 | Dumps dimatikan; buka route yang sama. | Dump tampil di halaman seperti biasa; proses penerima `receiver.php` berhenti. | ⬜ | ⬜ | | D8 |
 
-## Y · Dumps 1 (AR)
+## Y · Dumps 1 dan Inspector (AR, AS)
 
 Lanjutan TC-X4–X6. Belum diuji di Windows dan belum diuji dengan project Laravel asli (pohon nilai baru diuji dengan stub VarDumper).
 
@@ -329,6 +329,10 @@ Lanjutan TC-X4–X6. Belum diuji di Windows dan belum diuji dengan project Larav
 | TC-Y5 | Matikan **Catch dumps for this project** saat project berjalan. | Muncul "Restart … to apply."; setelah restart dump tampil di halaman lagi; menyalakan kembali memulihkan tangkapan. Settings › Dumps tetap menjadi saklar utama. | ⬜ | ⬜ | | |
 | TC-Y6 | Kirim lebih dari 200 dump (loop `dump($i)`). | Hanya 200 terbaru yang tersimpan; badge tab berhenti di 200. | ⬜ | ⬜ | | |
 | TC-Y7 | Project Vue atau Go (tanpa `vendor/symfony/var-dumper`). | Tab Dumps tidak muncul. | ⬜ | ⬜ | | |
+| TC-Y8 | Project Laravel: tab Dumps › **Requests**, buka beberapa halaman. | Satu baris per request (metode, URL, status, durasi, ringkasan); dibuka: linimasa query (SQL, binding, durasi), log, mail, exception. Rincian: [inspector-spike.md](inspector-spike.md) I1–I8. | ⬜ | ⬜ | | |
+| TC-Y9 | Halaman dengan N+1 (relasi di loop). | Query yang diulang 3 kali atau lebih bertanda "possible N+1" dan ringkasan menulis "1 possible N+1". | ⬜ | ⬜ | | |
+| TC-Y10 | Queue worker sebagai proses pendamping; job sukses dan gagal. | Baris per job; job gagal bergaris merah dengan pesan error. | ⬜ | ⬜ | | |
+| TC-Y11 | Project Laravel tanpa `bootstrap/cache/packages.php`. | App tetap normal; log `[dumps] Inspector is off…`; Dumps tetap jalan. | ⬜ | ⬜ | | |
 
 ## MA · Mail per project (AV)
 

@@ -29,6 +29,8 @@ export interface DumpsStatus {
   php: string | null
   varDumper: string | null
   count: number
+  /** Project Laravel: tab Dumps punya tampilan Requests (Inspector). */
+  laravel: boolean
 }
 
 export const dumpsEnabled = ref(false)

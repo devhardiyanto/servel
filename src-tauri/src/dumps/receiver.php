@@ -46,6 +46,16 @@ $limit = 256 * 1024;
 $treeLimit = 512 * 1024;
 
 $server->listen(static function (Data $data, array $context, int $clientId) use ($dumper, $out, $limit, $hasTree, $treeLimit): void {
+    // Inspector (AS): batch JSON dari inspector.php, ditandai konteks `kova`.
+    if (isset($context['kova']['inspector'])) {
+        $batch = json_decode((string) $data->getValue(), true);
+        if (is_array($batch)) {
+            $batch['type'] = 'inspect';
+            $batch['client'] = $clientId;
+            $out($batch);
+        }
+        return;
+    }
     $text = (string) $dumper->dump($data, true);
     $tree = null;
     if ($hasTree) {
