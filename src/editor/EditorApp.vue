@@ -18,20 +18,29 @@ import { getCurrentWebview } from '@tauri-apps/api/webview'
 import TerminalPanel from './TerminalPanel.vue'
 import Explorer from './Explorer.vue'
 import SearchPanel from './SearchPanel.vue'
+import ProblemsPanel from './ProblemsPanel.vue'
+import OutputPanel from './OutputPanel.vue'
+import EditPreview, { type PreviewFile } from './EditPreview.vue'
 import QuickPick, { type PickItem } from './QuickPick.vue'
 import ContextMenu, { type MenuItem } from './ContextMenu.vue'
 import {
   editorRoot, indexFiles, readFile, writeFile, statFile, showMain, errorCode, errorText,
-  backupPut, backupDrop, backupList, editorInfo, watchFolder, ENCODINGS, encodingLabel,
+  backupPut, backupDrop, backupList, editorInfo, watchFolder, ENCODINGS, encodingLabel, phpFormatter, formatFile,
 } from './api'
 import { langFor } from './languages'
 import { kovaTheme, kovaHighlight } from './theme'
 import { rank } from './fuzzy'
 import { chord } from './keys'
-import { documentSymbols, lspFor, setupLsp, status as lspStatus, uriPath, type Server } from './lsp'
+import {
+  INSTALL, capabilities, documentSymbols, lspClosed, lspFor, lspRequest, pathUri, problems, restartServer, setupLsp,
+  status as lspStatus, uriPath, type LspDiag, type Server,
+} from './lsp'
+import { editorSettings, followSettings } from './settings'
 import { baseName, dirName, isInside, movedPath, relPath, samePath } from './paths'
 import { chainAt, flatten, kindName, normalize, type FlatSym, type Sym } from './symbols'
-import { applyTextEdits, lineEditsToTextEdits, toOffsets, type LineEdit, type TextEdit } from './edits'
+import {
+  applyTextEdits, lineEditsToTextEdits, minimalChange, previewLines, toOffsets, workspaceEditFiles, type LineEdit, type TextEdit,
+} from './edits'
 
 type Eol = '\n' | '\r\n'
 interface Banner { kind: 'conflict' | 'changed' | 'deleted' | 'error' | 'large' | 'restored'; text: string }
@@ -113,7 +122,10 @@ function onUpdate(u: ViewUpdate): void {
     if (t.preview) t.preview = false
     scheduleBackup()
   }
-  if ((u.docChanged || u.selectionSet) && g === focused.value) updateCursor(u.state)
+  if ((u.docChanged || u.selectionSet) && g === focused.value) {
+    updateCursor(u.state)
+    scheduleBulb()
+  }
   if (u.docChanged || u.selectionSet) setCrumbPos(g, u.state)
   if (u.docChanged) scheduleSymbols(t)
 }
@@ -368,6 +380,10 @@ async function loadQuickSymbols(): Promise<void> {
 
 async function save(t: Tab | null = current.value, force = false): Promise<boolean> {
   if (!t) return false
+  // Format on save: PHP memakai formatter project (setelah file ditulis),
+  // bahasa lain (dan PHP tanpa formatter project) memakai LSP sebelum ditulis.
+  const phpTool = editorSettings.formatOnSave && !t.large && isPhp(t) ? await projectFormatter() : null
+  if (editorSettings.formatOnSave && !t.large && !phpTool && !force) await formatTab(t, true)
   const st = docOf(t)
   try {
     t.mtime = await writeFile(t.path, st.doc.toString(), t.eol, t.bom, t.encoding, force ? null : t.mtime)
@@ -376,6 +392,7 @@ async function save(t: Tab | null = current.value, force = false): Promise<boole
     t.preview = false
     if (t.banner?.kind !== 'large') t.banner = null
     void backupDrop(t.path).catch(() => {})
+    if (phpTool) await runProjectFormatter(t, phpTool)
     return true
   } catch (e) {
     const code = errorCode(e)
@@ -409,6 +426,7 @@ async function useDisk(t: Tab): Promise<void> {
 
 /** Satu tab: file berubah, hilang, atau kembali di disk. */
 async function checkTab(t: Tab): Promise<void> {
+  if (formatting.has(t.path)) return
   let m: number | null
   try { m = await statFile(t.path) } catch { return }
   if (m === null) {
@@ -455,8 +473,10 @@ async function retarget(t: Tab, path: string): Promise<void> {
   const ns = markRaw(EditorState.create({ doc: st.doc, selection: st.selection, extensions: extensions(langExt, t.readonly, lsp.ext) }))
   const v = viewOf(t)
   if (t.dirty) void backupDrop(t.path).catch(() => {})
+  const old = t.path
   Object.assign(t, { path, name, rel: relPath(path, root.value), lang: lang?.name ?? 'Plain text', server: lsp.server, state: ns })
   if (v) v.setState(ns)
+  lspClosed(old)
   if (t.dirty) scheduleBackup()
   try { t.mtime = await statFile(path) } catch { /* biarkan */ }
 }
@@ -490,6 +510,9 @@ async function closeTab(gi = fg.value, i = groups.value[gi]?.active ?? -1): Prom
   const wasActive = i === g.active
   if (wasActive) stash(g)
   g.tabs.splice(i, 1)
+  // Tab tidak terlihat lagi: tutup di server (yang tampil ditutup oleh plugin).
+  if (!wasActive) lspClosed(t.path)
+  else queueMicrotask(() => lspClosed(t.path))
   if (!g.tabs.length) {
     g.active = -1
     g.view?.setState(emptyState())
@@ -550,6 +573,12 @@ const commands: Cmd[] = [
   { label: 'View: Toggle Terminal', keys: 'Ctrl `', run: toggleTerminal },
   { label: 'Terminal: New Terminal', keys: 'Ctrl Shift `', run: newTerminal },
   { label: 'Kova: About Kova Editor', run: about },
+  { label: 'Rename Symbol', keys: 'F2', run: renameSymbol },
+  { label: 'Quick Fix…', keys: 'Ctrl .', run: () => showCodeActions() },
+  { label: 'Format Document', keys: 'Shift Alt F', run: () => { if (current.value) void formatTab(current.value, false) } },
+  { label: 'View: Toggle Problems', keys: 'Ctrl Shift M', run: () => togglePanel('problems') },
+  { label: 'View: Show Output', keys: 'Ctrl Shift U', run: () => togglePanel('output') },
+  { label: 'Language Server: Restart', run: () => { if (current.value?.server) void restartServer(current.value.server) } },
 ]
 const quickItems = computed<PickItem[]>(() => {
   const t = qo.text
@@ -777,6 +806,13 @@ function globalKey(e: KeyboardEvent): boolean {
     'Ctrl+Tab': () => g.tabs.length && activate(fg.value, (g.active + 1) % g.tabs.length),
     'Ctrl+Shift+Tab': () => g.tabs.length && activate(fg.value, (g.active - 1 + g.tabs.length) % g.tabs.length),
     'Ctrl+K': () => { chordK = Date.now() },
+    ...(inEditor(e) ? {
+      'F2': () => void renameSymbol(),
+      'Ctrl+.': () => void showCodeActions(),
+      'Alt+Shift+F': () => { if (current.value) void formatTab(current.value, false) },
+    } : {}),
+    'Ctrl+Shift+M': () => togglePanel('problems'),
+    'Ctrl+Shift+U': () => togglePanel('output'),
     'Ctrl+`': toggleTerminal,
     'Ctrl+Shift+`': newTerminal,
   }
@@ -785,25 +821,41 @@ function globalKey(e: KeyboardEvent): boolean {
   fn()
   return true
 }
+/** Pintasan khusus editor (F2, Ctrl ., format) hanya saat fokus di editor. */
+function inEditor(e: KeyboardEvent): boolean {
+  return e.target instanceof HTMLElement && !!e.target.closest('.cm-editor')
+}
 function onKey(e: KeyboardEvent): void {
   if (!e.defaultPrevented && globalKey(e)) e.preventDefault()
 }
 
-// ---------- terminal
+// ---------- panel bawah: Problems, Output, Terminal
+type PanelTab = 'problems' | 'output' | 'terminal'
 const panelOpen = ref(false)
+const panelTab = ref<PanelTab>('terminal')
+const outputServer = ref<Server | null>(null)
 const termPanel = ref<InstanceType<typeof TerminalPanel> | null>(null)
-function toggleTerminal(): void {
-  if (panelOpen.value) {
+function togglePanel(tab: PanelTab): void {
+  if (panelOpen.value && panelTab.value === tab) {
     panelOpen.value = false
     focused.value.view?.focus()
     return
   }
   panelOpen.value = true
-  void nextTick(() => termPanel.value?.reveal())
+  panelTab.value = tab
+  if (tab === 'terminal') void nextTick(() => termPanel.value?.reveal())
+}
+function toggleTerminal(): void {
+  togglePanel('terminal')
 }
 function newTerminal(): void {
   panelOpen.value = true
+  panelTab.value = 'terminal'
   void nextTick(() => termPanel.value?.add())
+}
+function showPanelTab(tab: PanelTab): void {
+  panelTab.value = tab
+  if (tab === 'terminal') void nextTick(() => termPanel.value?.reveal())
 }
 function hideTerminal(): void {
   panelOpen.value = false
@@ -951,16 +1003,262 @@ const dirtyCount = computed(() => allTabs.value.filter((t) => t.dirty).length)
 const lspOf = (t: Tab) => (t.server ? lspStatus[t.server] : undefined)
 function lspText(t: Tab): string {
   const s = lspOf(t)
-  if (!s) return ''
-  if (s.state === 'running') return s.text
+  if (!s || !t.server) return ''
+  if (s.state === 'running') return s.label
   if (s.state === 'starting') return 'Starting language server…'
-  if (s.state === 'missing') return 'Language server not installed'
-  return 'Language server stopped'
+  if (s.state === 'restarting') return `Restarting ${s.label}…`
+  if (s.state === 'missing') return `Install ${INSTALL[t.server].name} for ${t.lang}`
+  return `${s.label} stopped`
+}
+function lspMenu(ev: MouseEvent, t: Tab): void {
+  const server = t.server
+  if (!server) return
+  const s = lspStatus[server]
+  const box = (ev.currentTarget as HTMLElement).getBoundingClientRect()
+  menu.value = {
+    x: box.left, y: box.top - 8 - 4 * 30,
+    items: [
+      { label: s?.state === 'missing' ? 'Retry' : 'Restart', run: () => restartServer(server) },
+      { label: 'View log', run: () => { outputServer.value = server; panelOpen.value = true; panelTab.value = 'output' } },
+      { label: `Copy install command: ${INSTALL[server].command}`, run: () => void navigator.clipboard.writeText(INSTALL[server].command).then(() => toast('Install command copied. Run it in a terminal, then click Retry.')) },
+      { label: 'Show problems', run: () => togglePanel('problems') },
+    ],
+  }
+}
+const problemCounts = computed(() => {
+  let e = 0
+  let w = 0
+  for (const f of problems.values()) for (const d of f.diags) { if ((d.severity ?? 1) === 1) e++; else if (d.severity === 2) w++ }
+  return { e, w }
+})
+
+// ---------- LSP: rename dengan pratinjau, code action, format
+function isPhp(t: Tab): boolean {
+  return /\.php$/i.test(t.name) && !/\.blade\.php$/i.test(t.name)
+}
+let phpTool: Promise<string | null> | null = null
+function projectFormatter(): Promise<string | null> {
+  return (phpTool ??= phpFormatter().catch(() => null))
+}
+const formatting = new Set<string>()
+/** Formatter project (Pint, PHP-CS-Fixer, phpcbf) pada file yang baru disimpan. */
+async function runProjectFormatter(t: Tab, name: string): Promise<void> {
+  formatting.add(t.path)
+  try {
+    await formatFile(t.path)
+    const ft = await readFile(t.path, t.encoding)
+    const cur = docOf(t).doc.toString()
+    const ch = minimalChange(cur, ft.text)
+    if (ch) {
+      const v = viewOf(t)
+      const st = v?.state ?? t.state
+      const tr = st.update({ changes: ch })
+      if (v) v.dispatch(tr)
+      else t.state = markRaw(tr.state)
+    }
+    t.saved = markRaw(docOf(t).doc)
+    t.mtime = ft.mtime
+    t.dirty = false
+  } catch (e) {
+    toast(`Format on save with ${name}: ${errorText(e)}`)
+  } finally {
+    window.setTimeout(() => formatting.delete(t.path), 500)
+  }
+}
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
+  return Promise.race([p, new Promise<null>((r) => window.setTimeout(() => r(null), ms))])
+}
+/** Format dokumen lewat LSP (`textDocument/formatting`). */
+async function formatTab(t: Tab, onSave: boolean): Promise<void> {
+  const caps = capabilities(t.path)
+  if (!caps?.documentFormattingProvider) {
+    if (!onSave) toast(t.server ? `${lspStatus[t.server]?.label ?? 'The language server'} can't format this file.` : `No formatter for ${t.lang}.`)
+    return
+  }
+  try {
+    const edits = await withTimeout(lspRequest<TextEdit[]>(t.path, 'textDocument/formatting', {
+      textDocument: { uri: pathUri(t.path) }, options: { tabSize: editorSettings.tabSize, insertSpaces: editorSettings.insertSpaces },
+    }), onSave ? 3000 : 10000)
+    if (edits?.length) editTab(t, edits)
+  } catch (e) {
+    if (!onSave) toast(`Format failed: ${errorText((e as { message?: string })?.message ?? e)}`)
+  }
+}
+
+function lspPos(st: EditorState, pos: number): { line: number; character: number } {
+  const l = st.doc.lineAt(pos)
+  return { line: l.number - 1, character: pos - l.from }
+}
+/** Terapkan WorkspaceEdit langsung (code action, server applyEdit). */
+async function applyWorkspaceEdit(edit: unknown): Promise<boolean> {
+  const { files, skipped } = workspaceEditFiles(edit)
+  for (const f of files) await editFile(uriPath(f.uri, sep.value), () => ({ edits: f.edits, skipped: 0 }))
+  if (skipped) toast(`${skipped} file operation${skipped === 1 ? '' : 's'} (create, rename, delete) skipped: not supported yet.`)
+  return files.length > 0
+}
+
+// Input nama (rename).
+interface PromptState { title: string; value: string; resolve: (v: string | null) => void }
+const prompting = ref<PromptState | null>(null)
+function prompt(title: string, value: string): Promise<string | null> {
+  return new Promise((resolve) => { prompting.value = { title, value, resolve } })
+}
+function endPrompt(ok: boolean): void {
+  const p = prompting.value
+  prompting.value = null
+  p?.resolve(ok ? p.value : null)
+  focused.value.view?.focus()
+}
+const vSelect = { mounted: (el: HTMLInputElement) => { el.focus(); el.select() } }
+
+const preview = ref<{ title: string; note?: string; files: (PreviewFile & { edits: TextEdit[] })[] } | null>(null)
+async function renameSymbol(): Promise<void> {
+  const t = current.value
+  const v = focused.value.view
+  if (!t || !v) return
+  const caps = capabilities(t.path)
+  if (!caps?.renameProvider) {
+    toast(t.server ? 'Rename needs the language server. It is not running for this file.' : `Rename is not available for ${t.lang}.`)
+    return
+  }
+  const st = v.state
+  const head = st.selection.main.head
+  const word = st.wordAt(head)
+  const position = lspPos(st, head)
+  const textDocument = { uri: pathUri(t.path) }
+  let placeholder = word ? st.sliceDoc(word.from, word.to) : ''
+  const rp = caps.renameProvider as { prepareProvider?: boolean } | boolean
+  if (typeof rp === 'object' && rp.prepareProvider) {
+    try {
+      const prep = await lspRequest<{ placeholder?: string; range?: unknown; start?: unknown; defaultBehavior?: boolean } | null>(t.path, 'textDocument/prepareRename', { textDocument, position })
+      if (!prep) { toast("This symbol can't be renamed."); return }
+      if (prep.placeholder) placeholder = prep.placeholder
+    } catch (e) {
+      toast(`Can't rename: ${(e as { message?: string })?.message ?? e}`)
+      return
+    }
+  }
+  if (!placeholder) { toast('Put the cursor on a symbol to rename it.'); return }
+  const name = await prompt(`Rename ${placeholder}`, placeholder)
+  if (!name || name === placeholder) return
+  let res: unknown
+  try {
+    res = await lspRequest(t.path, 'textDocument/rename', { textDocument, position, newName: name })
+  } catch (e) {
+    toast(`Rename failed: ${(e as { message?: string })?.message ?? e}`)
+    return
+  }
+  const { files, skipped } = workspaceEditFiles(res)
+  if (!files.length) { toast('The language server found nothing to rename.'); return }
+  const list: (PreviewFile & { edits: TextEdit[] })[] = []
+  for (const f of files) {
+    const path = uriPath(f.uri, sep.value)
+    const tab = tabByPath(path)
+    let text = ''
+    try { text = tab ? docOf(tab).doc.toString() : (await readFile(path)).text } catch { /* file hilang: tampil tanpa baris */ }
+    list.push({ path, rel: relPath(path, root.value), count: f.edits.length, lines: previewLines(text, f.edits), edits: f.edits })
+  }
+  list.sort((a, b) => a.rel.localeCompare(b.rel))
+  preview.value = {
+    title: `Rename ${placeholder} to ${name}`,
+    note: skipped ? `${skipped} file operation${skipped === 1 ? '' : 's'} (create, rename, delete) will be skipped: not supported yet.` : undefined,
+    files: list,
+  }
+}
+async function applyPreview(paths: string[]): Promise<void> {
+  const p = preview.value
+  preview.value = null
+  if (!p) return
+  let n = 0
+  for (const f of p.files) {
+    if (!paths.includes(f.path)) continue
+    try {
+      await editFile(f.path, () => ({ edits: f.edits, skipped: 0 }))
+      n++
+    } catch (e) {
+      toast(`Couldn't change ${f.rel}: ${errorText(e)}`)
+    }
+  }
+  toast(`Renamed in ${n} file${n === 1 ? '' : 's'}. Open files are changed but not saved.`)
+  focused.value.view?.focus()
+}
+
+interface CodeAction { title: string; kind?: string; isPreferred?: boolean; disabled?: unknown; edit?: unknown; command?: unknown; data?: unknown }
+async function codeActionsAt(t: Tab, st: EditorState, auto: boolean): Promise<CodeAction[]> {
+  const caps = capabilities(t.path)
+  if (!caps?.codeActionProvider) return []
+  const sel = st.selection.main
+  const range = { start: lspPos(st, sel.from), end: lspPos(st, sel.to) }
+  const diags = (problems.get(pathUri(t.path))?.diags ?? []).filter((d: LspDiag) => d.range.start.line <= range.end.line && d.range.end.line >= range.start.line)
+  const res = await lspRequest<(CodeAction | { title: string; command: string; arguments?: unknown[] })[] | null>(t.path, 'textDocument/codeAction', {
+    textDocument: { uri: pathUri(t.path) }, range, context: { diagnostics: diags, triggerKind: auto ? 2 : 1 },
+  })
+  return (res ?? []).filter((a) => a && !(a as CodeAction).disabled) as CodeAction[]
+}
+async function showCodeActions(): Promise<void> {
+  const t = current.value
+  const v = focused.value.view
+  if (!t || !v) return
+  if (!capabilities(t.path)?.codeActionProvider) {
+    toast(t.server ? 'Quick fixes need the language server. It is not running for this file.' : `No quick fixes for ${t.lang}.`)
+    return
+  }
+  let list: CodeAction[]
+  try { list = await codeActionsAt(t, v.state, false) } catch (e) { toast(`Quick fix failed: ${(e as { message?: string })?.message ?? e}`); return }
+  if (!list.length) { toast('No quick fixes here.'); return }
+  list.sort((a, b) => Number(!!b.isPreferred) - Number(!!a.isPreferred))
+  const it = await pick(list.map((a, i) => ({ label: a.title, detail: a.kind ?? '', id: String(i) })), 'Select a code action', 'Code actions')
+  if (it?.id) await runCodeAction(t, list[Number(it.id)])
+}
+async function runCodeAction(t: Tab, a: CodeAction): Promise<void> {
+  try {
+    // Bentuk lama: Command langsung.
+    if (typeof a.command === 'string') {
+      const c = a as unknown as { command: string; arguments?: unknown[] }
+      await lspRequest(t.path, 'workspace/executeCommand', { command: c.command, arguments: c.arguments })
+      return
+    }
+    let act = a
+    const cap = capabilities(t.path)?.codeActionProvider as { resolveProvider?: boolean } | boolean | undefined
+    if (!act.edit && typeof cap === 'object' && cap.resolveProvider) act = (await lspRequest<CodeAction>(t.path, 'codeAction/resolve', a)) ?? a
+    if (act.edit) await applyWorkspaceEdit(act.edit)
+    const cmd = act.command as { command: string; arguments?: unknown[] } | undefined
+    if (cmd?.command) await lspRequest(t.path, 'workspace/executeCommand', { command: cmd.command, arguments: cmd.arguments })
+  } catch (e) {
+    toast(`Code action failed: ${(e as { message?: string })?.message ?? e}`)
+  }
+}
+
+// Lampu (lightbulb) di baris kursor bila ada code action.
+const bulb = ref<{ key: number; top: number } | null>(null)
+let bulbTimer = 0
+let bulbSeq = 0
+function scheduleBulb(): void {
+  window.clearTimeout(bulbTimer)
+  bulb.value = null
+  bulbTimer = window.setTimeout(() => void updateBulb(), 600)
+}
+async function updateBulb(): Promise<void> {
+  const g = focused.value
+  const t = activeOf(g)
+  const v = g.view
+  if (!t || !v || !capabilities(t.path)?.codeActionProvider) return
+  const seq = ++bulbSeq
+  const st = v.state
+  let list: CodeAction[] = []
+  try { list = await codeActionsAt(t, st, true) } catch { return }
+  if (seq !== bulbSeq || v.state !== st || !list.length) return
+  const line = st.doc.lineAt(st.selection.main.head)
+  const at = v.coordsAtPos(line.from)
+  const box = (v.dom.closest('.ke-group') as HTMLElement | null)?.getBoundingClientRect()
+  if (!at || !box) return
+  bulb.value = { key: g.key, top: at.top - box.top + (at.bottom - at.top) / 2 - 9 }
 }
 
 let unFocus: (() => void) | null = null
 let unClose: (() => void) | null = null
 let unDrop: (() => void) | null = null
+let unSettings: (() => void) | null = null
 onMounted(async () => {
   window.addEventListener('keydown', onKey)
   try {
@@ -977,7 +1275,10 @@ onMounted(async () => {
       return focused.value.view
     },
     notify: toast,
+    applyEdit: applyWorkspaceEdit,
+    isOpen: (p) => !!tabByPath(p),
   })
+  unSettings = followSettings()
   await nextTick()
   await explorer.value?.init()
   unFocus = await win.onFocusChanged(({ payload }) => { if (payload) void checkDisk() })
@@ -1001,6 +1302,7 @@ onBeforeUnmount(() => {
   unFocus?.()
   unClose?.()
   unDrop?.()
+  unSettings?.()
   window.clearTimeout(backupTimer)
   for (const g of groups.value) g.view?.destroy()
 })
@@ -1066,25 +1368,43 @@ onBeforeUnmount(() => {
             </div>
           </template>
           <div :ref="(el) => mountHost(g, el)" class="ke-host" :class="{ empty: !activeOf(g) }"></div>
+          <button
+            v-if="bulb && bulb.key === g.key && gi === fg" type="button" class="ke-bulb" :style="{ top: bulb.top + 'px' }"
+            aria-label="Show code actions (Ctrl .)" title="Show code actions (Ctrl .)" @mousedown.prevent @click="showCodeActions"
+          ><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M8 1.5a4.5 4.5 0 0 0-2.6 8.2c.4.3.6.7.6 1.1V12h4v-1.2c0-.4.2-.8.6-1.1A4.5 4.5 0 0 0 8 1.5z M6.2 14h3.6"/></svg></button>
           <div v-if="!activeOf(g)" class="ke-empty">
             <p><b>{{ rootName }}</b></p>
             <p>Ctrl P opens a file · Ctrl Shift P runs a command · Ctrl ` opens a terminal</p>
           </div>
         </section>
       </div>
-      <div v-show="panelOpen" class="ke-panel">
-        <TerminalPanel ref="termPanel" :folder-name="rootName" @hide="hideTerminal" @error="toast" />
-      </div>
+      <section v-show="panelOpen" class="ke-panel" aria-label="Panel">
+        <div class="ke-ptabs" role="tablist" aria-label="Panel">
+          <button v-for="pt in (['problems', 'output', 'terminal'] as const)" :key="pt" type="button" role="tab" class="ke-pt" :aria-selected="panelTab === pt" @click="showPanelTab(pt)">
+            {{ pt === 'problems' ? 'Problems' : pt === 'output' ? 'Output' : 'Terminal' }}<span v-if="pt === 'problems' && problemCounts.e + problemCounts.w" class="ke-pn">{{ problemCounts.e + problemCounts.w }}</span>
+          </button>
+          <span class="sp"></span>
+          <button type="button" class="ke-pclose" aria-label="Hide panel" title="Hide panel" @click="hideTerminal">×</button>
+        </div>
+        <div class="ke-pbody">
+          <ProblemsPanel v-if="panelTab === 'problems'" :root="root" @open="(p, l, c) => openFile(p, { line: l, col: c })" />
+          <OutputPanel v-else-if="panelTab === 'output'" v-model="outputServer" />
+          <TerminalPanel v-show="panelTab === 'terminal'" ref="termPanel" :folder-name="rootName" @hide="hideTerminal" @error="toast" />
+        </div>
+      </section>
     </main>
 
     <footer class="ke-status">
       <span>{{ rootName }}</span>
       <span v-if="indexing">Indexing files…</span>
+      <button type="button" class="sb" :title="`${problemCounts.e} errors, ${problemCounts.w} warnings (Ctrl Shift M)`" :aria-label="`${problemCounts.e} errors, ${problemCounts.w} warnings`" @click="togglePanel('problems')">
+        <span class="pi err" aria-hidden="true"></span>{{ problemCounts.e }} <span class="pi warn" aria-hidden="true"></span>{{ problemCounts.w }}
+      </button>
       <span class="sp"></span>
       <template v-if="current">
-        <span v-if="lspOf(current)" class="lsp" :class="lspOf(current)!.state" :title="lspOf(current)!.text">
+        <button v-if="lspOf(current)" type="button" class="sb lsp" :class="lspOf(current)!.state" :title="lspOf(current)!.text" aria-haspopup="menu" @click="lspMenu($event, current)">
           <span class="ldot" aria-hidden="true"></span>{{ lspText(current) }}
-        </span>
+        </button>
         <span v-if="current.readonly">Read-only</span>
         <button type="button" class="sb" title="Go to line (Ctrl G)" @click="openQuick(':')">Ln {{ cursor.line }}, Col {{ cursor.col }}<template v-if="cursor.sel"> ({{ cursor.sel }} selected)</template></button>
         <span>{{ current.eol === '\r\n' ? 'CRLF' : 'LF' }}</span>
@@ -1112,7 +1432,20 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <ContextMenu v-if="menu" :items="menu.items" :x="menu.x" :y="menu.y" label="Tab" @close="menu = null" />
+    <ContextMenu v-if="menu" :items="menu.items" :x="menu.x" :y="menu.y" label="Menu" @close="menu = null" />
+
+    <div v-if="prompting" class="ke-scrim">
+      <form class="ke-modal" role="dialog" aria-modal="true" aria-labelledby="ke-pr-t" @submit.prevent="endPrompt(true)" @keydown.esc="endPrompt(false)">
+        <h2 id="ke-pr-t">{{ prompting.title }}</h2>
+        <input v-model="prompting.value" v-select class="ke-input" spellcheck="false" aria-label="New name" />
+        <p class="ke-hint">Enter to preview the changes, Esc to cancel.</p>
+        <div class="acts">
+          <button type="button" class="ke-btn" @click="endPrompt(false)">Cancel</button>
+          <button type="submit" class="ke-btn pri">Preview</button>
+        </div>
+      </form>
+    </div>
+    <EditPreview v-if="preview" :title="preview.title" :note="preview.note" :files="preview.files" @apply="applyPreview" @cancel="preview = null; focused.view?.focus()" />
 
     <div class="ke-toast-wrap" role="status" aria-live="polite">
       <div v-if="toastState" class="ke-toast">
@@ -1174,7 +1507,23 @@ html.kova-editor, html.kova-editor body, html.kova-editor #app { height: 100%; m
 .ke-banner.restored { border-color: rgba(111, 195, 234, .45); }
 .ke-host { flex: 1; min-height: 0; }
 .ke-host.empty { flex: 0; height: 0; overflow: hidden; }
-.ke-panel { height: 280px; flex: none; }
+.ke-panel { height: 280px; flex: none; display: flex; flex-direction: column; border-top: 1px solid var(--border); background: var(--bg); }
+.ke-ptabs { height: 30px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 8px; }
+.ke-ptabs .sp { flex: 1; }
+.ke-pt { height: 24px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: var(--muted); font: 600 11px var(--font-sans); text-transform: uppercase; letter-spacing: .04em; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.ke-pt[aria-selected="true"] { color: var(--text); box-shadow: inset 0 -1px 0 var(--accent); }
+.ke-pt:focus-visible, .ke-pclose:focus-visible, .ke-bulb:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ke-pn { min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--surface3); color: var(--text); font-size: 10px; text-align: center; }
+.ke-pclose { width: 24px; height: 24px; border: 0; border-radius: 4px; background: none; color: var(--muted); cursor: pointer; font-size: 14px; }
+.ke-pclose:hover { background: var(--surface2); color: var(--text); }
+.ke-pbody { flex: 1; min-height: 0; }
+.ke-pbody > * { height: 100%; }
+.ke-group { position: relative; }
+.ke-bulb { position: absolute; left: 2px; width: 20px; height: 18px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 3px; background: var(--surface2); color: var(--amber); cursor: pointer; z-index: 5; }
+.ke-input { width: 100%; box-sizing: border-box; height: 30px; padding: 0 10px; border: 1px solid var(--accent); border-radius: 6px; background: var(--bg); color: var(--text); font: 13px var(--font-sans); outline: none; }
+.ke-hint { margin-top: 6px !important; font-size: 12px; }
+.ke-status .pi { display: inline-block; width: 7px; height: 7px; margin: 0 4px 1px 0; border-radius: 50%; background: var(--red); }
+.ke-status .pi.warn { margin-left: 6px; background: var(--amber); border-radius: 1px; transform: rotate(45deg); }
 .ke-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); text-align: center; padding: 0 16px; }
 .ke-empty p { margin: 4px 0; }
 .ke-status { grid-column: 1 / 4; display: flex; align-items: center; gap: 14px; padding: 0 10px; border-top: 1px solid var(--border); background: var(--surface); font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; }

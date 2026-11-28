@@ -8,18 +8,20 @@ Spike = prototipe yang tidak dirilis. Tujuannya menjawab satu pertanyaan sebelum
 2. Settings › About › Diagnostics › **Kova Editor (spike)** → nyalakan.
 3. Buka detail project → tombol **Kova Editor** di bawah panel.
 
-## Language server (spike 2)
+## Language server (spike 2, MVP 3)
 
-Di spike, server dipasang sendiri (MVP akan memasangnya dari Kova dengan checksum). Kova mencarinya di PATH:
+Server dipasang sendiri; Kova tidak mengunduhnya. Kova mencarinya di PATH:
 
 | Bahasa | Program | Pasang |
 |---|---|---|
-| PHP | `phpactor` | Ikuti petunjuk Windows di phpactor.github.io (butuh PHP 8.1 ke atas di PATH) |
+| PHP | `phpactor` bila ada di PATH, selain itu `intelephense` | `npm install -g intelephense` (fitur gratis saja, tanpa licence key; Kova tidak pernah mengirim licence key). Phpactor tidak mendukung Windows native, jadi di Windows praktis Intelephense |
 | TypeScript, JavaScript | `vtsls` | `npm install -g @vtsls/language-server` |
 | Vue | `vue-language-server` dan `vtsls` | `npm install -g @vue/language-server @vtsls/language-server` |
 | Go | `gopls` | `go install golang.org/x/tools/gopls@latest` |
 
-Bila server tidak ada, editor tetap jalan; status bar menulis "Language server not installed". Output server masuk ke Logs dengan sumber `LSP php`, `LSP vue`, dan seterusnya.
+Bila server tidak ada, editor tetap jalan; status bar menulis "Install Intelephense for PHP" (nama program sesuai bahasa). Klik status bar: Retry, View log, Copy install command. Output server masuk ke Logs Kova dengan sumber `LSP php`, `LSP vue`, dan seterusnya, dan ke panel Output di editor (Ctrl Shift U). Cache index Intelephense disimpan di folder data Kova (`language-servers/intelephense`), bukan di project.
+
+Hook diagnosis `KOVA_LSPDEBUG` (keputusan M12: dipertahankan): jalankan Kova dengan env `KOVA_LSPDEBUG=1` (PowerShell: `$env:KOVA_LSPDEBUG=1; & "C:\Program Files\Kova\kova.exe"`), lalu tiap request dari server (`workspace/configuration`, `client/registerCapability`, dan seterusnya) ditulis ke Logs Kova. Dipakai saat server macet di Windows untuk melihat request apa yang belum dijawab. Tanpa env ini tidak ada biaya.
 
 Sudah dibuktikan di Linux dengan server asli (test `cargo test vue_hybrid single_server -- --ignored`): file `.vue` mendapat error TypeScript dari vtsls dan completion di template lewat relay `tsserver/request`; jalur satu server (vtsls untuk `.ts`) meneruskan diagnostics dan completion. Phpactor belum diuji dengan server asli.
 
@@ -96,6 +98,24 @@ Catatan MVP 1:
 Catatan MVP 2:
 - Search memakai crate ripgrep (`ignore`, `grep-searcher`) di dalam Kova, bukan program `rg`. Batas 20.000 hasil.
 - Split: satu file hanya terbuka di satu grup (Ctrl \ memindahkan, bukan menggandakan). Menampilkan file yang sama di dua grup butuh sinkron dua dokumen dan dua sesi LSP; ditunda sampai diminta.
+
+### MVP 3 · LSP lengkap
+
+| No | Uji | Cara | Lulus bila | Hasil |
+|---|---|---|---|---|
+| M3-1 | Intelephense | `npm install -g intelephense` (tanpa Phpactor), buka project Laravel, file PHP: completion, hover, F12, diagnostics | Status bar "PHP: Intelephense"; fitur jalan tanpa licence key; tidak ada folder cache baru di project | ⬜ |
+| M3-2 | Tanpa server | Uninstall Intelephense, buka file PHP | Status bar "Install Intelephense for PHP"; klik › Copy install command; pasang; Retry menyalakan server tanpa menutup jendela | ⬜ |
+| M3-3 | Problems | Buat error di dua file, tutup salah satu tab, Ctrl Shift M | Panel Problems mengelompokkan per file, filter jalan, klik membuka file di posisinya; hitungan di status bar sama | ⬜ |
+| M3-4 | Rename | F2 di nama class yang dipakai di file lain › nama baru › Enter | Pratinjau per file dengan baris lama/baru; hilangkan centang satu file › Apply: hanya file yang dicentang berubah; file terbuka belum disimpan, file lain langsung ditulis | ⬜ |
+| M3-5 | Code action | Kursor di baris dengan diagnostic: lampu muncul di kiri; Ctrl . › pilih aksi | Aksi diterapkan (termasuk aksi yang memakai `workspace/applyEdit` dari server) | ⬜ |
+| M3-6 | Format on save | Settings › Editor › Format on save. Project dengan Pint di `vendor/bin`: ubah spasi, Ctrl S. Project tanpa Pint: sama. File TS: sama | PHP: Pint (lalu PHP-CS-Fixer, lalu phpcbf) merapikan file setelah disimpan, kursor tetap; tanpa formatter project: format dari LSP; TS: format dari vtsls. Shift Alt F memformat tanpa menyimpan | ⬜ |
+| M3-7 | Supervisor | Task Manager › akhiri proses `node` milik Intelephense | Status bar "Restarting…", server hidup lagi dalam beberapa detik, diagnostics kembali. Setelah 5 crash dalam 3 menit berhenti dengan pesan dan tombol Restart | ⬜ |
+| M3-8 | View log | Klik status bar › View log | Panel Output menampilkan stderr server; Clear mengosongkan | ⬜ |
+
+Catatan MVP 3:
+- "Language tools" di detail project jendela utama belum dibuat (opsional; ProjectDetail sedang dikerjakan paralel).
+- Operasi file di WorkspaceEdit (create/rename/delete file) belum didukung; pratinjau dan toast menyebut jumlah yang dilewati.
+- Formatter PHP dijalankan sebagai `php vendor/bin/<formatter> <file>` dengan PHP dari mise project bila ada, selain itu `php` di PATH.
 
 ## RAM (S6)
 

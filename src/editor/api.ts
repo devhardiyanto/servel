@@ -82,6 +82,10 @@ export function searchWorkspace(query: SearchQuery, onMsg: (m: SearchMsg) => voi
 }
 export const cancelSearch = () => invoke<void>('editor_search_cancel')
 
+// Formatter PHP dari project (MVP 3): Pint, PHP-CS-Fixer, phpcbf di vendor/bin.
+export const phpFormatter = () => invoke<string | null>('editor_php_formatter')
+export const formatFile = (path: string) => invoke<string | null>('editor_format_file', { path })
+
 /** Kode error dari Rust ("conflict: …" → "conflict"). */
 export function errorCode(e: unknown): string {
   const m = /^([a-z-]+):/.exec(String(e))

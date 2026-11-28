@@ -9,6 +9,7 @@
 
 pub mod backup;
 pub mod encoding;
+pub mod format;
 pub mod fs;
 pub mod lsp;
 pub mod ops;

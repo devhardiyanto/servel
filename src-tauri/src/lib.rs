@@ -245,6 +245,8 @@ pub fn run() {
             editor::watch::editor_watch,
             editor::search::editor_search,
             editor::search::editor_search_cancel,
+            editor::format::editor_format_file,
+            editor::format::editor_php_formatter,
         ])
         .on_window_event(|window, event| {
             if window.label() == tray_popup::LABEL {

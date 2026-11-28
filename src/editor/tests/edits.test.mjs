@@ -1,7 +1,7 @@
 // node --test "src/editor/tests/*.test.mjs"
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { applyTextEdits, lineEditsToTextEdits, previewLines } from '../edits.ts'
+import { applyTextEdits, lineEditsToTextEdits, minimalChange, previewLines, workspaceEditFiles } from '../edits.ts'
 
 const e = (l1, c1, l2, c2, newText) => ({ range: { start: { line: l1, character: c1 }, end: { line: l2, character: c2 } }, newText })
 
@@ -28,4 +28,24 @@ test('search replace skips changed lines', () => {
 test('preview per line', () => {
   const p = previewLines('a b a\nc', [e(0, 0, 0, 1, 'x'), e(0, 4, 0, 5, 'x')])
   assert.deepEqual(p, [{ line: 0, before: 'a b a', after: 'x b x' }])
+})
+
+test('workspace edits from changes and documentChanges', () => {
+  const r = workspaceEditFiles({ changes: { 'file:///a': [e(0, 0, 0, 1, 'x')], 'file:///b': [] } })
+  assert.deepEqual(r.files.map((f) => f.uri), ['file:///a'])
+  const d = workspaceEditFiles({ documentChanges: [
+    { textDocument: { uri: 'file:///a', version: 1 }, edits: [e(0, 0, 0, 1, 'x')] },
+    { kind: 'rename', oldUri: 'file:///a', newUri: 'file:///c' },
+    { textDocument: { uri: 'file:///a', version: 1 }, edits: [e(1, 0, 1, 1, 'y')] },
+  ] })
+  assert.equal(d.skipped, 1)
+  assert.equal(d.files[0].edits.length, 2)
+  assert.deepEqual(workspaceEditFiles(null), { files: [], skipped: 0 })
+})
+
+test('minimal change keeps common ends', () => {
+  assert.deepEqual(minimalChange('a  =1;\n', 'a = 1;\n'), { from: 2, to: 4, insert: '= ' })
+  assert.equal(minimalChange('x', 'x'), null)
+  const c = minimalChange('aaa', 'aa')
+  assert.equal('aaa'.slice(0, c.from) + c.insert + 'aaa'.slice(c.to), 'aa')
 })

@@ -67,3 +67,39 @@ export function previewLines(text: string, edits: TextEdit[]): { line: number; b
     return { line: l, before, after: applyTextEdits(before, local).split('\n')[0] }
   })
 }
+
+/** WorkspaceEdit LSP → edit per URI. Operasi file (create/rename/delete)
+ * belum didukung dan dihitung di `skipped`. */
+export function workspaceEditFiles(edit: unknown): { files: { uri: string; edits: TextEdit[] }[]; skipped: number } {
+  const byUri = new Map<string, TextEdit[]>()
+  let skipped = 0
+  const add = (uri: string, list: unknown) => {
+    if (!Array.isArray(list)) return
+    const cur = byUri.get(uri) ?? []
+    for (const e of list as TextEdit[]) if (e && e.range && typeof e.newText === 'string') cur.push({ range: e.range, newText: e.newText })
+    byUri.set(uri, cur)
+  }
+  const w = (edit ?? {}) as { changes?: Record<string, unknown>; documentChanges?: unknown[] }
+  if (Array.isArray(w.documentChanges)) {
+    for (const dc of w.documentChanges as Record<string, unknown>[]) {
+      const doc = dc?.textDocument as { uri?: string } | undefined
+      if (doc?.uri) add(doc.uri, dc.edits)
+      else skipped++
+    }
+  } else if (w.changes && typeof w.changes === 'object') {
+    for (const [uri, list] of Object.entries(w.changes)) add(uri, list)
+  }
+  return { files: [...byUri].filter(([, e]) => e.length).map(([uri, edits]) => ({ uri, edits })), skipped }
+}
+
+/** Satu perubahan minimal (awalan dan akhiran yang sama dibiarkan), supaya
+ * kursor dan undo tetap wajar saat isi file diganti hasil formatter. */
+export function minimalChange(a: string, b: string): { from: number; to: number; insert: string } | null {
+  if (a === b) return null
+  let s = 0
+  const n = Math.min(a.length, b.length)
+  while (s < n && a.charCodeAt(s) === b.charCodeAt(s)) s++
+  let e = 0
+  while (e < n - s && a.charCodeAt(a.length - 1 - e) === b.charCodeAt(b.length - 1 - e)) e++
+  return { from: s, to: a.length - e, insert: b.slice(s, b.length - e) }
+}
