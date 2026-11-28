@@ -5,7 +5,7 @@ Spike = prototipe yang tidak dirilis. Tujuannya menjawab satu pertanyaan sebelum
 ## Cara menyalakan
 
 1. Pasang build dari CI pull request spike (artifact `servel-windows-*`), bukan dari rilis.
-2. Settings › About › Diagnostics › **Kova Editor (spike)** → nyalakan.
+2. Settings › About › Diagnostics › **Kova Editor (Experimental)** → nyalakan. Settings › About › Editor muncul setelahnya.
 3. Buka detail project → tombol **Kova Editor** di bawah panel.
 
 ## Language server (spike 2, MVP 3)
@@ -131,6 +131,17 @@ Catatan MVP 4:
 - Pindah atau salin file antar folder workspace yang berbeda ditolak dengan pesan (belum didukung).
 - Workspace memakai satu language server per bahasa untuk semua folder (folder pertama sebagai `rootUri`, semua folder di `workspaceFolders`).
 - Pengaturan editor disimpan di localStorage jendela Kova, bukan di config.
+
+### MVP 5 · rapikan
+
+| No | Uji | Cara | Lulus bila | Hasil |
+|---|---|---|---|---|
+| M5-1 | Keadaan kosong/galat | Tutup semua tab; buka folder kosong; buka jendela editor yang foldernya sudah dihapus | Grup kosong menampilkan tombol Open a file, Run a command, New file, Terminal; folder kosong menulis petunjuk di Explorer; jendela tanpa folder menampilkan dialog dengan Show Kova | ⬜ |
+| M5-2 | Keyboard | Tanpa mouse: F6 / Shift F6 berpindah side bar › editor › panel; di strip tab panah kiri/kanan, Home/End, Delete; Tab di dialog tidak keluar dari dialog; menu konteks dengan Shift F10 di Explorer | Semua bagian bisa dicapai dan dipakai; cincin fokus terlihat di tiap kontrol | ⬜ |
+| M5-3 | Pembaca layar | Narrator: Explorer, tab, Quick Open, Problems, dialog | Nama dan peran terbaca (tree, tab, combobox/listbox, dialog), status "unsaved" pada tab terbaca | ⬜ |
+| M5-4 | Terminal | Dobel klik nama terminal (atau F2) › ganti nama; tombol kotak (Kill) saat `npm run dev` jalan; menu konteks › Clear | Nama berubah; Kill menghentikan proses (tidak ada `node` tertinggal) tapi output tetap terbaca; Close menutup tab | ⬜ |
+
+Catatan MVP 5: label Experimental dan saklar Settings › About › Diagnostics › Kova Editor (Experimental) tetap ada. Pemilik memutuskan kapan dihapus setelah uji Windows.
 
 ## RAM (S6)
 

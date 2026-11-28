@@ -872,6 +872,8 @@ function globalKey(e: KeyboardEvent): boolean {
     } : {}),
     'Ctrl+Shift+M': () => togglePanel('problems'),
     'Ctrl+,': () => { settingsOpen.value = true },
+    'F6': () => cycleParts(false),
+    'Shift+F6': () => cycleParts(true),
     'Ctrl+Shift+U': () => togglePanel('output'),
     'Ctrl+`': toggleTerminal,
     'Ctrl+Shift+`': newTerminal,
@@ -881,11 +883,56 @@ function globalKey(e: KeyboardEvent): boolean {
   fn()
   return true
 }
+/** Keyboard di strip tab: panah kiri/kanan, Home/End, Enter, Delete. */
+function tabKey(e: KeyboardEvent, gi: number, i: number): void {
+  const g = groups.value[gi]
+  const n = g.tabs.length
+  let j = -1
+  if (e.key === 'ArrowRight') j = (i + 1) % n
+  else if (e.key === 'ArrowLeft') j = (i - 1 + n) % n
+  else if (e.key === 'Home') j = 0
+  else if (e.key === 'End') j = n - 1
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(gi, i); return }
+  else if (e.key === 'Delete') { e.preventDefault(); void closeTab(gi, i); return }
+  if (j < 0) return
+  e.preventDefault()
+  activate(gi, j, false)
+  void nextTick(() => document.querySelector<HTMLElement>(`[data-tab="${g.key}-${j}"]`)?.focus())
+}
+/** F6 / Shift F6: pindah fokus antar bagian (side bar, editor, panel). */
+function cycleParts(back: boolean): void {
+  const parts: (() => boolean)[] = [
+    () => { const el = document.querySelector<HTMLElement>(side.value === 'explorer' ? '.kx-row[tabindex="0"]' : '.ks-in'); el?.focus(); return !!el },
+    () => { const v = focused.value.view; if (activeOf(focused.value) && v) { v.focus(); return true } return false },
+    () => { if (!panelOpen.value) return false; const el = document.querySelector<HTMLElement>('.ke-pt[aria-selected="true"]'); el?.focus(); return !!el },
+  ]
+  const a = document.activeElement
+  let cur = a?.closest('.ke-side') ? 0 : a?.closest('.ke-panel') ? 2 : 1
+  for (let k = 0; k < parts.length; k++) {
+    cur = (cur + (back ? -1 : 1) + parts.length) % parts.length
+    if (parts[cur]()) return
+  }
+}
 /** Pintasan khusus editor (F2, Ctrl ., format) hanya saat fokus di editor. */
 function inEditor(e: KeyboardEvent): boolean {
   return e.target instanceof HTMLElement && !!e.target.closest('.cm-editor')
 }
+/** Tab di dalam dialog tidak keluar dari dialog (fokus berputar). */
+function trapTab(e: KeyboardEvent): boolean {
+  if (e.key !== 'Tab') return false
+  const dialogs = document.querySelectorAll<HTMLElement>('.ke-scrim [role="dialog"], .ke-scrim [role="alertdialog"]')
+  const d = dialogs[dialogs.length - 1]
+  if (!d) return false
+  const list = Array.from(d.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select, [tabindex="0"]'))
+  if (!list.length) return false
+  const i = list.indexOf(document.activeElement as HTMLElement)
+  const next = i < 0 ? list[0] : e.shiftKey ? (i === 0 ? list[list.length - 1] : null) : (i === list.length - 1 ? list[0] : null)
+  if (!next) return false
+  next.focus()
+  return true
+}
 function onKey(e: KeyboardEvent): void {
+  if (trapTab(e)) { e.preventDefault(); return }
   if (!e.defaultPrevented && globalKey(e)) e.preventDefault()
 }
 
@@ -1479,7 +1526,15 @@ onBeforeUnmount(() => {
       />
       <SearchPanel v-show="side === 'search'" ref="searchPanel" :root-name="rootName" :rel="relOf" :apply="applyReplace" @open="openHit" @toast="toast" />
     </div>
-    <p v-if="loadError" class="ke-err" role="alert">{{ loadError }}</p>
+    <div v-if="loadError" class="ke-scrim">
+      <div class="ke-modal" role="alertdialog" aria-modal="true" aria-labelledby="ke-le-t">
+        <h2 id="ke-le-t">This editor window has no folder</h2>
+        <p>{{ loadError }}. Open the project again from Kova (project detail › Kova Editor).</p>
+        <div class="acts">
+          <button v-focus type="button" class="ke-btn pri" @click="showMain()">Show Kova</button>
+        </div>
+      </div>
+    </div>
 
     <main class="ke-main">
       <div class="ke-groups">
@@ -1490,8 +1545,9 @@ onBeforeUnmount(() => {
           <div class="ke-tabs" role="tablist" :aria-label="`Open files${groups.length > 1 ? ` in group ${gi + 1}` : ''}`">
             <div
               v-for="(t, i) in g.tabs" :key="t.path" class="ke-tab" :class="{ on: i === g.active, pv: t.preview }" role="tab"
-              :aria-selected="i === g.active" :title="t.rel" tabindex="0"
-              @click="activate(gi, i)" @dblclick="t.preview = false" @keydown.enter="activate(gi, i)" @keydown.delete="closeTab(gi, i)"
+              :aria-selected="i === g.active" :title="t.rel" :tabindex="i === Math.max(0, g.active) ? 0 : -1" :data-tab="`${g.key}-${i}`"
+              :aria-label="`${t.name}${t.dirty ? ', unsaved' : ''}${t.preview ? ', preview' : ''}`"
+              @click="activate(gi, i)" @dblclick="t.preview = false" @keydown="tabKey($event, gi, i)"
               @auxclick.prevent="closeTab(gi, i)" @contextmenu.prevent="tabMenu($event, gi, i)"
             >
               <span class="nm" :class="{ del: t.banner?.kind === 'deleted' }">{{ t.name }}</span>
@@ -1527,8 +1583,14 @@ onBeforeUnmount(() => {
             aria-label="Show code actions (Ctrl .)" title="Show code actions (Ctrl .)" @mousedown.prevent @click="showCodeActions"
           ><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M8 1.5a4.5 4.5 0 0 0-2.6 8.2c.4.3.6.7.6 1.1V12h4v-1.2c0-.4.2-.8.6-1.1A4.5 4.5 0 0 0 8 1.5z M6.2 14h3.6"/></svg></button>
           <div v-if="!activeOf(g)" class="ke-empty">
-            <p><b>{{ rootName }}</b></p>
-            <p>Ctrl P opens a file · Ctrl Shift P runs a command · Ctrl ` opens a terminal</p>
+            <p><b>{{ rootName }}</b><template v-if="multi"> (Workspace, {{ roots.length }} folders)</template></p>
+            <div class="ke-ea">
+              <button type="button" class="ke-btn" @click="openQuick()">Open a file <kbd>Ctrl P</kbd></button>
+              <button type="button" class="ke-btn" @click="openQuick('>')">Run a command <kbd>Ctrl Shift P</kbd></button>
+              <button type="button" class="ke-btn" @click="explorer?.newFile()">New file</button>
+              <button type="button" class="ke-btn" @click="toggleTerminal">Terminal <kbd>Ctrl `</kbd></button>
+            </div>
+            <p class="ke-et">F6 moves between the side bar, the editor and the panel.</p>
           </div>
         </section>
       </div>
@@ -1548,7 +1610,7 @@ onBeforeUnmount(() => {
       </section>
     </main>
 
-    <footer class="ke-status">
+    <footer class="ke-status" aria-label="Status bar">
       <span :title="roots.join('\n')">{{ rootName }}<template v-if="multi"> (Workspace)</template></span>
       <span v-if="indexing">Indexing files…</span>
       <button type="button" class="sb" :title="`${problemCounts.e} errors, ${problemCounts.w} warnings (Ctrl Shift M)`" :aria-label="`${problemCounts.e} errors, ${problemCounts.w} warnings`" @click="togglePanel('problems')">
@@ -1659,7 +1721,6 @@ html.kova-editor, html.kova-editor body, html.kova-editor #app { height: 100%; m
 .ke-ab[aria-pressed="true"] { color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
 .ke-ab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .ke-side { grid-row: 1; min-width: 0; min-height: 0; background: var(--surface); border-right: 1px solid var(--border); }
-.ke-err { position: fixed; left: 320px; top: 40px; color: var(--red); }
 .ke-main { grid-row: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
 .ke-groups { flex: 1; min-height: 0; display: flex; }
 .ke-group { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -1714,6 +1775,9 @@ html.kova-editor, html.kova-editor body, html.kova-editor #app { height: 100%; m
 .ke-status .pi.warn { margin-left: 6px; background: var(--amber); border-radius: 1px; transform: rotate(45deg); }
 .ke-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); text-align: center; padding: 0 16px; }
 .ke-empty p { margin: 4px 0; }
+.ke-ea { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0 6px; }
+.ke-ea kbd { margin-left: 6px; color: var(--muted); font: 11px var(--font-sans); }
+.ke-et { font-size: 12px; color: var(--faint); }
 .ke-status { grid-column: 1 / 4; display: flex; align-items: center; gap: 14px; padding: 0 10px; border-top: 1px solid var(--border); background: var(--surface); font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; }
 .ke-status .sp { flex: 1; }
 .ke-status .spike { color: var(--amber); }
