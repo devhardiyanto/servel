@@ -25,6 +25,7 @@ import DumpsPanel from '@/components/DumpsPanel.vue'
 import MailPanel from '@/components/MailPanel.vue'
 import { dumpsEnabled, loadDumpsEnabled, type DumpsStatus } from '@/composables/useDumps'
 import ProcessesPanel from '@/components/ProcessesPanel.vue'
+import DebugSection from '@/components/DebugSection.vue'
 import { useConfig } from '@/composables/useConfig'
 import { useLogs } from '@/composables/useLogs'
 import { useServices } from '@/composables/useServices'
@@ -692,6 +693,8 @@ const tabs = computed(() => [
       </dl>
 
       <ProcessesPanel v-if="!p.runMode || p.runMode === 'command'" :project="p" />
+
+      <DebugSection v-if="p.path" :project="p" :running="up" />
 
       <section class="pd-sec">
         <h3 class="pd-label">Services{{ profile ? ` · profile ${profile.name}` : '' }}</h3>

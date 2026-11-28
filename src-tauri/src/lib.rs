@@ -18,6 +18,7 @@ mod notify;
 mod dumps;
 mod mail;
 mod scaffold;
+mod debug;
 mod editor;
 
 use std::collections::HashMap;
@@ -144,6 +145,8 @@ pub fn run() {
             scaffold::scaffold_check,
             scaffold::scaffold_run,
             scaffold::scaffold_cancel,
+            debug::debug_status,
+            debug::debug_create_launch,
             updater::update_check,
             commands::stats::stats_set_mode,
             updater::update_install,

@@ -701,9 +701,10 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
 
     // Dumps (Experimental): prepend milik Kova untuk PHP di Windows/Linux/macOS.
     if wsl_target.is_none() && cplan.is_none() && !unc {
-        if let Some(extra) = crate::dumps::prepare(app, site).await {
-            cmd.envs(extra);
-        }
+        let mut extra = crate::dumps::prepare(app, site).await.unwrap_or_default();
+        // Debug: Xdebug hanya untuk proses project ini (ini milik Kova).
+        crate::debug::prepare(app, site, &mut extra).await;
+        cmd.envs(extra);
     }
 
     // WSL hanya meneruskan variabel yang namanya ada di WSLENV.

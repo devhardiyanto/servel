@@ -859,7 +859,7 @@ Tangkap `dump()` dan `dd()` dari dev server dan proses pendamping (queue, schedu
 
 ### D · Debug satu klik
 
-- [ ] **AW · Debug satu klik.** Toggle **Debug** di project PHP: Xdebug (sudah diunduh Kova per versi PHP) aktif hanya untuk dev server project itu (`XDEBUG_MODE=debug`, `XDEBUG_CONFIG`), `.vscode/launch.json` dibuat bila belum ada (dengan konfirmasi), path mapping untuk project di WSL. Node: `--inspect` untuk dev server Vite/Nuxt menyusul bila diminta.
+- [x] **AW · Debug satu klik.** Toggle **Debug** di project PHP: Xdebug (sudah diunduh Kova per versi PHP) aktif hanya untuk dev server project itu (`XDEBUG_MODE=debug`, `XDEBUG_CONFIG`), `.vscode/launch.json` dibuat bila belum ada (dengan konfirmasi), path mapping untuk project di WSL. Node: `--inspect` untuk dev server Vite/Nuxt menyusul bila diminta. Kode selesai (`src-tauri/src/debug.rs`, bagian Debug di Overview): Xdebug dimuat lewat ini milik Kova per project bila php.ini belum memuatnya, `launch.json` hanya dibuat setelah konfirmasi dan tidak pernah ditimpa. **Project di WSL dan container belum didukung** (pesan jelas, tanpa path mapping). Belum diuji dengan Xdebug asli dan Windows.
 
 ### Pemeliharaan (audit 007)
 

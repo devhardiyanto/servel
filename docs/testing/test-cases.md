@@ -371,6 +371,20 @@ Template Go dan Python diuji otomatis di Linux (unit test `scaffold::go_and_pyth
 | TC-NP13 | MySQL berhenti dan port-nya dipakai program lain. | Gagal dengan "Could not start MySQL: …" dan folder tetap ada; project tidak ditambahkan. | ⬜ | ⬜ | | |
 | TC-NP14 | Windows: pilih lokasi `\\wsl.localhost\<distro>\home\dev`. | Ditolak: "Creating projects in WSL or network folders is not supported yet…". | ⬜ | ➖ | | |
 
+## DG · Debug satu klik (AW)
+
+Kova tidak mengubah `php.ini`. Bila Xdebug belum dimuat php.ini, Kova memuat file extension yang sudah diunduh (Runtimes › PHP › Extensions) lewat ini milik Kova per project (`<data>/debug/<id>/kova-xdebug.ini`, `PHP_INI_SCAN_DIR`), plus `XDEBUG_MODE=debug` dan `XDEBUG_CONFIG=client_host=127.0.0.1 client_port=9003 start_with_request=yes`. Belum diuji dengan Xdebug asli, VS Code, dan Windows.
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-DG1 | Project PHP, Xdebug belum terpasang. Buka Overview. | Bagian **Debug**: "Xdebug is not installed for PHP x…"; saklar mati dan tidak bisa dinyalakan. | ⬜ | ⬜ | | |
+| TC-DG2 | Pasang Xdebug di Runtimes › PHP › Extensions (tanpa mengaktifkannya), nyalakan **Debug with Xdebug**, Start. | Log `[debug] Xdebug on for this project…`; `php -m` dari Terminal here (tanpa Kova) tidak memuat xdebug; `php.ini` tidak berubah. | ⬜ | ⬜ | | |
+| TC-DG3 | **Create launch.json** → dialog → Create file. Ulangi saat file sudah ada. | `.vscode/launch.json` berisi "Listen for Xdebug (Kova)" port 9003; bagian Debug menulis file punya konfigurasi PHP. File yang sudah ada tidak pernah ditimpa; tombol tidak muncul. | ⬜ | ⬜ | | |
+| TC-DG4 | VS Code: PHP Debug, F5 Listen for Xdebug, pasang breakpoint di controller, buka halaman. | Breakpoint berhenti di VS Code. | ⬜ | ⬜ | | `php artisan serve`: Xdebug lewat ini Kova perlu `PHP_INI_SCAN_DIR` sampai ke worker (lihat D7 dumps-spike) |
+| TC-DG5 | Debug menyala untuk project A, mati untuk project B (PHP sama). | Breakpoint hanya berhenti di project A. | ⬜ | ⬜ | | |
+| TC-DG6 | Ubah saklar saat project berjalan. | "Restart … to apply." muncul; setelah restart berlaku. | ⬜ | ⬜ | | |
+| TC-DG7 | Project di WSL atau mode container. | WSL: "Debug for projects that run inside WSL is not supported yet."; container: "Debug for projects that run in a container is not supported yet."; saklar tidak tampil. | ⬜ | ⬜ | | |
+
 ## W · Khusus Windows
 
 | ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
