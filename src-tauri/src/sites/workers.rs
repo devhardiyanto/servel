@@ -9,6 +9,7 @@
 //!   jeda yang makin panjang. Setelah [`MAX_RESTARTS`] kali dalam
 //!   [`RESTART_WINDOW`], Kova berhenti mencoba dan statusnya `exited`.
 
+use crate::commands::util::LockExt;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -70,7 +71,7 @@ fn split_key(k: &str) -> (&str, &str) {
 
 impl Workers {
     fn snapshot(&self) -> Vec<WorkerRuntime> {
-        let map = self.entries.lock().unwrap();
+        let map = self.entries.lock_or_recover();
         let mut out: Vec<WorkerRuntime> = map
             .iter()
             .map(|(k, e)| {
@@ -92,8 +93,7 @@ impl Workers {
 
     fn is_active(&self, k: &str) -> bool {
         self.entries
-            .lock()
-            .unwrap()
+            .lock_or_recover()
             .get(k)
             .is_some_and(|e| matches!(e.state, SiteState::Starting | SiteState::Running))
     }
@@ -109,7 +109,7 @@ pub fn snapshot<R: Runtime>(app: &AppHandle<R>) -> Vec<WorkerRuntime> {
 
 /// PID proses yang hidup, untuk RAM project.
 pub fn running_pids<R: Runtime>(app: &AppHandle<R>) -> Vec<u32> {
-    app.state::<Workers>().entries.lock().unwrap().values().filter_map(|e| e.pid).collect()
+    app.state::<Workers>().entries.lock_or_recover().values().filter_map(|e| e.pid).collect()
 }
 
 /// Nama proses: huruf, angka, `-`, `_`, `.`, `:`; 1–24 karakter. Sama dengan
@@ -162,8 +162,7 @@ pub async fn stop_all_for<R: Runtime>(app: &AppHandle<R>, project_id: &str) {
     let names: Vec<String> = app
         .state::<Workers>()
         .entries
-        .lock()
-        .unwrap()
+        .lock_or_recover()
         .keys()
         .filter(|k| k.starts_with(&prefix))
         .cloned()
@@ -182,7 +181,7 @@ pub async fn stop_all_for<R: Runtime>(app: &AppHandle<R>, project_id: &str) {
 
 /// Hentikan semua proses tambahan (saat Kova keluar).
 pub async fn stop_everything<R: Runtime>(app: &AppHandle<R>) {
-    let keys: Vec<String> = app.state::<Workers>().entries.lock().unwrap().keys().cloned().collect();
+    let keys: Vec<String> = app.state::<Workers>().entries.lock_or_recover().keys().cloned().collect();
     let handles: Vec<_> = keys
         .into_iter()
         .map(|k| {
@@ -202,7 +201,7 @@ pub async fn stop<R: Runtime>(app: &AppHandle<R>, project_id: &str, name: &str) 
 async fn stop_key<R: Runtime>(app: &AppHandle<R>, k: &str) {
     let target = {
         let workers = app.state::<Workers>();
-        let mut map = workers.entries.lock().unwrap();
+        let mut map = workers.entries.lock_or_recover();
         match map.get_mut(k) {
             Some(e) => {
                 e.stopping = true;
@@ -215,7 +214,7 @@ async fn stop_key<R: Runtime>(app: &AppHandle<R>, k: &str) {
     if let Some((distro, pgid)) = &group {
         crate::wsl::kill_group(distro, *pgid, "TERM").await;
         let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
-        while app.state::<Workers>().entries.lock().unwrap().get(k).is_some_and(|e| e.pid == Some(pid)) {
+        while app.state::<Workers>().entries.lock_or_recover().get(k).is_some_and(|e| e.pid == Some(pid)) {
             if tokio::time::Instant::now() >= deadline {
                 crate::wsl::kill_group(distro, *pgid, "KILL").await;
                 break;
@@ -226,7 +225,7 @@ async fn stop_key<R: Runtime>(app: &AppHandle<R>, k: &str) {
     kill_tree(pid).await;
     // Tunggu `wait` mencatat status, supaya restart sesudahnya tidak ditolak.
     let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
-    while app.state::<Workers>().entries.lock().unwrap().get(k).is_some_and(|e| e.pid.is_some()) {
+    while app.state::<Workers>().entries.lock_or_recover().get(k).is_some_and(|e| e.pid.is_some()) {
         if tokio::time::Instant::now() >= deadline {
             break;
         }
@@ -249,7 +248,7 @@ pub async fn restart<R: Runtime>(app: &AppHandle<R>, site: &Project, name: &str)
 pub fn forget_missing<R: Runtime>(app: &AppHandle<R>, site: &Project) {
     let prefix = format!("{}#", site.id);
     let workers = app.state::<Workers>();
-    let mut map = workers.entries.lock().unwrap();
+    let mut map = workers.entries.lock_or_recover();
     map.retain(|k, e| {
         !(k.starts_with(&prefix) && e.pid.is_none() && !site.processes.iter().any(|p| key(&site.id, &p.name) == *k))
     });
@@ -258,7 +257,7 @@ pub fn forget_missing<R: Runtime>(app: &AppHandle<R>, site: &Project) {
 pub fn forget_project<R: Runtime>(app: &AppHandle<R>, project_id: &str) {
     let prefix = format!("{}#", project_id);
     let workers = app.state::<Workers>();
-    workers.entries.lock().unwrap().retain(|k, e| !(k.starts_with(&prefix) && e.pid.is_none()));
+    workers.entries.lock_or_recover().retain(|k, e| !(k.starts_with(&prefix) && e.pid.is_none()));
 }
 
 pub async fn start_one<R: Runtime>(app: &AppHandle<R>, site: &Project, p: &ProjectProcess) -> Result<(), String> {
@@ -335,12 +334,12 @@ pub async fn start_one<R: Runtime>(app: &AppHandle<R>, site: &Project, p: &Proje
         process::track_pid(app, &k, pid).await;
     }
     let generation = {
-        let mut c = workers.counter.lock().unwrap();
+        let mut c = workers.counter.lock_or_recover();
         *c += 1;
         *c
     };
     {
-        let mut map = workers.entries.lock().unwrap();
+        let mut map = workers.entries.lock_or_recover();
         let prev = map.remove(&k);
         let (crashes, restarts) = prev.map(|e| (e.crashes, e.restarts)).unwrap_or_default();
         map.insert(
@@ -382,7 +381,7 @@ pub async fn start_one<R: Runtime>(app: &AppHandle<R>, site: &Project, p: &Proje
             tokio::time::sleep(SETTLE).await;
             let changed = {
                 let workers = app.state::<Workers>();
-                let mut map = workers.entries.lock().unwrap();
+                let mut map = workers.entries.lock_or_recover();
                 match map.get_mut(&k) {
                     Some(e) if e.generation == generation && e.state == SiteState::Starting => {
                         e.state = SiteState::Running;
@@ -408,7 +407,7 @@ pub async fn start_one<R: Runtime>(app: &AppHandle<R>, site: &Project, p: &Proje
         let requested;
         {
             let workers = wait_app.state::<Workers>();
-            let mut map = workers.entries.lock().unwrap();
+            let mut map = workers.entries.lock_or_recover();
             let Some(e) = map.get_mut(&k).filter(|e| e.generation == generation) else { return };
             requested = e.stopping;
             e.pid = None;
@@ -465,14 +464,13 @@ pub async fn start_one<R: Runtime>(app: &AppHandle<R>, site: &Project, p: &Proje
             let still_exited = wait_app
                 .state::<Workers>()
                 .entries
-                .lock()
-                .unwrap()
+                .lock_or_recover()
                 .get(&k)
                 .is_some_and(|e| e.generation == generation && e.state == SiteState::Exited && !e.stopping);
             if still_exited {
                 {
                     let workers = wait_app.state::<Workers>();
-                    let mut map = workers.entries.lock().unwrap();
+                    let mut map = workers.entries.lock_or_recover();
                     if let Some(e) = map.get_mut(&k) {
                         e.restarts += 1;
                     }
@@ -526,7 +524,7 @@ async fn pump<R: Runtime, B: tokio::io::AsyncBufRead + Unpin>(
         if let Some(distro) = pgid_distro.take() {
             if let Some(pgid) = crate::wsl::parse_pgid(line) {
                 let workers = app.state::<Workers>();
-                let mut map = workers.entries.lock().unwrap();
+                let mut map = workers.entries.lock_or_recover();
                 if let Some(e) = map.get_mut(&k).filter(|e| e.generation == generation) {
                     e.wsl_group = Some((distro, pgid));
                 }
@@ -535,7 +533,7 @@ async fn pump<R: Runtime, B: tokio::io::AsyncBufRead + Unpin>(
         }
         emit_log(&app, &source, &format!("{} {}", tag, line), line_level(line));
         let workers = app.state::<Workers>();
-        let mut map = workers.entries.lock().unwrap();
+        let mut map = workers.entries.lock_or_recover();
         if let Some(e) = map.get_mut(&k).filter(|e| e.generation == generation) {
             e.last_line = Some(line.to_string());
         }

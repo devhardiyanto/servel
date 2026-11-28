@@ -8,6 +8,7 @@
 //! tidak pernah disusun menjadi string shell (sama dengan `open_in.rs`).
 //! Gagal di tengah: folder tidak dihapus, pesan menyebut perintah yang gagal.
 
+use crate::commands::util::lock;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -240,9 +241,6 @@ pub struct Jobs {
     cancelled: Mutex<HashSet<String>>,
 }
 
-fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(|e| e.into_inner())
-}
 
 fn emit_line<R: Runtime>(app: &AppHandle<R>, job: &str, line: &str, kind: &str) {
     let _ = app.emit("scaffold://output", serde_json::json!({ "job": job, "line": line, "kind": kind }));

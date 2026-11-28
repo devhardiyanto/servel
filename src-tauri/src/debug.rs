@@ -5,6 +5,7 @@
 //! diunduh di Runtimes › PHP. Env `XDEBUG_MODE`/`XDEBUG_CONFIG` mengaktifkan
 //! step debugging ke VS Code di 127.0.0.1:9003.
 
+use crate::commands::util::LockExt;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -176,7 +177,7 @@ pub struct DebugStatus {
 
 fn find_project(app: &AppHandle, id: &str) -> Result<Project, String> {
     let state = app.state::<std::sync::Mutex<crate::commands::config::ConfigState>>();
-    let cfg = state.lock().unwrap_or_else(|e| e.into_inner());
+    let cfg = state.lock_or_recover();
     cfg.projects.iter().find(|p| p.id == id).cloned().ok_or_else(|| "This project is no longer in Kova.".to_string())
 }
 

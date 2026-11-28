@@ -21,6 +21,7 @@ mod scaffold;
 mod debug;
 mod editor;
 
+use crate::commands::util::LockExt;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -264,7 +265,7 @@ pub fn run() {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 let should_minimize = {
                     let state = window.app_handle().state::<Mutex<ConfigState>>();
-                    let val = state.lock().unwrap().minimize_to_tray;
+                    let val = state.lock_or_recover().minimize_to_tray;
                     val
                 };
                 api.prevent_close();
@@ -454,7 +455,7 @@ pub fn run() {
                     let running_count;
                     {
                     let state = app_handle.state::<Mutex<HashMap<String, bool>>>();
-                    let mut prev = state.lock().unwrap();
+                    let mut prev = state.lock_or_recover();
 
                     for (id, running) in &current {
                         let prev_running = prev.get(id).copied();

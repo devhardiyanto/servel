@@ -12,6 +12,7 @@
 //! Dinyalakan lewat file penanda `<data>/dumps/enabled` (Settings › About ›
 //! Diagnostics), supaya project yang auto-start sebelum UI siap ikut terbaca.
 
+use crate::commands::util::lock;
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -87,9 +88,6 @@ pub struct Status {
     laravel: bool,
 }
 
-fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(|e| e.into_inner())
-}
 
 fn dir<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
     app.path().app_data_dir().ok().map(|d| d.join("dumps"))

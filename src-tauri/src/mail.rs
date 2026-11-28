@@ -8,6 +8,7 @@
 //! localhost di `connect-src`. Klien HTTP sengaja kecil (HTTP/1.0, satu
 //! request per koneksi), karena tujuannya hanya Mailpit di 127.0.0.1.
 
+use crate::commands::util::LockExt;
 use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::Duration;
@@ -45,7 +46,7 @@ fn mailpit<R: Runtime>(app: &AppHandle<R>, defs: &[crate::commands::services::Se
     let ports = Ports { smtp: port("1025")?, web: port("8025")? };
     let running = app
         .try_state::<Mutex<HashMap<String, bool>>>()
-        .and_then(|s| s.lock().ok().and_then(|m| m.get("mailpit").copied()))
+        .and_then(|s| s.lock_or_recover().get("mailpit").copied())
         .unwrap_or(false);
     Some((ports, running))
 }
@@ -232,7 +233,7 @@ pub struct MailStatus {
 
 fn find_project<R: Runtime>(app: &AppHandle<R>, project_id: &str) -> Result<Project, String> {
     let state = app.state::<Mutex<crate::commands::config::ConfigState>>();
-    let cfg = state.lock().unwrap_or_else(|e| e.into_inner());
+    let cfg = state.lock_or_recover();
     cfg.projects.iter().find(|p| p.id == project_id).cloned().ok_or_else(|| "This project is no longer in Kova.".to_string())
 }
 
