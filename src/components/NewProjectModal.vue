@@ -11,6 +11,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiBanner from '@/components/ui/UiBanner.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiSegmented from '@/components/ui/UiSegmented.vue'
+import UiToggle from '@/components/ui/UiToggle.vue'
 import { useConfig } from '@/composables/useConfig'
 import { useProjectActions } from '@/composables/useProjectActions'
 import { useToast } from '@/composables/useToast'
@@ -24,7 +25,7 @@ const toast = useToast()
 
 interface Runtimes { tool: string; mise: boolean; installed: string[]; uv: boolean }
 interface Suggestion { name: string; port: number; detection: { kind: string; label: string; command: string } }
-interface Created { path: string; suggestion: Suggestion }
+interface Created { path: string; suggestion: Suggestion; notes: string[] }
 
 const PARENT_KEY = 'kova.newProject.parent'
 function savedParent(): string {
@@ -40,6 +41,22 @@ const name = ref('')
 const parent = ref(savedParent())
 const version = ref('')
 const runtimes = ref<Runtimes | null>(null)
+// AU: service Kova untuk project Laravel baru.
+const database = ref<'' | 'mysql' | 'postgres'>('')
+const cache = ref<'' | 'redis'>('')
+const mail = ref(true)
+const migrate = ref(true)
+const notes = ref<string[]>([])
+const laravel = computed(() => template.value === 'laravel')
+const dbOptions = [
+  { value: '', label: 'None (SQLite from the template)' },
+  { value: 'mysql', label: 'MySQL' },
+  { value: 'postgres', label: 'PostgreSQL' },
+]
+const cacheOptions = [
+  { value: '', label: 'None' },
+  { value: 'redis', label: 'Redis' },
+]
 const nameError = ref('')
 const target = ref('')
 
@@ -147,6 +164,7 @@ async function create(): Promise<void> {
   output.value = []
   step.value = null
   failure.value = ''
+  notes.value = []
   cancelling.value = false
   phase.value = 'running'
   await listenJob(job.value)
@@ -158,7 +176,11 @@ async function create(): Promise<void> {
       name: name.value.trim(),
       version: version.value || null,
       taken: actions.takenPorts(''),
+      connect: laravel.value
+        ? { database: database.value || null, cache: cache.value || null, mail: mail.value, migrate: !!database.value && migrate.value }
+        : null,
     })
+    notes.value = r.notes ?? []
     const p = await addProject(r.path, {
       name: r.suggestion.name,
       kind: r.suggestion.detection.label || undefined,
@@ -239,6 +261,22 @@ const title = computed(() => {
         :disabled="!runtimes"
         :help="runtimes && !runtimes.mise ? 'mise is not installed, so Kova uses the tools on PATH.' : version ? 'Kova also writes mise.toml in the new folder.' : undefined"
       />
+      <fieldset v-if="laravel" class="np-services">
+        <legend class="np-label">Services</legend>
+        <div class="np-row">
+          <UiInput v-model="database" as="select" label="Database" :options="dbOptions" help="Kova starts it and creates a database named after the folder." />
+          <UiInput v-model="cache" as="select" label="Cache" :options="cacheOptions" />
+        </div>
+        <div class="np-switch">
+          <UiToggle size="sm" label="Send mail to Mailpit" :on="mail" @click="mail = !mail" />
+          <span>Send mail to Mailpit</span>
+        </div>
+        <div v-if="database" class="np-switch">
+          <UiToggle size="sm" label="Run the first migration" :on="migrate" @click="migrate = !migrate" />
+          <span>Run the first migration</span>
+        </div>
+        <p class="np-dim">Kova writes these to the new project's .env.</p>
+      </fieldset>
       <div class="np-preview">
         <span class="np-label">Kova runs</span>
         <code v-for="(c, i) in commandPreview" :key="i" class="np-mono">{{ c }}</code>
@@ -254,6 +292,7 @@ const title = computed(() => {
       <UiBanner v-else tone="ok" :title="`Added ${created?.name ?? ''} to Projects`">
         {{ created?.command ? `Start runs ${created.command} on localhost:${created.port}.` : 'Kova did not find a start command; set one in Project settings.' }}
       </UiBanner>
+      <UiBanner v-for="(n, i) in notes" :key="i" tone="warn" title="Check this">{{ n }}</UiBanner>
       <pre ref="logEl" class="np-log" aria-label="Command output" tabindex="0"><template v-for="(o, i) in output" :key="i"><span :class="`np-${o.kind}`">{{ o.line }}</span>
 </template></pre>
     </div>
@@ -284,6 +323,10 @@ const title = computed(() => {
 .np-dim { margin: 0; color: var(--faint); font-size: var(--text-xs); }
 .np-label { font-size: var(--text-xs); font-weight: 500; color: var(--muted); }
 .np-mono { font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; }
+.np-services { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.np-services legend { padding: 0 var(--space-1); }
+.np-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); }
+.np-switch { display: flex; gap: var(--space-2); align-items: center; font-size: var(--text-xs); color: var(--muted); }
 .np-loc { display: flex; gap: var(--space-3); align-items: center; }
 .np-loc-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .np-preview { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }

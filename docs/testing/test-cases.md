@@ -361,6 +361,11 @@ Template Go dan Python diuji otomatis di Linux (unit test `scaffold::go_and_pyth
 | TC-NP7 | Putus jaringan, buat project Vue. | Gagal dengan pesan yang menyebut perintah (`npm create … failed: …`) dan bahwa folder disimpan bila sudah ada; **Open folder** dan **Back** bekerja; folder tidak dihapus. | ⬜ | ⬜ | | |
 | TC-NP8 | Klik **Cancel** saat `npm install` berjalan. | Proses berhenti (tidak ada `node` tertinggal), pesan "Cancelled. The folder … was kept…". | ⬜ | ⬜ | | |
 | TC-NP9 | Composer tidak ada di PATH, buat Laravel. | Pesan "composer was not found. Install Composer…" sebelum apa pun dibuat. | ⬜ | ⬜ | | |
+| TC-NP10 | Laravel dengan Database MySQL, Cache Redis, Send mail to Mailpit, Run the first migration. | MySQL dan Redis dinyalakan (service lain yang sedang jalan tidak berhenti), database `shop_api` dibuat, `.env` project baru berisi `DB_*` (mysql, port service), `REDIS_*`, `MAIL_*`; `php artisan migrate --force` jalan; Start berhasil dan halaman Laravel terbuka. | ⬜ | ⬜ | | |
+| TC-NP11 | Sama dengan TC-NP10 tetapi PostgreSQL; jalankan dua kali dengan nama berbeda. | Database dibuat bila belum ada (`DB_CONNECTION=pgsql`); `.env` Laravel 11 yang berisi `# DB_HOST=…` diganti di tempat, bukan digandakan. | ⬜ | ⬜ | | |
+| TC-NP12 | Cache Redis dengan PHP tanpa ekstensi redis. | Selesai dengan catatan "Redis values are in .env, but the cache stays as it was…"; `CACHE_STORE` tidak diubah. | ⬜ | ⬜ | | |
+| TC-NP13 | MySQL berhenti dan port-nya dipakai program lain. | Gagal dengan "Could not start MySQL: …" dan folder tetap ada; project tidak ditambahkan. | ⬜ | ⬜ | | |
+| TC-NP14 | Windows: pilih lokasi `\\wsl.localhost\<distro>\home\dev`. | Ditolak: "Creating projects in WSL or network folders is not supported yet…". | ⬜ | ➖ | | |
 
 ## W · Khusus Windows
 

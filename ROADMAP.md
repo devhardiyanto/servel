@@ -851,7 +851,7 @@ Tangkap `dump()` dan `dd()` dari dev server dan proses pendamping (queue, schedu
 ### B · New project dari template
 
 - [x] **AT · New project 1.** Tombol **New project** di Projects: Laravel, Vue (Vite), Nuxt, Go, Python. Kova memilih runtime lewat mise, menjalankan perintah resmi (`composer create-project`, `npm create vite@latest`, `npx nuxi init`, `go mod init`, `uv init` / venv) dengan output langsung di dialog, lalu project masuk ke Kova dengan port dan perintah start terdeteksi. Gagal di tengah: folder tidak dihapus diam-diam, pesan menyebut perintah yang gagal. Kode selesai (`src-tauri/src/scaffold.rs`, nama folder divalidasi, program + argumen tanpa string shell, versi lewat `mise exec` lalu `mise use`, Cancel). Go dan Python diuji otomatis di Linux; Laravel, Vue, Nuxt, dan Windows belum diuji sungguhan.
-- [ ] **AU · New project 2: tersambung ke service.** Pilih database (MySQL/Postgres) dan cache dari service Kova: database dibuat, `.env` diisi (`DB_*`, `REDIS_*`, `MAIL_*`), migrasi pertama ditawarkan, lalu Start. Project di WSL ikut didukung.
+- [x] **AU · New project 2: tersambung ke service.** Pilih database (MySQL/Postgres) dan cache dari service Kova: database dibuat, `.env` diisi (`DB_*`, `REDIS_*`, `MAIL_*`), migrasi pertama ditawarkan, lalu Start. Project di WSL ikut didukung. Kode selesai untuk Laravel (template lain tanpa pilihan service). **Project di WSL belum didukung**: lokasi WSL/UNC ditolak dengan pesan. Cache Redis hanya dipakai bila PHP punya ekstensi redis. Belum diuji dengan Laravel dan service asli.
 
 ### C · Mail per project
 
