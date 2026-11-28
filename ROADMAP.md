@@ -810,24 +810,24 @@ Hasil audit artboard canvas (flow A–H, S-*, C-*, sitemap) terhadap `src/` pada
 
 Keputusan 27 November 2026: Kova Editor (VS Code Lite di dalam Kova, CodeMirror 6, Windows native dulu). Keputusan 28 November 2026: **Kova Editor tetap di v3.x**, tidak menunggu v4.0. Tiap milestone MVP menjadi rilis minor v3.x (nomor ditentukan saat rilis), tanpa memutus kompatibilitas apa pun. Desain di canvas (halaman 6 · Kova Editor); riset dan audit di catatan lokal.
 
-- Isi: satu folder (Open Folder) dan workspace (grup Kova, import `.code-workspace` sebagai Preview), operasi file, LSP, Problems, rename dengan preview, terminal. Windows native dulu. PHP memakai Phpactor (gratis, open source), formatter diambil dari project (Laravel Pint, lalu PHP-CS-Fixer, lalu phpcbf), keybinding hanya gaya VS Code (tanpa Vim), tanpa UI git di MVP.
+- Isi: satu folder (Open Folder) dan workspace (grup Kova, import `.code-workspace` sebagai Preview), operasi file, LSP, Problems, rename dengan preview, terminal. Windows native dulu. PHP memakai Phpactor bila ada di PATH, selain itu Intelephense (fitur gratis, tanpa licence key), formatter diambil dari project (Laravel Pint, lalu PHP-CS-Fixer, lalu phpcbf), keybinding hanya gaya VS Code (tanpa Vim), tanpa UI git di MVP.
 
 Milestone (8): tiga spike yang tidak dirilis, lalu lima milestone MVP. Selama spike dan MVP awal, Kova Editor disembunyikan di balik Settings › About › Kova Editor (spike) dan diuji dari build CI pull request. Checklist: [docs/testing/kova-editor-spike.md](docs/testing/kova-editor-spike.md).
 
 - [x] **AI · Spike 1: jendela dan file.** Jendela editor per folder (satu folder satu jendela), Explorer, tab dengan preview, CodeMirror 6 (chunk terpisah, jendela utama hanya +3 KB), simpan atomik dengan deteksi konflik, file berubah/terhapus di disk, Quick Open, palet, pintasan browser WebView2 dimatikan di jendela editor. Perintah file hanya boleh menyentuh folder milik jendela itu.
 - [x] **AJ · Spike 2: LSP.** Jembatan stdio di Rust (`editor/lsp.rs`): satu server per bahasa (Phpactor, vtsls, gopls); Vue dilayani vue_ls + vtsls yang digabung di Rust (sinkron dokumen ke keduanya, relay `tsserver/request`, diagnostics dan completion digabung); request server yang ditolak `lsp-client` dijawab Kova. Diagnostics, completion, hover, F12 (membuka file lain sebagai tab). Dibuktikan dengan server asli untuk Vue dan TypeScript; Phpactor menunggu uji Windows.
 - [ ] **AK · Spike 3: terminal, crash, hasil.** Kode selesai: terminal PowerShell lewat ConPTY (`editor/term.rs`, xterm.js), pulih saat proses WebView2 mati (`ProcessFailed`: muat ulang renderer, buka ulang jendela bila browser process mati) dengan cadangan file belum disimpan di folder data Kova (`editor/backup.rs`), file dari Windows Explorer dibuka lewat drop Tauri, versi WebView2 di palet. Tersisa: uji di Windows dan keputusan lanjut / evaluasi ulang dari angka RAM nyata (target di canvas W8).
-- [ ] **AL · MVP 1: file dan folder.** Buat, rename, pindah, hapus ke Recycle Bin dengan undo, hot exit, watcher, encoding selain UTF-8.
-- [ ] **AM · MVP 2: buka dan cari.** Quick Open lengkap (`@simbol`, `:baris`), search seluruh workspace (ripgrep), split, breadcrumbs simbol.
-- [ ] **AN · MVP 3: LSP lengkap.** Problems, rename dengan preview, code action, format on save, supervisor server, Language tools di Projects.
-- [ ] **AO · MVP 4: workspace dan Kova.** Grup sebagai workspace multi-root, import `.code-workspace` (Preview), tasks, path di Logs membuka baris kode, Settings › Editor.
-- [ ] **AP · MVP 5: Kova Editor lepas dari spike.** Keadaan kosong/galat, keyboard dan aksesibilitas, terminal lengkap; toggle spike dihapus.
+- [x] **AL · MVP 1: file dan folder.** Buat, rename, pindah, hapus ke Recycle Bin dengan undo, hot exit, watcher, encoding selain UTF-8. Kode selesai (`editor/ops.rs`, `watch.rs`, `encoding.rs`, `Explorer.vue`); menunggu uji Windows (M1-1 sampai M1-10).
+- [x] **AM · MVP 2: buka dan cari.** Quick Open lengkap (`@simbol`, `:baris`), search seluruh workspace (ripgrep), split, breadcrumbs simbol. Kode selesai (`editor/search.rs`, `SearchPanel.vue`, dua grup editor; satu file satu grup); menunggu uji Windows (M2-1 sampai M2-5).
+- [x] **AN · MVP 3: LSP lengkap.** Problems, rename dengan preview, code action, format on save, supervisor server, Language tools di Projects. Kode selesai (panel Problems/Output, F2 dengan pratinjau, Ctrl . dan lampu, formatter PHP dari project di `editor/format.rs`, restart dengan jeda); PHP memakai Intelephense bila Phpactor tidak ada. Language tools di Projects belum (opsional). Menunggu uji Windows (M3-1 sampai M3-8).
+- [x] **AO · MVP 4: workspace dan Kova.** Grup sebagai workspace multi-root, import `.code-workspace` (Preview), tasks, path di Logs membuka baris kode, Settings › Editor. Kode selesai (`editor/kova.rs`, satu jendela beberapa folder, `LogPathLink.vue` di Logs, `EditorSettings.vue` di Settings); grup dibuka dari palet editor. Menunggu uji Windows (M4-1 sampai M4-5).
+- [x] **AP · MVP 5: Kova Editor lepas dari spike.** Keadaan kosong/galat, keyboard dan aksesibilitas, terminal lengkap; toggle spike dihapus. Kode selesai (F6 antar bagian, tab dengan panah, fokus terkunci di dialog, terminal rename/kill/clear). Toggle dan label Experimental sengaja dipertahankan sampai pemilik memutuskan setelah uji Windows (M5-1 sampai M5-4).
 
 **Dijeda 28 November 2026.** Kode spike 1–3 tetap di `main` dan ikut rilis sebagai **eksperimental** (toggle di Settings › About › Diagnostics). Arsip tetap di branch `kova-editor`. Sebelum rilis eksperimental pertama:
 
 - [x] Jendela editor tidak bisa ditutup (hanya lewat Quit). Penyebab: `onCloseRequested` di JS menutup jendela dengan `destroy()`, dan izin `core:window:allow-destroy` tidak ada di `core:default`. Perbaikan: capability `editor.json` khusus jendela `editor-*`.
 - [x] Catatan rilis menyebut "experimental" dan daftar yang belum teruji di Windows (S1, S5, S10): `docs/releases/v3.28.0.md`.
-- [ ] PHP di Windows: Phpactor tidak mendukung Windows native. Pilihan: Intelephense (versi gratis) atau catatan rilis bahwa PHP belum punya language server. Diputuskan saat editor dilanjutkan.
+- [x] PHP di Windows: Phpactor tidak mendukung Windows native. Diputuskan: Intelephense (fitur gratis, dipasang pengguna dengan `npm i -g intelephense`, tanpa licence key); Phpactor tetap dipakai bila ada di PATH.
 
 ## Fitur unggulan · setelah Kova Editor dijeda
 
@@ -872,7 +872,8 @@ Dikerjakan di sela fitur, per nomor yang disetujui pemilik.
 - [x] M6 · Vitest (`npm run test:unit`, juga di CI) untuk fungsi murni frontend: `shouldBlockKey`, `partOf` (dipindah ke `src/utils/logParts.ts`), dan helper Dumps, Inspector, Mail, New project. `src/editor` tidak diuji di sini.
 - [x] M7 · Helper `lock()` / `lock_or_recover()` di `commands/util.rs` yang memakai data mutex yang poisoned alih-alih panic; dipakai untuk `ConfigState`, `SiteProcs`, `Workers` di `process.rs`, `workers.rs`, `lib.rs`, `tray.rs` (bukan `editor/`).
 - [x] M11 · `#[allow(dead_code)]` di `autostart.rs` diganti `cfg` yang tepat (fungsi file entri hanya untuk macOS/Linux, `xml_escape` hanya untuk plist).
-- [ ] M8–M10, M12 · putaran uji perangkat, pecah file besar saat disentuh, naik Tauri terencana, hook `KOVA_LSPDEBUG`.
+- [ ] M8–M10 · putaran uji perangkat, pecah file besar saat disentuh, naik Tauri terencana.
+- [x] M12 · Hook `KOVA_LSPDEBUG` di `editor/lsp.rs` dipertahankan dan didokumentasikan (docs/testing/kova-editor-spike.md, bagian Language server).
 
 
 ### v4.0 · pemutusan kompatibilitas Servel (belum dijadwalkan)

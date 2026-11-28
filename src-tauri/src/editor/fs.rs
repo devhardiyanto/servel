@@ -29,8 +29,9 @@ pub fn display_path(p: &Path) -> String {
     }
 }
 
-fn root_of(window: &tauri::WebviewWindow, roots: &EditorRoots) -> Result<PathBuf, String> {
-    roots.0.lock().unwrap().get(window.label()).cloned().ok_or_else(|| "this window has no folder".to_string())
+/// Folder jendela ini yang memuat `path` (workspace bisa punya beberapa).
+fn root_of(window: &tauri::WebviewWindow, roots: &EditorRoots, path: &str) -> Result<PathBuf, String> {
+    roots.root_for(window.label(), path)
 }
 
 /// Path kanonik di dalam `root`, atau error. File yang belum ada diperiksa
@@ -83,7 +84,7 @@ pub fn list_dir(dir: &Path) -> Result<Vec<Entry>, String> {
 
 #[tauri::command]
 pub fn editor_list_dir(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>, path: String) -> Result<Vec<Entry>, String> {
-    let root = root_of(&window, &roots)?;
+    let root = root_of(&window, &roots, &path)?;
     list_dir(&resolve(&root, &path)?)
 }
 
@@ -104,10 +105,19 @@ pub fn index(root: &Path) -> Vec<String> {
     out
 }
 
+/// Index Quick Open per folder workspace: `files[i]` relatif ke `folders[i]`.
+#[derive(Serialize)]
+pub struct Index {
+    folders: Vec<String>,
+    files: Vec<Vec<String>>,
+}
+
 #[tauri::command]
-pub async fn editor_index(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>) -> Result<Vec<String>, String> {
-    let root = root_of(&window, &roots)?;
-    tokio::task::spawn_blocking(move || index(&root)).await.map_err(|e| e.to_string())
+pub async fn editor_index(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>) -> Result<Index, String> {
+    let folders = roots.folders(window.label())?;
+    tokio::task::spawn_blocking(move || Index { folders: folders.iter().map(|f| display_path(f)).collect(), files: folders.iter().map(|f| index(f)).collect() })
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[derive(Serialize, Debug, PartialEq)]
@@ -117,6 +127,8 @@ pub struct FileText {
     /// "\n" atau "\r\n", diambil dari isi (mayoritas).
     eol: String,
     bom: bool,
+    /// Label encoding (`utf-8`, `utf-16le`, `windows-1252`, ...), lihat `encoding`.
+    encoding: String,
     mtime: u64,
     size: u64,
     large: bool,
@@ -124,33 +136,33 @@ pub struct FileText {
 }
 
 /// Teks dari byte file: BOM dibuang, akhir baris dinormalkan ke `\n`.
-pub fn decode(bytes: &[u8]) -> Result<(String, String, bool), String> {
-    let head = &bytes[..bytes.len().min(8192)];
-    if head.contains(&0) {
-        return Err("binary: this file is not text".to_string());
-    }
-    let (bom, body) = match bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]) {
-        Some(b) => (true, b),
-        None => (false, bytes),
-    };
-    let text = String::from_utf8(body.to_vec()).map_err(|_| "encoding: this file is not UTF-8 (other encodings come after the spike)".to_string())?;
-    let crlf = text.matches("\r\n").count();
-    let lf = text.matches('\n').count() - crlf;
+pub fn decode(bytes: &[u8], forced: Option<&str>) -> Result<(String, String, bool, String), String> {
+    let d = super::encoding::decode(bytes, forced)?;
+    let crlf = d.text.matches("\r\n").count();
+    let lf = d.text.matches('\n').count() - crlf;
     let eol = if crlf > lf { "\r\n" } else { "\n" };
-    Ok((text.replace("\r\n", "\n"), eol.to_string(), bom))
+    Ok((d.text.replace("\r\n", "\n"), eol.to_string(), d.bom, d.encoding))
 }
 
+/// Baca file. `encoding` diisi saat pengguna memilih "Reopen with encoding".
 #[tauri::command]
-pub fn editor_read(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>, path: String) -> Result<FileText, String> {
-    let root = root_of(&window, &roots)?;
+pub fn editor_read(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>, path: String, encoding: Option<String>) -> Result<FileText, String> {
+    let root = root_of(&window, &roots, &path)?;
     let p = resolve(&root, &path)?;
-    let meta = std::fs::metadata(&p).map_err(|e| e.to_string())?;
+    read_text(&p, encoding.as_deref())
+}
+
+pub fn read_text(p: &Path, encoding: Option<&str>) -> Result<FileText, String> {
+    let meta = std::fs::metadata(p).map_err(|e| e.to_string())?;
+    if meta.is_dir() {
+        return Err("folder: this is a folder".to_string());
+    }
     if meta.len() > MAX {
         return Err(format!("too-large: {} MB is over the 50 MB limit", meta.len() / 1024 / 1024));
     }
-    let bytes = std::fs::read(&p).map_err(|e| e.to_string())?;
-    let (text, eol, bom) = decode(&bytes)?;
-    Ok(FileText { text, eol, bom, mtime: mtime_ms(&meta), size: meta.len(), large: meta.len() > LARGE, readonly: meta.permissions().readonly() })
+    let bytes = std::fs::read(p).map_err(|e| e.to_string())?;
+    let (text, eol, bom, encoding) = decode(&bytes, encoding)?;
+    Ok(FileText { text, eol, bom, encoding, mtime: mtime_ms(&meta), size: meta.len(), large: meta.len() > LARGE, readonly: meta.permissions().readonly() })
 }
 
 /// Tulis atomik: file sementara di folder yang sama, lalu ganti.
@@ -187,9 +199,10 @@ pub fn editor_write(
     text: String,
     eol: String,
     bom: bool,
+    encoding: Option<String>,
     expected_mtime: Option<u64>,
 ) -> Result<u64, String> {
-    let root = root_of(&window, &roots)?;
+    let root = root_of(&window, &roots, &path)?;
     let p = resolve(&root, &path)?;
     if let (Some(exp), Ok(meta)) = (expected_mtime, std::fs::metadata(&p)) {
         if mtime_ms(&meta) != exp {
@@ -197,11 +210,7 @@ pub fn editor_write(
         }
     }
     let body = if eol == "\r\n" { text.replace('\n', "\r\n") } else { text };
-    let mut data = Vec::with_capacity(body.len() + 3);
-    if bom {
-        data.extend_from_slice(&[0xEF, 0xBB, 0xBF]);
-    }
-    data.extend_from_slice(body.as_bytes());
+    let data = super::encoding::encode(&body, encoding.as_deref().unwrap_or("utf-8"), bom)?;
     write_atomic(&p, &data)?;
     std::fs::metadata(&p).map(|m| mtime_ms(&m)).map_err(|e| e.to_string())
 }
@@ -210,7 +219,7 @@ pub fn editor_write(
 /// mendapat fokus untuk mendeteksi perubahan dari luar (watcher menyusul).
 #[tauri::command]
 pub fn editor_stat(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>, path: String) -> Result<Option<u64>, String> {
-    let root = root_of(&window, &roots)?;
+    let root = root_of(&window, &roots, &path)?;
     let p = resolve(&root, &path)?;
     Ok(std::fs::metadata(&p).ok().map(|m| mtime_ms(&m)))
 }
@@ -221,16 +230,18 @@ mod tests {
 
     #[test]
     fn decode_strips_bom_and_normalizes_crlf() {
-        let (t, eol, bom) = decode(b"\xEF\xBB\xBFa\r\nb\r\n").unwrap();
-        assert_eq!((t.as_str(), eol.as_str(), bom), ("a\nb\n", "\r\n", true));
-        let (t, eol, bom) = decode(b"a\nb\r\nc\n").unwrap();
+        let (t, eol, bom, enc) = decode(b"\xEF\xBB\xBFa\r\nb\r\n", None).unwrap();
+        assert_eq!((t.as_str(), eol.as_str(), bom, enc.as_str()), ("a\nb\n", "\r\n", true, "utf-8"));
+        let (t, eol, bom, _) = decode(b"a\nb\r\nc\n", None).unwrap();
         assert_eq!((t.as_str(), eol.as_str(), bom), ("a\nb\nc\n", "\n", false));
     }
 
     #[test]
-    fn decode_rejects_binary_and_non_utf8() {
-        assert!(decode(b"PK\x03\x04\0\0").unwrap_err().starts_with("binary:"));
-        assert!(decode(b"caf\xe9").unwrap_err().starts_with("encoding:"));
+    fn decode_rejects_binary_and_reads_other_encodings() {
+        assert!(decode(b"PK\x03\x04\0\0", None).unwrap_err().starts_with("binary:"));
+        assert_eq!(decode(b"caf\xe9", None).unwrap().3, "windows-1252");
+        let (t, eol, _, enc) = decode(b"\xFF\xFEa\0\r\0\n\0", None).unwrap();
+        assert_eq!((t.as_str(), eol.as_str(), enc.as_str()), ("a\n", "\r\n", "utf-16le"));
     }
 
     #[test]

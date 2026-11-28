@@ -130,6 +130,8 @@ pub fn run() {
         .manage(editor::EditorRoots::default())
         .manage(editor::lsp::LspSessions::default())
         .manage(editor::term::Terminals::default())
+        .manage(editor::watch::Watchers::default())
+        .manage(editor::search::Searches::default())
         .invoke_handler(tauri::generate_handler![
             dumps::dumps_enabled,
             dumps::dumps_set_enabled,
@@ -234,6 +236,11 @@ pub fn run() {
             sites::site_forget,
             editor::editor_open,
             editor::editor_root,
+            editor::editor_workspace,
+            editor::editor_open_workspace,
+            editor::kova::editor_kova_groups,
+            editor::kova::editor_tasks,
+            editor::kova::editor_read_code_workspace,
             editor::editor_show_main,
             editor::fs::editor_list_dir,
             editor::fs::editor_index,
@@ -251,6 +258,16 @@ pub fn run() {
             editor::backup::editor_backup_drop,
             editor::backup::editor_backup_list,
             editor::editor_info,
+            editor::ops::editor_create,
+            editor::ops::editor_rename,
+            editor::ops::editor_copy,
+            editor::ops::editor_trash,
+            editor::ops::editor_untrash,
+            editor::watch::editor_watch,
+            editor::search::editor_search,
+            editor::search::editor_search_cancel,
+            editor::format::editor_format_file,
+            editor::format::editor_php_formatter,
         ])
         .on_window_event(|window, event| {
             if window.label() == tray_popup::LABEL {

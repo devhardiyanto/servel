@@ -13,6 +13,7 @@ import { useLogCopy } from '@/composables/useLogCopy'
 import { badgeStyle } from '@/utils/logColors'
 import { useConfig } from '@/composables/useConfig'
 import UiBanner from '@/components/ui/UiBanner.vue'
+import LogPathLink from '@/editor/LogPathLink.vue'
 import { useToast } from '@/composables/useToast'
 import { useProjectActions } from '@/composables/useProjectActions'
 import { useProjectRuntime } from '@/composables/useProjectRuntime'
@@ -461,7 +462,7 @@ function triggerDownload(text: string, filename: string): void {
             background: badgeStyle(line.src, line.level).background,
           }"
         >{{ line.src }}</span>
-        <span class="lv-text"><template v-for="(g, k) in segments(line.text)" :key="k"><mark v-if="g.m" class="lv-mark">{{ g.t }}</mark><template v-else>{{ g.t }}</template></template></span>
+        <span class="lv-text"><template v-for="(g, k) in segments(line.text)" :key="k"><mark v-if="g.m" class="lv-mark">{{ g.t }}</mark><template v-else>{{ g.t }}</template></template><LogPathLink :text="line.text" :src="line.src" /></span>
       </div>
       <EmptyState
         v-if="tabLines.length === 0 && focusedProject"

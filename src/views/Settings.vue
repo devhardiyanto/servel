@@ -26,6 +26,7 @@ import UiStatusNotice from '@/components/ui/UiStatusNotice.vue'
 import { ENGINE_LABEL, type EnginePreference, type PrereqStatus } from '@/types/prereq'
 import { useEngineStatus } from '@/composables/useEngineStatus'
 import { editorSpike, setEditorSpike } from '@/editor/api'
+import KovaEditorSettings from '@/editor/EditorSettings.vue'
 import { dumpsEnabled, loadDumpsEnabled, setDumpsEnabled } from '@/composables/useDumps'
 
 type SettingsNav = 'general' | 'services' | 'sites' | 'php_node' | 'about'
@@ -893,6 +894,11 @@ onMounted(async () => {
             <SettingRow label="Dumps (Experimental)" desc="Catches dump() and dd() from PHP projects Kova runs and shows them in a Dumps tab. Restart running projects after turning it on.">
               <UiToggle label="Dumps (Experimental)" :on="dumpsEnabled" @click="toggleDumps" />
             </SettingRow>
+          </div>
+
+          <div v-if="editorSpike" class="section-block">
+            <h2 class="section-title">Editor</h2>
+            <KovaEditorSettings />
           </div>
         </template>
       </main>

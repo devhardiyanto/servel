@@ -1,4 +1,4 @@
-//! Jembatan language server untuk Kova Editor (spike 2).
+//! Jembatan language server untuk Kova Editor (spike 2, MVP 3).
 //!
 //! Halaman editor memakai `@codemirror/lsp-client`; Rust menjalankan server
 //! (stdio), membingkai pesan JSON-RPC, dan mengirim pesan dari server ke
@@ -12,6 +12,16 @@
 //!   dikirim ke keduanya, `tsserver/request` dari server Vue diteruskan ke
 //!   vtsls, diagnostics digabung, dan completion/hover/definition diminta ke
 //!   keduanya lalu digabung. CodeMirror hanya melihat satu server.
+//!
+//! PHP: Phpactor bila ada di PATH, selain itu Intelephense (`intelephense
+//! --stdio`, fitur gratis saja; Kova tidak pernah mengirim licence key).
+//! Baris stderr server dikirim ke Logs Kova dan ke halaman (`kova/log`, panel
+//! Output). Saat server keluar, halaman menerima `kova/exit` dan memulai ulang
+//! dengan jeda (supervisor di `src/editor/lsp.ts`).
+//!
+//! Diagnosis: `KOVA_LSPDEBUG=1` (env saat Kova dijalankan) menulis tiap request
+//! dari server ke Logs. Sengaja dipertahankan untuk uji Windows (lihat
+//! docs/testing/kova-editor-spike.md).
 
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -75,6 +85,10 @@ struct State {
     secondary: Option<Proc>,
     /// Pengaturan per section untuk `workspace/configuration`.
     settings: Value,
+    /// `initializationOptions` untuk server utama (mis. folder cache Intelephense).
+    init_options: Value,
+    /// Semua folder workspace (MVP 4); kosong = hanya `root`.
+    folders: Vec<PathBuf>,
     /// Diagnostics terakhir per URI dari tiap server, untuk digabung.
     diags: HashMap<String, (Vec<Value>, Vec<Value>)>,
     sec_wait: HashMap<String, SecWait>,
@@ -171,14 +185,43 @@ fn find(name: &str, args: &[&str], hint: &str) -> Result<Spec, String> {
     Ok(Spec { program, args: args.iter().map(|s| s.to_string()).collect() })
 }
 
-/// Program untuk tiap server. Pemasangan dari Kova (dengan checksum) datang
-/// di MVP; di spike server dipasang sendiri.
-fn specs(server: &str) -> Result<(Spec, Option<Spec>, Value), String> {
-    let npm = "Install it with npm: npm install -g @vtsls/language-server @vue/language-server";
+/// Server yang akan dijalankan untuk satu bahasa.
+struct ServerSpec {
+    primary: Spec,
+    secondary: Option<Spec>,
+    settings: Value,
+    init_options: Value,
+    /// Nama untuk status bar, mis. "PHP: Intelephense".
+    label: String,
+}
+
+pub const PHP_HINT: &str = "Install Intelephense with npm: npm install -g intelephense (free features, no licence key needed), then click Retry.";
+
+/// PHP: Phpactor bila ada di PATH, selain itu Intelephense. Phpactor tidak
+/// mendukung Windows native, jadi di Windows biasanya Intelephense.
+fn php_spec(storage: Option<&Path>) -> Result<ServerSpec, String> {
+    if let Ok(p) = find("phpactor", &["language-server"], "") {
+        return Ok(ServerSpec { primary: p, secondary: None, settings: json!({}), init_options: Value::Null, label: "PHP: Phpactor".into() });
+    }
+    let p = find("intelephense", &["--stdio"], "").map_err(|_| format!("missing: No PHP language server on PATH. {}", PHP_HINT))?;
+    // Cache index Intelephense di folder data Kova, bukan di folder project.
+    let init = match storage {
+        Some(dir) => json!({ "storagePath": super::fs::display_path(&dir.join("intelephense")), "globalStoragePath": super::fs::display_path(&dir.join("intelephense-global")) }),
+        None => Value::Null,
+    };
+    Ok(ServerSpec { primary: p, secondary: None, settings: json!({}), init_options: init, label: "PHP: Intelephense".into() })
+}
+
+/// Program untuk tiap server, dicari di PATH. Kova tidak mengunduh server;
+/// pesan `missing:` menyebut cara memasangnya.
+fn specs(server: &str, storage: Option<&Path>) -> Result<ServerSpec, String> {
+    let ts_hint = "Install it with npm: npm install -g @vtsls/language-server, then click Retry.";
+    let npm = "Install them with npm: npm install -g @vue/language-server @vtsls/language-server, then click Retry.";
+    let single = |p: Spec, label: &str| ServerSpec { primary: p, secondary: None, settings: json!({}), init_options: Value::Null, label: label.into() };
     match server {
-        "php" => Ok((find("phpactor", &["language-server"], "Install Phpactor (phpactor.github.io), then try again.")?, None, json!({}))),
-        "typescript" => Ok((find("vtsls", &["--stdio"], npm)?, None, json!({}))),
-        "go" => Ok((find("gopls", &[], "Install it with: go install golang.org/x/tools/gopls@latest")?, None, json!({}))),
+        "php" => php_spec(storage),
+        "typescript" => Ok(single(find("vtsls", &["--stdio"], ts_hint)?, "TypeScript: vtsls")),
+        "go" => Ok(single(find("gopls", &[], "Install it with: go install golang.org/x/tools/gopls@latest, then click Retry.")?, "Go: gopls")),
         "vue" => {
             let vue = find("vue-language-server", &["--stdio"], npm)?;
             let ts = find("vtsls", &["--stdio"], npm)?;
@@ -193,7 +236,7 @@ fn specs(server: &str) -> Result<(Spec, Option<Spec>, Value), String> {
                     "enableForWorkspaceTypeScriptVersions": true
                 }]}}
             });
-            Ok((vue, Some(ts), settings))
+            Ok(ServerSpec { primary: vue, secondary: Some(ts), settings, init_options: Value::Null, label: "Vue: vue_ls + vtsls".into() })
         }
         other => Err(format!("unknown language server {}", other)),
     }
@@ -232,15 +275,19 @@ fn spawn(sess: &Arc<Session>, spec: &Spec, side: Side) -> Result<Proc, String> {
                 s.from_server(side, v);
             }
         }
+        let code = tokio::time::timeout(Duration::from_secs(2), child.wait()).await.ok().and_then(|r| r.ok()).and_then(|st| st.code());
         if side == Side::Primary {
-            let _ = s.out.send(json!({ "jsonrpc": "2.0", "method": "kova/exit", "params": {} }).to_string());
+            let _ = s.out.send(json!({ "jsonrpc": "2.0", "method": "kova/exit", "params": { "code": code } }).to_string());
         }
-        let _ = child.wait().await;
     });
     let log = sess.log.clone();
+    let out = sess.out.clone();
+    let name = spec.program.file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
     tokio::spawn(async move {
         let mut lines = BufReader::new(stderr).lines();
         while let Ok(Some(l)) = lines.next_line().await {
+            // Panel Output di editor juga menampilkannya.
+            let _ = out.send(json!({ "jsonrpc": "2.0", "method": "kova/log", "params": { "line": format!("[{}] {}", name, l) } }).to_string());
             log(l);
         }
     });
@@ -271,11 +318,7 @@ impl Session {
     fn answer_server(&self, method: &str, params: &Value) -> Option<Value> {
         match method {
             "client/registerCapability" | "client/unregisterCapability" | "window/workDoneProgress/create" => Some(Value::Null),
-            "workspace/workspaceFolders" => {
-                let uri = path_uri(&self.root);
-                let name = self.root.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-                Some(json!([{ "uri": uri, "name": name }]))
-            }
+            "workspace/workspaceFolders" => Some(self.workspace_folders()),
             "workspace/configuration" => {
                 let st = self.state.lock().unwrap();
                 let items = params.get("items").and_then(|i| i.as_array()).cloned().unwrap_or_default();
@@ -291,7 +334,7 @@ impl Session {
         match (method, id) {
             // Request dari server.
             (Some(m), Some(id)) => {
-                // Diagnosis: KOVA_LSPDEBUG=1 menulis request server ke Logs.
+                // Diagnosis: KOVA_LSPDEBUG=1 menulis request server ke Logs (lihat doc modul).
                 if std::env::var_os("KOVA_LSPDEBUG").is_some() {
                     (self.log)(format!("{:?} asks {} {}", side, m, msg.get("params").map(|p| p.to_string()).unwrap_or_default()));
                 }
@@ -436,7 +479,28 @@ impl Session {
     }
 
     /// Pesan dari halaman editor.
-    fn from_editor(self: &Arc<Self>, msg: Value) {
+    fn workspace_folders(&self) -> Value {
+        let folders = self.state.lock().unwrap().folders.clone();
+        let list = if folders.is_empty() { vec![self.root.clone()] } else { folders };
+        Value::Array(list.iter().map(|f| json!({ "uri": path_uri(f), "name": f.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default() })).collect())
+    }
+
+    fn from_editor(self: &Arc<Self>, mut msg: Value) {
+        if msg.get("method").and_then(|m| m.as_str()) == Some("initialize") && msg["params"].is_object() {
+            let init = self.state.lock().unwrap().init_options.clone();
+            if !init.is_null() {
+                msg["params"]["initializationOptions"] = init;
+            }
+            // Workspace: semua folder dikirim, bukan hanya rootUri.
+            msg["params"]["workspaceFolders"] = self.workspace_folders();
+            if !msg["params"]["capabilities"].is_object() {
+                msg["params"]["capabilities"] = json!({});
+            }
+            if !msg["params"]["capabilities"]["workspace"].is_object() {
+                msg["params"]["capabilities"]["workspace"] = json!({});
+            }
+            msg["params"]["capabilities"]["workspace"]["workspaceFolders"] = json!(true);
+        }
         if !self.has_secondary() {
             self.send(Side::Primary, &msg);
             return;
@@ -588,6 +652,12 @@ pub fn path_uri(p: &Path) -> String {
 
 // ---------- perintah
 
+#[derive(serde::Serialize)]
+pub struct Started {
+    id: u64,
+    label: String,
+}
+
 /// Mulai server untuk jendela ini. Pesan dari server dikirim ke `on_message`.
 #[tauri::command]
 pub async fn lsp_start(
@@ -597,20 +667,30 @@ pub async fn lsp_start(
     sessions: tauri::State<'_, LspSessions>,
     server: String,
     on_message: Channel<String>,
-) -> Result<u64, String> {
-    let root = roots.0.lock().unwrap().get(window.label()).cloned().ok_or("this window has no folder")?;
+) -> Result<Started, String> {
+    let folders = roots.folders(window.label())?;
+    let root = folders[0].clone();
     let tag = format!("LSP {}", server);
     let log_app = app.clone();
     let log: Arc<dyn Fn(String) + Send + Sync> = Arc::new(move |l: String| crate::commands::util::emit_log_line(&log_app, &tag, &l));
-    let sess = start_session(window.label(), &server, root, on_message, log).await?;
-    crate::commands::util::emit_log_line(&app, &format!("LSP {}", server), &format!("started for {}", super::fs::display_path(&sess.root)));
+    let storage = app.path().app_data_dir().ok().map(|d| d.join("language-servers"));
+    let (sess, label) = start_session(window.label(), &server, root, on_message, log, storage.as_deref()).await?;
+    sess.state.lock().unwrap().folders = folders;
+    crate::commands::util::emit_log_line(&app, &format!("LSP {}", server), &format!("{} started for {}", label, super::fs::display_path(&sess.root)));
     let id = sessions.next.fetch_add(1, Ordering::Relaxed) + 1;
     sessions.map.lock().unwrap().insert(id, sess);
-    Ok(id)
+    Ok(Started { id, label })
 }
 
-async fn start_session(window: &str, server: &str, root: PathBuf, out: Channel<String>, log: Arc<dyn Fn(String) + Send + Sync>) -> Result<Arc<Session>, String> {
-    let (primary, secondary, settings) = specs(server)?;
+async fn start_session(
+    window: &str,
+    server: &str,
+    root: PathBuf,
+    out: Channel<String>,
+    log: Arc<dyn Fn(String) + Send + Sync>,
+    storage: Option<&Path>,
+) -> Result<(Arc<Session>, String), String> {
+    let ServerSpec { primary, secondary, settings, init_options, label } = specs(server, storage)?;
     let (dummy, _) = mpsc::unbounded_channel();
     let sess = Arc::new(Session {
         window: window.to_string(),
@@ -621,6 +701,8 @@ async fn start_session(window: &str, server: &str, root: PathBuf, out: Channel<S
             primary: Proc { tx: dummy, pid: None },
             secondary: None,
             settings,
+            init_options,
+            folders: Vec::new(),
             diags: HashMap::new(),
             sec_wait: HashMap::new(),
             merges: HashMap::new(),
@@ -639,7 +721,7 @@ async fn start_session(window: &str, server: &str, root: PathBuf, out: Channel<S
             }
         }
     }
-    Ok(sess)
+    Ok((sess, label))
 }
 
 /// Pesan JSON dari `lsp-client` ke server.
@@ -712,6 +794,13 @@ mod tests {
     }
 
     #[test]
+    fn missing_servers_name_what_to_install() {
+        let e = find("kova-no-such-server", &["--stdio"], PHP_HINT).err().unwrap();
+        assert!(e.starts_with("missing: kova-no-such-server was not found."), "{}", e);
+        assert!(PHP_HINT.contains("npm install -g intelephense") && PHP_HINT.contains("no licence key"));
+    }
+
+    #[test]
     fn section_lookup() {
         let s = json!({ "vtsls": { "tsserver": { "x": 1 } } });
         assert_eq!(section(&s, Some("vtsls.tsserver")), json!({ "x": 1 }));
@@ -761,7 +850,7 @@ mod tests {
             }
             Ok(())
         });
-        let sess = start_session("t", "vue", root.clone(), out, Arc::new(|l| eprintln!("[stderr] {}", l))).await.expect("servers on PATH");
+        let sess = start_session("t", "vue", root.clone(), out, Arc::new(|l| eprintln!("[stderr] {}", l)), None).await.expect("servers on PATH").0;
         let wait = |pred: Box<dyn Fn(&Value) -> bool + Send>, secs: u64| {
             let got = got.clone();
             async move {
@@ -822,7 +911,7 @@ mod tests {
             }
             Ok(())
         });
-        let sess = start_session("t", "typescript", root.clone(), out, Arc::new(|l| eprintln!("[stderr] {}", l))).await.expect("vtsls on PATH");
+        let sess = start_session("t", "typescript", root.clone(), out, Arc::new(|l| eprintln!("[stderr] {}", l)), None).await.expect("vtsls on PATH").0;
         let find = |pred: &dyn Fn(&Value) -> bool| got.lock().unwrap().iter().find(|v| pred(v)).cloned();
         let root_uri = path_uri(&root);
         sess.from_editor(json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "processId": null, "rootUri": root_uri, "capabilities": { "textDocument": { "publishDiagnostics": {}, "completion": {} } } } }));
