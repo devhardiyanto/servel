@@ -868,7 +868,11 @@ Dikerjakan di sela fitur, per nomor yang disetujui pemilik.
 - [x] M2 · Logo resmi VS Code di tombol Open in VS Code (berkas Devicon, MIT; sumber di `src/assets/brand/README.md`); Kova Editor memakai ikon sendiri.
 - [x] M1 · Celah `npm audit` di dependency aplikasi (5 high: `@vue/server-renderer`, `nanoid`, `postcss`, `source-map-js`) ditutup lewat `vue` 3.5.46 dan `npm audit fix` tanpa `--force`; `npm audit --omit=dev` kini 0.
 - [ ] M1b · Sisa di dev dependency (1 high, 4 moderate): `vite` 5.4 (dev server, termasuk `launch-editor`) dan `vue-tsc` 2.2. Hanya dipakai saat `npm run tauri dev` dan build, tidak ikut ke aplikasi. Perbaikannya naik versi mayor (`vite` 8, `vue-tsc` 3): satu PR terpisah bersama M10 (naik Tauri).
-- [ ] M5–M12 · clippy di CI, Vitest untuk fungsi murni frontend, helper lock yang tahan poison, putaran uji perangkat, pecah file besar saat disentuh, naik Tauri terencana, `dead_code`, hook `KOVA_LSPDEBUG`.
+- [x] M5 · `cargo clippy --all-targets` di job test CI, hanya laporan (`continue-on-error`) sampai temuannya dibereskan.
+- [x] M6 · Vitest (`npm run test:unit`, juga di CI) untuk fungsi murni frontend: `shouldBlockKey`, `partOf` (dipindah ke `src/utils/logParts.ts`), dan helper Dumps, Inspector, Mail, New project. `src/editor` tidak diuji di sini.
+- [x] M7 · Helper `lock()` / `lock_or_recover()` di `commands/util.rs` yang memakai data mutex yang poisoned alih-alih panic; dipakai untuk `ConfigState`, `SiteProcs`, `Workers` di `process.rs`, `workers.rs`, `lib.rs`, `tray.rs` (bukan `editor/`).
+- [x] M11 · `#[allow(dead_code)]` di `autostart.rs` diganti `cfg` yang tepat (fungsi file entri hanya untuk macOS/Linux, `xml_escape` hanya untuk plist).
+- [ ] M8–M10, M12 · putaran uji perangkat, pecah file besar saat disentuh, naik Tauri terencana, hook `KOVA_LSPDEBUG`.
 
 
 ### v4.0 · pemutusan kompatibilitas Servel (belum dijadwalkan)

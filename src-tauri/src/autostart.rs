@@ -9,6 +9,7 @@
 //! Aplikasi dijalankan dengan `--hidden`: bila tray aktif, jendela tidak
 //! dimunculkan saat login (lihat `started_hidden` di lib.rs).
 
+#[cfg(not(windows))]
 use std::path::{Path, PathBuf};
 
 pub const HIDDEN_ARG: &str = "--hidden";
@@ -34,7 +35,8 @@ fn program() -> Result<String, String> {
         .map_err(|e| format!("could not find the Kova program: {e}"))
 }
 
-#[allow(dead_code)]
+// Hanya dipakai plist macOS (dan test-nya).
+#[cfg(any(target_os = "macos", test))]
 fn xml_escape(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
@@ -88,12 +90,14 @@ pub fn reg_add_args(program: &str) -> Vec<String> {
     ]
 }
 
-#[allow(dead_code)]
+// File entri start saat login di macOS (LaunchAgent) dan Linux (.desktop);
+// Windows memakai registry, jadi tiga fungsi ini tidak ada di sana.
+#[cfg(not(windows))]
 fn home() -> PathBuf {
     std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default()
 }
 
-#[allow(dead_code)]
+#[cfg(not(windows))]
 fn entry_path() -> PathBuf {
     if cfg!(target_os = "macos") {
         home().join("Library/LaunchAgents").join("com.devhardiyanto.servel.plist")
@@ -103,7 +107,7 @@ fn entry_path() -> PathBuf {
     }
 }
 
-#[allow(dead_code)]
+#[cfg(not(windows))]
 fn write_file(path: &Path, content: &str) -> Result<(), String> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("could not create {}: {e}", dir.display()))?;
