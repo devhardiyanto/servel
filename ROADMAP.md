@@ -765,9 +765,15 @@ Sumber: audit 004 (catatan lokal, tidak di repo).
 - [x] Logo VS Code; audit 007 M1 (`npm audit` dependency aplikasi = 0).
 - [ ] Uji di perangkat: TC-X1 sampai TC-X6, lalu D1–D11 untuk keputusan AR.
 
+### AH.2 · v3.29.0: fitur unggulan dan Kova Editor MVP
+
+- [x] AR, AS, AT, AU, AV, AW (lihat "Fitur unggulan" di bawah) dan Kova Editor AL–AP (tetap Experimental).
+- [x] Pemeliharaan audit 007: M1b, M5, M6, M7, M10, M11, M12.
+- [ ] Uji di perangkat: TC-Y, TC-MA, TC-NP, TC-DG, D1–D11, M1-1 sampai M5-4.
+
 ## Status per 24 November 2026
 
-Versi terbaru: **v3.28.0**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
+Versi terbaru: **v3.29.0**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
 
 ### Uji di perangkat (prioritas tinggi)
 
