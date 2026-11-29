@@ -16,8 +16,12 @@ mod wsl;
 mod port_owner;
 mod notify;
 mod dumps;
+mod mail;
+mod scaffold;
+mod debug;
 mod editor;
 
+use crate::commands::util::LockExt;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -122,16 +126,30 @@ pub fn run() {
         .manage(sites::process::SiteProcs::default())
         .manage(sites::workers::Workers::default())
         .manage(dumps::Dumps::default())
+        .manage(scaffold::Jobs::default())
         .manage(editor::EditorRoots::default())
         .manage(editor::lsp::LspSessions::default())
         .manage(editor::term::Terminals::default())
+        .manage(editor::watch::Watchers::default())
+        .manage(editor::search::Searches::default())
         .invoke_handler(tauri::generate_handler![
             dumps::dumps_enabled,
             dumps::dumps_set_enabled,
             dumps::dumps_status,
             dumps::dumps_list,
             dumps::dumps_clear,
+            dumps::dumps_inspect_list,
             dumps::dumps_open_source,
+            mail::mail_status,
+            mail::mail_list,
+            mail::mail_message,
+            mail::mail_clear,
+            scaffold::scaffold_runtimes,
+            scaffold::scaffold_check,
+            scaffold::scaffold_run,
+            scaffold::scaffold_cancel,
+            debug::debug_status,
+            debug::debug_create_launch,
             updater::update_check,
             commands::stats::stats_set_mode,
             updater::update_install,
@@ -218,6 +236,11 @@ pub fn run() {
             sites::site_forget,
             editor::editor_open,
             editor::editor_root,
+            editor::editor_workspace,
+            editor::editor_open_workspace,
+            editor::kova::editor_kova_groups,
+            editor::kova::editor_tasks,
+            editor::kova::editor_read_code_workspace,
             editor::editor_show_main,
             editor::fs::editor_list_dir,
             editor::fs::editor_index,
@@ -235,6 +258,16 @@ pub fn run() {
             editor::backup::editor_backup_drop,
             editor::backup::editor_backup_list,
             editor::editor_info,
+            editor::ops::editor_create,
+            editor::ops::editor_rename,
+            editor::ops::editor_copy,
+            editor::ops::editor_trash,
+            editor::ops::editor_untrash,
+            editor::watch::editor_watch,
+            editor::search::editor_search,
+            editor::search::editor_search_cancel,
+            editor::format::editor_format_file,
+            editor::format::editor_php_formatter,
         ])
         .on_window_event(|window, event| {
             if window.label() == tray_popup::LABEL {
@@ -249,7 +282,7 @@ pub fn run() {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 let should_minimize = {
                     let state = window.app_handle().state::<Mutex<ConfigState>>();
-                    let val = state.lock().unwrap().minimize_to_tray;
+                    let val = state.lock_or_recover().minimize_to_tray;
                     val
                 };
                 api.prevent_close();
@@ -439,7 +472,7 @@ pub fn run() {
                     let running_count;
                     {
                     let state = app_handle.state::<Mutex<HashMap<String, bool>>>();
-                    let mut prev = state.lock().unwrap();
+                    let mut prev = state.lock_or_recover();
 
                     for (id, running) in &current {
                         let prev_running = prev.get(id).copied();

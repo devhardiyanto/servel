@@ -49,6 +49,22 @@ fn emit(app: &AppHandle, source: &str, stream: &str, line: &str) {
     let _ = app.emit("cmd-output", serde_json::json!({ "line": line, "stream": stream, "source": source }));
 }
 
+/// Nyalakan service lalu tunggu siap (probe yang sama dengan status "up").
+/// Service lain yang sedang jalan tidak terganggu (lihat `docker::start`).
+pub async fn start_and_wait(app: &AppHandle, defs: &[ServiceDef], service_id: &str, name: &str) -> Result<(), String> {
+    super::start(app, defs, &[service_id.to_string()]).await?;
+    let deadline = Instant::now() + readiness::READY_TIMEOUT;
+    loop {
+        if super::probe(service_id, name).await != readiness::ProbeOutcome::NotReady {
+            return Ok(());
+        }
+        if Instant::now() >= deadline {
+            return Err(format!("{} is not ready after 120 s; check the Logs tab", name));
+        }
+        tokio::time::sleep(Duration::from_secs(2)).await;
+    }
+}
+
 pub async fn restore(app: &AppHandle, defs: &[ServiceDef], service_id: &str, file: &str) -> Result<(), String> {
     let cmd = restore_command(service_id)
         .ok_or_else(|| format!("restore works for mysql and postgres only, not '{}'", service_id))?;
@@ -62,19 +78,7 @@ pub async fn restore(app: &AppHandle, defs: &[ServiceDef], service_id: &str, fil
     let name = def.container_name.clone();
 
     emit(app, &source, "stdout", &format!("restore {} → {}", path.display(), name));
-    super::start(app, defs, &[service_id.to_string()]).await?;
-
-    // Tunggu service siap (probe yang sama dengan status "up").
-    let deadline = Instant::now() + readiness::READY_TIMEOUT;
-    loop {
-        if super::probe(service_id, &name).await != readiness::ProbeOutcome::NotReady {
-            break;
-        }
-        if Instant::now() >= deadline {
-            return Err(format!("{} is not ready after 120 s; check the Logs tab", name));
-        }
-        tokio::time::sleep(Duration::from_secs(2)).await;
-    }
+    start_and_wait(app, defs, service_id, &name).await?;
 
     emit(app, &source, "stdout", "copying the file into the container…");
     match ensure_resolved().await {

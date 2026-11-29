@@ -8,6 +8,7 @@
 //! - Stop mematikan seluruh pohon proses (`taskkill /T` / process group),
 //!   karena `npm` → `node` → `vite` adalah tiga proses.
 
+use crate::commands::util::LockExt;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
@@ -230,7 +231,7 @@ struct StartingGuard<'a> {
 
 impl Drop for StartingGuard<'_> {
     fn drop(&mut self) {
-        self.procs.starting.lock().unwrap_or_else(|e| e.into_inner()).remove(&self.id);
+        self.procs.starting.lock_or_recover().remove(&self.id);
     }
 }
 
@@ -244,7 +245,7 @@ pub struct Record {
 
 impl SiteProcs {
     fn snapshot(&self) -> Vec<SiteRuntime> {
-        let map = self.entries.lock().unwrap();
+        let map = self.entries.lock_or_recover();
         let mut out: Vec<SiteRuntime> = map
             .iter()
             .map(|(id, e)| SiteRuntime {
@@ -262,8 +263,7 @@ impl SiteProcs {
 
     fn is_active(&self, id: &str) -> bool {
         self.entries
-            .lock()
-            .unwrap()
+            .lock_or_recover()
             .get(id)
             .is_some_and(|e| matches!(e.state, SiteState::Starting | SiteState::Running | SiteState::Unresponsive))
     }
@@ -491,8 +491,8 @@ pub(crate) async fn process_started(pid: u32) -> Option<String> {
 }
 
 fn persist_records(procs: &SiteProcs) {
-    let Some(path) = procs.records_path.lock().unwrap().clone() else { return };
-    let records = procs.records.lock().unwrap().clone();
+    let Some(path) = procs.records_path.lock_or_recover().clone() else { return };
+    let records = procs.records.lock_or_recover().clone();
     if records.is_empty() {
         let _ = std::fs::remove_file(&path);
         return;
@@ -506,7 +506,7 @@ fn persist_records(procs: &SiteProcs) {
 }
 
 fn record_remove(procs: &SiteProcs, id: &str) {
-    let removed = procs.records.lock().unwrap().remove(id).is_some();
+    let removed = procs.records.lock_or_recover().remove(id).is_some();
     if removed {
         persist_records(procs);
     }
@@ -517,7 +517,7 @@ fn record_remove(procs: &SiteProcs, id: &str) {
 pub(crate) async fn track_pid<R: Runtime>(app: &AppHandle<R>, key: &str, pid: u32) {
     if let Some(started) = process_started(pid).await {
         let procs = app.state::<SiteProcs>();
-        procs.records.lock().unwrap().insert(key.to_string(), Record { pid, started });
+        procs.records.lock_or_recover().insert(key.to_string(), Record { pid, started });
         persist_records(&procs);
     }
 }
@@ -528,7 +528,7 @@ pub(crate) fn untrack_pid<R: Runtime>(app: &AppHandle<R>, key: &str) {
 
 /// Aktifkan penyimpanan catatan di `path` (dipanggil sekali saat Kova start).
 pub fn init_records<R: Runtime>(app: &AppHandle<R>, path: std::path::PathBuf) {
-    *app.state::<SiteProcs>().records_path.lock().unwrap() = Some(path);
+    *app.state::<SiteProcs>().records_path.lock_or_recover() = Some(path);
 }
 
 /// Matikan dev server sisa sesi sebelumnya yang tidak berhenti bersih
@@ -537,7 +537,7 @@ pub fn init_records<R: Runtime>(app: &AppHandle<R>, path: std::path::PathBuf) {
 /// PID yang sama tidak tersentuh. Mengembalikan jumlah proses yang dimatikan.
 pub async fn cleanup_leftovers<R: Runtime>(app: &AppHandle<R>) -> usize {
     let procs = app.state::<SiteProcs>();
-    let Some(path) = procs.records_path.lock().unwrap().clone() else { return 0 };
+    let Some(path) = procs.records_path.lock_or_recover().clone() else { return 0 };
     let Ok(raw) = std::fs::read_to_string(&path) else { return 0 };
     let _ = std::fs::remove_file(&path);
     let records: HashMap<String, Record> = serde_json::from_str(&raw).unwrap_or_default();
@@ -593,7 +593,7 @@ pub fn validate_env(key: &str, value: &str) -> Result<(), String> {
 pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(), String> {
     validate(site)?;
     let procs = app.state::<SiteProcs>();
-    if procs.is_active(&site.id) || !procs.starting.lock().unwrap().insert(site.id.clone()) {
+    if procs.is_active(&site.id) || !procs.starting.lock_or_recover().insert(site.id.clone()) {
         return Err(format!("{} is already running", site.name));
     }
     let _reserved = StartingGuard { procs: &procs, id: site.id.clone() };
@@ -681,6 +681,12 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
             ),
         }
     }
+    // Mail per project: MAIL_* ke Mailpit, di bawah environment project.
+    if wsl_target.is_none() && cplan.is_none() {
+        if let Some(mail) = crate::mail::prepare(app, site).await {
+            cmd.envs(mail);
+        }
+    }
     // Environment milik project dipasang paling akhir, jadi menimpa nilai mise.
     // Default lalu override environment aktif.
     let env = site.effective_env();
@@ -695,9 +701,10 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
 
     // Dumps (Experimental): prepend milik Kova untuk PHP di Windows/Linux/macOS.
     if wsl_target.is_none() && cplan.is_none() && !unc {
-        if let Some(extra) = crate::dumps::prepare(app, &site.id, &source, &site.path).await {
-            cmd.envs(extra);
-        }
+        let mut extra = crate::dumps::prepare(app, site).await.unwrap_or_default();
+        // Debug: Xdebug hanya untuk proses project ini (ini milik Kova).
+        crate::debug::prepare(app, site, &mut extra).await;
+        cmd.envs(extra);
     }
 
     // WSL hanya meneruskan variabel yang namanya ada di WSLENV.
@@ -726,17 +733,17 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
             emit_log(app, &source, &format!("{}; the process may be left running if Kova crashes", e), Some("warn"));
         }
         if let Some(started) = process_started(pid).await {
-            procs.records.lock().unwrap().insert(site.id.clone(), Record { pid, started });
+            procs.records.lock_or_recover().insert(site.id.clone(), Record { pid, started });
             persist_records(&procs);
         }
     }
 
     let generation = {
-        let mut c = procs.counter.lock().unwrap();
+        let mut c = procs.counter.lock_or_recover();
         *c += 1;
         *c
     };
-    procs.entries.lock().unwrap().insert(
+    procs.entries.lock_or_recover().insert(
         site.id.clone(),
         Entry {
             pid,
@@ -802,7 +809,7 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
         let mut requested = false;
         let mut ever_ready = false;
         {
-            let mut map = procs.entries.lock().unwrap();
+            let mut map = procs.entries.lock_or_recover();
             if let Some(e) = map.get_mut(&wait_id) {
                 // Proses lama dari start sebelumnya: catatan milik proses baru tetap ada.
                 if e.generation != generation {
@@ -835,7 +842,7 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
             .or_else(|| no_listen_hint(code, ever_ready, wait_port));
             if let Some(hint) = hint {
                 emit_log(&wait_app, &wait_src, &hint, Some("error"));
-                let mut map = procs.entries.lock().unwrap();
+                let mut map = procs.entries.lock_or_recover();
                 if let Some(e) = map.get_mut(&wait_id).filter(|e| e.generation == generation) {
                     e.last_line = Some(hint);
                 }
@@ -856,8 +863,7 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
             let procs = ready_app.state::<SiteProcs>();
             let current = procs
                 .entries
-                .lock()
-                .unwrap()
+                .lock_or_recover()
                 .get(&ready_id)
                 .filter(|e| e.generation == generation)
                 .map(|e| e.state);
@@ -871,7 +877,7 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
                 continue;
             };
             let changed = {
-                let mut map = procs.entries.lock().unwrap();
+                let mut map = procs.entries.lock_or_recover();
                 match map.get_mut(&ready_id) {
                     Some(e) if e.generation == generation && e.state == current => {
                         e.state = next;
@@ -925,14 +931,14 @@ async fn pump<R: Runtime, B: tokio::io::AsyncBufRead + Unpin>(
         match capture.take() {
             Some(Capture::Drive(slot)) => {
                 if let Some(d) = mapped_drive(line) {
-                    *slot.lock().unwrap() = Some(d);
+                    *slot.lock_or_recover() = Some(d);
                     continue;
                 }
             }
             Some(Capture::Pgid(distro)) => {
                 if let Some(pgid) = crate::wsl::parse_pgid(line) {
                     let procs = app.state::<SiteProcs>();
-                    if let Some(e) = procs.entries.lock().unwrap().get_mut(&id).filter(|e| e.generation == generation) {
+                    if let Some(e) = procs.entries.lock_or_recover().get_mut(&id).filter(|e| e.generation == generation) {
                         e.wsl_group = Some((distro, pgid));
                     }
                     continue;
@@ -947,7 +953,7 @@ async fn pump<R: Runtime, B: tokio::io::AsyncBufRead + Unpin>(
             emit_log(&app, &source, h, Some("error"));
         }
         let procs = app.state::<SiteProcs>();
-        let mut map = procs.entries.lock().unwrap();
+        let mut map = procs.entries.lock_or_recover();
         if let Some(e) = map.get_mut(&id) {
             if e.generation == generation {
                 e.last_line = Some(hint.unwrap_or(line).to_string());
@@ -963,10 +969,10 @@ async fn pump<R: Runtime, B: tokio::io::AsyncBufRead + Unpin>(
 /// sempat menjalankan `popd`, jadi Kova melepasnya sendiri. Baris `cd` bisa
 /// baru terbaca sesaat setelah proses selesai, jadi tunggu sebentar.
 async fn release_drive(slot: &std::sync::Arc<Mutex<Option<String>>>) {
-    let mut d = slot.lock().unwrap().take();
+    let mut d = slot.lock_or_recover().take();
     if d.is_none() {
         tokio::time::sleep(Duration::from_millis(300)).await;
-        d = slot.lock().unwrap().take();
+        d = slot.lock_or_recover().take();
     }
     if let Some(d) = d {
         let _ = silent_command("net").args(["use", &d, "/delete", "/y"]).output().await;
@@ -976,7 +982,7 @@ async fn release_drive(slot: &std::sync::Arc<Mutex<Option<String>>>) {
 pub async fn stop<R: Runtime>(app: &AppHandle<R>, id: &str) -> Result<(), String> {
     let procs = app.state::<SiteProcs>();
     let target = {
-        let mut map = procs.entries.lock().unwrap();
+        let mut map = procs.entries.lock_or_recover();
         match map.get_mut(id) {
             Some(e) if e.pid.is_some() => {
                 e.stopping = true;
@@ -999,7 +1005,7 @@ async fn stop_one<R: Runtime>(app: &AppHandle<R>, id: &str, pid: u32, group: Opt
         crate::wsl::kill_group(distro, *pgid, "TERM").await;
         let procs = app.state::<SiteProcs>();
         let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
-        while procs.entries.lock().unwrap().get(id).is_some_and(|e| e.pid == Some(pid)) {
+        while procs.entries.lock_or_recover().get(id).is_some_and(|e| e.pid == Some(pid)) {
             if tokio::time::Instant::now() >= deadline {
                 crate::wsl::kill_group(distro, *pgid, "KILL").await;
                 break;
@@ -1035,7 +1041,7 @@ pub async fn stop_all<R: Runtime>(app: &AppHandle<R>) {
     let workers = tauri::async_runtime::spawn(async move { super::workers::stop_everything(&workers_app).await });
     let procs = app.state::<SiteProcs>();
     let targets: Vec<(String, u32, Option<(String, u32)>)> = {
-        let mut map = procs.entries.lock().unwrap();
+        let mut map = procs.entries.lock_or_recover();
         map.iter_mut()
             .filter_map(|(id, e)| {
                 e.stopping = true;
@@ -1058,7 +1064,7 @@ pub async fn stop_all<R: Runtime>(app: &AppHandle<R>) {
     // Tunggu proses benar-benar selesai (maks 10 dtk), supaya port dan drive
     // sementara sudah lepas sebelum Kova keluar atau installer berjalan.
     let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
-    while procs.entries.lock().unwrap().values().any(|e| e.pid.is_some()) {
+    while procs.entries.lock_or_recover().values().any(|e| e.pid.is_some()) {
         if tokio::time::Instant::now() >= deadline {
             break;
         }
@@ -1069,7 +1075,7 @@ pub async fn stop_all<R: Runtime>(app: &AppHandle<R>) {
 /// Hapus catatan site yang sudah tidak berjalan (mis. setelah site dihapus).
 pub fn forget<R: Runtime>(app: &AppHandle<R>, id: &str) {
     let procs = app.state::<SiteProcs>();
-    let mut map = procs.entries.lock().unwrap();
+    let mut map = procs.entries.lock_or_recover();
     if map.get(id).is_some_and(|e| e.pid.is_none()) {
         map.remove(id);
     }
@@ -1081,7 +1087,7 @@ pub fn snapshot<R: Runtime>(app: &AppHandle<R>) -> Vec<SiteRuntime> {
 
 /// PID akar dev server yang sedang hidup, untuk menghitung RAM project.
 pub fn running_pids<R: Runtime>(app: &AppHandle<R>) -> Vec<u32> {
-    let mut pids: Vec<u32> = app.state::<SiteProcs>().entries.lock().unwrap().values().filter_map(|e| e.pid).collect();
+    let mut pids: Vec<u32> = app.state::<SiteProcs>().entries.lock_or_recover().values().filter_map(|e| e.pid).collect();
     pids.extend(super::workers::running_pids(app));
     pids
 }
@@ -1170,6 +1176,9 @@ mod tests {
             run_mode: Default::default(),
             container: None,
             processes: Vec::new(),
+            dumps: None,
+            mail: None,
+            debug: false,
         }
     }
 

@@ -271,6 +271,7 @@ defineExpose({ startNewGroup })
     Add a project folder. Kova detects Laravel, Django, Nuxt, Vite, React, Next, Hono, Express, Go and more, then runs it on a fixed localhost port.
     <template #actions>
       <UiButton variant="primary" size="md" @click="actions.adding.value = true">Add project</UiButton>
+      <UiButton size="md" @click="actions.creating.value = true">New project</UiButton>
       <UiButton variant="quiet" size="md" @click="howDetection">How detection works</UiButton>
     </template>
   </EmptyState>

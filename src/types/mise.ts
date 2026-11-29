@@ -55,6 +55,12 @@ export interface Project {
   container?: ContainerSpec | null
   /** Proses yang berjalan bersama dev server (mode command). */
   processes?: ProjectProcess[]
+  /** Dumps (Experimental) untuk project PHP ini; kosong = menyala. */
+  dumps?: boolean | null
+  /** Mail per project: MAIL_* ke Mailpit saat Mailpit jalan; kosong = menyala. */
+  mail?: boolean | null
+  /** Debug: Xdebug untuk dev server project PHP ini. */
+  debug?: boolean
 }
 
 export type RunMode = 'command' | 'dockerfile' | 'compose'

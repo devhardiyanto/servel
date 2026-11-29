@@ -12,6 +12,7 @@
 //! dan setelah daftar versi PHP/Node dibaca. Pembangunan ulang dilewati bila
 //! isinya sama dengan menu yang sedang tampil.
 
+use crate::commands::util::LockExt;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
@@ -233,11 +234,11 @@ pub fn refresh(app: &AppHandle) {
         Err(_) => (Vec::new(), Vec::new()),
     };
     let running = SERVICES_RUNNING.load(Ordering::Relaxed);
-    let (php, node) = VERSIONS.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let (php, node) = VERSIONS.lock_or_recover().clone();
 
     let summary = format!("{:?}|{:?}|{}|{:?}|{:?}", projects, groups, running, php, node);
     {
-        let mut shown = SHOWN.lock().unwrap_or_else(|e| e.into_inner());
+        let mut shown = SHOWN.lock_or_recover();
         if *shown == summary {
             return;
         }
@@ -285,7 +286,7 @@ pub(crate) async fn refresh_version_submenus(app: &AppHandle) {
         })
         .collect();
 
-    *VERSIONS.lock().unwrap_or_else(|e| e.into_inner()) = (php, node);
+    *VERSIONS.lock_or_recover() = (php, node);
     refresh(app);
 }
 
@@ -394,7 +395,7 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
                 tauri::async_runtime::spawn(async move {
                     let selected_ids = {
                         let state = app.state::<Mutex<ConfigState>>();
-                        let cfg = state.lock().unwrap();
+                        let cfg = state.lock_or_recover();
                         cfg.selected_service_ids.clone()
                     };
 
@@ -421,7 +422,7 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
                 tauri::async_runtime::spawn(async move {
                     let selected_ids = {
                         let state = app.state::<Mutex<ConfigState>>();
-                        let cfg = state.lock().unwrap();
+                        let cfg = state.lock_or_recover();
                         cfg.selected_service_ids.clone()
                     };
 

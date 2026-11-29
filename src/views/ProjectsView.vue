@@ -7,6 +7,7 @@ import ProjectsPanel from '@/components/ProjectsPanel.vue'
 import ProjectDetail from '@/components/ProjectDetail.vue'
 import ProjectDialogs from '@/components/ProjectDialogs.vue'
 import AddProjectModal from '@/components/AddProjectModal.vue'
+import NewProjectModal from '@/components/NewProjectModal.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import { useProjectActions } from '@/composables/useProjectActions'
@@ -161,7 +162,8 @@ watch(selectedId, () => (actions.detailTab.value = 'overview'))
         <!-- Tanpa project, Add project ada di empty state; jangan dobel. -->
         <template v-if="config.projects.length">
           <UiButton size="md" title="New group" :disabled="!!actions.draftGroup.value" @click="newGroup"><UiIcon name="folder-plus" /><span class="pv-newgroup-label">New group</span></UiButton>
-          <UiButton variant="primary" size="md" title="Add project" @click="actions.adding.value = true"><UiIcon name="plus" /><span class="pv-add-label">Add project</span></UiButton>
+          <UiButton size="md" title="New project from a template" @click="actions.creating.value = true"><UiIcon name="plus" /><span class="pv-add-label">New project</span></UiButton>
+          <UiButton variant="primary" size="md" title="Add project" @click="actions.adding.value = true"><UiIcon name="folder" /><span class="pv-add-label">Add project</span></UiButton>
         </template>
       </header>
       <ProjectsPanel :selected-id="selectedId" :query="query" :details-open="!panel.collapsed.value" @select="choose" @clear-search="query = ''" />
@@ -199,6 +201,7 @@ watch(selectedId, () => (actions.detailTab.value = 'overview'))
     </template>
     <ProjectDialogs />
     <AddProjectModal @added="selectedId = $event" />
+    <NewProjectModal @added="selectedId = $event" />
   </div>
 </template>
 

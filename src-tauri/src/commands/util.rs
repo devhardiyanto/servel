@@ -1,8 +1,26 @@
 use std::process::Stdio;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 use tauri::{AppHandle, Emitter};
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::Command;
+
+/// Kunci mutex yang tetap jalan walau pemegang sebelumnya panic (poisoned):
+/// datanya dipakai apa adanya, bukan ikut panic dan menjatuhkan Kova.
+pub fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// `mutex.lock_or_recover()`: sama dengan [`lock`], untuk rantai method.
+pub trait LockExt<T> {
+    fn lock_or_recover(&self) -> MutexGuard<'_, T>;
+}
+
+impl<T> LockExt<T> for Mutex<T> {
+    fn lock_or_recover(&self) -> MutexGuard<'_, T> {
+        lock(self)
+    }
+}
+
 
 /// Build a `tokio::process::Command` pre-configured with:
 /// - CREATE_NO_WINDOW flag on Windows (prevents terminal flicker)

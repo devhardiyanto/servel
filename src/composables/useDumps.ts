@@ -3,11 +3,14 @@
 // supaya project yang auto-start sebelum UI siap ikut terbaca.
 import { ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
+import type { DumpNode } from '@/utils/dumps'
 
 export interface Dump {
   type: 'dump'
   text: string
   cut: boolean
+  /** Pohon nilai; `null` bila terlalu besar atau VarDumper tidak mendukung. */
+  tree?: DumpNode | null
   time: number
   file: string | null
   line: number | null
@@ -26,6 +29,8 @@ export interface DumpsStatus {
   php: string | null
   varDumper: string | null
   count: number
+  /** Project Laravel: tab Dumps punya tampilan Requests (Inspector). */
+  laravel: boolean
 }
 
 export const dumpsEnabled = ref(false)

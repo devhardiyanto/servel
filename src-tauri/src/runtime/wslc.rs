@@ -1063,7 +1063,7 @@ mod tests {
             got.join(" "),
             "mysql=7f8aaf88c96028cb postgres=f3ee80d28629a906 redis=72bb252f63b247e2 \
              rabbitmq=ff8170d88e5c25e8 mongodb=221430f9a2bd43ab minio=3a353b79fe64f289 \
-             mailpit=b0b50e663dabc812 gotenberg=0a3d299152c47ba6"
+             mailpit=7fa596bf2c7e44a9 gotenberg=0a3d299152c47ba6"
         );
     }
 

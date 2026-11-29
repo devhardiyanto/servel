@@ -1,44 +1,99 @@
 <script setup lang="ts">
 // Tab Dumps (Experimental): dump() dan dd() dari dev server dan proses
-// pendamping project ini, terbaru di atas. Isi dump adalah teks CliDumper.
+// pendamping project ini, terbaru di atas. Tiap dump tampil sebagai pohon
+// nilai yang bisa dibuka-tutup; teks CliDumper menjadi cadangan.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import UiButton from '@/components/ui/UiButton.vue'
+import UiInput from '@/components/ui/UiInput.vue'
+import UiSegmented from '@/components/ui/UiSegmented.vue'
+import UiToggle from '@/components/ui/UiToggle.vue'
+import DumpTree from '@/components/DumpTree.vue'
+import InspectorPanel from '@/components/InspectorPanel.vue'
+import { useConfig } from '@/composables/useConfig'
 import type { Dump, DumpsStatus } from '@/composables/useDumps'
+import { filterDumps, type DumpKind } from '@/utils/dumps'
+import type { Project } from '@/types/mise'
 
-const props = defineProps<{ projectId: string; projectPath: string; running: boolean }>()
+const props = defineProps<{ project: Project; running: boolean }>()
 const emit = defineEmits<{ status: [s: DumpsStatus] }>()
+const { updateProject } = useConfig()
 
+/** Sama dengan KEEP di src-tauri/src/dumps/mod.rs. */
+const KEEP = 200
 const items = ref<Dump[]>([])
 const status = ref<DumpsStatus | null>(null)
 const paused = ref(false)
 const error = ref('')
+const kind = ref<DumpKind>('all')
+/** Laravel: Dumps atau Requests (Inspector). */
+const view = ref<'dumps' | 'requests'>('dumps')
+const views = [
+  { value: 'dumps', label: 'Dumps' },
+  { value: 'requests', label: 'Requests' },
+]
+const inspector = ref<InstanceType<typeof InspectorPanel> | null>(null)
+const query = ref('')
+/** Dump yang ditampilkan sebagai teks, bukan pohon (kunci = waktu + indeks). */
+const asText = ref(new Set<string>())
+
+const on = computed(() => props.project.dumps !== false)
+/** Saklar diubah saat project berjalan: berlaku setelah restart. */
+const changedWhileRunning = ref(false)
 const newest = computed(() => [...items.value].reverse())
+const shown = computed(() => filterDumps(newest.value, kind.value, query.value))
+const kinds = [
+  { value: 'all', label: 'All' },
+  { value: 'request', label: 'Requests' },
+  { value: 'command', label: 'Commands' },
+]
 
 async function refresh(): Promise<void> {
   try {
-    status.value = await invoke<DumpsStatus>('dumps_status', { projectId: props.projectId, projectPath: props.projectPath })
+    status.value = await invoke<DumpsStatus>('dumps_status', { projectId: props.project.id, projectPath: props.project.path })
     emit('status', status.value)
-    if (!paused.value) items.value = await invoke<Dump[]>('dumps_list', { projectId: props.projectId })
+    if (!paused.value) items.value = await invoke<Dump[]>('dumps_list', { projectId: props.project.id })
   } catch (e) {
     error.value = String(e)
   }
 }
 
 async function clear(): Promise<void> {
-  await invoke('dumps_clear', { projectId: props.projectId })
+  await invoke('dumps_clear', { projectId: props.project.id })
   items.value = []
+  inspector.value?.clear()
+}
+
+async function toggleProject(): Promise<void> {
+  error.value = ''
+  try {
+    await updateProject(props.project.id, { dumps: on.value ? false : null })
+    changedWhileRunning.value = props.running
+  } catch (e) {
+    error.value = `Could not save: ${String(e)}`
+  }
 }
 
 async function openSource(d: Dump): Promise<void> {
   if (!d.file) return
   error.value = ''
   try {
-    await invoke('dumps_open_source', { projectPath: props.projectPath, file: d.file, line: d.line })
+    await invoke('dumps_open_source', { projectPath: props.project.path, file: d.file, line: d.line })
   } catch (e) {
     error.value = String(e)
   }
+}
+
+function keyOf(d: Dump): string {
+  return `${d.time}-${d.client}-${d.line ?? 0}`
+}
+function toggleView(d: Dump): void {
+  const k = keyOf(d)
+  const next = new Set(asText.value)
+  if (next.has(k)) next.delete(k)
+  else next.add(k)
+  asText.value = next
 }
 
 function where(d: Dump): string {
@@ -47,7 +102,7 @@ function where(d: Dump): string {
   return ''
 }
 function rel(file: string): string {
-  const root = props.projectPath.replace(/[\\/]+$/, '')
+  const root = props.project.path.replace(/[\\/]+$/, '')
   return file.toLowerCase().startsWith(root.toLowerCase()) ? file.slice(root.length + 1) : file
 }
 function clock(t: number): string {
@@ -56,6 +111,7 @@ function clock(t: number): string {
 
 const stateText = computed(() => {
   const s = status.value
+  if (!on.value) return 'Off for this project.'
   if (!s) return ''
   if (s.state === 'listening') return `Listening · PHP ${s.php ?? '?'}${s.varDumper ? ` · var-dumper ${s.varDumper}` : ''}`
   if (s.state === 'starting') return 'Starting the receiver…'
@@ -68,15 +124,21 @@ let offStatus: UnlistenFn | null = null
 onMounted(async () => {
   await refresh()
   offNew = await listen<{ projectId: string; dump: Dump }>('dumps://new', ({ payload }) => {
-    if (payload.projectId !== props.projectId || paused.value) return
+    if (payload.projectId !== props.project.id || paused.value) return
     items.value.push(payload.dump)
-    if (items.value.length > 200) items.value.shift()
+    if (items.value.length > KEEP) items.value.shift()
   })
   offStatus = await listen<{ projectId: string }>('dumps://status', ({ payload }) => {
-    if (payload.projectId === props.projectId) void refresh()
+    if (payload.projectId === props.project.id) void refresh()
   })
 })
-watch(() => props.projectId, () => { items.value = []; void refresh() })
+watch(() => props.project.id, () => {
+  items.value = []
+  view.value = 'dumps'
+  changedWhileRunning.value = false
+  void refresh()
+})
+watch(() => props.running, (r) => { if (!r) changedWhileRunning.value = false })
 watch(paused, (p) => { if (!p) void refresh() })
 onBeforeUnmount(() => { offNew?.(); offStatus?.() })
 </script>
@@ -86,14 +148,32 @@ onBeforeUnmount(() => { offNew?.(); offStatus?.() })
     <div class="dp-bar">
       <span class="dp-state" :class="status?.state" role="status">{{ stateText }}</span>
       <UiButton :aria-pressed="paused" @click="paused = !paused">{{ paused ? 'Resume' : 'Pause' }}</UiButton>
-      <UiButton :disabled="!items.length" @click="clear">Clear</UiButton>
+      <UiButton :disabled="!items.length && !inspector?.count" @click="clear">Clear</UiButton>
+    </div>
+    <UiSegmented v-if="status?.laravel" v-model="view" :options="views" label="Show" />
+    <div class="dp-switch">
+      <UiToggle size="sm" label="Catch dumps for this project" :on="on" @click="toggleProject" />
+      <span>Catch dumps for this project</span>
+      <span v-if="changedWhileRunning" class="dp-hint">Restart {{ project.name }} to apply.</span>
+    </div>
+    <div v-if="items.length || view === 'requests'" class="dp-filters">
+      <UiSegmented v-if="view === 'dumps'" v-model="kind" :options="kinds" label="Show dumps from" />
+      <UiInput
+        v-model="query"
+        class="dp-search"
+        type="search"
+        :aria-label="view === 'dumps' ? 'Search dumps' : 'Search requests'"
+        :placeholder="view === 'dumps' ? 'Search dumps' : 'Search requests, SQL, logs'"
+      />
     </div>
     <p v-if="error" class="dp-err" role="alert">{{ error }}</p>
-    <p v-if="!newest.length" class="dp-empty">
+    <InspectorPanel v-if="view === 'requests' && status?.laravel" ref="inspector" :project-id="project.id" :paused="paused" :query="query" />
+    <p v-else-if="!newest.length" class="dp-empty">
       No dumps yet. Call <code>dump($value)</code> or <code>dd($value)</code> in this project; they show up here instead of in the page.
     </p>
+    <p v-else-if="!shown.length" class="dp-empty">No dump matches these filters.</p>
     <ol v-else class="dp-list">
-      <li v-for="(d, i) in newest" :key="`${d.time}-${i}`" class="dp-item">
+      <li v-for="d in shown" :key="keyOf(d)" class="dp-item">
         <div class="dp-meta">
           <span class="dp-time">{{ clock(d.time) }}</span>
           <span v-if="where(d)" class="dp-where" :title="where(d)">{{ where(d) }}</span>
@@ -101,9 +181,19 @@ onBeforeUnmount(() => { offNew?.(); offStatus?.() })
             {{ rel(d.file) }}<template v-if="d.line">:{{ d.line }}</template>
           </button>
           <span v-else-if="d.name" class="dp-src dp-src--plain">{{ d.name }}<template v-if="d.line">:{{ d.line }}</template></span>
+          <button
+            v-if="d.tree"
+            type="button"
+            class="dp-view"
+            :aria-pressed="asText.has(keyOf(d))"
+            @click="toggleView(d)"
+          >{{ asText.has(keyOf(d)) ? 'Tree' : 'Text' }}</button>
         </div>
-        <pre class="dp-text">{{ d.text }}</pre>
-        <p v-if="d.cut" class="dp-cut">Cut at 256 KB.</p>
+        <ul v-if="d.tree && !asText.has(keyOf(d))" class="dp-tree" role="tree" :aria-label="`Dump at ${clock(d.time)}`">
+          <DumpTree :node="d.tree" />
+        </ul>
+        <pre v-else class="dp-text">{{ d.text }}</pre>
+        <p v-if="d.cut" class="dp-cut">Text cut at 256 KB.</p>
       </li>
     </ol>
   </div>
@@ -114,6 +204,10 @@ onBeforeUnmount(() => { offNew?.(); offStatus?.() })
 .dp-bar { display: flex; gap: var(--space-2); align-items: center; }
 .dp-state { margin-right: auto; font-size: var(--text-xs); color: var(--muted); }
 .dp-state.failed { color: var(--red); }
+.dp-switch { display: flex; gap: var(--space-2); align-items: center; font-size: var(--text-xs); color: var(--muted); flex-wrap: wrap; }
+.dp-hint { color: var(--amber); }
+.dp-filters { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.dp-search { flex: 1; min-width: 140px; }
 .dp-err { margin: 0; color: var(--red); font-size: var(--text-xs); }
 .dp-empty { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 .dp-empty code { font-family: var(--font-mono); font-size: var(--text-xs); }
@@ -125,7 +219,10 @@ onBeforeUnmount(() => { offNew?.(); offStatus?.() })
 .dp-src { margin-left: auto; flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-family: var(--font-mono); cursor: pointer; }
 .dp-src--plain { color: var(--muted); cursor: default; }
 .dp-src:hover { text-decoration: underline; }
-.dp-src:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dp-src:focus-visible, .dp-view:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.dp-view { flex: none; border: 1px solid var(--border-strong); border-radius: var(--radius-xs); background: none; padding: 0 6px; color: var(--muted); font: inherit; cursor: pointer; }
+.dp-view:hover { color: var(--text); }
+.dp-tree { margin: 0; padding: 8px 10px; font-family: var(--font-mono); font-size: var(--text-xs); max-height: 420px; overflow: auto; }
 .dp-text { margin: 0; padding: 8px 10px; font-family: var(--font-mono); font-size: var(--text-xs); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; color: var(--text); }
 .dp-cut { margin: 0; padding: 0 10px 6px; color: var(--faint); font-size: var(--text-xs); }
 </style>

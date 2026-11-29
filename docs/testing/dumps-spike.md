@@ -52,3 +52,15 @@ Route::get('/kova-dd', fn () => dd(request()->query()));
 
 - Project di WSL dan mode container (Kova tidak menyuntikkan apa pun di sana).
 - Pohon nilai yang bisa dibuka-tutup, Inspector query/job (AR, AS).
+
+## AR · Dumps 1 (sesudah spike)
+
+Rancangan spike tetap: env + daftar project (registry). Yang ditambahkan:
+
+- `tree.php` (ditulis Kova di samping `receiver.php`): implementasi kecil `DumperInterface` yang mengubah objek `Data` menjadi pohon JSON (jenis, kelas, kunci, nilai, anak). Batas: 3000 simpul, kedalaman 16, string 4000 karakter, JSON pohon 512 KB. Lewat batas: simpul diberi `more`/`deep`, atau pohon tidak dikirim dan kartu memakai teks CLI. Tanda tangan method tanpa tipe parameter supaya cocok dengan VarDumper 4 sampai 7. Diuji dengan stub VarDumper 7 (`src-tauri/src/dumps/testdata/tree_stub.php`), belum dengan var-dumper asli.
+- Batas memori di Kova: 200 dump atau 16 MB per project, mana yang lebih dulu.
+- Filter Requests / Commands dan pencarian teks di tab Dumps.
+- Saklar per project (`dumps: false` di config); bawaan menyala. Saklar Settings tetap saklar utama.
+- Open in VS Code pada baris dump (sudah ada sejak spike). Kova Editor belum: editornya sedang dijeda.
+
+Bila D2 gagal di Windows (env disaring `artisan serve`), pilihan cadangan yang tidak menulis ulang rancangan: tulis baris `auto_prepend_file` ke `php.ini` milik PHP yang dipasang Kova (bukan milik project). `prepend.php` sudah diam bila folder kerja tidak ada di daftar, jadi project lain tidak terpengaruh. Belum diterapkan sampai hasil D2/D7 ada.
