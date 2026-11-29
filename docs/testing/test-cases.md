@@ -32,6 +32,10 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | U · Tampilan & aksesibilitas | 21 | 0 | 0 | v3.14.0, v3.15.0, v3.15.1, v3.16.0, v3.22.0, v3.23.0, v3.26.0, v3.26.2 |
 | R · Proses tambahan, log service, notifikasi | 10 | 0 | 0 | v3.27.0 |
 | X · Fitur Experimental | 6 | 0 | 0 | v3.28.0 |
+| Y · Dumps 1 dan Inspector | 11 | 0 | 0 | v3.29.0 |
+| MA · Mail per project | 9 | 0 | 0 | v3.29.0 |
+| NP · New project | 14 | 0 | 0 | v3.29.0 |
+| DG · Debug satu klik | 7 | 0 | 0 | v3.29.0 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
