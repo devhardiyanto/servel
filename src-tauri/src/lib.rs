@@ -18,6 +18,7 @@ mod notify;
 mod dumps;
 mod speed;
 mod doctor;
+mod defender;
 mod mail;
 mod scaffold;
 mod debug;
@@ -155,6 +156,8 @@ pub fn run() {
             speed::speed_status,
             doctor::doctor_check,
             doctor::doctor_fix,
+            defender::defender_status,
+            defender::defender_exclude,
             debug::debug_create_launch,
             updater::update_check,
             commands::stats::stats_set_mode,

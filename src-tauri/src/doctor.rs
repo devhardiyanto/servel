@@ -340,6 +340,16 @@ pub async fn doctor_check(app: AppHandle, project_id: String) -> Result<Report, 
     }
     let dir = PathBuf::from(&site.path);
     let mut findings = check_files(&dir);
+    // Windows: Defender memindai folder ini (memperlambat install dan dev server).
+    if crate::defender::realtime().await == Some(true) && !crate::defender::is_excluded(&app, &site.path) {
+        findings.push(Finding {
+            id: "defender",
+            severity: "info",
+            title: "Windows Defender scans this folder".into(),
+            detail: "Real-time scanning slows down installs, file watchers and the dev server. Exclude it only if you trust the code in this folder. Windows asks for administrator approval.".into(),
+            fix: fix("defender_exclude", "Exclude from Defender"),
+        });
+    }
     let mut migrations_note = None;
     let can_artisan = is_laravel(&dir) && dir.join("vendor/autoload.php").is_file() && !findings.iter().any(|f| f.id == "env_missing" || f.id == "app_key");
     if can_artisan && !busy {
@@ -437,6 +447,7 @@ async fn apply(app: &AppHandle, site: &Project, fix_id: &str) -> Result<String, 
         }
         "migrate" => run(app, site, "php", &["artisan", "migrate", "--no-interaction"]).await.map(|_| "Migrations finished.".into()),
         "storage_link" => run(app, site, "php", &["artisan", "storage:link", "--no-interaction"]).await.map(|_| "Created the public/storage link.".into()),
+        "defender_exclude" => crate::defender::exclude(app, vec![site.path.clone()]).await,
         other => Err(format!("Unknown fix: {}", other)),
     }
 }
