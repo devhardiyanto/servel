@@ -1177,6 +1177,7 @@ mod tests {
             container: None,
             processes: Vec::new(),
             dumps: None,
+            dumps_echo: false,
             mail: None,
             debug: false,
         }

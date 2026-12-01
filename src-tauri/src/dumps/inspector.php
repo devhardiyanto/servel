@@ -25,10 +25,57 @@ final class InspectorServiceProvider extends ServiceProvider
             return;
         }
         try {
+            if (($_SERVER['KOVA_DUMPS_ECHO'] ?? '') === '1') {
+                Echo_::install($target, $this->app->runningInConsole());
+            }
+        } catch (\Throwable $e) {
+            // Dump tetap jalan lewat ServerDumper bawaan.
+        }
+        try {
             Recorder::start($this->app, substr($target, strlen('tcp://')));
         } catch (\Throwable $e) {
             // Inspector tidak boleh mengganggu app.
         }
+    }
+}
+
+/**
+ * "Also show dumps in the page": handler VarDumper yang mengirim dump ke Kova
+ * (ServerDumper, konteks sama dengan bawaan Symfony) lalu tetap menulisnya
+ * ke halaman (HtmlDumper) atau terminal (CliDumper). Dipasang setelah Laravel
+ * selesai mendaftarkan dumper-nya, jadi handler ini yang dipakai.
+ */
+final class Echo_
+{
+    public static function install(string $target, bool $console): void
+    {
+        $ns = 'Symfony\\Component\\VarDumper\\';
+        foreach (['VarDumper', 'Cloner\\VarCloner', 'Dumper\\ServerDumper', 'Dumper\\HtmlDumper', 'Dumper\\CliDumper', 'Dumper\\ContextProvider\\SourceContextProvider'] as $c) {
+            if (!class_exists($ns . $c)) {
+                return;
+            }
+        }
+        $providers = [];
+        if (!$console && class_exists('Symfony\\Component\\HttpFoundation\\RequestStack') && class_exists($ns . 'Dumper\\ContextProvider\\RequestContextProvider')) {
+            $stack = new \Symfony\Component\HttpFoundation\RequestStack();
+            $stack->push(\Symfony\Component\HttpFoundation\Request::createFromGlobals());
+            $providers['request'] = new \Symfony\Component\VarDumper\Dumper\ContextProvider\RequestContextProvider($stack);
+        }
+        if ($console && class_exists($ns . 'Dumper\\ContextProvider\\CliContextProvider')) {
+            $providers['cli'] = new \Symfony\Component\VarDumper\Dumper\ContextProvider\CliContextProvider();
+        }
+        $providers['source'] = new \Symfony\Component\VarDumper\Dumper\ContextProvider\SourceContextProvider();
+        $server = new \Symfony\Component\VarDumper\Dumper\ServerDumper($target, null, $providers);
+        $local = $console ? new \Symfony\Component\VarDumper\Dumper\CliDumper() : new \Symfony\Component\VarDumper\Dumper\HtmlDumper();
+        $cloner = new \Symfony\Component\VarDumper\Cloner\VarCloner();
+        \Symfony\Component\VarDumper\VarDumper::setHandler(static function ($var, ?string $label = null) use ($cloner, $server, $local) {
+            $data = $cloner->cloneVar($var);
+            if ($label !== null && $label !== '' && method_exists($data, 'withContext')) {
+                $data = $data->withContext(['label' => $label]);
+            }
+            $server->dump($data);
+            $local->dump($data);
+        });
     }
 }
 

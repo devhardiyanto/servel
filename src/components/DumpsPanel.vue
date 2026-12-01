@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Tab Dumps (Experimental): dump() dan dd() dari dev server dan proses
+// Tab Dumps: dump() dan dd() dari dev server dan proses
 // pendamping project ini, terbaru di atas. Tiap dump tampil sebagai pohon
 // nilai yang bisa dibuka-tutup; teks CliDumper menjadi cadangan.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -63,6 +63,17 @@ async function clear(): Promise<void> {
   await invoke('dumps_clear', { projectId: props.project.id })
   items.value = []
   inspector.value?.clear()
+}
+
+const echo = computed(() => props.project.dumpsEcho === true)
+async function toggleEcho(): Promise<void> {
+  error.value = ''
+  try {
+    await updateProject(props.project.id, { dumpsEcho: !echo.value })
+    changedWhileRunning.value = props.running
+  } catch (e) {
+    error.value = `Could not save: ${String(e)}`
+  }
 }
 
 async function toggleProject(): Promise<void> {
@@ -156,6 +167,11 @@ onBeforeUnmount(() => { offNew?.(); offStatus?.() })
       <span>Catch dumps for this project</span>
       <span v-if="changedWhileRunning" class="dp-hint">Restart {{ project.name }} to apply.</span>
     </div>
+    <div v-if="status?.laravel && on" class="dp-switch">
+      <UiToggle size="sm" label="Also show dumps in the page" :on="echo" @click="toggleEcho" />
+      <span>Also show dumps in the page</span>
+      <span class="dp-hint dp-hint--dim">dump() and dd() appear here and in the page or terminal. Needs the Inspector (composer install).</span>
+    </div>
     <div v-if="items.length || view === 'requests'" class="dp-filters">
       <UiSegmented v-if="view === 'dumps'" v-model="kind" :options="kinds" label="Show dumps from" />
       <UiInput
@@ -206,6 +222,7 @@ onBeforeUnmount(() => { offNew?.(); offStatus?.() })
 .dp-state.failed { color: var(--red); }
 .dp-switch { display: flex; gap: var(--space-2); align-items: center; font-size: var(--text-xs); color: var(--muted); flex-wrap: wrap; }
 .dp-hint { color: var(--amber); }
+.dp-hint--dim { color: var(--faint); flex-basis: 100%; }
 .dp-filters { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 .dp-search { flex: 1; min-width: 140px; }
 .dp-err { margin: 0; color: var(--red); font-size: var(--text-xs); }

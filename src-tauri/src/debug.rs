@@ -81,7 +81,10 @@ pub fn ini_text(file: Option<&Path>) -> String {
     if let Some(f) = file {
         s.push_str(&format!("zend_extension=\"{}\"\n", f.to_string_lossy().replace('\\', "/")));
     }
-    s.push_str("xdebug.mode=debug\nxdebug.start_with_request=yes\nxdebug.client_host=127.0.0.1\n");
+    // `trigger`: Xdebug hanya tersambung untuk request yang memintanya
+    // (cookie XDEBUG_SESSION dari ekstensi browser, `?XDEBUG_TRIGGER=1`, atau
+    // env XDEBUG_TRIGGER=1 untuk perintah CLI). Request lain hampir tanpa beban.
+    s.push_str("xdebug.mode=debug\nxdebug.start_with_request=trigger\nxdebug.client_host=127.0.0.1\n");
     s.push_str(&format!("xdebug.client_port={}\n", PORT));
     s
 }
@@ -89,7 +92,7 @@ pub fn ini_text(file: Option<&Path>) -> String {
 pub fn env_vars() -> Vec<(String, String)> {
     vec![
         ("XDEBUG_MODE".into(), "debug".into()),
-        ("XDEBUG_CONFIG".into(), format!("client_host=127.0.0.1 client_port={} start_with_request=yes", PORT)),
+        ("XDEBUG_CONFIG".into(), format!("client_host=127.0.0.1 client_port={} start_with_request=trigger", PORT)),
     ]
 }
 

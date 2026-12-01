@@ -35,7 +35,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | Y · Dumps 1 dan Inspector | 11 | 0 | 0 | v3.29.0 |
 | MA · Mail per project | 9 | 0 | 0 | v3.29.0 |
 | NP · New project | 14 | 0 | 0 | v3.29.0 |
-| DG · Debug satu klik | 7 | 0 | 0 | v3.29.0 |
+| DG · Debug satu klik | 8 | 0 | 0 | v3.29.0 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -377,17 +377,18 @@ Template Go dan Python diuji otomatis di Linux (unit test `scaffold::go_and_pyth
 
 ## DG · Debug satu klik (AW)
 
-Kova tidak mengubah `php.ini`. Bila Xdebug belum dimuat php.ini, Kova memuat file extension yang sudah diunduh (Runtimes › PHP › Extensions) lewat ini milik Kova per project (`<data>/debug/<id>/kova-xdebug.ini`, `PHP_INI_SCAN_DIR`), plus `XDEBUG_MODE=debug` dan `XDEBUG_CONFIG=client_host=127.0.0.1 client_port=9003 start_with_request=yes`. Belum diuji dengan Xdebug asli, VS Code, dan Windows.
+Kova tidak mengubah `php.ini`. Bila Xdebug belum dimuat php.ini, Kova memuat file extension yang sudah diunduh (Runtimes › PHP › Extensions) lewat ini milik Kova per project (`<data>/debug/<id>/kova-xdebug.ini`, `PHP_INI_SCAN_DIR`), plus `XDEBUG_MODE=debug` dan `XDEBUG_CONFIG=client_host=127.0.0.1 client_port=9003 start_with_request=trigger` (sejak v3.30: Xdebug hanya tersambung untuk request yang membawa trigger, jadi request lain tidak melambat). Belum diuji dengan Xdebug asli, VS Code, dan Windows.
 
 | ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
 |---|---|---|---|---|---|---|
 | TC-DG1 | Project PHP, Xdebug belum terpasang. Buka Overview. | Bagian **Debug**: "Xdebug is not installed for PHP x…"; saklar mati dan tidak bisa dinyalakan. | ⬜ | ⬜ | | |
 | TC-DG2 | Pasang Xdebug di Runtimes › PHP › Extensions (tanpa mengaktifkannya), nyalakan **Debug with Xdebug**, Start. | Log `[debug] Xdebug on for this project…`; `php -m` dari Terminal here (tanpa Kova) tidak memuat xdebug; `php.ini` tidak berubah. | ⬜ | ⬜ | | |
 | TC-DG3 | **Create launch.json** → dialog → Create file. Ulangi saat file sudah ada. | `.vscode/launch.json` berisi "Listen for Xdebug (Kova)" port 9003; bagian Debug menulis file punya konfigurasi PHP. File yang sudah ada tidak pernah ditimpa; tombol tidak muncul. | ⬜ | ⬜ | | |
-| TC-DG4 | VS Code: PHP Debug, F5 Listen for Xdebug, pasang breakpoint di controller, buka halaman. | Breakpoint berhenti di VS Code. | ⬜ | ⬜ | | `php artisan serve`: Xdebug lewat ini Kova perlu `PHP_INI_SCAN_DIR` sampai ke worker (lihat D7 dumps-spike) |
+| TC-DG4 | VS Code: PHP Debug, F5 Listen for Xdebug, pasang breakpoint di controller, buka halaman dengan `?XDEBUG_TRIGGER=1` (atau ekstensi Xdebug helper). | Breakpoint berhenti di VS Code. | ⬜ | ⬜ | | `php artisan serve`: Xdebug lewat ini Kova perlu `PHP_INI_SCAN_DIR` sampai ke worker (lihat D7 dumps-spike) |
 | TC-DG5 | Debug menyala untuk project A, mati untuk project B (PHP sama). | Breakpoint hanya berhenti di project A. | ⬜ | ⬜ | | |
 | TC-DG6 | Ubah saklar saat project berjalan. | "Restart … to apply." muncul; setelah restart berlaku. | ⬜ | ⬜ | | |
 | TC-DG7 | Project di WSL atau mode container. | WSL: "Debug for projects that run inside WSL is not supported yet."; container: "Debug for projects that run in a container is not supported yet."; saklar tidak tampil. | ⬜ | ⬜ | | |
+| TC-DG8 | Debug menyala, buka halaman **tanpa** trigger beberapa kali; bandingkan waktu muat dan CPU dengan Debug mati. | Tidak ada jeda menunggu debugger; waktu muat dan CPU hampir sama. Bagian Debug menjelaskan cara memakai trigger. | ⬜ | ⬜ | | v3.30: `start_with_request=trigger` |
 
 ## W · Khusus Windows
 

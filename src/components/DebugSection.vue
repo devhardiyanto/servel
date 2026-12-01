@@ -95,6 +95,7 @@ const xdebugText = computed(() => {
         <span v-if="changedWhileRunning" class="dbg-hint">Restart {{ project.name }} to apply.</span>
       </div>
       <p class="dbg-dim">{{ xdebugText }}</p>
+      <p v-if="on" class="dbg-dim">Xdebug only connects for requests that ask for it: the Xdebug helper browser extension, or <code>?XDEBUG_TRIGGER=1</code> in the URL. Other requests run at normal speed.</p>
       <div v-if="status.launchJson === 'missing'" class="dbg-row">
         <UiButton @click="confirmOpen = true">Create launch.json</UiButton>
         <span class="dbg-dim">For VS Code with the PHP Debug extension.</span>

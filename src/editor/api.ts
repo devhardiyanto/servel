@@ -107,10 +107,10 @@ export function errorText(e: unknown): string {
   return String(e).replace(/^[a-z-]+:\s*/, '')
 }
 
-/** Spike: tombol Open in Kova Editor hanya tampil bila dinyalakan di Settings. */
+/** Tombol Open in Kova Editor; bawaan menyala, bisa dimatikan di Settings › General. */
 const FLAG = 'kova.editorSpike'
 function readFlag(): boolean {
-  try { return localStorage.getItem(FLAG) === '1' } catch { return false }
+  try { return localStorage.getItem(FLAG) !== '0' } catch { return true }
 }
 export const editorSpike = ref(readFlag())
 export function setEditorSpike(on: boolean): void {

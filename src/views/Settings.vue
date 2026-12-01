@@ -554,6 +554,21 @@ onMounted(async () => {
           </div>
           <div class="settings-col">
           <div class="section-block">
+            <h2 class="section-title">Development tools</h2>
+            <SettingRow label="Kova Editor" desc="Adds an Open in Kova Editor button to each project.">
+              <UiToggle label="Kova Editor" :on="editorSpike" @click="setEditorSpike(!editorSpike)" />
+            </SettingRow>
+            <SettingRow label="Dumps" desc="Catches dump() and dd() from PHP projects Kova runs and shows them in a Dumps tab. Restart running projects after changing this.">
+              <UiToggle label="Dumps" :on="dumpsEnabled" @click="toggleDumps" />
+            </SettingRow>
+          </div>
+
+          <div v-if="editorSpike" class="section-block">
+            <h2 class="section-title">Editor</h2>
+            <KovaEditorSettings />
+          </div>
+
+          <div class="section-block">
             <h2 class="section-title">Container engine</h2>
 
             <SettingRow
@@ -888,18 +903,8 @@ onMounted(async () => {
             <SettingRow label="Data folder" :desc="dataDir || '…'">
               <UiButton :disabled="!dataDir" @click="openDataDir">Open</UiButton>
             </SettingRow>
-            <SettingRow label="Kova Editor (Experimental)" desc="Adds Kova Editor to each project. Not finished, and parts are untested on Windows.">
-              <UiToggle label="Kova Editor (Experimental)" :on="editorSpike" @click="setEditorSpike(!editorSpike)" />
-            </SettingRow>
-            <SettingRow label="Dumps (Experimental)" desc="Catches dump() and dd() from PHP projects Kova runs and shows them in a Dumps tab. Restart running projects after turning it on.">
-              <UiToggle label="Dumps (Experimental)" :on="dumpsEnabled" @click="toggleDumps" />
-            </SettingRow>
           </div>
 
-          <div v-if="editorSpike" class="section-block">
-            <h2 class="section-title">Editor</h2>
-            <KovaEditorSettings />
-          </div>
         </template>
       </main>
     </div>
