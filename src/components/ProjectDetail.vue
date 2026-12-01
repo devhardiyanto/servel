@@ -27,6 +27,7 @@ import { dumpsEnabled, loadDumpsEnabled, type DumpsStatus } from '@/composables/
 import ProcessesPanel from '@/components/ProcessesPanel.vue'
 import DebugSection from '@/components/DebugSection.vue'
 import SpeedSection from '@/components/SpeedSection.vue'
+import DoctorSection from '@/components/DoctorSection.vue'
 import { useConfig } from '@/composables/useConfig'
 import { useLogs } from '@/composables/useLogs'
 import { useServices } from '@/composables/useServices'
@@ -705,6 +706,8 @@ const tabs = computed(() => [
           </template>
         </template>
       </dl>
+
+      <DoctorSection v-if="p.path" :project="p" @logs="tab = 'logs'" />
 
       <ProcessesPanel v-if="!p.runMode || p.runMode === 'command'" :project="p" />
 

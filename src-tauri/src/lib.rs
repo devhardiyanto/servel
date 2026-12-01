@@ -17,6 +17,7 @@ mod port_owner;
 mod notify;
 mod dumps;
 mod speed;
+mod doctor;
 mod mail;
 mod scaffold;
 mod debug;
@@ -127,6 +128,7 @@ pub fn run() {
         .manage(sites::process::SiteProcs::default())
         .manage(sites::workers::Workers::default())
         .manage(dumps::Dumps::default())
+        .manage(doctor::Doctor::default())
         .manage(scaffold::Jobs::default())
         .manage(editor::EditorRoots::default())
         .manage(editor::lsp::LspSessions::default())
@@ -151,6 +153,8 @@ pub fn run() {
             scaffold::scaffold_cancel,
             debug::debug_status,
             speed::speed_status,
+            doctor::doctor_check,
+            doctor::doctor_fix,
             debug::debug_create_launch,
             updater::update_check,
             commands::stats::stats_set_mode,
