@@ -763,13 +763,27 @@ Sumber: audit 004 (catatan lokal, tidak di repo).
 - [x] Kova Editor (spike 1–3) dirilis sebagai Experimental, tombol tutup jendela diperbaiki, tombol berwarna terbalik.
 - [x] Dumps (spike AQ) dirilis sebagai Experimental.
 - [x] Logo VS Code; audit 007 M1 (`npm audit` dependency aplikasi = 0).
-- [ ] Uji di perangkat: TC-X1 sampai TC-X6, lalu D1–D11 untuk keputusan AR.
+- [x] Uji di perangkat: TC-X1 sampai TC-X6 dan D1–D11 lulus (UAT pemilik, 1 Desember 2026).
 
 ### AH.2 · v3.29.0: fitur unggulan dan Kova Editor MVP
 
 - [x] AR, AS, AT, AU, AV, AW (lihat "Fitur unggulan" di bawah) dan Kova Editor AL–AP (tetap Experimental).
 - [x] Pemeliharaan audit 007: M1b, M5, M6, M7, M10, M11, M12.
-- [ ] Uji di perangkat: TC-Y, TC-MA, TC-NP, TC-DG, D1–D11, M1-1 sampai M5-4.
+- [x] Uji di perangkat: TC-Y, TC-MA, TC-NP, D1–D11, M1-1 sampai M5-4 lulus (UAT pemilik, 1 Desember 2026).
+- [ ] TC-DG1–DG8 (Debug): belum diuji; v3.30 mengganti ke mode trigger supaya aman dicoba di project nyata.
+
+### AH.3 · v3.30.0: responsive, lepas Experimental, dev server cepat, Doctor, Defender
+
+Disepakati 1 Desember 2026 setelah UAT v3.29.0.
+
+- [x] Responsive layar Projects: tombol header jadi ikon bertahap, tab detail satu baris dengan menu **More** (tab aktif selalu terlihat), toast di atas bar aksi.
+- [x] Kova Editor dan Dumps lepas dari Experimental: saklar di Settings › General › Development tools, menyala secara bawaan.
+- [x] Debug memakai `start_with_request=trigger` (request tanpa trigger tidak melambat).
+- [x] Dumps: opsi per project **Also show dumps in the page** (Laravel, lewat provider Inspector).
+- [x] **A · Dev server PHP lebih cepat:** OPcache untuk server bawaan PHP (dimuat Kova bila php.ini belum), realpath cache, `PHP_CLI_SERVER_WORKERS` di Linux/macOS. Per project, bawaan menyala, php.ini tidak diubah.
+- [x] **B · Project Doctor (Health check):** `.env` dan kuncinya, `APP_KEY`, vendor/node_modules lebih lama dari lockfile, migrasi tertunda, `storage:link`; perbaikan satu klik.
+- [x] **C · Pengecualian Windows Defender** untuk folder project, dengan konfirmasi dan UAC.
+- [ ] Uji di perangkat: TC-V1 sampai TC-V12.
 
 ## Status per 24 November 2026
 
@@ -822,14 +836,14 @@ Milestone (8): tiga spike yang tidak dirilis, lalu lima milestone MVP. Selama sp
 
 - [x] **AI · Spike 1: jendela dan file.** Jendela editor per folder (satu folder satu jendela), Explorer, tab dengan preview, CodeMirror 6 (chunk terpisah, jendela utama hanya +3 KB), simpan atomik dengan deteksi konflik, file berubah/terhapus di disk, Quick Open, palet, pintasan browser WebView2 dimatikan di jendela editor. Perintah file hanya boleh menyentuh folder milik jendela itu.
 - [x] **AJ · Spike 2: LSP.** Jembatan stdio di Rust (`editor/lsp.rs`): satu server per bahasa (Phpactor, vtsls, gopls); Vue dilayani vue_ls + vtsls yang digabung di Rust (sinkron dokumen ke keduanya, relay `tsserver/request`, diagnostics dan completion digabung); request server yang ditolak `lsp-client` dijawab Kova. Diagnostics, completion, hover, F12 (membuka file lain sebagai tab). Dibuktikan dengan server asli untuk Vue dan TypeScript; Phpactor menunggu uji Windows.
-- [ ] **AK · Spike 3: terminal, crash, hasil.** Kode selesai: terminal PowerShell lewat ConPTY (`editor/term.rs`, xterm.js), pulih saat proses WebView2 mati (`ProcessFailed`: muat ulang renderer, buka ulang jendela bila browser process mati) dengan cadangan file belum disimpan di folder data Kova (`editor/backup.rs`), file dari Windows Explorer dibuka lewat drop Tauri, versi WebView2 di palet. Tersisa: uji di Windows dan keputusan lanjut / evaluasi ulang dari angka RAM nyata (target di canvas W8).
+- [x] **AK · Spike 3: terminal, crash, hasil.** Lulus UAT pemilik (1 Desember 2026). Kode selesai: terminal PowerShell lewat ConPTY (`editor/term.rs`, xterm.js), pulih saat proses WebView2 mati (`ProcessFailed`: muat ulang renderer, buka ulang jendela bila browser process mati) dengan cadangan file belum disimpan di folder data Kova (`editor/backup.rs`), file dari Windows Explorer dibuka lewat drop Tauri, versi WebView2 di palet. Tersisa: uji di Windows dan keputusan lanjut / evaluasi ulang dari angka RAM nyata (target di canvas W8).
 - [x] **AL · MVP 1: file dan folder.** Buat, rename, pindah, hapus ke Recycle Bin dengan undo, hot exit, watcher, encoding selain UTF-8. Kode selesai (`editor/ops.rs`, `watch.rs`, `encoding.rs`, `Explorer.vue`); menunggu uji Windows (M1-1 sampai M1-10).
 - [x] **AM · MVP 2: buka dan cari.** Quick Open lengkap (`@simbol`, `:baris`), search seluruh workspace (ripgrep), split, breadcrumbs simbol. Kode selesai (`editor/search.rs`, `SearchPanel.vue`, dua grup editor; satu file satu grup); menunggu uji Windows (M2-1 sampai M2-5).
 - [x] **AN · MVP 3: LSP lengkap.** Problems, rename dengan preview, code action, format on save, supervisor server, Language tools di Projects. Kode selesai (panel Problems/Output, F2 dengan pratinjau, Ctrl . dan lampu, formatter PHP dari project di `editor/format.rs`, restart dengan jeda); PHP memakai Intelephense bila Phpactor tidak ada. Language tools di Projects belum (opsional). Menunggu uji Windows (M3-1 sampai M3-8).
 - [x] **AO · MVP 4: workspace dan Kova.** Grup sebagai workspace multi-root, import `.code-workspace` (Preview), tasks, path di Logs membuka baris kode, Settings › Editor. Kode selesai (`editor/kova.rs`, satu jendela beberapa folder, `LogPathLink.vue` di Logs, `EditorSettings.vue` di Settings); grup dibuka dari palet editor. Menunggu uji Windows (M4-1 sampai M4-5).
 - [x] **AP · MVP 5: Kova Editor lepas dari spike.** Keadaan kosong/galat, keyboard dan aksesibilitas, terminal lengkap; toggle spike dihapus. Kode selesai (F6 antar bagian, tab dengan panah, fokus terkunci di dialog, terminal rename/kill/clear). Toggle dan label Experimental sengaja dipertahankan sampai pemilik memutuskan setelah uji Windows (M5-1 sampai M5-4).
 
-**Dijeda 28 November 2026.** Kode spike 1–3 tetap di `main` dan ikut rilis sebagai **eksperimental** (toggle di Settings › About › Diagnostics). Arsip tetap di branch `kova-editor`. Sebelum rilis eksperimental pertama:
+**Dijeda 28 November 2026.** Kode spike 1–3 tetap di `main` dan ikut rilis sebagai **eksperimental** (toggle di Settings › About › Diagnostics). Arsip tetap di branch `kova-editor`. Sebelum rilis eksperimental pertama: **v3.30.0:** lulus UAT, label Experimental dilepas; saklar di Settings › General › Development tools, menyala secara bawaan.
 
 - [x] Jendela editor tidak bisa ditutup (hanya lewat Quit). Penyebab: `onCloseRequested` di JS menutup jendela dengan `destroy()`, dan izin `core:window:allow-destroy` tidak ada di `core:default`. Perbaikan: capability `editor.json` khusus jendela `editor-*`.
 - [x] Catatan rilis menyebut "experimental" dan daftar yang belum teruji di Windows (S1, S5, S10): `docs/releases/v3.28.0.md`.
@@ -850,7 +864,7 @@ Keputusan 28 November 2026: empat fitur dari riset paritas (Laravel Herd, ServBa
 
 Tangkap `dump()` dan `dd()` dari dev server dan proses pendamping (queue, scheduler), tampil di Kova per project dengan lompat ke file dan baris. Rancangan: Kova menyisipkan file PHP kecil lewat `auto_prepend_file` (ini milik Kova, bukan `php.ini` project) yang mengarahkan VarDumper ke pendengar lokal Kova. Data dump dibaca oleh PHP milik project itu sendiri (penerima kecil yang memakai `vendor/autoload.php` project) dan dikirim ke Kova sebagai JSON per baris, jadi Rust tidak perlu membaca format serialisasi PHP.
 
-- [ ] **AQ · Spike Dumps.** Kode selesai (`src-tauri/src/dumps/`, tab Dumps, saklar Settings › About › Diagnostics › Dumps (Experimental)); menunggu uji Windows dengan [docs/testing/dumps-spike.md](docs/testing/dumps-spike.md). Isi spike: Buktikan di Linux, Windows, dan project di WSL: (1) file prepend sampai ke worker `php artisan serve`, `composer run dev`, dan queue worker (ServeCommand Laravel menyaring env, jadi jalur `PHP_INI_SCAN_DIR` atau ini milik Kova harus diuji); (2) `$_SERVER['VAR_DUMPER_FORMAT']` dari prepend membuat Laravel tidak memasang dumper HTML/CLI-nya sendiri; (3) penerima JSON menangani `dd()` (request berhenti) dan dump besar; (4) halaman web project tidak berubah saat Kova tidak mendengar (dump kembali tampil seperti biasa). Hasil: keputusan lanjut atau rancangan ulang.
+- [x] **AQ · Spike Dumps.** D1–D11 lulus UAT pemilik (1 Desember 2026). Kode selesai (`src-tauri/src/dumps/`, tab Dumps, saklar Settings › About › Diagnostics › Dumps (Experimental)); menunggu uji Windows dengan [docs/testing/dumps-spike.md](docs/testing/dumps-spike.md). Isi spike: Buktikan di Linux, Windows, dan project di WSL: (1) file prepend sampai ke worker `php artisan serve`, `composer run dev`, dan queue worker (ServeCommand Laravel menyaring env, jadi jalur `PHP_INI_SCAN_DIR` atau ini milik Kova harus diuji); (2) `$_SERVER['VAR_DUMPER_FORMAT']` dari prepend membuat Laravel tidak memasang dumper HTML/CLI-nya sendiri; (3) penerima JSON menangani `dd()` (request berhenti) dan dump besar; (4) halaman web project tidak berubah saat Kova tidak mendengar (dump kembali tampil seperti biasa). Hasil: keputusan lanjut atau rancangan ulang.
 - [x] **AR · Dumps 1.** Tab **Dumps** di detail project: daftar dump terbaru (pohon nilai yang bisa dibuka, file:baris, URL request atau nama perintah, waktu), Open in VS Code / Kova Editor pada baris itu, Clear, Pause. Toggle per project, default menyala untuk project PHP. Batas jumlah dan ukuran dump di memori. Project non-PHP: tab tidak tampil. Kode selesai (pohon nilai dari `tree.php`, filter Requests/Commands dan cari, batas 200 dump / 16 MB); tetap Experimental sampai D1–D11 lulus di Windows. Kova Editor pada baris menunggu editor dilanjutkan.
 - [x] **AS · Dumps 2: Inspector Laravel.** Per request: query (SQL, binding, durasi, tanda N+1), job, mail, log, dan exception dalam satu linimasa. Butuh spike kecil kedua: cara mendaftarkan listener event Laravel dari file prepend tanpa service provider di project. Spike dan rancangan: [docs/testing/inspector-spike.md](docs/testing/inspector-spike.md) (manifest paket milik Kova lewat `APP_PACKAGES_CACHE`, provider `kova/inspector`). Kode selesai: tampilan **Requests** di tab Dumps. Diuji dengan stub Laravel di Linux; belum dengan Laravel asli dan Windows.
 

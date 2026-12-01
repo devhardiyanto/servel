@@ -31,11 +31,12 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | T · Tray & jendela | 9 | 0 | 0 | v3.10.x, v3.14.1, v3.15.0 |
 | U · Tampilan & aksesibilitas | 21 | 0 | 0 | v3.14.0, v3.15.0, v3.15.1, v3.16.0, v3.22.0, v3.23.0, v3.26.0, v3.26.2 |
 | R · Proses tambahan, log service, notifikasi | 10 | 0 | 0 | v3.27.0 |
-| X · Fitur Experimental | 6 | 0 | 0 | v3.28.0 |
-| Y · Dumps 1 dan Inspector | 11 | 0 | 0 | v3.29.0 |
-| MA · Mail per project | 9 | 0 | 0 | v3.29.0 |
-| NP · New project | 14 | 0 | 0 | v3.29.0 |
+| X · Fitur Experimental | 6 | 6 | 0 | v3.28.0 |
+| Y · Dumps 1 dan Inspector | 11 | 11 | 0 | v3.29.0 |
+| MA · Mail per project | 9 | 9 | 0 | v3.29.0 |
+| NP · New project | 14 | 14 | 0 | v3.29.0 |
 | DG · Debug satu klik | 8 | 0 | 0 | v3.29.0 |
+| V · Peningkatan v3.30 | 12 | 0 | 0 | v3.30.0 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -313,12 +314,12 @@ Ringkasan untuk putaran rilis. Uji rinci: [kova-editor-spike.md](kova-editor-spi
 
 | ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
 |---|---|---|---|---|---|---|
-| TC-X1 | Detail project tanpa menyalakan apa pun. | Tidak ada tombol Kova Editor dan tidak ada tab Dumps. Open in VS Code memakai logo VS Code. | ⬜ | ⬜ | | |
-| TC-X2 | Settings › About › Diagnostics › Kova Editor (Experimental) nyala; klik **Kova Editor** di detail project. | Tombol berwarna terbalik; jendela editor terbuka untuk folder project; status bar menulis Experimental. | ⬜ | ⬜ | | |
-| TC-X3 | Ubah file tanpa menyimpan, klik X di jendela editor, pilih Don't save. Ulangi tanpa perubahan. | Jendela tertutup di kedua kasus tanpa Quit Kova; jendela utama tetap hidup. | ⬜ | ⬜ | | Regresi v3.28.0 |
-| TC-X4 | Dumps (Experimental) nyala; start project Laravel; buka route yang memanggil `dump()`. | Tab Dumps muncul; dump tampil dengan URL request; halaman tidak menampilkan dump. | ⬜ | ⬜ | | D1, D2 |
-| TC-X5 | Klik `file:baris` di kartu dump. | VS Code terbuka di baris itu. | ⬜ | ⬜ | | D3 |
-| TC-X6 | Dumps dimatikan; buka route yang sama. | Dump tampil di halaman seperti biasa; proses penerima `receiver.php` berhenti. | ⬜ | ⬜ | | D8 |
+| TC-X1 | Detail project tanpa menyalakan apa pun. | Tidak ada tombol Kova Editor dan tidak ada tab Dumps. Open in VS Code memakai logo VS Code. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-X2 | Settings › About › Diagnostics › Kova Editor (Experimental) nyala; klik **Kova Editor** di detail project. | Tombol berwarna terbalik; jendela editor terbuka untuk folder project; status bar menulis Experimental. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-X3 | Ubah file tanpa menyimpan, klik X di jendela editor, pilih Don't save. Ulangi tanpa perubahan. | Jendela tertutup di kedua kasus tanpa Quit Kova; jendela utama tetap hidup. | ✅ | ⬜ | | Regresi v3.28.0 |
+| TC-X4 | Dumps (Experimental) nyala; start project Laravel; buka route yang memanggil `dump()`. | Tab Dumps muncul; dump tampil dengan URL request; halaman tidak menampilkan dump. | ✅ | ⬜ | | D1, D2 |
+| TC-X5 | Klik `file:baris` di kartu dump. | VS Code terbuka di baris itu. | ✅ | ⬜ | | D3 |
+| TC-X6 | Dumps dimatikan; buka route yang sama. | Dump tampil di halaman seperti biasa; proses penerima `receiver.php` berhenti. | ✅ | ⬜ | | D8 |
 
 ## Y · Dumps 1 dan Inspector (AR, AS)
 
@@ -326,17 +327,17 @@ Lanjutan TC-X4–X6. Belum diuji di Windows dan belum diuji dengan project Larav
 
 | ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
 |---|---|---|---|---|---|---|
-| TC-Y1 | `dump(['id' => 42, 'user' => User::first(), 'roles' => ['admin']])` dari route. | Kartu dump menampilkan pohon: dua tingkat pertama terbuka, properti objek bertanda `+` / `#` / `-`, string hijau, angka biru. Tombol panah membuka dan menutup simpul; Tab dan Enter/Space bekerja. | ⬜ | ⬜ | | |
-| TC-Y2 | Klik **Text** di kartu yang sama, lalu **Tree**. | Teks CliDumper tampil, lalu kembali ke pohon. | ⬜ | ⬜ | | |
-| TC-Y3 | `dump(range(1, 50000))`. | Pohon menulis "… more not shown" atau hanya teks (pohon di atas 512 KB tidak dikirim); teks dipotong di 256 KB; Kova tetap responsif. | ⬜ | ⬜ | | |
-| TC-Y4 | Dump dari request dan dari `php artisan queue:listen`; pilih **Requests**, lalu **Commands**, lalu ketik sebagian isi dump di Search. | Daftar tersaring sesuai asal dan teks; filter tanpa hasil menulis "No dump matches these filters." | ⬜ | ⬜ | | |
-| TC-Y5 | Matikan **Catch dumps for this project** saat project berjalan. | Muncul "Restart … to apply."; setelah restart dump tampil di halaman lagi; menyalakan kembali memulihkan tangkapan. Settings › Dumps tetap menjadi saklar utama. | ⬜ | ⬜ | | |
-| TC-Y6 | Kirim lebih dari 200 dump (loop `dump($i)`). | Hanya 200 terbaru yang tersimpan; badge tab berhenti di 200. | ⬜ | ⬜ | | |
-| TC-Y7 | Project Vue atau Go (tanpa `vendor/symfony/var-dumper`). | Tab Dumps tidak muncul. | ⬜ | ⬜ | | |
-| TC-Y8 | Project Laravel: tab Dumps › **Requests**, buka beberapa halaman. | Satu baris per request (metode, URL, status, durasi, ringkasan); dibuka: linimasa query (SQL, binding, durasi), log, mail, exception. Rincian: [inspector-spike.md](inspector-spike.md) I1–I8. | ⬜ | ⬜ | | |
-| TC-Y9 | Halaman dengan N+1 (relasi di loop). | Query yang diulang 3 kali atau lebih bertanda "possible N+1" dan ringkasan menulis "1 possible N+1". | ⬜ | ⬜ | | |
-| TC-Y10 | Queue worker sebagai proses pendamping; job sukses dan gagal. | Baris per job; job gagal bergaris merah dengan pesan error. | ⬜ | ⬜ | | |
-| TC-Y11 | Project Laravel tanpa `bootstrap/cache/packages.php`. | App tetap normal; log `[dumps] Inspector is off…`; Dumps tetap jalan. | ⬜ | ⬜ | | |
+| TC-Y1 | `dump(['id' => 42, 'user' => User::first(), 'roles' => ['admin']])` dari route. | Kartu dump menampilkan pohon: dua tingkat pertama terbuka, properti objek bertanda `+` / `#` / `-`, string hijau, angka biru. Tombol panah membuka dan menutup simpul; Tab dan Enter/Space bekerja. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-Y2 | Klik **Text** di kartu yang sama, lalu **Tree**. | Teks CliDumper tampil, lalu kembali ke pohon. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-Y3 | `dump(range(1, 50000))`. | Pohon menulis "… more not shown" atau hanya teks (pohon di atas 512 KB tidak dikirim); teks dipotong di 256 KB; Kova tetap responsif. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-Y4 | Dump dari request dan dari `php artisan queue:listen`; pilih **Requests**, lalu **Commands**, lalu ketik sebagian isi dump di Search. | Daftar tersaring sesuai asal dan teks; filter tanpa hasil menulis "No dump matches these filters." | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-Y5 | Matikan **Catch dumps for this project** saat project berjalan. | Muncul "Restart … to apply."; setelah restart dump tampil di halaman lagi; menyalakan kembali memulihkan tangkapan. Settings › Dumps tetap menjadi saklar utama. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-Y6 | Kirim lebih dari 200 dump (loop `dump($i)`). | Hanya 200 terbaru yang tersimpan; badge tab berhenti di 200. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-Y7 | Project Vue atau Go (tanpa `vendor/symfony/var-dumper`). | Tab Dumps tidak muncul. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-Y8 | Project Laravel: tab Dumps › **Requests**, buka beberapa halaman. | Satu baris per request (metode, URL, status, durasi, ringkasan); dibuka: linimasa query (SQL, binding, durasi), log, mail, exception. Rincian: [inspector-spike.md](inspector-spike.md) I1–I8. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-Y9 | Halaman dengan N+1 (relasi di loop). | Query yang diulang 3 kali atau lebih bertanda "possible N+1" dan ringkasan menulis "1 possible N+1". | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-Y10 | Queue worker sebagai proses pendamping; job sukses dan gagal. | Baris per job; job gagal bergaris merah dengan pesan error. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-Y11 | Project Laravel tanpa `bootstrap/cache/packages.php`. | App tetap normal; log `[dumps] Inspector is off…`; Dumps tetap jalan. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
 
 ## MA · Mail per project (AV)
 
@@ -344,15 +345,15 @@ Rancangan dan batas: [mail-per-project.md](mail-per-project.md). Belum diuji den
 
 | ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
 |---|---|---|---|---|---|---|
-| TC-MA1 | Mailpit berhenti; buka tab **Mail** project Laravel. | Banner "Mailpit is not running" dengan **Start Mailpit**; klik: Mailpit masuk ke pilihan service dan menyala. | ⬜ | ⬜ | | |
-| TC-MA2 | Mailpit lama (sebelum versi ini) masih jalan; start project. | Log project `[mail] … (restart Mailpit to sort mail per project)`; tab Mail menulis "Mailpit cannot sort mail per project yet" dan **Restart Mailpit**. | ⬜ | ⬜ | | |
-| TC-MA3 | Setelah Mailpit di-restart, restart project, kirim mail (`Mail::raw('hi', fn ($m) => $m->to('a@example.com'))`). | Log `[mail] sending to Mailpit on 127.0.0.1:1025 as <penanda>`; mail muncul di tab Mail dalam 5 detik; di Mailpit penuh mail bertag penanda itu. `.env` project tidak berubah. | ⬜ | ⬜ | | Verifikasi `MP_TAGS_USERNAME` |
-| TC-MA4 | Dua project mengirim mail. | Tab Mail tiap project hanya menampilkan mail project itu; **Show all mail** menampilkan semuanya. | ⬜ | ⬜ | | |
-| TC-MA5 | Buka mail HTML dengan gambar dari internet, `<script>`, dan form. | Isi tampil di bingkai putih; script tidak jalan, gambar luar tidak dimuat, form tidak terkirim. **Text** menampilkan bagian teks. **Open in Mailpit** membuka pesan itu di browser. | ⬜ | ⬜ | | |
-| TC-MA6 | Mail dengan lampiran. | Nama, jenis, dan ukuran lampiran tampil. | ⬜ | ⬜ | | |
-| TC-MA7 | **Clear** di tab Mail. | Hanya mail project ini yang terhapus; mail project lain tetap ada di Mailpit. | ⬜ | ⬜ | | |
-| TC-MA8 | Isi `MAIL_MAILER=log` di tab Environment, restart. Lalu hapus, matikan **Send this project's mail to Mailpit**, restart. | Environment project menang (mail ke log). Saklar mati: Kova tidak mengisi `MAIL_*`; muncul "Restart … to apply." saat diubah ketika berjalan. | ⬜ | ⬜ | | |
-| TC-MA9 | Project WSL atau mode container. | Tab Mail tidak muncul. | ⬜ | ⬜ | | |
+| TC-MA1 | Mailpit berhenti; buka tab **Mail** project Laravel. | Banner "Mailpit is not running" dengan **Start Mailpit**; klik: Mailpit masuk ke pilihan service dan menyala. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-MA2 | Mailpit lama (sebelum versi ini) masih jalan; start project. | Log project `[mail] … (restart Mailpit to sort mail per project)`; tab Mail menulis "Mailpit cannot sort mail per project yet" dan **Restart Mailpit**. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-MA3 | Setelah Mailpit di-restart, restart project, kirim mail (`Mail::raw('hi', fn ($m) => $m->to('a@example.com'))`). | Log `[mail] sending to Mailpit on 127.0.0.1:1025 as <penanda>`; mail muncul di tab Mail dalam 5 detik; di Mailpit penuh mail bertag penanda itu. `.env` project tidak berubah. | ✅ | ⬜ | | Verifikasi `MP_TAGS_USERNAME` |
+| TC-MA4 | Dua project mengirim mail. | Tab Mail tiap project hanya menampilkan mail project itu; **Show all mail** menampilkan semuanya. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-MA5 | Buka mail HTML dengan gambar dari internet, `<script>`, dan form. | Isi tampil di bingkai putih; script tidak jalan, gambar luar tidak dimuat, form tidak terkirim. **Text** menampilkan bagian teks. **Open in Mailpit** membuka pesan itu di browser. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-MA6 | Mail dengan lampiran. | Nama, jenis, dan ukuran lampiran tampil. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-MA7 | **Clear** di tab Mail. | Hanya mail project ini yang terhapus; mail project lain tetap ada di Mailpit. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-MA8 | Isi `MAIL_MAILER=log` di tab Environment, restart. Lalu hapus, matikan **Send this project's mail to Mailpit**, restart. | Environment project menang (mail ke log). Saklar mati: Kova tidak mengisi `MAIL_*`; muncul "Restart … to apply." saat diubah ketika berjalan. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-MA9 | Project WSL atau mode container. | Tab Mail tidak muncul. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
 
 ## NP · New project (AT, AU)
 
@@ -360,20 +361,20 @@ Template Go dan Python diuji otomatis di Linux (unit test `scaffold::go_and_pyth
 
 | ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
 |---|---|---|---|---|---|---|
-| TC-NP1 | Projects › **New project**, pilih Laravel, nama `shop-api`, pilih folder induk, Create project. | Dialog menampilkan langkah dan output `composer create-project` langsung; selesai: project masuk ke daftar dengan perintah `php artisan serve …` dan port bebas; **Start** menjalankannya. | ⬜ | ⬜ | | |
-| TC-NP2 | Vue: nama `docs-site`. Lalu nama `DocsSite`. | Vite vue-ts dibuat, `npm install` jalan, perintah `npm run dev -- --port {port}` terdeteksi. Nama dengan huruf besar ditolak sebelum mulai ("Use lowercase letters…"). | ⬜ | ⬜ | | |
-| TC-NP3 | Nuxt: nama `web`. | nuxi init selesai tanpa prompt yang menggantung; perintah Nuxt terdeteksi. | ⬜ | ⬜ | | Prompt nuxi di non-TTY belum diverifikasi |
-| TC-NP4 | Go dan Python. | Go: `go.mod` dan `main.go`, perintah `go run .`; Python: `main.py` dengan http.server; Start lalu buka localhost menampilkan "Hello from …". | ⬜ | ⬜ | | |
-| TC-NP5 | Pilih versi runtime dari daftar (mis. Node 22). | Perintah dijalankan lewat `mise exec node@22 -- …`; folder baru berisi `mise.toml`. Tanpa mise: pilihan versi hanya "Tools on PATH". | ⬜ | ⬜ | | |
-| TC-NP6 | Nama `a&b`, `con`, `../x`, dan nama folder yang sudah ada. | Ditolak dengan pesan di bawah kolom; tombol Create project mati. | ⬜ | ⬜ | | |
-| TC-NP7 | Putus jaringan, buat project Vue. | Gagal dengan pesan yang menyebut perintah (`npm create … failed: …`) dan bahwa folder disimpan bila sudah ada; **Open folder** dan **Back** bekerja; folder tidak dihapus. | ⬜ | ⬜ | | |
-| TC-NP8 | Klik **Cancel** saat `npm install` berjalan. | Proses berhenti (tidak ada `node` tertinggal), pesan "Cancelled. The folder … was kept…". | ⬜ | ⬜ | | |
-| TC-NP9 | Composer tidak ada di PATH, buat Laravel. | Pesan "composer was not found. Install Composer…" sebelum apa pun dibuat. | ⬜ | ⬜ | | |
-| TC-NP10 | Laravel dengan Database MySQL, Cache Redis, Send mail to Mailpit, Run the first migration. | MySQL dan Redis dinyalakan (service lain yang sedang jalan tidak berhenti), database `shop_api` dibuat, `.env` project baru berisi `DB_*` (mysql, port service), `REDIS_*`, `MAIL_*`; `php artisan migrate --force` jalan; Start berhasil dan halaman Laravel terbuka. | ⬜ | ⬜ | | |
-| TC-NP11 | Sama dengan TC-NP10 tetapi PostgreSQL; jalankan dua kali dengan nama berbeda. | Database dibuat bila belum ada (`DB_CONNECTION=pgsql`); `.env` Laravel 11 yang berisi `# DB_HOST=…` diganti di tempat, bukan digandakan. | ⬜ | ⬜ | | |
-| TC-NP12 | Cache Redis dengan PHP tanpa ekstensi redis. | Selesai dengan catatan "Redis values are in .env, but the cache stays as it was…"; `CACHE_STORE` tidak diubah. | ⬜ | ⬜ | | |
-| TC-NP13 | MySQL berhenti dan port-nya dipakai program lain. | Gagal dengan "Could not start MySQL: …" dan folder tetap ada; project tidak ditambahkan. | ⬜ | ⬜ | | |
-| TC-NP14 | Windows: pilih lokasi `\\wsl.localhost\<distro>\home\dev`. | Ditolak: "Creating projects in WSL or network folders is not supported yet…". | ⬜ | ➖ | | |
+| TC-NP1 | Projects › **New project**, pilih Laravel, nama `shop-api`, pilih folder induk, Create project. | Dialog menampilkan langkah dan output `composer create-project` langsung; selesai: project masuk ke daftar dengan perintah `php artisan serve …` dan port bebas; **Start** menjalankannya. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-NP2 | Vue: nama `docs-site`. Lalu nama `DocsSite`. | Vite vue-ts dibuat, `npm install` jalan, perintah `npm run dev -- --port {port}` terdeteksi. Nama dengan huruf besar ditolak sebelum mulai ("Use lowercase letters…"). | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-NP3 | Nuxt: nama `web`. | nuxi init selesai tanpa prompt yang menggantung; perintah Nuxt terdeteksi. | ✅ | ⬜ | | Prompt nuxi di non-TTY belum diverifikasi |
+| TC-NP4 | Go dan Python. | Go: `go.mod` dan `main.go`, perintah `go run .`; Python: `main.py` dengan http.server; Start lalu buka localhost menampilkan "Hello from …". | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-NP5 | Pilih versi runtime dari daftar (mis. Node 22). | Perintah dijalankan lewat `mise exec node@22 -- …`; folder baru berisi `mise.toml`. Tanpa mise: pilihan versi hanya "Tools on PATH". | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-NP6 | Nama `a&b`, `con`, `../x`, dan nama folder yang sudah ada. | Ditolak dengan pesan di bawah kolom; tombol Create project mati. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-NP7 | Putus jaringan, buat project Vue. | Gagal dengan pesan yang menyebut perintah (`npm create … failed: …`) dan bahwa folder disimpan bila sudah ada; **Open folder** dan **Back** bekerja; folder tidak dihapus. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-NP8 | Klik **Cancel** saat `npm install` berjalan. | Proses berhenti (tidak ada `node` tertinggal), pesan "Cancelled. The folder … was kept…". | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-NP9 | Composer tidak ada di PATH, buat Laravel. | Pesan "composer was not found. Install Composer…" sebelum apa pun dibuat. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-NP10 | Laravel dengan Database MySQL, Cache Redis, Send mail to Mailpit, Run the first migration. | MySQL dan Redis dinyalakan (service lain yang sedang jalan tidak berhenti), database `shop_api` dibuat, `.env` project baru berisi `DB_*` (mysql, port service), `REDIS_*`, `MAIL_*`; `php artisan migrate --force` jalan; Start berhasil dan halaman Laravel terbuka. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-NP11 | Sama dengan TC-NP10 tetapi PostgreSQL; jalankan dua kali dengan nama berbeda. | Database dibuat bila belum ada (`DB_CONNECTION=pgsql`); `.env` Laravel 11 yang berisi `# DB_HOST=…` diganti di tempat, bukan digandakan. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-NP12 | Cache Redis dengan PHP tanpa ekstensi redis. | Selesai dengan catatan "Redis values are in .env, but the cache stays as it was…"; `CACHE_STORE` tidak diubah. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-NP13 | MySQL berhenti dan port-nya dipakai program lain. | Gagal dengan "Could not start MySQL: …" dan folder tetap ada; project tidak ditambahkan. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-NP14 | Windows: pilih lokasi `\\wsl.localhost\<distro>\home\dev`. | Ditolak: "Creating projects in WSL or network folders is not supported yet…". | ✅ | ➖ | | UAT pemilik 1 Des 2026 |
 
 ## DG · Debug satu klik (AW)
 
@@ -389,6 +390,25 @@ Kova tidak mengubah `php.ini`. Bila Xdebug belum dimuat php.ini, Kova memuat fil
 | TC-DG6 | Ubah saklar saat project berjalan. | "Restart … to apply." muncul; setelah restart berlaku. | ⬜ | ⬜ | | |
 | TC-DG7 | Project di WSL atau mode container. | WSL: "Debug for projects that run inside WSL is not supported yet."; container: "Debug for projects that run in a container is not supported yet."; saklar tidak tampil. | ⬜ | ⬜ | | |
 | TC-DG8 | Debug menyala, buka halaman **tanpa** trigger beberapa kali; bandingkan waktu muat dan CPU dengan Debug mati. | Tidak ada jeda menunggu debugger; waktu muat dan CPU hampir sama. Bagian Debug menjelaskan cara memakai trigger. | ⬜ | ⬜ | | v3.30: `start_with_request=trigger` |
+
+## V · Peningkatan v3.30 (responsive, Dumps, A, B, C)
+
+Kova Editor dan Dumps lulus UAT pemilik (1 Desember 2026) dan tidak lagi berlabel Experimental: saklarnya pindah ke Settings › General › Development tools dan menyala secara bawaan.
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-V1 | Jendela 1366 px, lebarkan panel detail Projects sampai batas, lalu sempitkan; ulangi di jendela 1000 px. | Header daftar tidak terpotong: New group dan New project jadi ikon lebih dulu, lalu Add project. Tab detail tetap satu baris; yang tidak muat masuk ke **More**, tab aktif selalu terlihat. | ⬜ | ⬜ | | |
+| TC-V2 | Start project (toast muncul) saat panel detail terbuka. | Toast muncul di atas bar Open folder / Terminal here / VS Code, tidak menutupinya. | ⬜ | ⬜ | | |
+| TC-V3 | Upgrade dari v3.29 dengan Kova Editor dan Dumps belum pernah dinyalakan. | Keduanya menyala; tombol Kova Editor berwarna biasa; tidak ada teks "Experimental". Mematikan Dumps di Settings bertahan setelah restart Kova. | ⬜ | ⬜ | | |
+| TC-V4 | Tab Dumps › **Also show dumps in the page** (Laravel dengan Inspector aktif), restart, buka route dengan `dump()` lalu `dd()`. | Dump muncul di tab Dumps **dan** di halaman; `dd()` menampilkan isinya di halaman, bukan halaman kosong. Saklar mati: kembali seperti sebelumnya. | ⬜ | ⬜ | | |
+| TC-V5 | Overview › Performance pada project Laravel di Windows, start, buka beberapa halaman. | Log `[speed] faster PHP dev server: OPcache`; `opcache_get_status()` di halaman menulis enabled; php.ini tidak berubah; perintah `php artisan` di Terminal here tidak memuat ini Kova. | ⬜ | ⬜ | | Bandingkan waktu muat sebelum/sesudah |
+| TC-V6 | Sama di Linux/macOS. | Log menyebut jumlah worker; beberapa request paralel (Vite + API) tidak antre. `PHP_CLI_SERVER_WORKERS` di tab Environment menang. | ➖ | ⬜ | | |
+| TC-V7 | Matikan **Faster PHP dev server**, restart. | Tidak ada baris `[speed]`; dev server memakai setelan PHP sendiri. | ⬜ | ⬜ | | |
+| TC-V8 | Health check: hapus `.env`, kosongkan `APP_KEY`, hapus satu kunci dari `.env`, sentuh `composer.lock` dan `package-lock.json`, hapus `public/storage`. | Temuan muncul dengan tingkat yang benar; tiap tombol perbaikan berjalan (output di Logs) dan temuan hilang setelah **Check again**. Isi nilai `.env` tidak pernah tampil. | ⬜ | ⬜ | | |
+| TC-V9 | Migrasi baru belum dijalankan; database menyala. Lalu database dimatikan. | "1 pending migration" dengan Run migrations. Database mati: catatan "Migrations were not checked…", bukan error. | ⬜ | ⬜ | | |
+| TC-V10 | Windows, Defender aktif: Settings › Development tools › **Exclude N project folders…**, hilangkan centang satu folder, lanjut, setujui UAC. | Hanya folder yang dicentang masuk `Get-MpPreference \| Select -Expand ExclusionPath` (PowerShell admin); baris Settings dan Health check tidak lagi menyarankan folder itu. | ⬜ | ➖ | | |
+| TC-V11 | Ulangi TC-V10 tetapi tolak UAC. | Pesan "Windows did not get administrator approval, so nothing changed."; tidak ada yang tercatat. | ⬜ | ➖ | | |
+| TC-V12 | Debug menyala, buka halaman tanpa trigger lalu dengan `?XDEBUG_TRIGGER=1`. | Tanpa trigger tidak ada jeda; dengan trigger breakpoint VS Code berhenti. | ⬜ | ⬜ | | Sama dengan TC-DG4, TC-DG8 |
 
 ## W · Khusus Windows
 
