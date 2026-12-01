@@ -126,5 +126,5 @@ const xdebugText = computed(() => {
 .dbg-dim { margin: 0; color: var(--faint); font-size: var(--text-xs); }
 .dbg-err { margin: 0; color: var(--red); font-size: var(--text-xs); }
 .dbg-text { margin: 0; line-height: 1.6; }
-.dbg-text code { font-family: var(--font-mono); font-size: var(--text-xs); }
+.dbg-text code, .dbg-dim code { font-family: var(--font-mono); font-size: var(--text-xs); }
 </style>

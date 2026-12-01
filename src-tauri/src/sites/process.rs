@@ -704,6 +704,8 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
         let mut extra = crate::dumps::prepare(app, site).await.unwrap_or_default();
         // Debug: Xdebug hanya untuk proses project ini (ini milik Kova).
         crate::debug::prepare(app, site, &mut extra).await;
+        // Dev server PHP lebih cepat (OPcache, worker); hanya dev server.
+        crate::speed::prepare(app, site, &mut extra).await;
         cmd.envs(extra);
     }
 
@@ -1178,6 +1180,7 @@ mod tests {
             processes: Vec::new(),
             dumps: None,
             dumps_echo: false,
+            fast_php: None,
             mail: None,
             debug: false,
         }
@@ -1369,7 +1372,8 @@ mod tests {
         }
         let info = info.unwrap();
         assert_eq!((info.state, info.exit_code), (SiteState::Exited, Some(0)));
-        assert!(info.last_line.unwrap().contains("without listening on port"));
+        let last = info.last_line.unwrap_or_default();
+        assert!(last.contains("without listening on port"), "last line: {last}");
     }
 
     /// Proses yang berhenti sendiri dilaporkan `exited` dengan exit code dan

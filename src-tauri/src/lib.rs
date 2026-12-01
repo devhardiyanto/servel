@@ -16,6 +16,7 @@ mod wsl;
 mod port_owner;
 mod notify;
 mod dumps;
+mod speed;
 mod mail;
 mod scaffold;
 mod debug;
@@ -149,6 +150,7 @@ pub fn run() {
             scaffold::scaffold_run,
             scaffold::scaffold_cancel,
             debug::debug_status,
+            speed::speed_status,
             debug::debug_create_launch,
             updater::update_check,
             commands::stats::stats_set_mode,

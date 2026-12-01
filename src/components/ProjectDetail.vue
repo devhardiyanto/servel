@@ -26,6 +26,7 @@ import MailPanel from '@/components/MailPanel.vue'
 import { dumpsEnabled, loadDumpsEnabled, type DumpsStatus } from '@/composables/useDumps'
 import ProcessesPanel from '@/components/ProcessesPanel.vue'
 import DebugSection from '@/components/DebugSection.vue'
+import SpeedSection from '@/components/SpeedSection.vue'
 import { useConfig } from '@/composables/useConfig'
 import { useLogs } from '@/composables/useLogs'
 import { useServices } from '@/composables/useServices'
@@ -707,6 +708,7 @@ const tabs = computed(() => [
 
       <ProcessesPanel v-if="!p.runMode || p.runMode === 'command'" :project="p" />
 
+      <SpeedSection v-if="p.path" :project="p" :running="up" />
       <DebugSection v-if="p.path" :project="p" :running="up" />
 
       <section class="pd-sec">

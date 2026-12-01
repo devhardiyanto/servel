@@ -59,6 +59,8 @@ export interface Project {
   dumps?: boolean | null
   /** Dump juga tetap tampil di halaman (Laravel). */
   dumpsEcho?: boolean
+  /** Dev server PHP lebih cepat; kosong = menyala. */
+  fastPhp?: boolean | null
   /** Mail per project: MAIL_* ke Mailpit saat Mailpit jalan; kosong = menyala. */
   mail?: boolean | null
   /** Debug: Xdebug untuk dev server project PHP ini. */
