@@ -150,7 +150,7 @@ function dismissPortChange(): void {
       </div>
     </header>
 
-    <UiTabs v-model="tab" :tabs="tabs" label="Service details" id-base="sd" />
+    <UiTabs v-model="tab" :tabs="tabs" label="Service details" id-base="sd" overflow="menu" />
 
     <div v-if="tab === 'connect'" class="sd-body" v-bind="tabPanelAttrs('sd', tab)">
       <template v-if="conflict">

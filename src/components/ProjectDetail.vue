@@ -170,6 +170,19 @@ async function loadTools(): Promise<void> {
   }
 }
 onMounted(loadTools)
+// Toast muncul di atas bar Open folder / Terminal / VS Code, bukan menutupinya.
+const openBar = ref<HTMLElement | null>(null)
+let liftRo: ResizeObserver | null = null
+onMounted(() => {
+  const set = () => document.documentElement.style.setProperty('--toast-lift', `${(openBar.value?.offsetHeight ?? 0) + 8}px`)
+  set()
+  liftRo = new ResizeObserver(set)
+  if (openBar.value) liftRo.observe(openBar.value)
+})
+onBeforeUnmount(() => {
+  liftRo?.disconnect()
+  document.documentElement.style.removeProperty('--toast-lift')
+})
 watch(() => [p.value.path, p.value.wsl], loadTools)
 
 const profile = computed(() =>
@@ -579,7 +592,7 @@ const tabs = computed(() => [
       </div>
     </header>
 
-    <UiTabs v-model="tab" :tabs="tabs" label="Project details" id-base="pd" />
+    <UiTabs v-model="tab" :tabs="tabs" label="Project details" id-base="pd" overflow="menu" />
 
     <div v-if="tab === 'overview'" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
       <PortOwnerBanner
@@ -883,7 +896,7 @@ const tabs = computed(() => [
     </UiModal>
 
     <!-- Selalu di bawah panel, untuk semua tab. -->
-    <div class="pd-open">
+    <div ref="openBar" class="pd-open">
       <UiButton :disabled="!p.path" title="Open folder" @click="openIn('folder')"><UiIcon name="folder" /><span class="pd-open-label">Open folder</span></UiButton>
       <UiButton :disabled="!p.path" :title="terminalTitle" @click="openIn('terminal')"><UiIcon name="terminal" /><span class="pd-open-label">Terminal here</span></UiButton>
       <UiButton :disabled="!p.path" title="Open in VS Code" @click="openIn('vscode')"><img class="pd-brand" :src="vscodeLogo" width="14" height="14" alt="" /><span class="pd-open-label">Open in VS Code</span></UiButton>

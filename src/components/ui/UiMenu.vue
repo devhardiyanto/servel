@@ -17,7 +17,12 @@ export interface MenuItem {
   children?: MenuItem[]
 }
 
-const props = defineProps<{ items: MenuItem[]; label: string }>()
+const props = defineProps<{
+  items: MenuItem[]
+  label: string
+  /** Tombol berteks (mis. "More") dengan panah, bukan ikon ⋯. */
+  triggerText?: string
+}>()
 const emit = defineEmits<{ select: [id: string] }>()
 
 const open = ref(false)
@@ -113,12 +118,14 @@ onBeforeUnmount(() => hide())
     ref="trigger"
     type="button"
     class="ui-menu-btn"
+    :class="{ 'ui-menu-btn--text': triggerText }"
     :aria-label="label"
     aria-haspopup="menu"
     :aria-expanded="open"
     @click.stop="open ? hide(true) : show()"
   >
-    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" /></svg>
+    <template v-if="triggerText">{{ triggerText }}<svg class="ui-menu-btn__caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5" /></svg></template>
+    <svg v-else viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" /></svg>
   </button>
   <Teleport to="body">
     <div
@@ -169,6 +176,10 @@ onBeforeUnmount(() => hide())
 .ui-menu-btn[aria-expanded='true'] { background: var(--surface3); }
 .ui-menu-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ui-menu-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+/* Varian teks: tampil seperti tab (dipakai UiTabs untuk tab yang tidak muat). */
+.ui-menu-btn--text { width: auto; height: 36px; gap: 4px; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--muted); font: 500 var(--text-sm) var(--font-sans); }
+.ui-menu-btn--text:hover, .ui-menu-btn--text[aria-expanded='true'] { background: none; color: var(--text); }
+.ui-menu-btn--text .ui-menu-btn__caret { width: 14px; height: 14px; stroke-width: 1.5; stroke-linejoin: round; }
 .ui-menu {
   position: fixed;
   z-index: 55;
