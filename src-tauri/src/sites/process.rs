@@ -766,6 +766,7 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
 
     // Output → panel log. stderr diperlakukan sebagai output biasa: `php -S`
     // dan banyak dev server menulis log normalnya ke stderr.
+    let mut readers = Vec::new();
     for (reader_app, id, src, stream, capture) in [
         (
             app.clone(),
@@ -780,12 +781,12 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
         (app.clone(), site.id.clone(), source.clone(), child.stderr.take().map(Pipe::Err), None),
     ] {
         let Some(stream) = stream else { continue };
-        tauri::async_runtime::spawn(async move {
+        readers.push(tauri::async_runtime::spawn(async move {
             match stream {
                 Pipe::Out(s) => pump(reader_app, id, src, generation, BufReader::new(s), capture).await,
                 Pipe::Err(s) => pump(reader_app, id, src, generation, BufReader::new(s), capture).await,
             }
-        });
+        }));
     }
 
     // Tunggu proses selesai → Stopped (diminta) atau Exited (berhenti sendiri).
@@ -800,6 +801,15 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
     tauri::async_runtime::spawn(async move {
         let code = child.wait().await.ok().and_then(|s| s.code());
         drop(hold_stdin);
+        // Habiskan output yang masih di pipe dulu, supaya baris terakhir tidak
+        // menimpa petunjuk di bawah. Dibatasi: proses anak yang masih memegang
+        // pipe tidak boleh menahan status selamanya.
+        let drain = async {
+            for r in readers {
+                let _ = r.await;
+            }
+        };
+        let _ = tokio::time::timeout(std::time::Duration::from_secs(2), drain).await;
         if unc {
             release_drive(&wait_drive).await;
         }
@@ -809,7 +819,7 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
         }
         let procs = wait_app.state::<SiteProcs>();
         let mut requested = false;
-        let mut ever_ready = false;
+        let mut hint = None;
         {
             let mut map = procs.entries.lock_or_recover();
             if let Some(e) = map.get_mut(&wait_id) {
@@ -818,12 +828,23 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
                     return;
                 }
                 requested = e.stopping;
-                ever_ready = e.state == SiteState::Running;
+                let ever_ready = e.state == SiteState::Running;
                 e.pid = None;
                 e.exit_code = code;
                 e.state = if requested { SiteState::Stopped } else { SiteState::Exited };
                 if requested {
                     e.last_line = None;
+                } else {
+                    // Petunjuk dipasang bersama status Exited (satu lock), jadi
+                    // siapa pun yang melihat Exited juga melihat petunjuknya.
+                    hint = match &wait_distro {
+                        Some(d) => wsl_not_found_hint(code, &wait_cmd, d),
+                        None => not_found_hint(code, &wait_cmd),
+                    }
+                    .or_else(|| no_listen_hint(code, ever_ready, wait_port));
+                    if let Some(h) = &hint {
+                        e.last_line = Some(h.clone());
+                    }
                 }
             }
         }
@@ -837,17 +858,8 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
             };
             emit_log(&wait_app, &wait_src, &msg, Some("error"));
             crate::notify::project_exited(&wait_app, &wait_src, code);
-            let hint = match &wait_distro {
-                Some(d) => wsl_not_found_hint(code, &wait_cmd, d),
-                None => not_found_hint(code, &wait_cmd),
-            }
-            .or_else(|| no_listen_hint(code, ever_ready, wait_port));
             if let Some(hint) = hint {
                 emit_log(&wait_app, &wait_src, &hint, Some("error"));
-                let mut map = procs.entries.lock_or_recover();
-                if let Some(e) = map.get_mut(&wait_id).filter(|e| e.generation == generation) {
-                    e.last_line = Some(hint);
-                }
             }
         }
         emit_status(&wait_app);
@@ -957,7 +969,9 @@ async fn pump<R: Runtime, B: tokio::io::AsyncBufRead + Unpin>(
         let procs = app.state::<SiteProcs>();
         let mut map = procs.entries.lock_or_recover();
         if let Some(e) = map.get_mut(&id) {
-            if e.generation == generation {
+            // Setelah proses selesai, baris terlambat (pipe dipegang proses
+            // anak) tidak menimpa ringkasan exit dan petunjuknya.
+            if e.generation == generation && !matches!(e.state, SiteState::Exited | SiteState::Stopped) {
                 e.last_line = Some(hint.unwrap_or(line).to_string());
                 if let Some(port) = printed_port(line) {
                     e.printed_port = Some(port);
