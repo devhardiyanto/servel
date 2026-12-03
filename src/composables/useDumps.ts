@@ -1,4 +1,4 @@
-// Dumps (Experimental, spike AQ): dump()/dd() dari proses PHP yang
+// Dumps: dump()/dd() dari proses PHP yang
 // dijalankan Kova. Saklar disimpan backend (file penanda di folder data),
 // supaya project yang auto-start sebelum UI siap ikut terbaca.
 import { ref } from 'vue'

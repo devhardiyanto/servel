@@ -93,8 +93,10 @@ fn dir<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
     app.path().app_data_dir().ok().map(|d| d.join("dumps"))
 }
 
+/// Bawaan menyala sejak v3.30 (lepas dari Experimental); file `disabled`
+/// mencatat pilihan mematikannya.
 pub fn enabled<R: Runtime>(app: &AppHandle<R>) -> bool {
-    dir(app).map(|d| d.join("enabled").is_file()).unwrap_or(false)
+    dir(app).map(|d| !d.join("disabled").is_file()).unwrap_or(false)
 }
 
 pub fn supported(project_path: &str) -> bool {
@@ -199,6 +201,9 @@ pub async fn prepare<R: Runtime>(app: &AppHandle<R>, site: &crate::commands::con
         emit_log(app, project_name, "[dumps] Inspector is off: run composer install (package:discover) first, or keep the project on the same drive as Kova's data folder", None);
     }
     let mut entry = serde_json::json!({ "target": target, "base": project_path });
+    if site.dumps_echo {
+        entry["echo"] = Value::Bool(true);
+    }
     if let Some((packages, services)) = &inspector {
         entry["packages"] = Value::String(packages.clone());
         entry["services"] = Value::String(services.clone());
@@ -211,6 +216,9 @@ pub async fn prepare<R: Runtime>(app: &AppHandle<R>, site: &crate::commands::con
         ("KOVA_DUMPS_REGISTRY".into(), base.join("projects.json").to_string_lossy().into_owned()),
         ("KOVA_PROJECT".into(), project_path.to_string()),
     ];
+    if site.dumps_echo {
+        env.push(("KOVA_DUMPS_ECHO".into(), "1".into()));
+    }
     if let Some((packages, services)) = inspector {
         env.push(("KOVA_INSPECTOR_PACKAGES".into(), packages));
         env.push(("KOVA_INSPECTOR_SERVICES".into(), services));
@@ -458,11 +466,12 @@ pub fn dumps_enabled(app: AppHandle) -> bool {
 pub async fn dumps_set_enabled(app: AppHandle, on: bool) -> Result<(), String> {
     let base = dir(&app).ok_or("no data folder")?;
     std::fs::create_dir_all(&base).map_err(|e| e.to_string())?;
-    let flag = base.join("enabled");
+    let off = base.join("disabled");
+    let _ = std::fs::remove_file(base.join("enabled"));
     if on {
-        std::fs::write(&flag, "1").map_err(|e| e.to_string())?;
+        let _ = std::fs::remove_file(&off);
     } else {
-        let _ = std::fs::remove_file(&flag);
+        std::fs::write(&off, "1").map_err(|e| e.to_string())?;
         stop_all(&app).await;
     }
     Ok(())
@@ -652,6 +661,24 @@ mod tests {
         std::fs::write(project.join("bootstrap/cache/packages.php"), "<?php return [];").unwrap();
         assert_eq!(run().unwrap(), serde_json::json!(["tcp://127.0.0.1:9912", "/data/p.php", "1"]));
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// "Also show dumps in the page": dump dikirim ke Kova dan tetap ditulis lokal.
+    #[test]
+    fn echo_handler_sends_and_prints() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/dumps");
+        let Ok(out) = std::process::Command::new("php")
+            .arg(dir.join("testdata/echo_stub.php"))
+            .arg(dir.join("inspector.php"))
+            .output()
+        else {
+            return;
+        };
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(text.contains("CLI:{\"a\":1}"), "{}", text);
+        assert!(text.contains("server:{\"a\":1}:tcp://127.0.0.1:9"), "{}", text);
+        assert!(text.contains("providers:cli,source"), "{}", text);
     }
 
     /// inspector.php dengan stub Laravel: satu batch per request, terkirim sekali.

@@ -30,17 +30,17 @@ Route::get('/kova-dd', fn () => dd(request()->query()));
 
 | No | Langkah | Yang diharapkan | Hasil |
 |---|---|---|---|
-| D1 | Nyalakan Dumps, start project (`php artisan serve`) | Tab **Dumps** muncul; status "Listening · PHP x · var-dumper y"; log project berisi `[dumps] receiver on 127.0.0.1:<port>` | ⬜ |
-| D2 | Buka `/kova-dump` | Halaman hanya "ok" (dump tidak tampil di halaman); dump muncul di tab Dumps dengan `GET http://127.0.0.1:<port>/kova-dump` | ⬜ |
-| D3 | Klik `routes/web.php:NN` di kartu dump | VS Code terbuka di baris itu | ⬜ |
-| D4 | Buka `/kova-dd?x=1` | Dump `["x" => "1"]` muncul; halaman berhenti (500 kosong adalah perilaku `dd` lewat server) | ⬜ |
-| D5 | Ganti command ke `composer run dev`, restart | D2 tetap lulus (artisan serve di dalam concurrently) | ⬜ |
-| D6 | Proses pendamping `php artisan queue:listen` + job yang memanggil `dump()` | Dump muncul dengan nama perintah, bukan URL | ⬜ |
-| D7 | Bila D2 gagal: tambahkan baris dari `<data>\dumps\ini\kova-dumps.ini` ke `php.ini` PHP project, restart | Dump muncul lewat jalur registry (artinya env disaring `artisan serve`) | ⬜ |
-| D8 | Matikan Dumps di Settings, buka `/kova-dump` lagi | Dump tampil di halaman seperti biasa (tanpa Kova) | ⬜ |
-| D9 | Dump besar (`dump(range(1, 50000))`) | Tampil, dipotong di 256 KB dengan catatan "Cut at 256 KB."; Kova tetap responsif | ⬜ |
-| D10 | Project tanpa `vendor/` (belum `composer install`) | Tab Dumps tidak muncul; dev server tetap start | ⬜ |
-| D11 | Quit Kova | Proses `php ... receiver.php` ikut berhenti (Task Manager) | ⬜ |
+| D1 | Nyalakan Dumps, start project (`php artisan serve`) | Tab **Dumps** muncul; status "Listening · PHP x · var-dumper y"; log project berisi `[dumps] receiver on 127.0.0.1:<port>` | ✅ |
+| D2 | Buka `/kova-dump` | Halaman hanya "ok" (dump tidak tampil di halaman); dump muncul di tab Dumps dengan `GET http://127.0.0.1:<port>/kova-dump` | ✅ |
+| D3 | Klik `routes/web.php:NN` di kartu dump | VS Code terbuka di baris itu | ✅ |
+| D4 | Buka `/kova-dd?x=1` | Dump `["x" => "1"]` muncul; halaman berhenti (500 kosong adalah perilaku `dd` lewat server) | ✅ |
+| D5 | Ganti command ke `composer run dev`, restart | D2 tetap lulus (artisan serve di dalam concurrently) | ✅ |
+| D6 | Proses pendamping `php artisan queue:listen` + job yang memanggil `dump()` | Dump muncul dengan nama perintah, bukan URL | ✅ |
+| D7 | Bila D2 gagal: tambahkan baris dari `<data>\dumps\ini\kova-dumps.ini` ke `php.ini` PHP project, restart | Dump muncul lewat jalur registry (artinya env disaring `artisan serve`) | ✅ |
+| D8 | Matikan Dumps di Settings, buka `/kova-dump` lagi | Dump tampil di halaman seperti biasa (tanpa Kova) | ✅ |
+| D9 | Dump besar (`dump(range(1, 50000))`) | Tampil, dipotong di 256 KB dengan catatan "Cut at 256 KB."; Kova tetap responsif | ✅ |
+| D10 | Project tanpa `vendor/` (belum `composer install`) | Tab Dumps tidak muncul; dev server tetap start | ✅ |
+| D11 | Quit Kova | Proses `php ... receiver.php` ikut berhenti (Task Manager) | ✅ |
 
 ## Diagnosis bila gagal
 

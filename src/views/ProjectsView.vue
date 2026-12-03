@@ -162,7 +162,7 @@ watch(selectedId, () => (actions.detailTab.value = 'overview'))
         <!-- Tanpa project, Add project ada di empty state; jangan dobel. -->
         <template v-if="config.projects.length">
           <UiButton size="md" title="New group" :disabled="!!actions.draftGroup.value" @click="newGroup"><UiIcon name="folder-plus" /><span class="pv-newgroup-label">New group</span></UiButton>
-          <UiButton size="md" title="New project from a template" @click="actions.creating.value = true"><UiIcon name="plus" /><span class="pv-add-label">New project</span></UiButton>
+          <UiButton size="md" title="New project from a template" @click="actions.creating.value = true"><UiIcon name="plus" /><span class="pv-new-label">New project</span></UiButton>
           <UiButton variant="primary" size="md" title="Add project" @click="actions.adding.value = true"><UiIcon name="folder" /><span class="pv-add-label">Add project</span></UiButton>
         </template>
       </header>
@@ -256,16 +256,20 @@ watch(selectedId, () => (actions.detailTab.value = 'overview'))
 .pv-list { display: flex; flex-direction: column; gap: var(--space-4); }
 .pv-bar { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .pv-bar :deep(.ui-btn) { flex: none; }
-/* Daftar sempit: New group tinggal ikon (aria-label tetap "New group"). */
-@container pv-list (max-width: 600px) {
-  .pv-newgroup-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Daftar menyempit (panel detail dilebarkan): tombol header jadi ikon
+   bertahap supaya tidak terpotong; label tetap terbaca pembaca layar. */
+.pv-newgroup-label, .pv-new-label, .pv-add-label { white-space: nowrap; }
+@container pv-list (max-width: 720px) {
+  .pv-newgroup-label, .pv-new-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .pv-search { flex-basis: 200px; min-width: 96px; }
 }
-/* Daftar sangat sempit (jendela 900 px dengan panel terbuka): Add project juga ikon. */
+@container pv-list (max-width: 560px) {
+  .pv-add-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+/* Daftar sangat sempit: Search pindah ke baris sendiri. */
 @container pv-list (max-width: 420px) {
   .pv-bar { flex-wrap: wrap; row-gap: var(--space-2); }
   .pv-search { order: 5; flex: 1 1 100%; }
-  .pv-add-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 .pv-title { margin: 0; font-size: var(--text-xl); white-space: nowrap; font-weight: 600; color: var(--text); }
 .pv-count { font: 400 var(--text-xs) var(--font-mono); color: var(--faint); margin-left: var(--space-1); }

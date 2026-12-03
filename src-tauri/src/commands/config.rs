@@ -92,6 +92,13 @@ pub struct Project {
     /// Dumps (Experimental) untuk project PHP ini. `None` = menyala (bawaan).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dumps: Option<bool>,
+    /// Dump juga tetap tampil di halaman/terminal selain di tab Dumps
+    /// (lewat provider Inspector, jadi hanya Laravel). Bawaan mati.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub dumps_echo: bool,
+    /// Dev server PHP lebih cepat (OPcache, realpath cache, worker). `None` = menyala.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fast_php: Option<bool>,
     /// Mail per project: env `MAIL_*` ke Mailpit saat Mailpit jalan. `None` = menyala.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mail: Option<bool>,
@@ -349,6 +356,8 @@ fn migrate(mut cfg: ConfigState) -> ConfigState {
                 container: None,
                 processes: Vec::new(),
                 dumps: None,
+                dumps_echo: false,
+                fast_php: None,
                 mail: None,
                 debug: false,
             });
@@ -382,6 +391,8 @@ fn migrate(mut cfg: ConfigState) -> ConfigState {
             container: None,
             processes: Vec::new(),
             dumps: None,
+            dumps_echo: false,
+            fast_php: None,
             mail: None,
             debug: false,
         });
@@ -861,6 +872,8 @@ mod tests {
                 container: None,
                 processes: Vec::new(),
                 dumps: None,
+                dumps_echo: false,
+                fast_php: None,
                 mail: None,
                 debug: false,
             }],

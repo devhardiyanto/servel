@@ -37,7 +37,9 @@ const { toasts, dismiss, hold, release } = useToast()
 .ui-toasts {
   position: fixed;
   right: 16px;
-  bottom: 44px;
+  /* --toast-lift: tinggi bar aksi di bawah panel (detail project), supaya
+     toast tidak menutupi tombolnya. */
+  bottom: calc(44px + var(--toast-lift, 0px));
   z-index: 60;
   display: flex;
   flex-direction: column;

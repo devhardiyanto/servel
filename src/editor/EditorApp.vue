@@ -972,7 +972,7 @@ function hideTerminal(): void {
 async function about(): Promise<void> {
   try {
     const i = await editorInfo()
-    toast(`Kova Editor (Experimental) · WebView2 ${i.webview} · ${i.os}`)
+    toast(`Kova Editor · WebView2 ${i.webview} · ${i.os}`)
   } catch (e) {
     toast(errorText(e))
   }
@@ -1627,7 +1627,6 @@ onBeforeUnmount(() => {
         <button type="button" class="sb" title="Select encoding" @click="chooseEncoding()">{{ encodingLabel(current.encoding, current.bom) }}</button>
         <span>{{ current.lang }}</span>
       </template>
-      <span class="spike">Experimental</span>
     </footer>
 
     <QuickPick
@@ -1780,7 +1779,6 @@ html.kova-editor, html.kova-editor body, html.kova-editor #app { height: 100%; m
 .ke-et { font-size: 12px; color: var(--faint); }
 .ke-status { grid-column: 1 / 4; display: flex; align-items: center; gap: 14px; padding: 0 10px; border-top: 1px solid var(--border); background: var(--surface); font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; }
 .ke-status .sp { flex: 1; }
-.ke-status .spike { color: var(--amber); }
 .ke-status .sb { height: 20px; padding: 0 4px; border: 0; border-radius: 3px; background: none; color: inherit; font: inherit; cursor: pointer; }
 .ke-status .sb:hover { background: var(--surface2); color: var(--text); }
 .ke-status .sb:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

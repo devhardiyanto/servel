@@ -20,6 +20,7 @@
             'base' => getenv('KOVA_PROJECT') ?: null,
             'packages' => getenv('KOVA_INSPECTOR_PACKAGES') ?: null,
             'services' => getenv('KOVA_INSPECTOR_SERVICES') ?: null,
+            'echo' => getenv('KOVA_DUMPS_ECHO') === '1',
         ];
     } else {
         // ServeCommand Laravel bisa menyaring env worker `php -S`, jadi cari
@@ -52,6 +53,11 @@
     }
     $_SERVER['VAR_DUMPER_FORMAT'] = $target;
     $_SERVER['KOVA_DUMPS_VIA'] = $via;
+    if (!empty($entry['echo'])) {
+        // Dibaca provider Inspector: dump dikirim ke Kova dan tetap ditulis
+        // ke halaman/terminal.
+        $_SERVER['KOVA_DUMPS_ECHO'] = '1';
+    }
 
     // Inspector: hanya bila manifest paket project sudah ada (dibuat
     // `package:discover`) dan project tidak memakai lokasi cache sendiri.

@@ -69,16 +69,16 @@ Kode MVP diuji di Linux (Rust: `cargo test`; fungsi TS murni: `node --test "src/
 
 | No | Uji | Cara | Lulus bila | Hasil |
 |---|---|---|---|---|
-| M1-1 | Buat | Explorer › tombol New file, ketik `app/Support/Helper.php`, Enter. Lalu New folder | Folder perantara dibuat, file terbuka sebagai tab. Nama dengan `?` atau titik di akhir ditolak dengan pesan di bawah input | ⬜ |
-| M1-2 | Rename | Pilih file yang sedang terbuka (belum disimpan), F2, ganti nama, Enter. Ulangi untuk folder yang berisi file terbuka | Tab ikut nama/path baru, isi yang belum disimpan tetap ada. Ganti huruf saja (`user.php` → `User.php`) berhasil | ⬜ |
-| M1-3 | Pindah | Seret file ke folder lain di Explorer; Ctrl X lalu Ctrl V; Ctrl C lalu Ctrl V (salinan bernama `nama copy.ext`) | File pindah/tersalin, tab ikut. Esc saat menyeret membatalkan | ⬜ |
-| M1-4 | Hapus | Pilih file, Delete › Move to Recycle Bin. Klik Undo di toast, atau Ctrl Z di Explorer | File ada di Recycle Bin Windows; Undo mengembalikannya ke tempat semula; tab yang terbuka menampilkan banner "deleted" lalu hilang setelah undo | ⬜ |
-| M1-5 | Undo Explorer | Rename, pindah, buat file, lalu Ctrl Z beberapa kali di Explorer | Tiap Ctrl Z membalik satu operasi (file baru dipindah ke Recycle Bin) | ⬜ |
-| M1-6 | Hot exit | Ketik di dua file tanpa menyimpan, tutup jendela editor (X). Buka lagi folder yang sama | Tidak ada dialog saat menutup. Saat dibuka lagi, tab yang sama kembali dengan isi yang belum disimpan dan banner "Unsaved changes … are back" | ⬜ |
-| M1-7 | Tutup satu tab | Ubah file, Ctrl W | Dialog Save / Don't save / Cancel | ⬜ |
-| M1-8 | Watcher | Di terminal: `git checkout -- file`, `del file`, `mkdir x`, `echo a > b.txt` | Explorer berubah dalam 1 detik tanpa fokus ulang; tab tanpa perubahan dimuat ulang; tab yang diubah dapat banner. Perubahan di `vendor` dan `node_modules` tidak membebani (CPU Kova tetap rendah saat `composer install`) | ⬜ |
-| M1-9 | Encoding | Buka file UTF-16 LE (mis. dari PowerShell 5 `"x" > a.txt`), file Windows-1252 dengan `é`, simpan, cek dengan editor heksa / `git diff` | Status bar menulis UTF-16 LE / Western (Windows 1252); byte tetap sama setelah simpan. Klik encoding di status bar › Reopen with Encoding dan Save with Encoding jalan. Karakter yang tidak ada di Windows-1252 ditolak dengan pesan, file tidak rusak | ⬜ |
-| M1-10 | Batas folder | Rename lewat input ke `..\x`, salin folder ke dalam dirinya | Ditolak dengan pesan | ⬜ |
+| M1-1 | Buat | Explorer › tombol New file, ketik `app/Support/Helper.php`, Enter. Lalu New folder | Folder perantara dibuat, file terbuka sebagai tab. Nama dengan `?` atau titik di akhir ditolak dengan pesan di bawah input | ✅ |
+| M1-2 | Rename | Pilih file yang sedang terbuka (belum disimpan), F2, ganti nama, Enter. Ulangi untuk folder yang berisi file terbuka | Tab ikut nama/path baru, isi yang belum disimpan tetap ada. Ganti huruf saja (`user.php` → `User.php`) berhasil | ✅ |
+| M1-3 | Pindah | Seret file ke folder lain di Explorer; Ctrl X lalu Ctrl V; Ctrl C lalu Ctrl V (salinan bernama `nama copy.ext`) | File pindah/tersalin, tab ikut. Esc saat menyeret membatalkan | ✅ |
+| M1-4 | Hapus | Pilih file, Delete › Move to Recycle Bin. Klik Undo di toast, atau Ctrl Z di Explorer | File ada di Recycle Bin Windows; Undo mengembalikannya ke tempat semula; tab yang terbuka menampilkan banner "deleted" lalu hilang setelah undo | ✅ |
+| M1-5 | Undo Explorer | Rename, pindah, buat file, lalu Ctrl Z beberapa kali di Explorer | Tiap Ctrl Z membalik satu operasi (file baru dipindah ke Recycle Bin) | ✅ |
+| M1-6 | Hot exit | Ketik di dua file tanpa menyimpan, tutup jendela editor (X). Buka lagi folder yang sama | Tidak ada dialog saat menutup. Saat dibuka lagi, tab yang sama kembali dengan isi yang belum disimpan dan banner "Unsaved changes … are back" | ✅ |
+| M1-7 | Tutup satu tab | Ubah file, Ctrl W | Dialog Save / Don't save / Cancel | ✅ |
+| M1-8 | Watcher | Di terminal: `git checkout -- file`, `del file`, `mkdir x`, `echo a > b.txt` | Explorer berubah dalam 1 detik tanpa fokus ulang; tab tanpa perubahan dimuat ulang; tab yang diubah dapat banner. Perubahan di `vendor` dan `node_modules` tidak membebani (CPU Kova tetap rendah saat `composer install`) | ✅ |
+| M1-9 | Encoding | Buka file UTF-16 LE (mis. dari PowerShell 5 `"x" > a.txt`), file Windows-1252 dengan `é`, simpan, cek dengan editor heksa / `git diff` | Status bar menulis UTF-16 LE / Western (Windows 1252); byte tetap sama setelah simpan. Klik encoding di status bar › Reopen with Encoding dan Save with Encoding jalan. Karakter yang tidak ada di Windows-1252 ditolak dengan pesan, file tidak rusak | ✅ |
+| M1-10 | Batas folder | Rename lewat input ke `..\x`, salin folder ke dalam dirinya | Ditolak dengan pesan | ✅ |
 
 Catatan MVP 1:
 - Undo hapus memakai Recycle Bin Windows (crate `trash`). Di macOS undo tidak tersedia (pesan menyuruh memulihkan dari Trash).
@@ -89,11 +89,11 @@ Catatan MVP 1:
 
 | No | Uji | Cara | Lulus bila | Hasil |
 |---|---|---|---|---|
-| M2-1 | Quick Open | Ctrl P: `user`, `UserCon:12`, `>save`, `:40:5`. Ctrl Shift O (atau Ctrl P lalu `@`) di file PHP/TS | File terbuka di baris itu; `@` menampilkan class/method dari language server; tanpa server muncul pesan, bukan daftar kosong diam | ⬜ |
-| M2-2 | Search | Ctrl Shift F di project Laravel: kata biasa, Aa (Alt C), kata utuh (Alt W), regex `function\s+\w+` (Alt R), include `*.php`, exclude `tests/**` | Hasil muncul bertahap kurang dari 2 detik; `vendor`/`node_modules` yang ada di .gitignore dilewati; regex salah menampilkan pesan | ⬜ |
-| M2-3 | Replace | Ctrl Shift H, isi Replace, hilangkan centang satu file dan satu baris, Replace all › Replace. Regex `(\w+)Controller` → `$1Handler` | Hanya yang dicentang berubah. File terbuka berubah di editor (belum disimpan, Ctrl Z membatalkan); file lain ditulis dengan encoding dan akhir baris aslinya | ⬜ |
-| M2-4 | Split | Ctrl \, Ctrl 1, Ctrl 2; menu tab › Move to Other Group; tutup semua tab di satu grup | File pindah ke grup sebelah; satu file hanya tampil di satu grup; grup kosong tertutup saat tab terakhirnya ditutup; tata letak dua grup kembali setelah jendela dibuka lagi | ⬜ |
-| M2-5 | Breadcrumbs | Pindahkan kursor ke dalam method; klik nama folder di breadcrumbs; klik nama simbol | Simbol ikut posisi kursor; klik folder membuka Explorer di folder itu; klik simbol melompat ke deklarasinya | ⬜ |
+| M2-1 | Quick Open | Ctrl P: `user`, `UserCon:12`, `>save`, `:40:5`. Ctrl Shift O (atau Ctrl P lalu `@`) di file PHP/TS | File terbuka di baris itu; `@` menampilkan class/method dari language server; tanpa server muncul pesan, bukan daftar kosong diam | ✅ |
+| M2-2 | Search | Ctrl Shift F di project Laravel: kata biasa, Aa (Alt C), kata utuh (Alt W), regex `function\s+\w+` (Alt R), include `*.php`, exclude `tests/**` | Hasil muncul bertahap kurang dari 2 detik; `vendor`/`node_modules` yang ada di .gitignore dilewati; regex salah menampilkan pesan | ✅ |
+| M2-3 | Replace | Ctrl Shift H, isi Replace, hilangkan centang satu file dan satu baris, Replace all › Replace. Regex `(\w+)Controller` → `$1Handler` | Hanya yang dicentang berubah. File terbuka berubah di editor (belum disimpan, Ctrl Z membatalkan); file lain ditulis dengan encoding dan akhir baris aslinya | ✅ |
+| M2-4 | Split | Ctrl \, Ctrl 1, Ctrl 2; menu tab › Move to Other Group; tutup semua tab di satu grup | File pindah ke grup sebelah; satu file hanya tampil di satu grup; grup kosong tertutup saat tab terakhirnya ditutup; tata letak dua grup kembali setelah jendela dibuka lagi | ✅ |
+| M2-5 | Breadcrumbs | Pindahkan kursor ke dalam method; klik nama folder di breadcrumbs; klik nama simbol | Simbol ikut posisi kursor; klik folder membuka Explorer di folder itu; klik simbol melompat ke deklarasinya | ✅ |
 
 Catatan MVP 2:
 - Search memakai crate ripgrep (`ignore`, `grep-searcher`) di dalam Kova, bukan program `rg`. Batas 20.000 hasil.
@@ -103,14 +103,14 @@ Catatan MVP 2:
 
 | No | Uji | Cara | Lulus bila | Hasil |
 |---|---|---|---|---|
-| M3-1 | Intelephense | `npm install -g intelephense` (tanpa Phpactor), buka project Laravel, file PHP: completion, hover, F12, diagnostics | Status bar "PHP: Intelephense"; fitur jalan tanpa licence key; tidak ada folder cache baru di project | ⬜ |
-| M3-2 | Tanpa server | Uninstall Intelephense, buka file PHP | Status bar "Install Intelephense for PHP"; klik › Copy install command; pasang; Retry menyalakan server tanpa menutup jendela | ⬜ |
-| M3-3 | Problems | Buat error di dua file, tutup salah satu tab, Ctrl Shift M | Panel Problems mengelompokkan per file, filter jalan, klik membuka file di posisinya; hitungan di status bar sama | ⬜ |
-| M3-4 | Rename | F2 di nama class yang dipakai di file lain › nama baru › Enter | Pratinjau per file dengan baris lama/baru; hilangkan centang satu file › Apply: hanya file yang dicentang berubah; file terbuka belum disimpan, file lain langsung ditulis | ⬜ |
-| M3-5 | Code action | Kursor di baris dengan diagnostic: lampu muncul di kiri; Ctrl . › pilih aksi | Aksi diterapkan (termasuk aksi yang memakai `workspace/applyEdit` dari server) | ⬜ |
-| M3-6 | Format on save | Settings › Editor › Format on save. Project dengan Pint di `vendor/bin`: ubah spasi, Ctrl S. Project tanpa Pint: sama. File TS: sama | PHP: Pint (lalu PHP-CS-Fixer, lalu phpcbf) merapikan file setelah disimpan, kursor tetap; tanpa formatter project: format dari LSP; TS: format dari vtsls. Shift Alt F memformat tanpa menyimpan | ⬜ |
-| M3-7 | Supervisor | Task Manager › akhiri proses `node` milik Intelephense | Status bar "Restarting…", server hidup lagi dalam beberapa detik, diagnostics kembali. Setelah 5 crash dalam 3 menit berhenti dengan pesan dan tombol Restart | ⬜ |
-| M3-8 | View log | Klik status bar › View log | Panel Output menampilkan stderr server; Clear mengosongkan | ⬜ |
+| M3-1 | Intelephense | `npm install -g intelephense` (tanpa Phpactor), buka project Laravel, file PHP: completion, hover, F12, diagnostics | Status bar "PHP: Intelephense"; fitur jalan tanpa licence key; tidak ada folder cache baru di project | ✅ |
+| M3-2 | Tanpa server | Uninstall Intelephense, buka file PHP | Status bar "Install Intelephense for PHP"; klik › Copy install command; pasang; Retry menyalakan server tanpa menutup jendela | ✅ |
+| M3-3 | Problems | Buat error di dua file, tutup salah satu tab, Ctrl Shift M | Panel Problems mengelompokkan per file, filter jalan, klik membuka file di posisinya; hitungan di status bar sama | ✅ |
+| M3-4 | Rename | F2 di nama class yang dipakai di file lain › nama baru › Enter | Pratinjau per file dengan baris lama/baru; hilangkan centang satu file › Apply: hanya file yang dicentang berubah; file terbuka belum disimpan, file lain langsung ditulis | ✅ |
+| M3-5 | Code action | Kursor di baris dengan diagnostic: lampu muncul di kiri; Ctrl . › pilih aksi | Aksi diterapkan (termasuk aksi yang memakai `workspace/applyEdit` dari server) | ✅ |
+| M3-6 | Format on save | Settings › Editor › Format on save. Project dengan Pint di `vendor/bin`: ubah spasi, Ctrl S. Project tanpa Pint: sama. File TS: sama | PHP: Pint (lalu PHP-CS-Fixer, lalu phpcbf) merapikan file setelah disimpan, kursor tetap; tanpa formatter project: format dari LSP; TS: format dari vtsls. Shift Alt F memformat tanpa menyimpan | ✅ |
+| M3-7 | Supervisor | Task Manager › akhiri proses `node` milik Intelephense | Status bar "Restarting…", server hidup lagi dalam beberapa detik, diagnostics kembali. Setelah 5 crash dalam 3 menit berhenti dengan pesan dan tombol Restart | ✅ |
+| M3-8 | View log | Klik status bar › View log | Panel Output menampilkan stderr server; Clear mengosongkan | ✅ |
 
 Catatan MVP 3:
 - "Language tools" di detail project jendela utama belum dibuat (opsional; ProjectDetail sedang dikerjakan paralel).
@@ -121,11 +121,11 @@ Catatan MVP 3:
 
 | No | Uji | Cara | Lulus bila | Hasil |
 |---|---|---|---|---|
-| M4-1 | Grup sebagai workspace | Kelompokkan 2 project di Projects. Di editor: palet › Workspaces: Open Kova Project Group… › pilih grup › Open | Jendela baru "Nama (Workspace)": Explorer menampilkan dua folder; Ctrl P, search, Problems, terminal jalan di kedua folder; project WSL dan folder yang hilang ditulis "Skipped" | ⬜ |
-| M4-2 | `.code-workspace` | Palet › Workspaces: Import .code-workspace (Preview)… › pilih file berisi `folders` relatif, komentar, dan `settings` | Preview menampilkan folder dan "Not applied: settings"; Open membuka workspace; file tidak diubah | ⬜ |
-| M4-3 | Tasks | Palet › Tasks: Run Task… di project Laravel + Vite | Daftar berisi script `package.json` (npm/pnpm/yarn/bun sesuai lockfile), script `composer.json` (tanpa hook pre/post), dan perintah project Kova (`{port}` terganti). Task berjalan di terminal baru bernama task itu, di folder yang benar | ⬜ |
-| M4-4 | Logs ke editor | Buat error PHP (`throw new Exception`) di project Laravel yang dijalankan Kova; buka Logs | Baris dengan `…\User.php:12` atau `on line 12` punya tombol kecil; klik membuka Kova Editor di file dan baris itu (jendela baru atau jendela yang sudah ada). Path relatif dari Vite (`src/App.vue:12:5`) ikut folder project | ⬜ |
-| M4-5 | Settings › Editor | Settings › About › Editor (tampil bila Kova Editor menyala): ubah ukuran huruf, tab size, word wrap, format on save, auto save. Juga palet › Preferences: Editor Settings (Ctrl ,) | Jendela editor yang terbuka langsung berubah (termasuk terminal); auto save "after a short delay" menyimpan sekitar 1 detik setelah berhenti mengetik; "when focus leaves" menyimpan saat pindah tab atau jendela | ⬜ |
+| M4-1 | Grup sebagai workspace | Kelompokkan 2 project di Projects. Di editor: palet › Workspaces: Open Kova Project Group… › pilih grup › Open | Jendela baru "Nama (Workspace)": Explorer menampilkan dua folder; Ctrl P, search, Problems, terminal jalan di kedua folder; project WSL dan folder yang hilang ditulis "Skipped" | ✅ |
+| M4-2 | `.code-workspace` | Palet › Workspaces: Import .code-workspace (Preview)… › pilih file berisi `folders` relatif, komentar, dan `settings` | Preview menampilkan folder dan "Not applied: settings"; Open membuka workspace; file tidak diubah | ✅ |
+| M4-3 | Tasks | Palet › Tasks: Run Task… di project Laravel + Vite | Daftar berisi script `package.json` (npm/pnpm/yarn/bun sesuai lockfile), script `composer.json` (tanpa hook pre/post), dan perintah project Kova (`{port}` terganti). Task berjalan di terminal baru bernama task itu, di folder yang benar | ✅ |
+| M4-4 | Logs ke editor | Buat error PHP (`throw new Exception`) di project Laravel yang dijalankan Kova; buka Logs | Baris dengan `…\User.php:12` atau `on line 12` punya tombol kecil; klik membuka Kova Editor di file dan baris itu (jendela baru atau jendela yang sudah ada). Path relatif dari Vite (`src/App.vue:12:5`) ikut folder project | ✅ |
+| M4-5 | Settings › Editor | Settings › About › Editor (tampil bila Kova Editor menyala): ubah ukuran huruf, tab size, word wrap, format on save, auto save. Juga palet › Preferences: Editor Settings (Ctrl ,) | Jendela editor yang terbuka langsung berubah (termasuk terminal); auto save "after a short delay" menyimpan sekitar 1 detik setelah berhenti mengetik; "when focus leaves" menyimpan saat pindah tab atau jendela | ✅ |
 
 Catatan MVP 4:
 - Pindah atau salin file antar folder workspace yang berbeda ditolak dengan pesan (belum didukung).
@@ -136,10 +136,10 @@ Catatan MVP 4:
 
 | No | Uji | Cara | Lulus bila | Hasil |
 |---|---|---|---|---|
-| M5-1 | Keadaan kosong/galat | Tutup semua tab; buka folder kosong; buka jendela editor yang foldernya sudah dihapus | Grup kosong menampilkan tombol Open a file, Run a command, New file, Terminal; folder kosong menulis petunjuk di Explorer; jendela tanpa folder menampilkan dialog dengan Show Kova | ⬜ |
-| M5-2 | Keyboard | Tanpa mouse: F6 / Shift F6 berpindah side bar › editor › panel; di strip tab panah kiri/kanan, Home/End, Delete; Tab di dialog tidak keluar dari dialog; menu konteks dengan Shift F10 di Explorer | Semua bagian bisa dicapai dan dipakai; cincin fokus terlihat di tiap kontrol | ⬜ |
-| M5-3 | Pembaca layar | Narrator: Explorer, tab, Quick Open, Problems, dialog | Nama dan peran terbaca (tree, tab, combobox/listbox, dialog), status "unsaved" pada tab terbaca | ⬜ |
-| M5-4 | Terminal | Dobel klik nama terminal (atau F2) › ganti nama; tombol kotak (Kill) saat `npm run dev` jalan; menu konteks › Clear | Nama berubah; Kill menghentikan proses (tidak ada `node` tertinggal) tapi output tetap terbaca; Close menutup tab | ⬜ |
+| M5-1 | Keadaan kosong/galat | Tutup semua tab; buka folder kosong; buka jendela editor yang foldernya sudah dihapus | Grup kosong menampilkan tombol Open a file, Run a command, New file, Terminal; folder kosong menulis petunjuk di Explorer; jendela tanpa folder menampilkan dialog dengan Show Kova | ✅ |
+| M5-2 | Keyboard | Tanpa mouse: F6 / Shift F6 berpindah side bar › editor › panel; di strip tab panah kiri/kanan, Home/End, Delete; Tab di dialog tidak keluar dari dialog; menu konteks dengan Shift F10 di Explorer | Semua bagian bisa dicapai dan dipakai; cincin fokus terlihat di tiap kontrol | ✅ |
+| M5-3 | Pembaca layar | Narrator: Explorer, tab, Quick Open, Problems, dialog | Nama dan peran terbaca (tree, tab, combobox/listbox, dialog), status "unsaved" pada tab terbaca | ✅ |
+| M5-4 | Terminal | Dobel klik nama terminal (atau F2) › ganti nama; tombol kotak (Kill) saat `npm run dev` jalan; menu konteks › Clear | Nama berubah; Kill menghentikan proses (tidak ada `node` tertinggal) tapi output tetap terbaca; Close menutup tab | ✅ |
 
 Catatan MVP 5: label Experimental dan saklar Settings › About › Diagnostics › Kova Editor (Experimental) tetap ada. Pemilik memutuskan kapan dihapus setelah uji Windows.
 
