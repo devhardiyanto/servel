@@ -813,7 +813,7 @@ Hasil audit artboard canvas (flow A–H, S-*, C-*, sitemap) terhadap `src/` pada
 - [ ] Code signing (G3): ditunda sampai ada adopsi atau pengguna yang terhalang SmartScreen; opsi berbayar belum diperiksa.
 - [x] Menu ⋯ per service (v3.19.0). "Add tool": v3.21.0.
 - [x] Services mengikuti canvas D2 (Start/Stop profil, Stop all di ⋯) sejak v3.23.0; Logs → Clear per sumber sejak v3.22.0.
-- [ ] Canvas status bar masih format v3.15.0 (`RAM 1.3 GB · Kova 186 MB`); aplikasi sejak v3.15.1 menulis rincian. Perbarui canvas.
+- [x] Canvas status bar memakai format rincian RAM seperti aplikasi (diperbarui 5 Desember 2026, bersama penggantian nama klien di artboard lama).
 
 ### Batasan yang tetap berlaku
 
@@ -896,6 +896,114 @@ Dikerjakan di sela fitur, per nomor yang disetujui pemilik.
 - [ ] M8–M9 · putaran uji perangkat, pecah file besar saat disentuh.
 - [x] M12 · Hook `KOVA_LSPDEBUG` di `editor/lsp.rs` dipertahankan dan didokumentasikan (docs/testing/kova-editor-spike.md, bagian Language server).
 
+
+## Rencana v3.31+ · desain 4–5 Desember 2026
+
+Disepakati 5 Desember 2026. Desain di canvas: halaman 2 (fitur Kova N-A sampai N-G), halaman 6 (Kova Editor K1 sampai K8 dan final flow), halaman 8 (Kova Database), halaman 7 (storyboard semua alur). Cakupan desain terhadap kode: audit 008 (catatan lokal). Nomor versi ditentukan saat rilis; urutan di bawah adalah urutan kerja. Tiap milestone ditutup dengan test case baru di [docs/testing/test-cases.md](docs/testing/test-cases.md) dan UAT pemilik.
+
+Keputusan yang mengikat semua milestone di bawah:
+
+- Tanpa Xdebug baru dan tanpa Run & Debug di Kova Editor (AW tetap seperti sekarang).
+- Tanpa worktree, deploy, dan AI.
+- Kova Database adalah jendela tersendiri seperti Kova Editor; fiturnya mengikuti padanan DBX, tampilannya milik Kova.
+- Koneksi database project mengikuti environment project (`.env`, lalu Default, lalu environment terpilih); host remote selalu mulai Read-only.
+
+| Milestone | Isi | Artboard |
+|---|---|---|
+| AX | Herd 2, Laravel log, pintu masuk editor | N-A, N-C, WS-S0/S1/S3/S4/W1 |
+| AY | Kova Editor KE1: shell dan Tinker | WS-K1, K2, K5–K8, sisa final flow |
+| AZ | Inspector Insights dan Profile request | N-B, N-E |
+| BA | Laravel tools | N-D |
+| BB | Kova Database 1: spike, koneksi, data | KD-C, KD-O, KD-D, KD-X1–X2 |
+| BC | Kova Database 2: query | KD-Q |
+| BD | Kova Database 3: schema, Redis, MongoDB, tab project | KD-S, KD-R, KD-X3, N-F |
+| BE | Kova Editor KE2: Source Control | WS-K3 |
+| BF | Kova Editor KE3–KE4: extensions | WS-K4 |
+| BG | Template, Buka di HP, Sleep idle | N-G |
+
+### AX · v3.31: Herd 2, Laravel log, pintu masuk editor
+
+- [ ] **N-A1** Starter kit di New project Laravel (None, Vue, React, Livewire), memakai installer resmi.
+- [ ] **N-A2** `php artisan dev` dikenali sebagai perintah start (di samping `composer run dev`).
+- [ ] **N-A3** Start on open: project dengan opsi ini dinyalakan saat Kova dibuka.
+- [ ] **N-A4** Self-healing: restart otomatis dev server yang berhenti sendiri, dengan jeda dan batas (pola sama dengan Processes di AH).
+- [ ] **N-A5** Health check otomatis setelah `git pull` (lockfile berubah, migrasi baru); banner port bentrok sudah ada.
+- [ ] **N-A6** Keadaan kosong, gagal, dan batas restart tercapai.
+- [ ] **N-C1** Sumber Logs baru: `storage/logs/laravel.log` (tail, level, stack trace dengan frame app dan vendor).
+- [ ] **N-C2, N-C3** Halaman error Laravel membuka file dan baris di editor lewat `kova://` (Kova Editor atau VS Code, sesuai Settings).
+- [ ] **N-C4** Keadaan: log kosong, file tidak terbaca, protokol belum terdaftar.
+- [ ] Audit 008 no. 1–2: menu Open… + Recent, folder di luar Kova, tambah folder jadi workspace, Open dan Import `.code-workspace` dari Projects (WS-S0, S1, S3, S4, W1).
+- [ ] Audit 008 no. 8–9: waktu build dan ukuran image (Flow K3), baris "Service that answers on the port" (K6), baris PATH di distro yang memakai mise (L3).
+
+### AY · v3.32: Kova Editor KE1, shell dan Tinker
+
+- [ ] **K1** Shell lengkap: menu bar, command center, chip dev server (tiga keadaan), Outline, ikon jenis file, huruf status git di Explorer, file nesting.
+- [ ] **K2** Quick Open: prefix `%`, `k` (perintah Kova), daftar prefix.
+- [ ] **K5** View Kova di activity bar: status project, service, Logs, tombol Start/Stop.
+- [ ] **K6** Tinker sebagai tab (`php artisan tinker` lewat proses project, hasil per blok).
+- [ ] **K7, K8** Tampilan kosong (watermark) dan keadaan view baru.
+- [ ] Audit 008 no. 3–7, 10–12: Save as…, dialog Keep both / Replace, error import dengan baris dan kolom, Stop idle servers dan rincian RAM editor (W4, W7), task background sebagai project Kova (W6), label Show window, Use settings dan What was applied (W9, W10).
+
+### AZ · v3.33: Inspector Insights dan Profile request
+
+- [ ] **N-B1** Penanda query slow, duplicate, N+1 dengan saran perbaikan.
+- [ ] **N-B2** Filter "only slow", tab Views.
+- [ ] **N-B3** Request timeline (waterfall), Replay, Copy as curl.
+- [ ] **N-B4** Konfirmasi Replay untuk POST/PUT/DELETE.
+- [ ] **N-B5** Keadaan.
+- [ ] **N-E1–E3** Profile request: ekstensi profiler diunduh per versi PHP (pola PECL yang ada), aktif hanya untuk request yang diminta; flame graph dan tabel fungsi. Mulai dengan spike: xhprof atau SPX, dan dukungan Windows.
+
+### BA · v3.34: Laravel tools
+
+- [ ] **N-D1** Artisan GUI: daftar perintah dari `artisan list --format=json`, form argumen dan opsi, output langsung.
+- [ ] **N-D2** New migration / make:* dari form (dipakai juga oleh EXPLAIN dan Structure di Database).
+- [ ] **N-D3** Route explorer: `route:list --json`, filter, buka controller di editor.
+- [ ] **N-D4** Queue & Schedule: job gagal (retry, forget), `schedule:list`, jalankan satu task.
+- [ ] **N-D5** Keadaan.
+
+### BB · v3.35: Kova Database 1, spike, koneksi, data
+
+- [ ] **Spike** Driver di Rust untuk MySQL/MariaDB, PostgreSQL, SQLite, Redis, MongoDB; ukuran binary; jendela terpisah seperti Kova Editor (chunk sendiri). Hasil: daftar driver dan keputusan lanjut.
+- [ ] **KD-C1–C6** Daftar koneksi, New connection dengan pemilih tipe (kategori dan cari), form, Tunnel / Proxy (SSH) dengan Test, import dari DBeaver dan Navicat, menu koneksi. Password di keyring OS.
+- [ ] **KD-O1–O3** Pohon objek, menu tabel, cari objek.
+- [ ] **KD-D1–D4** Grid data dengan edit dan preview SQL sebelum simpan (satu transaksi), filter per kolom, isi sel panjang, export (CSV, JSON, INSERT).
+- [ ] **KD-X1–X2** Kunci production (jendela izin berbatas waktu) dan keadaan gagal.
+- [ ] Koneksi dari project Kova: dibuat otomatis dari environment project.
+
+### BC · v3.36: Kova Database 2, query
+
+- [ ] **KD-Q1** Editor SQL (CodeMirror yang sama dengan Kova Editor) dengan autocomplete dari skema.
+- [ ] **KD-Q2** History per koneksi (bawaan 1000) dan snippet.
+- [ ] **KD-Q3** EXPLAIN sebagai alur, saran index ke Structure.
+- [ ] **KD-Q4** Preview perubahan: UPDATE/DELETE dijalankan dulu sebagai SELECT, jumlah baris dikonfirmasi.
+- [ ] **KD-Q5** File `.sql`: buka, simpan, jalankan sebagian.
+
+### BD · v3.37: Kova Database 3, schema, Redis, MongoDB, tab project
+
+- [ ] **KD-S1** Structure editor; project Laravel menghasilkan migration, selain itu ALTER.
+- [ ] **KD-S2** ER diagram.
+- [ ] **KD-S3** Schema diff dengan sync SQL (production: lewat kunci X1).
+- [ ] **KD-S4** Data compare dan transfer.
+- [ ] **KD-S5** Import CSV/Excel.
+- [ ] **KD-R1, R2** Redis (SCAN, TTL, semua tipe) dan MongoDB (dokumen, filter).
+- [ ] **KD-X3** Settings Kova Database.
+- [ ] **N-F1–F10** Tab Database di detail project sebagai tampilan cepat dengan tombol Open in Kova Database (keputusan pemilik: tetap ada atau dipindah semua).
+
+### BE · v3.38: Kova Editor KE2, Source Control
+
+- [ ] **K3** Source Control: perubahan, stage/unstage, commit, diff, branch, pull/push lewat git di PATH. Tanpa UI merge conflict lanjutan di versi pertama.
+
+### BF · v3.39: Kova Editor KE3–KE4, extensions
+
+- [ ] **K4 · KE3** Extensions dari Open VSX yang deklaratif saja (tema, ikon, snippet, grammar), dipasang per pengguna.
+- [ ] **KE4 · Spike extension host.** Bisakah extension berbasis kode berjalan (Node terpisah, API minimum)? Hasil: keputusan lanjut atau berhenti di KE3.
+
+### BG · v3.40: template, Buka di HP, Sleep idle
+
+- [ ] **N-G1, G2** Save as template dari project yang ada; muncul di New project.
+- [ ] **N-G3** Buka di HP: alamat LAN + QR, dengan peringatan firewall.
+- [ ] **N-G4** Sleep idle projects: dev server dihentikan setelah tidak dipakai, bangun saat dibuka.
+- [ ] **N-G5** Keadaan.
 
 ### v4.0 · pemutusan kompatibilitas Servel (belum dijadwalkan)
 
