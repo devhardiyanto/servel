@@ -16,6 +16,8 @@ import { canRun, useProjectActions } from '@/composables/useProjectActions'
 import { useToast } from '@/composables/useToast'
 import { groupIdOf } from '@/utils/projectGroups'
 import { wslDistro, wslLinuxPath } from '@/utils/wsl'
+import { editorSpike } from '@/editor/api'
+import { useEditorEntry } from '@/composables/useEditorEntry'
 import type { Project, ProjectGroup } from '@/types/mise'
 
 const props = defineProps<{ selectedId?: string | null; query?: string; detailsOpen?: boolean }>()
@@ -24,6 +26,16 @@ const emit = defineEmits<{ select: [id: string]; 'clear-search': [] }>()
 const { config, createGroup, renameGroup, deleteGroup, setGroupCollapsed } = useConfig()
 const { stateOf, infoOf } = useProjectRuntime()
 const actions = useProjectActions()
+const entry = useEditorEntry()
+void entry.refresh()
+
+/** W1/S5: grup dibuka sebagai workspace; bila jendelanya sudah ada, tombolnya Show window. */
+function groupFolders(s: Section): string[] {
+  return s.total.map((p) => p.path).filter((p) => !!p && !p.startsWith('\\\\'))
+}
+function groupWindowOpen(s: Section): boolean {
+  return !!entry.workspaceWindow(groupFolders(s))
+}
 const toast = useToast()
 
 /** Environment proses yang jalan, bila bukan Default. */
@@ -272,6 +284,8 @@ defineExpose({ startNewGroup })
     <template #actions>
       <UiButton variant="primary" size="md" @click="actions.adding.value = true">Add project</UiButton>
       <UiButton size="md" @click="actions.creating.value = true">New project</UiButton>
+      <UiButton v-if="editorSpike" size="md" title="Open any folder in Kova Editor; it is not added to Projects" @click="entry.openFolder()">Open folder…</UiButton>
+      <UiButton v-if="editorSpike" size="md" @click="entry.openCodeWorkspace()">Import .code-workspace…</UiButton>
       <UiButton variant="quiet" size="md" @click="howDetection">How detection works</UiButton>
     </template>
   </EmptyState>
@@ -320,6 +334,13 @@ defineExpose({ startNewGroup })
         <span class="pl-gmeta">{{ metaOf(s) }}</span>
         <span class="pl-sp"></span>
         <UiButton v-if="s.group && canStartAll(s)" variant="quiet" :aria-label="`Start all in ${s.group.name}`" @click="actions.startGroup(s.group.id)">Start all</UiButton>
+        <UiButton
+          v-if="editorSpike && s.group && groupFolders(s).length"
+          variant="quiet"
+          :aria-label="`${groupWindowOpen(s) ? 'Show the Kova Editor window for' : 'Open in Kova Editor as a workspace:'} ${s.group.name}`"
+          :title="groupWindowOpen(s) ? 'The workspace is already open; bring its window to the front' : `Open the ${groupFolders(s).length} folders in one Kova Editor window`"
+          @click="entry.openGroup(s.group.name, groupFolders(s))"
+        >{{ groupWindowOpen(s) ? 'Show window' : 'Open' }}</UiButton>
         <UiMenu v-if="s.group" :items="groupMenu(s)" :label="`Actions for group ${s.group.name}`" @select="onGroupMenu(s, $event)" />
       </header>
 

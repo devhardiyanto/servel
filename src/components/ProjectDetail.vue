@@ -30,6 +30,7 @@ import ProcessesPanel from '@/components/ProcessesPanel.vue'
 import DebugSection from '@/components/DebugSection.vue'
 import SpeedSection from '@/components/SpeedSection.vue'
 import RestartOnCrash from '@/components/RestartOnCrash.vue'
+import { useEditorEntry } from '@/composables/useEditorEntry'
 import DoctorSection from '@/components/DoctorSection.vue'
 import { useConfig } from '@/composables/useConfig'
 import { useLogs } from '@/composables/useLogs'
@@ -269,11 +270,17 @@ function sourceLabel(t: ToolCurrent): string {
 }
 
 /** Jendela Kova Editor untuk folder project ini. */
+// S5: satu folder satu jendela. Bila jendela (sendiri atau grupnya) terbuka,
+// tombolnya Show window dan Kova memfokuskan jendela itu.
+const editorEntry = useEditorEntry()
+const editorWindow = computed(() => editorEntry.windowFor(p.value.path))
 async function openKovaEditor(): Promise<void> {
   try {
     await openEditor(p.value.path)
   } catch (err) {
     actions.setError(p.value.id, String(err))
+  } finally {
+    void editorEntry.refresh()
   }
 }
 
@@ -667,16 +674,16 @@ const tabs = computed(() => [
     <UiTabs v-model="tab" :tabs="tabs" label="Project details" id-base="pd" overflow="menu" />
 
     <div v-if="tab === 'overview'" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
-      <section v-if="openingNow" class="pd-open" aria-live="polite" :aria-label="`Starting ${p.name} before opening`">
-        <h3 class="pd-open-title">{{ openingNow.browse ? 'Before the page opens' : 'Starting for the copied URL' }}</h3>
-        <ol class="pd-open-steps">
+      <section v-if="openingNow" class="pd-sopen" aria-live="polite" :aria-label="`Starting ${p.name} before opening`">
+        <h3 class="pd-sopen-title">{{ openingNow.browse ? 'Before the page opens' : 'Starting for the copied URL' }}</h3>
+        <ol class="pd-sopen-steps">
           <li v-for="(s, i) in openSteps" :key="i" :class="`pd-step pd-step--${s.state}`">
             <span class="pd-step-n" aria-hidden="true">{{ s.state === 'done' ? '✓' : i + 1 }}</span>
             <span class="pd-step-tx">{{ s.label }}<span class="pd-step-d">{{ s.detail }}</span></span>
             <span class="sr-only">{{ s.state === 'done' ? 'done' : s.state === 'now' ? 'in progress' : 'waiting' }}</span>
           </li>
         </ol>
-        <p class="pd-open-note">Cancel stops the dev server started for this Open. Services stay on.</p>
+        <p class="pd-sopen-note">Cancel stops the dev server started for this Open. Services stay on.</p>
       </section>
       <PortOwnerBanner
         v-if="busyPort"
@@ -998,7 +1005,12 @@ const tabs = computed(() => [
       <UiButton :disabled="!p.path" title="Open folder" @click="openIn('folder')"><UiIcon name="folder" /><span class="pd-open-label">Open folder</span></UiButton>
       <UiButton :disabled="!p.path" :title="terminalTitle" @click="openIn('terminal')"><UiIcon name="terminal" /><span class="pd-open-label">Terminal here</span></UiButton>
       <UiButton :disabled="!p.path" title="Open in VS Code" @click="openIn('vscode')"><img class="pd-brand" :src="vscodeLogo" width="14" height="14" alt="" /><span class="pd-open-label">Open in VS Code</span></UiButton>
-      <UiButton v-if="editorSpike" :disabled="!p.path" title="Open in Kova Editor" @click="openKovaEditor"><UiIcon name="edit" /><span class="pd-open-label">Kova Editor</span></UiButton>
+      <UiButton
+        v-if="editorSpike"
+        :disabled="!p.path"
+        :title="editorWindow ? (editorWindow.single ? 'Kova Editor is open for this folder; bring it to the front' : `Open in the ${editorWindow.name} window`) : 'Open in Kova Editor'"
+        @click="openKovaEditor"
+      ><UiIcon name="edit" /><span class="pd-open-label">{{ editorWindow ? 'Show window' : 'Kova Editor' }}</span></UiButton>
     </div>
   </div>
 </template>
@@ -1103,7 +1115,7 @@ const tabs = computed(() => [
 .pd-containers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .pd-containers li { display: flex; gap: var(--space-2); align-items: baseline; }
 .pd-ok { color: var(--green); }
-.pd-open {
+.pd-sopen {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 12px 14px;
@@ -1111,12 +1123,12 @@ const tabs = computed(() => [
   flex-direction: column;
   gap: 8px;
 }
-.pd-open-title {
+.pd-sopen-title {
   margin: 0;
   font-size: 13px;
   font-weight: 600;
 }
-.pd-open-steps {
+.pd-sopen-steps {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -1162,7 +1174,7 @@ const tabs = computed(() => [
   font-size: 12px;
   color: var(--muted);
 }
-.pd-open-note {
+.pd-sopen-note {
   margin: 0;
   font-size: 12px;
   color: var(--muted);

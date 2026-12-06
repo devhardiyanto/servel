@@ -23,6 +23,7 @@ import OutputPanel from './OutputPanel.vue'
 import EditPreview, { type PreviewFile } from './EditPreview.vue'
 import EditorSettingsForm from './EditorSettings.vue'
 import { open as openDialog } from '@tauri-apps/plugin-dialog'
+import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { indentUnit } from '@codemirror/language'
 import QuickPick, { type PickItem } from './QuickPick.vue'
@@ -615,6 +616,7 @@ const commands: Cmd[] = [
   { label: 'Tasks: Run Task…', run: runTask },
   { label: 'Workspaces: Open Kova Project Group…', run: openGroup },
   { label: 'Workspaces: Import .code-workspace (Preview)…', run: importCodeWorkspace },
+  { label: 'Workspaces: Add Folder to Workspace…', run: () => void addFolderToWorkspace() },
   { label: 'Preferences: Editor Settings', keys: 'Ctrl ,', run: () => { settingsOpen.value = true } },
 ]
 const quickItems = computed<PickItem[]>(() => {
@@ -1127,6 +1129,52 @@ async function openGroup(): Promise<void> {
   const g = groups.find((x) => x.id === it?.id)
   if (g) wsPreview.value = { title: `Open ${g.name} as a workspace`, name: g.name, source: 'Kova project group', folders: g.folders, ignored: [] }
 }
+// ---------- S3, S4: folder di luar Kova dan Add folder to workspace
+const notInKova = ref<string[]>([])
+const kovaHintDismissed = ref(false)
+const makeWs = ref<{ name: string; folder: string; error: string } | null>(null)
+async function refreshKovaMembership(): Promise<void> {
+  try {
+    notInKova.value = await invoke<string[]>('editor_not_in_kova')
+  } catch {
+    notInKova.value = []
+  }
+}
+async function addToKova(path: string): Promise<void> {
+  try {
+    await invoke('editor_add_to_kova', { path })
+  } catch (e) {
+    toast(`Couldn't open Add project: ${errorText(e)}`)
+  }
+}
+async function addFolderToWorkspace(): Promise<void> {
+  let folder: string | null
+  try {
+    const r = await openDialog({ title: 'Add folder to workspace', multiple: false, directory: true })
+    folder = typeof r === 'string' ? r : null
+  } catch (e) {
+    toast(errorText(e))
+    return
+  }
+  if (!folder) return
+  if (roots.value.some((x) => x.toLowerCase().replace(/[\\/]+$/, '') === folder!.toLowerCase().replace(/[\\/]+$/, ''))) {
+    toast(`${baseName(folder)} is already in this window.`)
+    return
+  }
+  makeWs.value = { name: baseName(root.value).split(/[-_.]/)[0] || baseName(root.value), folder, error: '' }
+}
+async function confirmMakeWorkspace(): Promise<void> {
+  const m = makeWs.value
+  if (!m) return
+  try {
+    await invoke('editor_make_workspace', { name: m.name, folders: [root.value, m.folder] })
+    makeWs.value = null
+    toast(`Making the ${m.name} workspace in Kova…`)
+  } catch (e) {
+    m.error = errorText(e)
+  }
+}
+
 async function importCodeWorkspace(): Promise<void> {
   let file: string | null
   try {
@@ -1451,6 +1499,7 @@ onMounted(async () => {
     const ws = await editorWorkspace().catch(() => null)
     roots.value = ws?.folders.length ? ws.folders : [root.value]
     wsName.value = ws && !ws.single ? ws.name : ''
+    void refreshKovaMembership()
   } catch (e) {
     loadError.value = errorText(e)
     return
@@ -1523,6 +1572,7 @@ onBeforeUnmount(() => {
       <Explorer
         v-show="side === 'explorer'" ref="explorer" :roots="roots" :active-path="current?.path ?? null" :dirty-count="dirtyCount"
         @open="(p, pv) => openFile(p, { preview: pv, focus: !pv })" @moved="onMoved" @deleted="onDeleted" @changed="onDiskChange" @toast="toast"
+        @add-folder="addFolderToWorkspace"
       />
       <SearchPanel v-show="side === 'search'" ref="searchPanel" :root-name="rootName" :rel="relOf" :apply="applyReplace" @open="openHit" @toast="toast" />
     </div>
@@ -1537,6 +1587,11 @@ onBeforeUnmount(() => {
     </div>
 
     <main class="ke-main">
+      <div v-if="notInKova.length && !kovaHintDismissed" class="ke-banner info" role="status">
+        <span class="bt"><b>{{ baseName(notInKova[0]) }} is not a Kova project.</b> Editing, search and the terminal work. Logs, tasks and Environment need a project.</span>
+        <button type="button" class="ke-btn pri" @click="addToKova(notInKova[0])">Add to Kova</button>
+        <button type="button" class="ke-btn" @click="kovaHintDismissed = true">Dismiss</button>
+      </div>
       <div class="ke-groups">
         <section
           v-for="(g, gi) in groups" :key="g.key" class="ke-group" :class="{ focused: gi === fg && groups.length > 1 }"
@@ -1660,6 +1715,25 @@ onBeforeUnmount(() => {
         </div>
       </form>
     </div>
+    <div v-if="makeWs" class="ke-scrim">
+      <div class="ke-modal ke-ws" role="dialog" aria-modal="true" aria-labelledby="ke-mw-t" @keydown.esc="makeWs = null">
+        <h2 id="ke-mw-t">Make a workspace</h2>
+        <p>{{ baseName(root) }} will open together with the folder you picked.</p>
+        <label class="ke-field">Workspace name
+          <input v-model="makeWs.name" v-focus type="text" maxlength="60" @keydown.enter.prevent="confirmMakeWorkspace" />
+        </label>
+        <ul>
+          <li><b>{{ baseName(root) }}</b> <span class="ke-hint">{{ root }} · {{ notInKova.includes(root) ? 'Added to Kova' : 'Project' }}</span></li>
+          <li><b>{{ baseName(makeWs.folder) }}</b> <span class="ke-hint">{{ makeWs.folder }} · added to Kova if it is not a project yet</span></li>
+        </ul>
+        <p class="ke-hint">Kova makes a group with both folders. No .code-workspace file is written. To undo, move the project out of the group in Projects.</p>
+        <p v-if="makeWs.error" class="ke-hint err" role="alert">{{ makeWs.error }}</p>
+        <div class="acts">
+          <button type="button" class="ke-btn" @click="makeWs = null">Cancel</button>
+          <button type="button" class="ke-btn pri" :disabled="!makeWs.name.trim()" @click="confirmMakeWorkspace">Make workspace</button>
+        </div>
+      </div>
+    </div>
     <div v-if="wsPreview" class="ke-scrim">
       <div class="ke-modal ke-ws" role="dialog" aria-modal="true" aria-labelledby="ke-ws-t" @keydown.esc="wsPreview = null">
         <h2 id="ke-ws-t">{{ wsPreview.title }}</h2>
@@ -1742,6 +1816,9 @@ html.kova-editor, html.kova-editor body, html.kova-editor #app { height: 100%; m
 .ke-crumb .cs { color: var(--faint); }
 .ke-banner { display: flex; align-items: center; gap: 8px; margin: 6px 12px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface2); font-size: 13px; }
 .ke-banner .bt { flex: 1; }
+.ke-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin: 8px 0; }
+.ke-field input { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface2); color: inherit; font: inherit; }
+.ke-hint.err { color: var(--red, #f19a9a); }
 .ke-banner.conflict, .ke-banner.changed { border-color: rgba(240, 198, 116, .45); }
 .ke-banner.deleted, .ke-banner.error { border-color: rgba(241, 154, 154, .45); }
 .ke-banner.restored { border-color: rgba(111, 195, 234, .45); }

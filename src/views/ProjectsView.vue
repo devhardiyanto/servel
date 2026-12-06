@@ -8,6 +8,9 @@ import ProjectDetail from '@/components/ProjectDetail.vue'
 import ProjectDialogs from '@/components/ProjectDialogs.vue'
 import AddProjectModal from '@/components/AddProjectModal.vue'
 import NewProjectModal from '@/components/NewProjectModal.vue'
+import EditorOpenMenu from '@/components/EditorOpenMenu.vue'
+import WorkspacePreviewModal from '@/components/WorkspacePreviewModal.vue'
+import { editorSpike } from '@/editor/api'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import { useProjectActions } from '@/composables/useProjectActions'
@@ -160,6 +163,7 @@ watch(selectedId, () => (actions.detailTab.value = 'overview'))
         </div>
         <span class="pv-sp"></span>
         <!-- Tanpa project, Add project ada di empty state; jangan dobel. -->
+        <EditorOpenMenu v-if="editorSpike && config.projects.length" />
         <template v-if="config.projects.length">
           <UiButton size="md" title="New group" :disabled="!!actions.draftGroup.value" @click="newGroup"><UiIcon name="folder-plus" /><span class="pv-newgroup-label">New group</span></UiButton>
           <UiButton size="md" title="New project from a template" @click="actions.creating.value = true"><UiIcon name="plus" /><span class="pv-new-label">New project</span></UiButton>
@@ -202,6 +206,7 @@ watch(selectedId, () => (actions.detailTab.value = 'overview'))
     <ProjectDialogs />
     <AddProjectModal @added="selectedId = $event" />
     <NewProjectModal @added="selectedId = $event" />
+    <WorkspacePreviewModal />
   </div>
 </template>
 

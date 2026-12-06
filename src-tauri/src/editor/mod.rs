@@ -16,6 +16,7 @@ pub mod format;
 pub mod fs;
 pub mod lsp;
 pub mod ops;
+pub mod recent;
 pub mod search;
 pub mod term;
 pub mod watch;
@@ -142,7 +143,23 @@ pub async fn editor_open_workspace(app: AppHandle, name: String, folders: Vec<St
 }
 
 async fn open_window(app: AppHandle, ws: Workspace, file: Option<String>, line: Option<u32>) -> Result<String, String> {
-    let label = label_for_folders(&ws.folders);
+    recent::record(&app, &ws.name, &ws.folders, !ws.single);
+    let mut label = label_for_folders(&ws.folders);
+    // S5: satu folder satu jendela. Folder yang sudah jadi anggota jendela
+    // workspace dibuka lewat jendela itu, bukan jendela kedua.
+    if ws.single && app.get_webview_window(&label).is_none() {
+        let owner = app
+            .state::<EditorRoots>()
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|(_, w)| w.folders.contains(&ws.folders[0]))
+            .map(|(l, _)| l.clone());
+        if let Some(l) = owner {
+            label = l;
+        }
+    }
     if let Some(w) = app.get_webview_window(&label) {
         let _ = w.unminimize();
         let _ = w.show();
