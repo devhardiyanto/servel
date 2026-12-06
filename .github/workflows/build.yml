@@ -11,6 +11,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Siap rilis? Actions › release › "Run workflow" membuat tag dari versi di
+  # tauri.conf.json, jadi run itu berhenti bila versinya sudah pernah dirilis
+  # (6 Desember 2026: PR #96 di-merge tanpa menaikkan versi). Job ini memberi
+  # tahu sebelum merge: versi kelima file sama, catatan rilisnya ada, dan
+  # apakah versinya sudah punya tag.
+  release-ready:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (with tags)
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Check version, release notes and tag
+        shell: bash
+        run: |
+          set -e
+          V="$(node -p "require('./src-tauri/tauri.conf.json').version")"
+          PKG="$(node -p "require('./package.json').version")"
+          LOCK="$(node -p "require('./package-lock.json').version")"
+          CARGO="$(sed -n 's/^version = "\(.*\)"$/\1/p' src-tauri/Cargo.toml | head -1)"
+          CLOCK="$(awk '/^name = "servel"$/{getline; gsub(/version = |"/,""); print; exit}' src-tauri/Cargo.lock)"
+          for pair in "package.json:$PKG" "package-lock.json:$LOCK" "Cargo.toml:$CARGO" "Cargo.lock:$CLOCK"; do
+            if [ "${pair#*:}" != "$V" ]; then
+              echo "::error::${pair%%:*} has version ${pair#*:}, tauri.conf.json has $V. Bump all five files together."
+              exit 1
+            fi
+          done
+          if git rev-parse -q --verify "refs/tags/v$V" >/dev/null; then
+            MSG="Version $V is already released (tag v$V). Running release after this merge will stop. To ship these changes, bump the version and add docs/releases/v<new>.md in this PR."
+            echo "::warning::$MSG"
+            echo "### Not a release: $MSG" >> "$GITHUB_STEP_SUMMARY"
+          elif [ ! -f "docs/releases/v$V.md" ]; then
+            echo "::error::Version $V has no release notes. Add docs/releases/v$V.md."
+            exit 1
+          else
+            echo "### Ready to release v$V after merge (Actions › release › Run workflow on main)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   # Unit test Rust (deteksi project, parser php.ini, PECL, kanal kontrol, dst).
   # Satu runner Linux sudah cukup: logika yang diuji tidak bergantung OS,
   # dan test khusus Windows ditandai cfg(windows).

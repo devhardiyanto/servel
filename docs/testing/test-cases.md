@@ -410,6 +410,23 @@ Kova Editor dan Dumps lulus UAT pemilik (1 Desember 2026) dan tidak lagi berlabe
 | TC-V11 | Ulangi TC-V10 tetapi tolak UAC. | Pesan "Windows did not get administrator approval, so nothing changed."; tidak ada yang tercatat. | ⬜ | ➖ | | |
 | TC-V12 | Debug menyala, buka halaman tanpa trigger lalu dengan `?XDEBUG_TRIGGER=1`. | Tanpa trigger tidak ada jeda; dengan trigger breakpoint VS Code berhenti. | ⬜ | ⬜ | | Sama dengan TC-DG4, TC-DG8 |
 
+## AX · Peningkatan v3.31 (Start on open, restart otomatis, Laravel log, kova://)
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-AX1 | Project Laravel berhenti, profil berisi MySQL yang mati. Klik **Open localhost:<port>**. | Overview menampilkan langkah: service, start, menunggu port (detik berjalan). Browser baru terbuka setelah port menjawab. | ⬜ | ⬜ | | |
+| TC-AX2 | Ulangi TC-AX1, klik **Cancel** saat menunggu port. | Dev server berhenti, browser tidak terbuka, service tetap menyala. | ⬜ | ⬜ | | |
+| TC-AX3 | Menu ⋯ › **Copy URL** pada project yang berhenti. | URL tersalin, project menyala, toast "<nama> is running at …" setelah port menjawab. | ⬜ | ⬜ | | |
+| TC-AX4 | Project berjalan, matikan prosesnya dari Task Manager / `kill`. | Logs: `[kova] crash detected, restarting automatically (1 of 3 in 5 min)`; toast dengan View log; project berjalan lagi. | ⬜ | ⬜ | | |
+| TC-AX5 | Ulangi TC-AX4 empat kali dalam 5 menit. | Crash ke-4: Kova berhenti mencoba, toast error "crashed 4 times in 5 minutes". Start manual mereset hitungan. | ⬜ | ⬜ | | |
+| TC-AX6 | Overview › matikan **Restart after a crash**, ulangi TC-AX4. | Project tetap berhenti; notifikasi lama "stopped". | ⬜ | ⬜ | | |
+| TC-AX7 | Service Redis berjalan, hentikan containernya dari luar Kova (`wslc stop` / `docker stop`). | Tab Logs REDIS: baris `[kova]`; Redis menyala lagi; saklar di Services › Data mematikannya. | ⬜ | ⬜ | | |
+| TC-AX8 | Detail project terbuka, ubah `composer.lock` (mis. `git pull` atau sentuh file). | Dalam ±10 detik Health check jalan sendiri dengan keterangan "ran because composer.lock changed". Saklar mati: tidak jalan sendiri. | ⬜ | ⬜ | | |
+| TC-AX9 | New project › Laravel › **React**, buat project. | Perintah: `composer create-project laravel/react-starter-kit …`, `npm install`, `npm run build`; project masuk Kova dan halaman awal tampil. Ulangi Vue dan Livewire. | ⬜ | ⬜ | | Butuh internet |
+| TC-AX10 | Add project Laravel 13.16+ (ada `vendor/.../Foundation/DevCommands.php`). | Linux: command `php artisan dev`, port mengikuti Kova. Windows: `php artisan serve` terdeteksi, `php artisan dev` di Suggestions dengan catatan pail. | ⬜ | ⬜ | | |
+| TC-AX11 | Project Laravel dengan error di `laravel.log`. Tab Logs › **Laravel log**. | Entri dikelompokkan dengan ×N, filter level bekerja, frame vendor tersembunyi sampai Show, klik frame membuka Kova Editor di baris itu. Log belum ada: penjelasan, bukan layar kosong. | ⬜ | ⬜ | | |
+| TC-AX12 | Dumps menyala, buka route yang error di browser, klik nama file di halaman error. | Browser meminta izin membuka Kova (sekali); Kova Editor terbuka di file dan barisnya. Link yang diubah ke file di luar project (mis. hosts): toast "Kova didn't open …" dengan Copy path. | ⬜ | ⬜ | | macOS belum |
+
 ## W · Khusus Windows
 
 | ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
