@@ -27,6 +27,8 @@ import { useServices } from './composables/useServices'
 import { useConfig } from './composables/useConfig'
 import { useVersionContext } from './composables/useVersionContext'
 import UnsavedChangesModal from './components/UnsavedChangesModal.vue'
+import { registerAutoRestartToasts } from './composables/useAutoRestart'
+import { useLogFocus } from './composables/useLogFocus'
 import { useUnsavedGuard } from './composables/useUnsavedGuard'
 
 // Onboarding hanya sampai pernah diselesaikan sekali. Sampai config
@@ -141,6 +143,17 @@ function onWindowFocus(): void {
 onMounted(() => {
   void chooseFirstView()
   void listen<{ stopServices: boolean }>('app-quitting', (e) => (quitting.value = e.payload))
+  // NC4: link kova:// ke luar folder project tidak dibuka diam-diam.
+  void listen<{ path: string; reason: string }>('kova-link-refused', (e) => {
+    useToast().show(`Kova didn't open ${e.payload.path}. ${e.payload.reason}`, {
+      tone: 'error',
+      action: { label: 'Copy path', run: () => void navigator.clipboard?.writeText(e.payload.path).catch(() => undefined) },
+    })
+  })
+  registerAutoRestartToasts((e) => {
+    if (e.kind === 'project') useLogFocus().focusProject(e.name)
+    void setView('logs')
+  })
   void runAutoStartOnce()
   void refreshEngineStatus()
   void checkUpdate()

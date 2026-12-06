@@ -1,0 +1,194 @@
+<script setup lang="ts">
+// Laravel log (canvas NC1): storage/logs/laravel.log dibaca dari belakang,
+// entri yang sama dikelompokkan, frame milik project tampil dulu dan frame
+// vendor diringkas. Klik frame membuka Kova Editor di baris itu.
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { invoke } from '@tauri-apps/api/core'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiSegmented from '@/components/ui/UiSegmented.vue'
+import { openEditor } from '@/editor/api'
+import { useToast } from '@/composables/useToast'
+import type { Project } from '@/types/mise'
+
+const props = defineProps<{ project: Project }>()
+const toast = useToast()
+
+interface Frame { index: number; call: string; file: string; line: number | null; vendor: boolean }
+interface Entry {
+  time: string
+  channel: string
+  level: string
+  message: string
+  exception: string | null
+  file: string | null
+  line: number | null
+  frames: Frame[]
+  raw: string
+}
+interface LogView { file: string | null; size: number; partial: boolean; entries: Entry[]; older: string[]; unsupported: string | null }
+
+const view = ref<LogView | null>(null)
+const error = ref('')
+const level = ref<'all' | 'error' | 'warning' | 'info'>('error')
+const openKey = ref<string | null>(null)
+const showVendor = ref(false)
+
+async function load(): Promise<void> {
+  try {
+    view.value = await invoke<LogView>('laravel_log', { projectId: props.project.id })
+    error.value = ''
+  } catch (e) {
+    error.value = String(e)
+  }
+}
+watch(() => props.project.id, () => {
+  view.value = null
+  openKey.value = null
+  void load()
+}, { immediate: true })
+const timer = window.setInterval(() => void load(), 3000)
+onBeforeUnmount(() => window.clearInterval(timer))
+
+const ERROR_LEVELS = ['EMERGENCY', 'ALERT', 'CRITICAL', 'ERROR']
+function matches(e: Entry): boolean {
+  if (level.value === 'all') return true
+  if (level.value === 'error') return ERROR_LEVELS.includes(e.level)
+  if (level.value === 'warning') return e.level === 'WARNING' || e.level === 'NOTICE'
+  return e.level === 'INFO' || e.level === 'DEBUG'
+}
+
+interface Group { key: string; latest: Entry; count: number }
+/** Entri dengan pesan dan level yang sama digabung; terbaru di atas. */
+const groups = computed<Group[]>(() => {
+  const map = new Map<string, Group>()
+  for (const e of view.value?.entries ?? []) {
+    if (!matches(e)) continue
+    const key = `${e.level}|${e.message}`
+    const g = map.get(key)
+    if (g) {
+      g.count++
+      g.latest = e
+    } else map.set(key, { key, latest: e, count: 1 })
+  }
+  return [...map.values()].sort((a, b) => (a.latest.time < b.latest.time ? 1 : -1))
+})
+const levelOptions = computed(() => {
+  const all = view.value?.entries ?? []
+  const n = (f: (e: Entry) => boolean) => all.filter(f).length
+  return [
+    { value: 'error', label: `Error ${n((e) => ERROR_LEVELS.includes(e.level))}` },
+    { value: 'warning', label: `Warning ${n((e) => e.level === 'WARNING' || e.level === 'NOTICE')}` },
+    { value: 'info', label: `Info ${n((e) => e.level === 'INFO' || e.level === 'DEBUG')}` },
+    { value: 'all', label: 'All' },
+  ]
+})
+
+function relative(file: string): string {
+  const base = props.project.path.replace(/\\/g, '/').replace(/\/$/, '')
+  const f = file.replace(/\\/g, '/')
+  return f.toLowerCase().startsWith(base.toLowerCase() + '/') ? f.slice(base.length + 1) : f
+}
+
+async function openFrame(file: string, line: number | null): Promise<void> {
+  if (!file) return
+  try {
+    await openEditor(props.project.path, file, line)
+  } catch (e) {
+    toast.error(`Could not open ${relative(file)}: ${String(e)}`)
+  }
+}
+
+async function copyTrace(e: Entry): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(e.raw)
+    toast.show('Copied the log entry')
+  } catch {
+    toast.error('Could not copy to the clipboard')
+  }
+}
+
+function sizeText(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`
+}
+const levelTone = (l: string) => (ERROR_LEVELS.includes(l) ? 'err' : l === 'WARNING' || l === 'NOTICE' ? 'warn' : 'info')
+</script>
+
+<template>
+  <section class="ll" aria-label="Laravel log">
+    <p v-if="error" class="ll-err">{{ error }}</p>
+    <p v-else-if="view?.unsupported" class="ll-dim">{{ view.unsupported }}</p>
+    <template v-else-if="view">
+      <div v-if="!view.file" class="ll-empty">
+        <b>No Laravel log yet</b>
+        <span>Laravel writes storage/logs/laravel.log the first time something is logged. Kova shows it here as soon as it exists.</span>
+      </div>
+      <template v-else>
+        <div class="ll-bar">
+          <UiSegmented v-model="level" :options="levelOptions" label="Level" />
+          <span class="ll-dim">{{ relative(view.file) }} · {{ sizeText(view.size) }}{{ view.partial ? ', reading from the end' : '' }}</span>
+        </div>
+        <p v-if="!groups.length" class="ll-dim">{{ view.entries.length ? 'Nothing at this level.' : (view.older.length ? `Today's file is empty so far. Older days: ${view.older.slice(0, 3).join(', ')}.` : 'The log is empty.') }}</p>
+        <ul v-else class="ll-list">
+          <li v-for="g in groups" :key="g.key" class="ll-item" :class="{ 'll-item--open': openKey === g.key }">
+            <button type="button" class="ll-head" :aria-expanded="openKey === g.key" @click="openKey = openKey === g.key ? null : g.key; showVendor = false">
+              <span class="ll-time">{{ g.latest.time.slice(11) }}</span>
+              <span class="ll-lvl" :class="`ll-lvl--${levelTone(g.latest.level)}`">{{ g.latest.level }}</span>
+              <span class="ll-msg">{{ g.latest.message }}</span>
+              <span v-if="g.count > 1" class="ll-count" :aria-label="`${g.count} times`">×{{ g.count }}</span>
+            </button>
+            <div v-if="openKey === g.key" class="ll-body">
+              <p v-if="g.latest.exception" class="ll-dim">
+                {{ g.latest.exception }}<template v-if="g.latest.file"> in
+                  <button type="button" class="ll-link" @click="openFrame(g.latest.file!, g.latest.line)">{{ relative(g.latest.file) }}:{{ g.latest.line }}</button></template>
+              </p>
+              <ol v-if="g.latest.frames.length" class="ll-frames">
+                <li v-for="f in g.latest.frames.filter((x) => showVendor || !x.vendor)" :key="f.index" class="ll-frame" :class="{ 'll-frame--vendor': f.vendor }">
+                  <span class="ll-fn">#{{ f.index }}</span>
+                  <span class="ll-call">{{ f.call }}</span>
+                  <button v-if="f.file" type="button" class="ll-link" @click="openFrame(f.file, f.line)">{{ relative(f.file) }}{{ f.line ? `:${f.line}` : '' }}</button>
+                </li>
+              </ol>
+              <div class="ll-actions">
+                <UiButton v-if="g.latest.frames.some((x) => x.vendor)" size="sm" variant="quiet" @click="showVendor = !showVendor">
+                  {{ showVendor ? 'Hide framework frames' : `Show ${g.latest.frames.filter((x) => x.vendor).length} framework frames` }}
+                </UiButton>
+                <UiButton size="sm" variant="quiet" @click="copyTrace(g.latest)">Copy trace</UiButton>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </template>
+    </template>
+    <p v-else class="ll-dim">Reading the log…</p>
+  </section>
+</template>
+
+<style scoped>
+.ll { display: flex; flex-direction: column; gap: var(--space-2); }
+.ll-bar { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; justify-content: space-between; }
+.ll-dim { margin: 0; color: var(--muted); font-size: var(--text-xs); }
+.ll-err { margin: 0; color: var(--red); font-size: var(--text-xs); }
+.ll-empty { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px dashed var(--border); border-radius: var(--radius-md); font-size: var(--text-sm); }
+.ll-empty span { color: var(--muted); font-size: var(--text-xs); }
+.ll-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+.ll-item + .ll-item { border-top: 1px solid var(--border); }
+.ll-head { width: 100%; display: flex; gap: var(--space-2); align-items: baseline; padding: 6px 10px; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; font-size: var(--text-sm); }
+.ll-head:hover { background: var(--hover, rgba(255, 255, 255, 0.04)); }
+.ll-time { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); flex: none; }
+.ll-lvl { font-family: var(--font-mono); font-size: 11px; font-weight: 600; flex: none; }
+.ll-lvl--err { color: var(--red); }
+.ll-lvl--warn { color: var(--amber); }
+.ll-lvl--info { color: var(--muted); }
+.ll-msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ll-item--open .ll-msg { white-space: normal; }
+.ll-count { flex: none; font-size: var(--text-xs); color: var(--muted); }
+.ll-body { padding: 4px 10px 10px 10px; display: flex; flex-direction: column; gap: 6px; }
+.ll-frames { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--text-xs); }
+.ll-frame { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.ll-frame--vendor { color: var(--muted); }
+.ll-fn { font-family: var(--font-mono); color: var(--muted); }
+.ll-call { font-family: var(--font-mono); word-break: break-all; }
+.ll-link { background: none; border: 0; padding: 0; color: var(--accent); font-family: var(--font-mono); font-size: var(--text-xs); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; word-break: break-all; text-align: left; }
+.ll-actions { display: flex; gap: var(--space-2); }
+</style>

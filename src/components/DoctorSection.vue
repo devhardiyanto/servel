@@ -2,9 +2,11 @@
 // Project Doctor (fitur B): pemeriksaan cepat setelah clone, pindah branch,
 // atau git pull, dengan perbaikan satu klik. File project hanya diubah lewat
 // tombol perbaikan; keluaran perintah masuk ke Logs project.
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import UiButton from '@/components/ui/UiButton.vue'
+import UiToggle from '@/components/ui/UiToggle.vue'
+import { useConfig } from '@/composables/useConfig'
 import { useToast } from '@/composables/useToast'
 import type { Project } from '@/types/mise'
 
@@ -27,7 +29,56 @@ const fixing = ref<string | null>(null)
 const error = ref('')
 const errors = computed(() => report.value?.findings.filter((f) => f.severity === 'error').length ?? 0)
 
-async function check(): Promise<void> {
+/** Alasan pemeriksaan terakhir jalan sendiri, mis. "composer.lock changed · 10:58". */
+const autoReason = ref('')
+
+interface LockStamp { stamp: string; files: string[] }
+const watchLocks = computed(() => props.project.healthOnLockChange !== false)
+const lockFilesText = computed(() => {
+  const f = lockFiles.value
+  if (!f.length) return 'composer.lock or package-lock.json'
+  return f.length === 1 ? f[0] : `${f.slice(0, -1).join(', ')} or ${f[f.length - 1]}`
+})
+const lockFiles = ref<string[]>([])
+
+// Stempel terakhir yang sudah diperiksa, per project, di browser storage:
+// hanya kenyamanan, bila hilang pemeriksaan biasa tetap jalan saat dibuka.
+function storedStamp(id: string): string | null {
+  try {
+    return localStorage.getItem(`kova.lockStamp.${id}`)
+  } catch {
+    return null
+  }
+}
+function storeStamp(id: string, stamp: string): void {
+  try {
+    localStorage.setItem(`kova.lockStamp.${id}`, stamp)
+  } catch {
+    /* storage diblokir: abaikan */
+  }
+}
+
+/** Lockfile berubah sejak pemeriksaan terakhir: jalankan Health check sendiri. */
+async function pollLocks(first: boolean): Promise<void> {
+  const id = props.project.id
+  let s: LockStamp
+  try {
+    s = await invoke<LockStamp>('doctor_lock_stamp', { projectId: id })
+  } catch {
+    return
+  }
+  if (id !== props.project.id) return
+  lockFiles.value = s.files
+  const prev = storedStamp(id)
+  storeStamp(id, s.stamp)
+  if (first || prev === null || prev === s.stamp || !watchLocks.value || checking.value || fixing.value) return
+  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  autoReason.value = `ran because ${s.files.length === 1 ? s.files[0] : 'a lockfile'} changed · ${time}`
+  await check(true)
+}
+
+async function check(auto = false): Promise<void> {
+  if (!auto) autoReason.value = ''
   checking.value = true
   error.value = ''
   try {
@@ -38,10 +89,31 @@ async function check(): Promise<void> {
     checking.value = false
   }
 }
-watch(() => [props.project.id, props.project.path], () => {
+watch(() => [props.project.id, props.project.path], async () => {
   report.value = null
-  void check()
+  autoReason.value = ''
+  // Dibuka setelah lockfile berubah (mis. git pull saat panel tertutup): sebut sebabnya.
+  const prev = storedStamp(props.project.id)
+  await pollLocks(true)
+  const now = storedStamp(props.project.id)
+  if (prev !== null && now !== null && prev !== now && watchLocks.value) {
+    autoReason.value = 'ran because a lockfile changed since the last check'
+  }
+  void check(!!autoReason.value)
 }, { immediate: true })
+
+const LOCK_POLL_MS = 10_000
+const lockTimer = window.setInterval(() => void pollLocks(false), LOCK_POLL_MS)
+onBeforeUnmount(() => window.clearInterval(lockTimer))
+
+const { updateProject } = useConfig()
+async function toggleWatch(): Promise<void> {
+  try {
+    await updateProject(props.project.id, { healthOnLockChange: watchLocks.value ? false : null })
+  } catch (e) {
+    error.value = `Could not save: ${String(e)}`
+  }
+}
 
 async function runFix(f: Finding): Promise<void> {
   if (!f.fix) return
@@ -69,8 +141,9 @@ const sevLabel: Record<Finding['severity'], string> = { error: 'Problem', warn: 
         {{ report.findings.length ? `${report.findings.length} to look at${errors ? `, ${errors} blocking` : ''}` : 'All good' }}
       </span>
       <span v-else-if="checking" class="doc-sum" role="status">Checking…</span>
-      <UiButton size="sm" variant="quiet" :disabled="checking || !!fixing" @click="check">Check again</UiButton>
+      <UiButton size="sm" variant="quiet" :disabled="checking || !!fixing" @click="check()">Check again</UiButton>
     </div>
+    <p v-if="autoReason && !report?.unsupported" class="doc-dim doc-auto">Health check {{ autoReason }}. Kova checked the project without changing anything.</p>
     <p v-if="report?.unsupported" class="doc-dim">{{ report.unsupported }}</p>
     <template v-else-if="report">
       <p v-if="!report.findings.length" class="doc-dim">.env, dependencies{{ report.migrationsNote ? '' : ', migrations' }} and links match the code.</p>
@@ -92,6 +165,10 @@ const sevLabel: Record<Finding['severity'], string> = { error: 'Problem', warn: 
       </ul>
       <p v-if="report.migrationsNote" class="doc-dim">{{ report.migrationsNote }}</p>
       <p v-if="fixing" class="doc-dim">Running… output goes to <button type="button" class="doc-link" @click="emit('logs')">Logs</button>.</p>
+      <div v-if="lockFiles.length" class="doc-watch">
+        <UiToggle size="sm" :label="`Run Health check when ${lockFilesText} changes`" :on="watchLocks" @click="toggleWatch" />
+        <span>Run Health check when {{ lockFilesText }} changes</span>
+      </div>
     </template>
     <p v-if="error" class="doc-err" role="alert">{{ error }}</p>
   </section>
@@ -120,4 +197,6 @@ const sevLabel: Record<Finding['severity'], string> = { error: 'Problem', warn: 
   .doc-item { grid-template-columns: 16px minmax(0, 1fr); }
   .doc-item :deep(.ui-btn) { grid-column: 2; justify-self: start; }
 }
+.doc-watch { display: flex; gap: var(--space-2); align-items: center; font-size: var(--text-xs); color: var(--muted); }
+.doc-auto { color: var(--muted); }
 </style>

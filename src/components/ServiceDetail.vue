@@ -21,6 +21,8 @@ import { lastPortChange } from '@/utils/portChange'
 import { useServices } from '@/composables/useServices'
 import { useLogs } from '@/composables/useLogs'
 import { useToast } from '@/composables/useToast'
+import { useConfig } from '@/composables/useConfig'
+import RestartOnCrash from '@/components/RestartOnCrash.vue'
 import { connectionInfo, envFor, type EnvFormat } from '@/utils/connect'
 import type { ServiceDef } from '@/types/service'
 
@@ -30,6 +32,16 @@ const emit = defineEmits<{ close: [] }>()
 const services = useServices()
 const { lines } = useLogs()
 const toast = useToast()
+
+const { config, setServiceRestart } = useConfig()
+async function toggleRestart(): Promise<void> {
+  const on = (config.value.serviceNoRestart ?? []).includes(props.def.id)
+  try {
+    await setServiceRestart(props.def.id, on)
+  } catch (e) {
+    toast.error(`Could not save: ${String(e)}`)
+  }
+}
 
 const tab = ref<'connect' | 'data' | 'logs'>('connect')
 const format = ref<EnvFormat>('laravel')
@@ -208,6 +220,14 @@ function dismissPortChange(): void {
         </ul>
         <p v-else class="sd-note">{{ def.name }} keeps no data between restarts.</p>
         <p class="sd-note">Volumes stay when the service stops or Kova updates. Switching engines (WSL containers ⇄ Docker) starts with empty volumes.</p>
+      </section>
+      <section class="sd-sec">
+        <RestartOnCrash
+          :on="!(config.serviceNoRestart ?? []).includes(def.id)"
+          :subject="def.name"
+          detail="If the container stops without you asking, Kova starts it again, up to 3 times in 5 minutes. Projects that use it are not restarted."
+          @toggle="toggleRestart"
+        />
       </section>
       <section v-if="restorable" class="sd-sec">
         <h3 class="sd-label">Restore database</h3>

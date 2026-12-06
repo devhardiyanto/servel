@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Pilihan perintah di bawah field Command — hasil deteksi, lalu
-// script dari composer.json dan package.json (mis. `composer run dev`).
+// script dari composer.json dan package.json (mis. `composer run dev`), dan
+// `php artisan dev` bila Laravel-nya punya perintah itu.
 // Klik = isi field; field tetap bisa diketik bebas.
 import { computed, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
@@ -8,7 +9,7 @@ import { invoke } from '@tauri-apps/api/core'
 export interface ScriptOption {
   label: string
   command: string
-  source: 'detected' | 'composer.json' | 'package.json' | string
+  source: 'detected' | 'composer.json' | 'package.json' | 'artisan' | string
   note: string | null
 }
 
@@ -31,6 +32,12 @@ watch(() => props.path, load, { immediate: true })
 const current = computed(() => options.value.find((o) => o.command === props.modelValue.trim()) ?? null)
 // Satu pilihan = hanya hasil deteksi yang sudah terisi; tidak perlu ditampilkan.
 const visible = computed(() => options.value.length > 1)
+
+function sourceTitle(source: string): string {
+  if (source === 'detected') return 'Detected from the project files'
+  if (source === 'artisan') return 'Built-in Laravel command (13.16 and later): server, queue, log tail and Vite in one'
+  return `Script from ${source}`
+}
 </script>
 
 <template>
@@ -43,7 +50,7 @@ const visible = computed(() => options.value.length > 1)
       class="cs-opt"
       :class="{ 'cs-opt--on': current?.command === o.command }"
       :aria-pressed="current?.command === o.command"
-      :title="o.source === 'detected' ? 'Detected from the project files' : `Script from ${o.source}`"
+      :title="sourceTitle(o.source)"
       @click="emit('update:modelValue', o.command)"
     >
       <span class="cs-cmd">{{ o.label }}</span>

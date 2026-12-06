@@ -923,14 +923,14 @@ Keputusan yang mengikat semua milestone di bawah:
 
 ### AX · v3.31: Herd 2, Laravel log, pintu masuk editor
 
-- [ ] **N-A1** Starter kit di New project Laravel (None, Vue, React, Livewire), memakai installer resmi.
-- [ ] **N-A2** `php artisan dev` dikenali sebagai perintah start (di samping `composer run dev`).
-- [ ] **N-A3** Start on open: project dengan opsi ini dinyalakan saat Kova dibuka.
-- [ ] **N-A4** Self-healing: restart otomatis dev server yang berhenti sendiri, dengan jeda dan batas (pola sama dengan Processes di AH).
-- [ ] **N-A5** Health check otomatis setelah `git pull` (lockfile berubah, migrasi baru); banner port bentrok sudah ada.
+- [x] **N-A1** Starter kit di New project Laravel (None, React, Vue, Livewire). Kode selesai: `composer create-project` repo starter kit resmi (`laravel/react-starter-kit`, dst.), lalu `npm install` dan `npm run build`; pratinjau perintah ikut kit. Belum diuji sungguhan.
+- [x] **N-A2** `php artisan dev` (Laravel 13.16+) dikenali dari `vendor/.../Foundation/DevCommands.php`; jadi perintah utama di Linux/macOS, di Windows ditawarkan dengan catatan (pail butuh pcntl). Port lewat `SERVER_PORT` yang sudah di-set Kova.
+- [x] **N-A3** Start on open: Open (detail, palet) dan Copy URL pada project yang berhenti menyalakan project dan service profilnya dulu, menunggu port menjawab, baru membuka browser; langkahnya tampil di Overview dengan Cancel. Tray belum.
+- [x] **N-A4** Self-healing (`heal.rs`): dev server yang mati setelah sempat menjawab dan container service yang berhenti tanpa diminta dinyalakan lagi, maksimal 3 kali dalam 5 menit; baris `[kova]` di Logs, toast dengan View log, notifikasi OS; saklar Restart after a crash per project dan per service. Hitungan direset saat pengguna menekan Start.
+- [x] **N-A5** Health check jalan sendiri saat lockfile (`composer.lock`, `package-lock.json`, pnpm, yarn, bun) berubah, dengan sebabnya di Overview dan saklar per project; banner port bentrok menawarkan Use <port> and start. Info git (branch, jumlah commit) belum.
 - [ ] **N-A6** Keadaan kosong, gagal, dan batas restart tercapai.
-- [ ] **N-C1** Sumber Logs baru: `storage/logs/laravel.log` (tail, level, stack trace dengan frame app dan vendor).
-- [ ] **N-C2, N-C3** Halaman error Laravel membuka file dan baris di editor lewat `kova://` (Kova Editor atau VS Code, sesuai Settings).
+- [x] **N-C1** Tab Logs project Laravel: pilihan Laravel log (`laravel.log` atau file harian terbaru, 2 MB terakhir), filter level, entri sama digabung, frame vendor diringkas, klik frame membuka Kova Editor di baris itu, Copy trace. Di layar Logs utama belum.
+- [x] **N-C2, N-C3** Link `kova://open?file=..&line=..`: provider Inspector mengisi `config('app.editor') = 'kova'` bila project belum mengatur editor (Laravel membuat link `kova://open?...` untuk nama editor yang tidak dikenal), Kova terdaftar sebagai pembuka `kova://` (Windows: HKCU, Linux: xdg-mime; macOS belum), link diteruskan ke Kova yang berjalan lewat kanal kontrol, file dibuka di Kova Editor. Hanya file di dalam folder project; selain itu ditolak dengan toast Copy path. Butuh Dumps menyala (provider Inspector). "Show in Laravel log" dari editor belum.
 - [ ] **N-C4** Keadaan: log kosong, file tidak terbaca, protokol belum terdaftar.
 - [ ] Audit 008 no. 1–2: menu Open… + Recent, folder di luar Kova, tambah folder jadi workspace, Open dan Import `.code-workspace` dari Projects (WS-S0, S1, S3, S4, W1).
 - [ ] Audit 008 no. 8–9: waktu build dan ukuran image (Flow K3), baris "Service that answers on the port" (K6), baris PATH di distro yang memakai mise (L3).
@@ -986,8 +986,8 @@ Keputusan yang mengikat semua milestone di bawah:
 - [ ] **KD-S4** Data compare dan transfer.
 - [ ] **KD-S5** Import CSV/Excel.
 - [ ] **KD-R1, R2** Redis (SCAN, TTL, semua tipe) dan MongoDB (dokumen, filter).
-- [ ] **KD-X3** Settings Kova Database.
-- [ ] **N-F1–F10** Tab Database di detail project sebagai tampilan cepat dengan tombol Open in Kova Database (keputusan pemilik: tetap ada atau dipindah semua).
+- [ ] **KD-X3** Settings Kova Database, termasuk pintasan keyboard sesuai artboard X3 (disetujui pemilik, 6 Desember 2026).
+- [ ] **N-F1–F10** Tab Database di detail project tetap ada sebagai tampilan cepat, dengan tombol Open in Kova Database (keputusan pemilik, 6 Desember 2026).
 
 ### BE · v3.38: Kova Editor KE2, Source Control
 

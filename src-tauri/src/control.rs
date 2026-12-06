@@ -41,6 +41,9 @@ pub enum Action {
     /// Tampilkan jendela utama. Dikirim oleh Kova yang dibuka kedua kali,
     /// supaya hanya ada satu Kova yang berjalan.
     Show,
+    /// Buka link `kova://` (diteruskan oleh Kova yang dijalankan OS saat
+    /// link di browser diklik). Lihat `deeplink.rs`.
+    OpenUrl,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -146,6 +149,7 @@ pub fn parse_request(line: &str, token: &str) -> Result<Request, String> {
         "services" => Action::Services,
         "list" => Action::Catalog,
         "show" => Action::Show,
+        "open-url" => Action::OpenUrl,
         other => return Err(format!("unknown action: {}", other)),
     };
     let target = target.trim().to_string();
@@ -254,6 +258,14 @@ async fn handle_services(app: &AppHandle, req: &Request) -> Result<Response, Str
 }
 
 async fn handle(app: &AppHandle, req: &Request) -> Response {
+    if req.action == Action::OpenUrl {
+        // Penolakan ditampilkan di jendela Kova; pengirim cukup tahu pesannya sampai.
+        let message = match crate::deeplink::handle(app, &req.target).await {
+            Ok(()) => "opened".to_string(),
+            Err(e) => e,
+        };
+        return Response { ok: true, message, projects: Vec::new(), services: Vec::new() };
+    }
     if req.action == Action::Show {
         if let Some(w) = app.get_webview_window("main") {
             let _ = w.unminimize();
@@ -352,6 +364,19 @@ pub fn hand_off_to_running_instance(hidden: bool) -> bool {
     let (Some(port), Some(token)) = (info["port"].as_u64(), info["token"].as_str()) else { return false };
     let Ok(port) = u16::try_from(port) else { return false };
     ask_instance(port, token, if hidden { "status" } else { "show" })
+}
+
+/// Proses yang dijalankan OS untuk link `kova://`: teruskan ke Kova yang
+/// sedang berjalan. `true` = sudah diterima; proses ini harus keluar.
+pub fn forward_url(url: &str) -> bool {
+    let Some(file) = data_dir_early().map(|d| d.join("control.json")) else { return false };
+    let Ok(text) = std::fs::read_to_string(file) else { return false };
+    let Ok(info) = serde_json::from_str::<serde_json::Value>(&text) else { return false };
+    let (Some(port), Some(token)) = (info["port"].as_u64(), info["token"].as_str()) else { return false };
+    let Ok(port) = u16::try_from(port) else { return false };
+    // Satu baris: buang baris baru supaya tidak bisa menyisipkan perintah kedua.
+    let url: String = url.chars().filter(|c| *c != '\n' && *c != '\r').collect();
+    ask_instance(port, token, &format!("open-url {}", url))
 }
 
 /// Hapus `control.json` sebelum restart setelah update: proses baru dimulai

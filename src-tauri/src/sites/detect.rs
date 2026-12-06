@@ -120,6 +120,16 @@ fn detect_php_framework(dir: &Path) -> Option<Detection> {
     let requires = |name: &str| composer.as_ref().is_some_and(|c| has_key(c, "require", name));
 
     if requires("laravel/framework") && dir.join("artisan").is_file() {
+        // `php artisan dev` (Laravel 13.16+) menjalankan server, queue, pail dan
+        // Vite sekaligus; port lewat env SERVER_PORT yang selalu di-set Kova.
+        // Di Windows tetap `artisan serve`: pail butuh pcntl yang tidak ada di
+        // PHP Windows, dan artisan dev ditawarkan sebagai pilihan dengan catatan.
+        if has_artisan_dev(dir) && !cfg!(windows) {
+            return Some(
+                det("laravel", "Laravel", "php artisan dev", 8000)
+                    .why(&["laravel/framework in composer.json", "artisan dev (Laravel 13.16+)"]),
+            );
+        }
         return Some(
             det("laravel", "Laravel", "php artisan serve --host=127.0.0.1 --port={port}", 8000)
                 .why(&["laravel/framework in composer.json", "artisan"]),
@@ -145,6 +155,12 @@ fn detect_php_framework(dir: &Path) -> Option<Detection> {
         return Some(det("wordpress", "WordPress", "php -S 127.0.0.1:{port}", 8000));
     }
     None
+}
+
+/// Laravel yang terpasang punya perintah `dev` bawaan (kelas `DevCommands`,
+/// Laravel 13.16+). Dicek dari berkas di vendor, tanpa menjalankan PHP.
+pub fn has_artisan_dev(dir: &Path) -> bool {
+    dir.join("vendor/laravel/framework/src/Illuminate/Foundation/DevCommands.php").is_file()
 }
 
 fn detect_node(dir: &Path) -> Option<Detection> {
@@ -441,19 +457,36 @@ fn composer_note(text: &str, windows: bool) -> Option<String> {
 
 pub fn script_options(dir: &Path, windows: bool) -> Vec<ScriptOption> {
     let mut out: Vec<ScriptOption> = Vec::new();
-    let mut push = |o: ScriptOption| {
+    fn push(out: &mut Vec<ScriptOption>, o: ScriptOption) {
         if !o.command.is_empty() && !out.iter().any(|e| e.command == o.command) {
             out.push(o);
         }
-    };
+    }
     let d = detect(dir);
-    push(ScriptOption { label: d.command.clone(), command: d.command.clone(), source: "detected".into(), note: None });
+    push(&mut out, ScriptOption { label: d.command.clone(), command: d.command.clone(), source: "detected".into(), note: None });
+
+    if d.kind == "laravel" && has_artisan_dev(dir) {
+        let note = windows.then(|| {
+            "Also runs php artisan pail, which needs the pcntl extension that PHP on Windows does not have. If it stops right after it starts, use php artisan serve.".to_string()
+        });
+        if let Some(existing) = out.iter_mut().find(|o| o.command == "php artisan dev") {
+            // Sudah jadi hasil deteksi: cukup tambahkan catatannya.
+            existing.note = existing.note.take().or(note);
+        } else {
+            out.push(ScriptOption {
+                label: "php artisan dev".into(),
+                command: "php artisan dev".into(),
+                source: "artisan".into(),
+                note,
+            });
+        }
+    }
 
     if let Some(scripts) = read_json(&dir.join("composer.json")).and_then(|c| c.get("scripts").cloned()) {
         for key in ["dev", "serve", "start"] {
             if let Some(v) = scripts.get(key) {
                 let command = format!("composer run {}", key);
-                push(ScriptOption {
+                push(&mut out, ScriptOption {
                     label: command.clone(),
                     command,
                     source: "composer.json".into(),
@@ -471,7 +504,7 @@ pub fn script_options(dir: &Path, windows: bool) -> Vec<ScriptOption> {
                 if d.command.starts_with(&command) {
                     continue;
                 }
-                push(ScriptOption { label: command.clone(), command, source: "package.json".into(), note: None });
+                push(&mut out, ScriptOption { label: command.clone(), command, source: "package.json".into(), note: None });
             }
         }
     }
@@ -552,6 +585,33 @@ mod tests {
         assert_eq!(s.len(), 3, "build bukan dev server");
         // Di Windows, pail memberi peringatan.
         assert!(p.scripts(true)[1].2);
+    }
+
+    #[test]
+    fn laravel_with_artisan_dev_uses_it_outside_windows() {
+        let p = Proj::new("artisan-dev");
+        p.file("artisan", "")
+            .file("composer.json", r#"{"require":{"laravel/framework":"^13.16"}}"#)
+            .file("vendor/laravel/framework/src/Illuminate/Foundation/DevCommands.php", "<?php");
+        let d = p.detect();
+        assert_eq!(d.kind, "laravel");
+        if cfg!(windows) {
+            assert!(d.command.starts_with("php artisan serve"));
+        } else {
+            assert_eq!(d.command, "php artisan dev");
+        }
+        let s = p.scripts(true);
+        let dev = s.iter().find(|o| o.0 == "php artisan dev").expect("artisan dev ditawarkan");
+        assert!(dev.2, "Windows: catatan pail");
+        assert!(!p.scripts(false).iter().find(|o| o.0 == "php artisan dev").unwrap().2);
+    }
+
+    #[test]
+    fn laravel_without_artisan_dev_keeps_serve() {
+        let p = Proj::new("no-artisan-dev");
+        p.file("artisan", "").file("composer.json", r#"{"require":{"laravel/framework":"^12.0"}}"#);
+        assert!(p.detect().command.starts_with("php artisan serve"));
+        assert!(!p.scripts(false).iter().any(|o| o.0 == "php artisan dev"));
     }
 
     #[test]

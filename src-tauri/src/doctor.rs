@@ -321,6 +321,48 @@ async fn run<R: Runtime>(app: &AppHandle<R>, site: &Project, program: &str, args
     }
 }
 
+/// Lockfile yang berubah setelah `git pull` atau pindah branch.
+const LOCKFILES: [&str; 5] = ["composer.lock", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock"];
+
+/// Stempel lockfile: (nama, ukuran, mtime) per file yang ada. Berubah = dependency
+/// project berubah, jadi Health check perlu jalan lagi.
+#[derive(Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LockStamp {
+    /// Untuk dibandingkan apa adanya oleh UI.
+    pub stamp: String,
+    /// Lockfile yang ada, mis. `["composer.lock", "package-lock.json"]`.
+    pub files: Vec<String>,
+}
+
+pub fn lock_stamp(dir: &Path) -> LockStamp {
+    let mut parts = Vec::new();
+    let mut files = Vec::new();
+    for name in LOCKFILES {
+        if let Ok(m) = std::fs::metadata(dir.join(name)) {
+            let mtime = m
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|d| d.as_millis())
+                .unwrap_or(0);
+            parts.push(format!("{name}:{}:{mtime}", m.len()));
+            files.push(name.to_string());
+        }
+    }
+    LockStamp { stamp: parts.join("|"), files }
+}
+
+#[tauri::command]
+pub async fn doctor_lock_stamp(app: AppHandle, project_id: String) -> Result<LockStamp, String> {
+    let site = find_project(&app, &project_id)?;
+    if site.path.is_empty() {
+        return Ok(LockStamp { stamp: String::new(), files: vec![] });
+    }
+    let dir = PathBuf::from(&site.path);
+    tauri::async_runtime::spawn_blocking(move || lock_stamp(&dir)).await.map_err(|e| e.to_string())
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Report {
@@ -454,6 +496,20 @@ async fn apply(app: &AppHandle, site: &Project, fix_id: &str) -> Result<String, 
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn lock_stamp_changes_when_a_lockfile_changes() {
+        let dir = std::env::temp_dir().join(format!("kova-lockstamp-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(lock_stamp(&dir).stamp, "");
+        std::fs::write(dir.join("composer.lock"), "{}").unwrap();
+        let a = lock_stamp(&dir);
+        assert_eq!(a.files, vec!["composer.lock".to_string()]);
+        std::fs::write(dir.join("composer.lock"), "{\"packages\":[]}").unwrap();
+        assert_ne!(lock_stamp(&dir).stamp, a.stamp, "ukuran berubah");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
     use super::*;
 
     fn tmp(name: &str) -> PathBuf {

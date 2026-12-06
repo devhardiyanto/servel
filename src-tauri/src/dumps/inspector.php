@@ -20,6 +20,15 @@ final class InspectorServiceProvider extends ServiceProvider
 
     public function boot()
     {
+        // Link file di halaman error Laravel membuka Kova (kova://open?file=..&line=..),
+        // kecuali project sudah memilih editor sendiri di config/app.php.
+        try {
+            if (($_SERVER['KOVA_EDITOR_LINKS'] ?? getenv('KOVA_EDITOR_LINKS')) === '1' && $this->app->bound('config') && $this->app['config']->get('app.editor') === null) {
+                $this->app['config']->set('app.editor', 'kova');
+            }
+        } catch (\Throwable $e) {
+            // Tanpa link Kova; halaman error tetap tampil.
+        }
         $target = $_SERVER['VAR_DUMPER_FORMAT'] ?? null;
         if (($_SERVER['KOVA_INSPECTOR'] ?? '') !== '1' || !is_string($target) || strpos($target, 'tcp://127.0.0.1:') !== 0) {
             return;

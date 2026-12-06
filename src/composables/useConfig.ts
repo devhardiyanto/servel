@@ -44,6 +44,8 @@ export interface ConfigState {
   servicePorts?: Record<string, number>
   /** Services › Add service. */
   customServices?: ServiceDef[]
+  /** Service yang tidak dinyalakan lagi otomatis saat berhenti sendiri. */
+  serviceNoRestart?: string[]
   /** Runtimes › Add tool: tool mise tambahan (bun, rust, java…). */
   extraTools?: string[]
 }
@@ -176,6 +178,12 @@ export function useConfig() {
     if (port === null) delete next[id]
     else next[id] = port
     await commit(() => (config.value.servicePorts = next), saveImmediate)
+  }
+
+  /** Restart after a crash per service; bawaan menyala. Disimpan langsung. */
+  async function setServiceRestart(id: string, on: boolean): Promise<void> {
+    const rest = (config.value.serviceNoRestart ?? []).filter((x) => x !== id)
+    await commit(() => (config.value.serviceNoRestart = on ? rest : [...rest, id]), saveImmediate)
   }
 
   /** Tambah atau ganti custom service (id sama = ganti). Disimpan langsung. */
@@ -420,6 +428,7 @@ export function useConfig() {
     setAutoStart,
     setAutoStartProjects,
     setServicePort,
+    setServiceRestart,
     saveCustomService,
     addExtraTool,
     removeExtraTool,

@@ -207,6 +207,7 @@ pub async fn prepare<R: Runtime>(app: &AppHandle<R>, site: &crate::commands::con
     if let Some((packages, services)) = &inspector {
         entry["packages"] = Value::String(packages.clone());
         entry["services"] = Value::String(services.clone());
+        entry["editor"] = Value::Bool(true);
     }
     update_registry(&base, project_path, Some(entry));
     let existing = std::env::var("PHP_INI_SCAN_DIR").ok();
@@ -222,6 +223,8 @@ pub async fn prepare<R: Runtime>(app: &AppHandle<R>, site: &crate::commands::con
     if let Some((packages, services)) = inspector {
         env.push(("KOVA_INSPECTOR_PACKAGES".into(), packages));
         env.push(("KOVA_INSPECTOR_SERVICES".into(), services));
+        // Halaman error Laravel: link file memakai kova:// (lihat deeplink.rs).
+        env.push(("KOVA_EDITOR_LINKS".into(), "1".into()));
     }
     Some(env)
 }

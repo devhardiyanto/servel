@@ -59,6 +59,24 @@ pub fn service_stopped<R: Runtime>(app: &AppHandle<R>, service: &str) {
     send(app, &format!("{} stopped", service), "The service container is no longer running. Details are in Logs.");
 }
 
+/// Project atau service mati sendiri dan dinyalakan lagi oleh Kova.
+pub fn restarted<R: Runtime>(app: &AppHandle<R>, name: &str, attempt: usize) {
+    send(
+        app,
+        &format!("{} crashed and was restarted", name),
+        &format!("Kova started it again ({} of {} tries in 5 minutes). Details are in Logs.", attempt, crate::heal::MAX_RESTARTS),
+    );
+}
+
+/// Terlalu sering crash; Kova berhenti menyalakannya lagi.
+pub fn gave_up<R: Runtime>(app: &AppHandle<R>, name: &str) {
+    send(
+        app,
+        &format!("{} keeps crashing", name),
+        "Kova stopped restarting it so it doesn't loop. Check Logs, then start it again yourself.",
+    );
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
