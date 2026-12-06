@@ -23,6 +23,9 @@ mod mail;
 mod scaffold;
 mod debug;
 mod editor;
+mod heal;
+mod deeplink;
+mod laravel_log;
 
 use crate::commands::util::LockExt;
 use std::collections::HashMap;
@@ -108,7 +111,14 @@ pub fn run() {
     // Satu Kova saja: bila sudah ada yang berjalan, minta ia menampilkan
     // jendelanya lalu keluar. Tanpa ini tiap klik ikon membuat proses, ikon
     // tray, dan dev server kedua.
-    if control::hand_off_to_running_instance(std::env::args().any(|a| a == autostart::HIDDEN_ARG)) {
+    // Link kova:// dari browser: teruskan ke Kova yang sudah berjalan.
+    let link = deeplink::url_from_args(std::env::args());
+    if let Some(url) = &link {
+        if control::forward_url(url) {
+            return;
+        }
+    }
+    if link.is_none() && control::hand_off_to_running_instance(std::env::args().any(|a| a == autostart::HIDDEN_ARG)) {
         return;
     }
 
@@ -155,6 +165,8 @@ pub fn run() {
             debug::debug_status,
             speed::speed_status,
             doctor::doctor_check,
+            doctor::doctor_lock_stamp,
+            laravel_log::laravel_log,
             doctor::doctor_fix,
             defender::defender_status,
             defender::defender_exclude,
@@ -319,6 +331,15 @@ pub fn run() {
             mise::init(app.handle());
             sites::autostart(app.handle());
             control::start(app.handle());
+            tauri::async_runtime::spawn(deeplink::register());
+            // Kova belum berjalan saat link diklik: buka link setelah jendela siap.
+            if let Some(url) = link.clone() {
+                let handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+                    let _ = deeplink::handle(&handle, &url).await;
+                });
+            }
 
             // Jendela mulai tersembunyi dan ditampilkan frontend lewat
             // `app_ready` setelah UI ter-mount (tanpa kilatan putih). Pengaman:
@@ -506,7 +527,7 @@ pub fn run() {
                                         &format_down_message(def, id),
                                     );
                                     if prev_running == Some(true) && !runtime::take_stop_request(id) {
-                                        notify::service_stopped(&app_handle, def.map(|d| d.name.as_str()).unwrap_or(id));
+                                        heal::service_crashed(&app_handle, id, def.map(|d| d.name.as_str()).unwrap_or(id));
                                     }
                                 }
                             }
@@ -528,7 +549,7 @@ pub fn run() {
                                     &format_down_message(def, id),
                                 );
                                 if prev.get(id) == Some(&true) && !runtime::take_stop_request(id) {
-                                    notify::service_stopped(&app_handle, def.map(|d| d.name.as_str()).unwrap_or(id));
+                                    heal::service_crashed(&app_handle, id, def.map(|d| d.name.as_str()).unwrap_or(id));
                                 }
                             }
                         }

@@ -105,6 +105,14 @@ pub struct Project {
     /// Debug (Xdebug) untuk dev server dan proses pendamping project PHP ini.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub debug: bool,
+    /// Restart after a crash: dev server yang mati sendiri setelah sempat
+    /// menjawab dinyalakan lagi (lihat `heal.rs`). `None` = menyala.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub restart_on_crash: Option<bool>,
+    /// Health check jalan sendiri saat lockfile berubah (git pull, pindah
+    /// branch). `None` = menyala.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub health_on_lock_change: Option<bool>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -271,6 +279,10 @@ pub struct ConfigState {
     /// Services › Add service. Dirapikan saat dimuat (`sanitize_custom`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub custom_services: Vec<crate::commands::services::ServiceDef>,
+    /// Service yang TIDAK dinyalakan lagi otomatis saat berhenti sendiri.
+    /// Bawaan kosong = semua service memakai Restart after a crash.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub service_no_restart: Vec<String>,
 }
 
 pub fn default_true() -> bool {
@@ -358,6 +370,8 @@ fn migrate(mut cfg: ConfigState) -> ConfigState {
                 dumps: None,
                 dumps_echo: false,
                 fast_php: None,
+                restart_on_crash: None,
+                health_on_lock_change: None,
                 mail: None,
                 debug: false,
             });
@@ -393,6 +407,8 @@ fn migrate(mut cfg: ConfigState) -> ConfigState {
             dumps: None,
             dumps_echo: false,
             fast_php: None,
+            restart_on_crash: None,
+            health_on_lock_change: None,
             mail: None,
             debug: false,
         });
@@ -493,6 +509,7 @@ impl Default for ConfigState {
             onboarded: false,
             service_ports: Default::default(),
             custom_services: Vec::new(),
+            service_no_restart: Vec::new(),
         }
     }
 }
@@ -772,6 +789,7 @@ mod tests {
             onboarded: false,
             service_ports: Default::default(),
             custom_services: Vec::new(),
+            service_no_restart: Vec::new(),
         };
 
         let json = serde_json::to_string(&original).expect("serialize gagal");
@@ -874,6 +892,8 @@ mod tests {
                 dumps: None,
                 dumps_echo: false,
                 fast_php: None,
+                restart_on_crash: None,
+                health_on_lock_change: None,
                 mail: None,
                 debug: false,
             }],
@@ -883,6 +903,7 @@ mod tests {
             onboarded: true,
             service_ports: Default::default(),
             custom_services: Vec::new(),
+            service_no_restart: Vec::new(),
         };
         let json = serde_json::to_string_pretty(&cfg).expect("serialize");
 

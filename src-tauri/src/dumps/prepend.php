@@ -21,6 +21,7 @@
             'packages' => getenv('KOVA_INSPECTOR_PACKAGES') ?: null,
             'services' => getenv('KOVA_INSPECTOR_SERVICES') ?: null,
             'echo' => getenv('KOVA_DUMPS_ECHO') === '1',
+            'editor' => getenv('KOVA_EDITOR_LINKS') === '1',
         ];
     } else {
         // ServeCommand Laravel bisa menyaring env worker `php -S`, jadi cari
@@ -57,6 +58,10 @@
         // Dibaca provider Inspector: dump dikirim ke Kova dan tetap ditulis
         // ke halaman/terminal.
         $_SERVER['KOVA_DUMPS_ECHO'] = '1';
+    }
+    if (!empty($entry['editor'])) {
+        // Dibaca provider Inspector: link file di halaman error memakai kova://.
+        $_SERVER['KOVA_EDITOR_LINKS'] = '1';
     }
 
     // Inspector: hanya bila manifest paket project sudah ada (dibuat

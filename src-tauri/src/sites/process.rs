@@ -590,6 +590,15 @@ pub fn validate_env(key: &str, value: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// `start` lewat `Box<dyn Future + Send>`: restart otomatis memanggil `start`
+/// dari dalam task yang dibuat `start` sendiri.
+fn start_boxed<R: Runtime>(
+    app: AppHandle<R>,
+    site: Project,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<(), String>> + Send>> {
+    Box::pin(async move { start(&app, &site).await })
+}
+
 pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(), String> {
     validate(site)?;
     let procs = app.state::<SiteProcs>();
@@ -798,6 +807,7 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
     let wait_distro = wsl_target.as_ref().map(|w| w.distro.clone());
     let wait_port = site.port;
     let wait_cleanup = cplan.as_ref().map(|c| c.cleanup.clone());
+    let wait_site = site.clone();
     tauri::async_runtime::spawn(async move {
         let code = child.wait().await.ok().and_then(|s| s.code());
         drop(hold_stdin);
@@ -820,6 +830,7 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
         let procs = wait_app.state::<SiteProcs>();
         let mut requested = false;
         let mut hint = None;
+        let mut was_ready = false;
         {
             let mut map = procs.entries.lock_or_recover();
             if let Some(e) = map.get_mut(&wait_id) {
@@ -829,6 +840,7 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
                 }
                 requested = e.stopping;
                 let ever_ready = e.state == SiteState::Running;
+                was_ready = ever_ready;
                 e.pid = None;
                 e.exit_code = code;
                 e.state = if requested { SiteState::Stopped } else { SiteState::Exited };
@@ -857,7 +869,52 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
                 None => "the process ended".to_string(),
             };
             emit_log(&wait_app, &wait_src, &msg, Some("error"));
-            crate::notify::project_exited(&wait_app, &wait_src, code);
+            // Self-healing hanya untuk server yang sudah sempat menjawab lalu
+            // mati: perintah yang salah atau tool yang tidak ada tidak diulang.
+            let heal = was_ready && hint.is_none() && wait_site.restart_on_crash != Some(false);
+            if heal {
+                let d = crate::heal::record(&crate::heal::project_key(&wait_id));
+                emit_log(&wait_app, &wait_src, &crate::heal::log_line(d), Some("warn"));
+                let (attempt, gave_up) = match d {
+                    crate::heal::Decision::Restart(n) => (n, false),
+                    crate::heal::Decision::GiveUp(_) => (0, true),
+                };
+                if gave_up {
+                    crate::notify::gave_up(&wait_app, &wait_src);
+                } else {
+                    crate::notify::restarted(&wait_app, &wait_src, attempt);
+                }
+                crate::heal::emit(
+                    &wait_app,
+                    crate::heal::AutoRestart {
+                        kind: "project",
+                        id: wait_id.clone(),
+                        name: wait_src.clone(),
+                        attempt,
+                        max: crate::heal::MAX_RESTARTS,
+                        gave_up,
+                    },
+                );
+                if !gave_up {
+                    emit_status(&wait_app);
+                    tokio::time::sleep(crate::heal::DELAY).await;
+                    // Dijalankan atau dihentikan pengguna selama jeda: biarkan.
+                    let still_exited = wait_app
+                        .state::<SiteProcs>()
+                        .entries
+                        .lock_or_recover()
+                        .get(&wait_id)
+                        .is_some_and(|e| e.generation == generation && e.state == SiteState::Exited);
+                    if still_exited {
+                        if let Err(err) = start_boxed(wait_app.clone(), wait_site.clone()).await {
+                            emit_log(&wait_app, &wait_src, &format!("[kova] could not restart: {}", err), Some("error"));
+                        }
+                    }
+                    return;
+                }
+            } else {
+                crate::notify::project_exited(&wait_app, &wait_src, code);
+            }
             if let Some(hint) = hint {
                 emit_log(&wait_app, &wait_src, &hint, Some("error"));
             }
@@ -1195,6 +1252,8 @@ mod tests {
             dumps: None,
             dumps_echo: false,
             fast_php: None,
+            restart_on_crash: None,
+            health_on_lock_change: None,
             mail: None,
             debug: false,
         }

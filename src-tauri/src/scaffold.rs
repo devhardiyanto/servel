@@ -47,6 +47,29 @@ impl Template {
     }
 }
 
+/// Starter kit Laravel resmi (canvas NA1). `None` = Laravel polos.
+#[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum StarterKit {
+    #[default]
+    None,
+    React,
+    Vue,
+    Livewire,
+}
+
+impl StarterKit {
+    /// Paket Packagist repo starter kit resmi Laravel.
+    fn package(self) -> &'static str {
+        match self {
+            StarterKit::None => "laravel/laravel",
+            StarterKit::React => "laravel/react-starter-kit",
+            StarterKit::Vue => "laravel/vue-starter-kit",
+            StarterKit::Livewire => "laravel/livewire-starter-kit",
+        }
+    }
+}
+
 /// Satu langkah pembuatan project.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Step {
@@ -160,13 +183,22 @@ fn go_module(name: &str) -> String {
 
 /// Langkah per template. `uv` = uv tersedia (Python). `version` = versi mise
 /// yang dipilih (ditulis ke mise.toml project di langkah terakhir).
-pub fn plan(template: Template, name: &str, version: Option<&str>, uv: bool) -> Vec<Step> {
+pub fn plan(template: Template, kit: StarterKit, name: &str, version: Option<&str>, uv: bool) -> Vec<Step> {
     let mut steps = match template {
-        Template::Laravel => vec![Step::run(
-            "composer",
-            &["create-project", "laravel/laravel", name, "--no-interaction", "--prefer-dist"],
-            false,
-        )],
+        Template::Laravel => {
+            let mut s = vec![Step::run(
+                "composer",
+                &["create-project", kit.package(), name, "--no-interaction", "--prefer-dist"],
+                false,
+            )];
+            // Starter kit membawa halaman Inertia/Livewire yang dibundel Vite:
+            // tanpa build pertama, halaman awal error sampai `npm run dev`.
+            if kit != StarterKit::None {
+                s.push(Step::run("npm", &["install"], true));
+                s.push(Step::run("npm", &["run", "build"], true));
+            }
+            s
+        }
         Template::Vue => vec![
             Step::run("npm", &["create", "--yes", "vite@latest", name, "--", "--template", "vue-ts", "--no-interactive"], false),
             Step::run("npm", &["install"], true),
@@ -308,10 +340,12 @@ pub async fn scaffold_run(
     version: Option<String>,
     taken: Vec<u16>,
     connect: Option<Connect>,
+    kit: Option<StarterKit>,
 ) -> Result<Created, String> {
+    let kit = if template == Template::Laravel { kit.unwrap_or_default() } else { StarterKit::None };
     let connect = connect.unwrap_or_default();
     connect.validate(template)?;
-    let mut created = run(&app, job.clone(), template, parent, name.clone(), version.clone(), taken).await?;
+    let mut created = run(&app, job.clone(), template, kit, parent, name.clone(), version.clone(), taken).await?;
     if connect.any() {
         let target = PathBuf::from(&created.path);
         created.notes = connect_services(&app, &job, &target, &name, version.as_deref(), &connect)
@@ -325,6 +359,7 @@ pub async fn run<R: Runtime>(
     app: &AppHandle<R>,
     job: String,
     template: Template,
+    kit: StarterKit,
     parent: String,
     name: String,
     version: Option<String>,
@@ -340,7 +375,7 @@ pub async fn run<R: Runtime>(
         return Err(missing_hint("mise"));
     }
     let uv = resolve("uv", None).is_some();
-    let steps = plan(template, &name, version.as_deref(), uv);
+    let steps = plan(template, kit, &name, version.as_deref(), uv);
     lock(&app.state::<Jobs>().cancelled).remove(&job);
 
     // PATH dan env dari mise di folder induk (versi global).
@@ -746,6 +781,21 @@ async fn connect_services(
 mod tests {
     use super::*;
 
+    fn plan_t(template: Template, name: &str, version: Option<&str>, uv: bool) -> Vec<Step> {
+        plan(template, StarterKit::None, name, version, uv)
+    }
+
+    #[test]
+    fn laravel_starter_kit_uses_the_official_repo_and_builds_assets() {
+        let s = plan(Template::Laravel, StarterKit::React, "acme-shop", None, false);
+        assert_eq!(s[0].label(), "composer create-project laravel/react-starter-kit acme-shop --no-interaction --prefer-dist");
+        assert_eq!(s[1].label(), "npm install");
+        assert_eq!(s[2].label(), "npm run build");
+        assert_eq!(plan(Template::Laravel, StarterKit::None, "x", None, false).len(), 1);
+        let k: StarterKit = serde_json::from_str("\"livewire\"").unwrap();
+        assert_eq!(k, StarterKit::Livewire);
+    }
+
     #[test]
     fn database_names_and_commands() {
         assert_eq!(db_name("shop-api"), "shop_api");
@@ -814,19 +864,19 @@ mod tests {
 
     #[test]
     fn plans_use_official_commands() {
-        let l = plan(Template::Laravel, "shop-api", None, false);
+        let l = plan_t(Template::Laravel, "shop-api", None, false);
         assert_eq!(l[0].label(), "composer create-project laravel/laravel shop-api --no-interaction --prefer-dist");
-        let v = plan(Template::Vue, "docs-site", Some("22"), false);
+        let v = plan_t(Template::Vue, "docs-site", Some("22"), false);
         assert_eq!(v[0].label(), "npm create --yes vite@latest docs-site -- --template vue-ts --no-interactive");
         assert_eq!(v[1], Step::run("npm", &["install"], true));
         assert_eq!(v.last().unwrap().label(), "mise use node@22");
-        assert!(plan(Template::Nuxt, "web", None, false)[0].label().starts_with("npx --yes nuxi@latest init web"));
-        let g = plan(Template::Go, "Billing-Worker", None, false);
+        assert!(plan_t(Template::Nuxt, "web", None, false)[0].label().starts_with("npx --yes nuxi@latest init web"));
+        let g = plan_t(Template::Go, "Billing-Worker", None, false);
         assert_eq!(g[0], Step::Mkdir);
         assert_eq!(g[1].label(), "go mod init billing-worker");
         assert!(matches!(g[2], Step::Write { file: "main.go", .. }));
-        assert_eq!(plan(Template::Python, "api", None, true)[0].label(), "uv init api --app --no-workspace");
-        let venv = plan(Template::Python, "api", Some("3.12"), false);
+        assert_eq!(plan_t(Template::Python, "api", None, true)[0].label(), "uv init api --app --no-workspace");
+        let venv = plan_t(Template::Python, "api", Some("3.12"), false);
         assert_eq!(venv[0], Step::Mkdir);
         assert!(venv[1].label().ends_with("-m venv .venv"));
         assert_eq!(venv.last().unwrap().label(), "mise use python@3.12");
@@ -859,14 +909,14 @@ mod tests {
         std::fs::create_dir_all(&parent).unwrap();
         let p = parent.to_string_lossy().into_owned();
         if resolve("go", None).is_some() {
-            let c = run(&h, "j1".into(), Template::Go, p.clone(), "billing-worker".into(), None, vec![]).await.unwrap();
+            let c = run(&h, "j1".into(), Template::Go, StarterKit::None, p.clone(), "billing-worker".into(), None, vec![]).await.unwrap();
             assert_eq!(c.suggestion.detection.kind, "go");
             assert!(parent.join("billing-worker/go.mod").is_file());
             // Folder yang sudah ada ditolak, tidak ditimpa.
-            assert!(run(&h, "j2".into(), Template::Go, p.clone(), "billing-worker".into(), None, vec![]).await.is_err());
+            assert!(run(&h, "j2".into(), Template::Go, StarterKit::None, p.clone(), "billing-worker".into(), None, vec![]).await.is_err());
         }
         if resolve(if cfg!(windows) { "python" } else { "python3" }, None).is_some() || resolve("uv", None).is_some() {
-            let c = run(&h, "j3".into(), Template::Python, p.clone(), "docs-site".into(), None, vec![]).await.unwrap();
+            let c = run(&h, "j3".into(), Template::Python, StarterKit::None, p.clone(), "docs-site".into(), None, vec![]).await.unwrap();
             assert_eq!(c.suggestion.detection.kind, "python");
             assert!(c.suggestion.port >= 8000);
         }

@@ -1,0 +1,35 @@
+// Toast saat Kova menyalakan lagi project atau service yang mati sendiri
+// (self-healing, `heal.rs`). Didaftarkan sekali dari App.vue.
+import { listen } from '@tauri-apps/api/event'
+import { useToast } from '@/composables/useToast'
+
+export interface AutoRestartEvent {
+  kind: 'project' | 'service'
+  id: string
+  name: string
+  attempt: number
+  max: number
+  gaveUp: boolean
+}
+
+export function autoRestartText(e: AutoRestartEvent): string {
+  return e.gaveUp
+    ? `${e.name} crashed ${e.max + 1} times in 5 minutes. Kova stopped restarting it.`
+    : `${e.name} crashed and was restarted (${e.attempt} of ${e.max})`
+}
+
+let registered = false
+
+export function registerAutoRestartToasts(viewLog: (e: AutoRestartEvent) => void): void {
+  if (registered) return
+  registered = true
+  const toast = useToast()
+  void listen<AutoRestartEvent>('auto-restart', (ev) => {
+    const e = ev.payload
+    toast.show(autoRestartText(e), {
+      tone: e.gaveUp ? 'error' : 'info',
+      action: { label: 'View log', run: () => viewLog(e) },
+      timed: !e.gaveUp,
+    })
+  })
+}

@@ -119,6 +119,8 @@ pub async fn site_restart(app: AppHandle, project: Project) -> Result<(), String
 /// dan CLI (`control`).
 pub async fn start_with_services(app: &AppHandle, project: &Project) -> Result<(), String> {
     workers::validate(project)?;
+    // Dinyalakan pengguna (UI, tray, CLI): hitungan restart otomatis dari nol.
+    crate::heal::reset(&crate::heal::project_key(&project.id));
     start_profile_services(app, project);
     process::start(app, project).await?;
     workers::forget_missing(app, project);
@@ -128,6 +130,7 @@ pub async fn start_with_services(app: &AppHandle, project: &Project) -> Result<(
 
 pub async fn restart_with_services(app: &AppHandle, project: &Project) -> Result<(), String> {
     workers::validate(project)?;
+    crate::heal::reset(&crate::heal::project_key(&project.id));
     start_profile_services(app, project);
     workers::stop_all_for(app, &project.id).await;
     process::restart(app, project).await?;

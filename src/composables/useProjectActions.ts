@@ -24,6 +24,19 @@ const removingId = ref<string | null>(null)
 const adding = ref(false)
 /** Modal New project (dari template). */
 const creating = ref(false)
+/**
+ * Start on open: project yang sedang dinyalakan karena Open (atau Copy URL)
+ * diklik saat berhenti. Browser baru dibuka setelah port menjawab.
+ */
+export interface OpeningState {
+  /** Waktu mulai (ms), untuk "Waiting · 4 s". */
+  since: number
+  /** `true` = buka browser setelah siap; `false` = hanya Copy URL. */
+  browse: boolean
+}
+const opening = ref<Record<string, OpeningState>>({})
+/** Batas tunggu port menjawab sebelum Open dibatalkan. */
+const OPEN_TIMEOUT_MS = 180_000
 /** Project yang harus dipilih saat layar Projects dibuka (dari Logs). */
 const selectRequest = ref<string | null>(null)
 /** Tab panel detail; diubah dari luar ("Environment" di banner). */
@@ -97,12 +110,85 @@ export function useProjectActions() {
     return config.value.projects.filter((p) => p.id !== exceptId && (p.port ?? 0) > 0).map((p) => p.port as number)
   }
 
-  async function open(p: Project): Promise<void> {
+  async function browse(p: Project): Promise<void> {
     try {
       await openUrl(projectUrl(p))
     } catch {
       window.open(projectUrl(p), '_blank', 'noopener')
     }
+  }
+
+  function clearOpening(id: string): void {
+    const next = { ...opening.value }
+    delete next[id]
+    opening.value = next
+  }
+
+  /**
+   * Tunggu sampai project `running` (port menjawab). `false` bila berhenti,
+   * gagal, dibatalkan (Cancel menghapus `opening`), atau melewati batas waktu.
+   */
+  function waitUntilRunning(p: Project): Promise<boolean> {
+    return new Promise((resolve) => {
+      const started = Date.now()
+      const timer = window.setInterval(() => {
+        const state = runtime.stateOf(p.id)
+        const cancelled = !opening.value[p.id]
+        const failed = state === 'exited' || (state === 'stopped' && Date.now() - started > 3000) || !!errors.value[p.id]
+        if (state === 'running' || cancelled || failed || Date.now() - started > OPEN_TIMEOUT_MS) {
+          window.clearInterval(timer)
+          resolve(state === 'running' && !cancelled)
+        }
+      }, 250)
+    })
+  }
+
+  /**
+   * Open localhost. Project yang berhenti dinyalakan dulu (service profilnya
+   * ikut, seperti Start), lalu browser dibuka setelah port menjawab, supaya
+   * tidak membuka halaman error.
+   */
+  async function open(p: Project, opts: { browse?: boolean } = {}): Promise<void> {
+    const wantBrowse = opts.browse ?? true
+    const state = runtime.stateOf(p.id)
+    if (state === 'running' || state === 'unresponsive') {
+      if (wantBrowse) await browse(p)
+      return
+    }
+    if (!canRun(p)) {
+      setError(p.id, missingReason(p))
+      return
+    }
+    if (opening.value[p.id]) return
+    opening.value = { ...opening.value, [p.id]: { since: Date.now(), browse: wantBrowse } }
+    announce(`Starting ${p.name} before opening localhost:${p.port}`)
+    try {
+      if (state !== 'starting') await run(p, () => runtime.start(p))
+      const ready = !errors.value[p.id] && (await waitUntilRunning(p))
+      const cancelled = !opening.value[p.id]
+      if (ready && !cancelled) {
+        if (wantBrowse) await browse(p)
+        else toast.show(`${p.name} is running at ${projectUrl(p)}`)
+      } else if (!cancelled) {
+        if (!errors.value[p.id] && runtime.stateOf(p.id) === 'starting') {
+          setError(
+            p.id,
+            `localhost:${p.port} did not answer within ${OPEN_TIMEOUT_MS / 1000} seconds, so the browser was not opened. Check the log for what the server printed.`,
+          )
+        }
+        toast.show(`${p.name} wasn't opened`, { tone: 'error', action: { label: 'View log', run: () => viewLog(p) } })
+      }
+    } finally {
+      clearOpening(p.id)
+    }
+  }
+
+  /** Cancel pada Start on open: hentikan dev server yang baru dinyalakan untuk Open ini. */
+  async function cancelOpen(p: Project): Promise<void> {
+    if (!opening.value[p.id]) return
+    clearOpening(p.id)
+    await run(p, () => runtime.stop(p.id))
+    announce(`Cancelled opening ${p.name}`)
   }
 
   function viewLog(p: Project): void {
@@ -188,6 +274,8 @@ export function useProjectActions() {
       } else if (id === 'copy-url') {
         await navigator.clipboard.writeText(projectUrl(p))
         toast.show(`Copied ${projectUrl(p)}`)
+        // Start on open: alamat yang disalin langsung bisa dipakai.
+        if (!isActive(runtime.stateOf(p.id)) && canRun(p)) void open(p, { browse: false })
       } else if (id === 'settings') {
         editingId.value = p.id
       } else if (id === 'remove') {
@@ -232,6 +320,8 @@ export function useProjectActions() {
     stop: (p: Project) => run(p, () => runtime.stop(p.id)),
     restart: (p: Project) => run(p, () => runtime.restart(p)),
     open,
+    cancelOpen,
+    opening,
     viewLog,
     menuItems,
     onMenu,

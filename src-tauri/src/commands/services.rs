@@ -316,6 +316,10 @@ pub async fn check_port_conflicts(
 
 #[tauri::command]
 pub async fn services_start(app: AppHandle, services: Vec<String>) -> Result<(), String> {
+    // Dinyalakan pengguna: hitungan restart otomatis mulai dari nol.
+    for id in &services {
+        crate::heal::reset(&crate::heal::service_key(id));
+    }
     let defs = load_services_internal(&app).await?;
     crate::runtime::start(&app, &defs, &services).await
 }

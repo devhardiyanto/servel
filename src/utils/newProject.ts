@@ -10,7 +10,24 @@ export interface TemplateInfo {
   toolLabel: string
   description: string
   note?: string
-  preview: (name: string, uv: boolean) => string[]
+  preview: (name: string, uv: boolean, kit?: StarterKitId) => string[]
+}
+
+/** Starter kit Laravel resmi (canvas NA1). */
+export type StarterKitId = 'none' | 'react' | 'vue' | 'livewire'
+
+export const STARTER_KITS: { id: StarterKitId; label: string; detail: string; pkg: string }[] = [
+  { id: 'none', label: 'None', detail: 'Plain Laravel, Blade views', pkg: 'laravel/laravel' },
+  { id: 'react', label: 'React', detail: 'Inertia, TypeScript, auth pages', pkg: 'laravel/react-starter-kit' },
+  { id: 'vue', label: 'Vue', detail: 'Inertia, TypeScript, auth pages', pkg: 'laravel/vue-starter-kit' },
+  { id: 'livewire', label: 'Livewire', detail: 'Livewire, Blade, auth pages', pkg: 'laravel/livewire-starter-kit' },
+]
+
+export function laravelPreview(n: string, kit: StarterKitId = 'none'): string[] {
+  const pkg = STARTER_KITS.find((k) => k.id === kit)?.pkg ?? 'laravel/laravel'
+  const out = [`composer create-project ${pkg} ${n} --no-interaction --prefer-dist`]
+  if (kit !== 'none') out.push('npm install', 'npm run build')
+  return out
 }
 
 export const TEMPLATES: TemplateInfo[] = [
@@ -19,9 +36,9 @@ export const TEMPLATES: TemplateInfo[] = [
     label: 'Laravel',
     tool: 'php',
     toolLabel: 'PHP',
-    description: 'A new Laravel app from the official laravel/laravel package.',
+    description: 'A new Laravel app from the official laravel/laravel package or one of the official starter kits.',
     note: 'Needs Composer on PATH.',
-    preview: (n) => [`composer create-project laravel/laravel ${n} --no-interaction --prefer-dist`],
+    preview: (n, _uv, kit) => laravelPreview(n, kit),
   },
   {
     id: 'vue',

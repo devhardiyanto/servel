@@ -16,7 +16,7 @@ import { useConfig } from '@/composables/useConfig'
 import { useProjectActions } from '@/composables/useProjectActions'
 import { useToast } from '@/composables/useToast'
 import type { Project } from '@/types/mise'
-import { TEMPLATES, templateInfo, type TemplateId } from '@/utils/newProject'
+import { STARTER_KITS, TEMPLATES, templateInfo, type StarterKitId, type TemplateId } from '@/utils/newProject'
 
 const emit = defineEmits<{ added: [id: string] }>()
 const actions = useProjectActions()
@@ -45,6 +45,7 @@ const runtimes = ref<Runtimes | null>(null)
 const database = ref<'' | 'mysql' | 'postgres'>('')
 const cache = ref<'' | 'redis'>('')
 const mail = ref(true)
+const kit = ref<StarterKitId>('none')
 const migrate = ref(true)
 const notes = ref<string[]>([])
 const laravel = computed(() => template.value === 'laravel')
@@ -75,7 +76,7 @@ const versionOptions = computed(() => [
   { value: '', label: runtimes.value?.mise ? 'Default (global or PATH)' : 'Tools on PATH' },
   ...(runtimes.value?.installed ?? []).map((v) => ({ value: v, label: `${info.value.toolLabel} ${v}` })),
 ])
-const commandPreview = computed(() => info.value.preview(name.value.trim() || 'my-app', runtimes.value?.uv ?? false))
+const commandPreview = computed(() => info.value.preview(name.value.trim() || 'my-app', runtimes.value?.uv ?? false, laravel.value ? kit.value : 'none'))
 const canCreate = computed(() => phase.value === 'form' && !!name.value.trim() && !!parent.value && !nameError.value && !!target.value)
 
 async function loadRuntimes(): Promise<void> {
@@ -179,6 +180,7 @@ async function create(): Promise<void> {
       connect: laravel.value
         ? { database: database.value || null, cache: cache.value || null, mail: mail.value, migrate: !!database.value && migrate.value }
         : null,
+      kit: laravel.value ? kit.value : null,
     })
     notes.value = r.notes ?? []
     const p = await addProject(r.path, {
@@ -261,6 +263,17 @@ const title = computed(() => {
         :disabled="!runtimes"
         :help="runtimes && !runtimes.mise ? 'mise is not installed, so Kova uses the tools on PATH.' : version ? 'Kova also writes mise.toml in the new folder.' : undefined"
       />
+      <fieldset v-if="laravel" class="np-kits">
+        <legend class="np-label">Starter kit</legend>
+        <div class="np-kit-grid" role="radiogroup" aria-label="Starter kit">
+          <label v-for="k in STARTER_KITS" :key="k.id" class="np-kit" :class="{ 'np-kit--on': kit === k.id }">
+            <input v-model="kit" type="radio" name="np-kit" :value="k.id" class="np-kit-input" />
+            <b>{{ k.label }}</b>
+            <span>{{ k.detail }}</span>
+          </label>
+        </div>
+        <p v-if="kit !== 'none'" class="np-dim">Starter kits are the official Laravel repositories, downloaded with Composer, so this step needs internet. Kova also runs npm install and the first build.</p>
+      </fieldset>
       <fieldset v-if="laravel" class="np-services">
         <legend class="np-label">Services</legend>
         <div class="np-row">
@@ -350,4 +363,11 @@ const title = computed(() => {
 .np-log:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .np-cmd { color: var(--accent); }
 .np-done { color: var(--green); }
+.np-kits { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.np-kit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--space-2); }
+.np-kit { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; font-size: var(--text-sm); }
+.np-kit span { font-size: var(--text-xs); color: var(--muted); }
+.np-kit--on { border-color: var(--accent); }
+.np-kit:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.np-kit-input { position: absolute; opacity: 0; pointer-events: none; }
 </style>

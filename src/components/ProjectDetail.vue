@@ -21,12 +21,15 @@ import FrameworkChip from '@/components/FrameworkChip.vue'
 import UiStatusNotice from '@/components/ui/UiStatusNotice.vue'
 import { parseDotenv, serializeDotenv, mergeRows, summarize, type SkippedLine } from '@/utils/dotenv'
 import LogTail from '@/components/LogTail.vue'
+import LaravelLogPanel from '@/components/LaravelLogPanel.vue'
+import UiSegmented from '@/components/ui/UiSegmented.vue'
 import DumpsPanel from '@/components/DumpsPanel.vue'
 import MailPanel from '@/components/MailPanel.vue'
 import { dumpsEnabled, loadDumpsEnabled, type DumpsStatus } from '@/composables/useDumps'
 import ProcessesPanel from '@/components/ProcessesPanel.vue'
 import DebugSection from '@/components/DebugSection.vue'
 import SpeedSection from '@/components/SpeedSection.vue'
+import RestartOnCrash from '@/components/RestartOnCrash.vue'
 import DoctorSection from '@/components/DoctorSection.vue'
 import { useConfig } from '@/composables/useConfig'
 import { useLogs } from '@/composables/useLogs'
@@ -197,6 +200,59 @@ const profileServices = computed(() =>
     state: services.uiState.value[id]?.status === 'running' ? ('running' as const) : ('stopped' as const),
   })),
 )
+
+async function toggleRestartOnCrash(): Promise<void> {
+  try {
+    await useConfig().updateProject(p.value.id, { restartOnCrash: p.value.restartOnCrash === false ? null : false })
+  } catch (e) {
+    toast.error(`Could not save: ${String(e)}`)
+  }
+}
+
+/** Start on open: langkah sebelum browser dibuka (canvas NA3). */
+const openingNow = computed(() => actions.opening.value[p.value.id] ?? null)
+const nowTick = ref(Date.now())
+let tickTimer: number | undefined
+watch(openingNow, (o) => {
+  window.clearInterval(tickTimer)
+  if (o) tickTimer = window.setInterval(() => (nowTick.value = Date.now()), 1000)
+})
+onBeforeUnmount(() => window.clearInterval(tickTimer))
+const openingSeconds = computed(() =>
+  openingNow.value ? Math.max(0, Math.round((nowTick.value - openingNow.value.since) / 1000)) : 0,
+)
+type StepState = 'done' | 'now' | 'todo'
+const openSteps = computed<{ label: string; detail: string; state: StepState }[]>(() => {
+  const s = state.value
+  const servicesNeeded = p.value.startServices && profileServices.value.length > 0
+  const servicesUp = profileServices.value.every((x) => x.state === 'running')
+  const steps: { label: string; detail: string; state: StepState }[] = []
+  if (servicesNeeded) {
+    steps.push({
+      label: servicesUp ? 'Services are running' : 'Starting services',
+      detail: profileServices.value.map((x) => x.name).join(', '),
+      state: servicesUp ? 'done' : 'now',
+    })
+  }
+  const serverStarted = s === 'starting' || s === 'running'
+  steps.push({
+    label: `Starting ${p.value.command?.trim() || 'the project'}`,
+    detail: isContainerModeProject.value ? 'Container' : 'Dev server',
+    state: s === 'running' ? 'done' : serverStarted ? 'done' : 'now',
+  })
+  steps.push({
+    label: `Waiting for localhost:${p.value.port} to answer`,
+    detail: s === 'running' ? 'Answered' : `${openingSeconds.value} s`,
+    state: s === 'running' ? 'done' : serverStarted ? 'now' : 'todo',
+  })
+  steps.push({
+    label: openingNow.value?.browse === false ? 'Ready to paste the copied URL' : 'Open in browser',
+    detail: 'Only after the port answers',
+    state: 'todo',
+  })
+  return steps
+})
+const isContainerModeProject = computed(() => p.value.runMode === 'dockerfile' || p.value.runMode === 'compose')
 
 const projectLines = computed(() => lines.value.filter((l) => l.src === p.value.name))
 const recent = computed(() => projectLines.value.slice(-12))
@@ -526,6 +582,13 @@ const terminalTitle = computed(
 
 // Dumps: tab tampil bila saklarnya menyala dan project punya
 // symfony/var-dumper (backend yang memeriksa vendor/).
+/** NC1: tab Logs project Laravel bisa menampilkan storage/logs/laravel.log. */
+const laravelProject = computed(() => /laravel/i.test(p.value.kind ?? '') && !!p.value.path)
+const logSource = ref<'kova' | 'laravel'>('kova')
+const logSources = [
+  { value: 'kova', label: 'Kova output' },
+  { value: 'laravel', label: 'Laravel log' },
+]
 const dumpsSupported = ref(false)
 const dumpsCount = ref(0)
 async function checkDumps(): Promise<void> {
@@ -585,11 +648,18 @@ const tabs = computed(() => [
           <UiButton :disabled="busy" @click="actions.stop(p)"><UiIcon name="stop" />Stop</UiButton>
           <UiButton :disabled="busy" @click="actions.restart(p)"><UiIcon name="restart" />Restart</UiButton>
         </template>
+        <template v-else-if="openingNow">
+          <UiButton disabled loading>Opening localhost:{{ p.port }}</UiButton>
+          <UiButton @click="actions.cancelOpen(p)">Cancel</UiButton>
+        </template>
         <template v-else-if="state === 'starting'">
           <UiButton disabled loading>Starting…</UiButton>
           <UiButton @click="actions.stop(p)"><UiIcon name="stop" />Stop</UiButton>
         </template>
-        <UiButton v-else variant="success" :loading="busy" @click="actions.start(p)"><UiIcon v-if="!busy" name="play" />Start</UiButton>
+        <template v-else>
+          <UiButton variant="success" :loading="busy" @click="actions.start(p)"><UiIcon v-if="!busy" name="play" />Start</UiButton>
+          <UiButton :disabled="busy" title="Starts the project and its services first, then opens the browser when the port answers" @click="actions.open(p)"><UiIcon name="external" />Open localhost:{{ p.port }}</UiButton>
+        </template>
 
       </div>
     </header>
@@ -597,12 +667,24 @@ const tabs = computed(() => [
     <UiTabs v-model="tab" :tabs="tabs" label="Project details" id-base="pd" overflow="menu" />
 
     <div v-if="tab === 'overview'" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
+      <section v-if="openingNow" class="pd-open" aria-live="polite" :aria-label="`Starting ${p.name} before opening`">
+        <h3 class="pd-open-title">{{ openingNow.browse ? 'Before the page opens' : 'Starting for the copied URL' }}</h3>
+        <ol class="pd-open-steps">
+          <li v-for="(s, i) in openSteps" :key="i" :class="`pd-step pd-step--${s.state}`">
+            <span class="pd-step-n" aria-hidden="true">{{ s.state === 'done' ? '✓' : i + 1 }}</span>
+            <span class="pd-step-tx">{{ s.label }}<span class="pd-step-d">{{ s.detail }}</span></span>
+            <span class="sr-only">{{ s.state === 'done' ? 'done' : s.state === 'now' ? 'in progress' : 'waiting' }}</span>
+          </li>
+        </ol>
+        <p class="pd-open-note">Cancel stops the dev server started for this Open. Services stay on.</p>
+      </section>
       <PortOwnerBanner
         v-if="busyPort"
         :key="busyPort"
         :port="busyPort"
         :subject="p.name"
         :suggestion="portSuggestion"
+        :suggestion-label="portSuggestion ? `Use ${portSuggestion} and start` : undefined"
         @use-port="usePort"
         @stopped="actions.start(p)"
       />
@@ -711,6 +793,13 @@ const tabs = computed(() => [
 
       <ProcessesPanel v-if="!p.runMode || p.runMode === 'command'" :project="p" />
 
+      <RestartOnCrash
+        v-if="p.path"
+        :on="p.restartOnCrash !== false"
+        :subject="p.name"
+        detail="If the dev server stops by itself after it answered, Kova starts it again, up to 3 times in 5 minutes. Each restart is in Logs."
+        @toggle="toggleRestartOnCrash"
+      />
       <SpeedSection v-if="p.path" :project="p" :running="up" />
       <DebugSection v-if="p.path" :project="p" :running="up" />
 
@@ -859,12 +948,16 @@ const tabs = computed(() => [
     </div>
 
     <div v-else class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
-      <LogTail v-if="last500.length" :lines="last500" max-height="calc(100vh - 300px)" />
-      <p v-else class="pd-dim">No output yet in this session.</p>
-      <div class="pd-env-actions">
-        <span class="pd-dim">Last 500 lines</span>
-        <UiButton @click="actions.viewLog(p)">Open in Logs</UiButton>
-      </div>
+      <UiSegmented v-if="laravelProject" v-model="logSource" :options="logSources" label="Log source" />
+      <LaravelLogPanel v-if="laravelProject && logSource === 'laravel'" :project="p" />
+      <template v-else>
+        <LogTail v-if="last500.length" :lines="last500" max-height="calc(100vh - 300px)" />
+        <p v-else class="pd-dim">No output yet in this session.</p>
+        <div class="pd-env-actions">
+          <span class="pd-dim">Last 500 lines</span>
+          <UiButton @click="actions.viewLog(p)">Open in Logs</UiButton>
+        </div>
+      </template>
     </div>
 
     <UiModal :open="newEnvOpen" title="New environment" size="sm" @close="newEnvOpen = false">
@@ -1010,4 +1103,68 @@ const tabs = computed(() => [
 .pd-containers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .pd-containers li { display: flex; gap: var(--space-2); align-items: baseline; }
 .pd-ok { color: var(--green); }
+.pd-open {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pd-open-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pd-open-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pd-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+}
+.pd-step-n {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.pd-step--done .pd-step-n {
+  border-color: var(--green);
+  color: var(--green);
+}
+.pd-step--now .pd-step-n {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.pd-step--todo {
+  color: var(--muted);
+}
+.pd-step-tx {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.pd-step-d {
+  font-size: 12px;
+  color: var(--muted);
+}
+.pd-open-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
 </style>

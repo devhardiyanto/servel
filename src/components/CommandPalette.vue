@@ -58,6 +58,10 @@ const commands = computed<PaletteCommand[]>(() => {
       list.push({ id: `p-stop-${p.id}`, label: `Stop ${p.name}`, group, keywords: kw, kind, run: () => projectRt.stop(p.id) })
     } else {
       list.push({ id: `p-start-${p.id}`, label: `Start ${p.name}`, group, keywords: `${kw} run`, kind, run: () => projectRt.start(p) })
+      if (p.port && canRun(p)) {
+        // Start on open: nyalakan dulu, browser dibuka setelah port menjawab.
+        list.push({ id: `p-open-${p.id}`, label: `Open ${p.name}`, group: `starts first · localhost:${p.port}`, keywords: `${kw} browser`, kind, run: () => actions.open(p) })
+      }
     }
   }
 

@@ -183,7 +183,23 @@ async fn user_path_value() -> String {
 #[cfg(windows)]
 fn cli_root(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     use tauri::Manager;
-    app.path().resource_dir().map(|d| d.join("cli")).map_err(|e| format!("could not find the install folder: {e}"))
+    app.path()
+        .resource_dir()
+        .map(|d| PathBuf::from(plain_path(&d.to_string_lossy())).join("cli"))
+        .map_err(|e| format!("could not find the install folder: {e}"))
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+/// Buang awalan `\\?\` (path "verbatim" dari resource_dir di Windows):
+/// cmd dan PATH tidak memahaminya, dan pengguna tidak perlu melihatnya.
+pub fn plain_path(p: &str) -> String {
+    if let Some(rest) = p.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{}", rest)
+    } else if let Some(rest) = p.strip_prefix(r"\\?\") {
+        rest.to_string()
+    } else {
+        p.to_string()
+    }
 }
 
 #[cfg(windows)]
@@ -249,6 +265,14 @@ pub async fn cli_windows_reinstall(app: tauri::AppHandle) -> Result<WinCliStatus
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn plain_path_drops_the_verbatim_prefix() {
+        assert_eq!(plain_path(r"\\?\C:\Users\dev\AppData\Local\Kova"), r"C:\Users\dev\AppData\Local\Kova");
+        assert_eq!(plain_path(r"\\?\UNC\server\share\kova"), r"\\server\share\kova");
+        assert_eq!(plain_path(r"C:\Kova"), r"C:\Kova");
+    }
+
     use super::*;
 
     #[test]
