@@ -13,6 +13,7 @@ pub mod backup;
 pub mod encoding;
 pub mod kova;
 pub mod format;
+pub mod git;
 pub mod fs;
 pub mod lsp;
 pub mod ops;
