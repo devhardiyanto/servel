@@ -3,7 +3,7 @@
 // dengan preview, CodeMirror 6, simpan dengan deteksi konflik, watcher,
 // encoding, hot exit, Quick Open (Ctrl P), palet (Ctrl Shift P), LSP, terminal.
 // Editor dibagi per grup (split): satu file hanya terbuka di satu grup.
-import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch, type Ref } from 'vue'
+import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, toRef, watch, type Ref } from 'vue'
 import { Compartment, EditorState, Prec, type Extension, type Text } from '@codemirror/state'
 import {
   EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars,
@@ -28,6 +28,11 @@ import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { indentUnit } from '@codemirror/language'
 import QuickPick, { type PickItem } from './QuickPick.vue'
 import ContextMenu, { type MenuItem } from './ContextMenu.vue'
+import KovaView from './KovaView.vue'
+import TinkerTab from './TinkerTab.vue'
+import { useQuickExtras } from './quickPrefixes'
+import { useKova } from './kovaStore'
+import { hideTinker, openTinker, tinkerStop, tinkerTab } from './tinker'
 import {
   editorRoot, indexFiles, readFile, writeFile, statFile, showMain, showLaravelLog, errorCode, errorText, type OpenOrigin,
   backupPut, backupDrop, backupList, editorInfo, watchFolder, ENCODINGS, encodingLabel, phpFormatter, formatFile,
@@ -198,6 +203,7 @@ function stash(g: Group): void {
 function activate(gi: number, i: number, focus = true): void {
   const g = groups.value[gi]
   if (!g) return
+  hideTinker()
   if (i !== g.active) saveOnFocusChange()
   fg.value = gi
   const t = g.tabs[i]
@@ -641,6 +647,8 @@ const commands: Cmd[] = [
   { label: 'View: Close Editor Group', run: () => closeGroup(fg.value) },
   { label: 'View: Toggle Word Wrap', keys: 'Alt Z', run: toggleWrap },
   { label: 'Kova: Show main window', run: () => void showMain() },
+  { label: 'Kova: Show Kova View', run: () => { side.value = 'kova' } },
+  { label: 'Kova: New Tinker Scratch', keys: 'Ctrl Alt T', run: () => openTinkerHere() },
   { label: 'Explorer: Focus', keys: 'Ctrl Shift E', run: focusTree },
   { label: 'Explorer: Undo File Operation', run: () => explorer.value?.undo() },
   { label: 'View: Toggle Terminal', keys: 'Ctrl `', run: toggleTerminal },
@@ -658,12 +666,25 @@ const commands: Cmd[] = [
   { label: 'Workspaces: Add Folder to Workspace…', run: () => void addFolderToWorkspace() },
   { label: 'Preferences: Editor Settings', keys: 'Ctrl ,', run: () => { settingsOpen.value = true } },
 ]
+// KE1 K2: `%`, `k `, `?` dan daftar prefix saat kosong (quickPrefixes.ts).
+const quickExtras = useQuickExtras(toRef(qo, 'text'), computed(() => qo.open && qo.mode === 'quick'), {
+  openQuick,
+  openFile: (path, line, col) => void openFile(path, { line, col }),
+  rel: (p) => relOf(p),
+  roots: () => roots.value,
+  recent: () => allTabs.value.map((x) => ({ label: x.name, detail: x.rel, kind: 'Open', run: () => openFile(x.path) })),
+  openTinker,
+  showSearch: (q) => { showSearch(); void nextTick(() => searchPanel.value?.focus(q, false)) },
+  showKovaView: () => { side.value = 'kova' },
+})
 const quickItems = computed<PickItem[]>(() => {
   const t = qo.text
   if (qo.mode === 'pick') {
     const q = t.trim().toLowerCase()
     return q ? qo.items.filter((it) => (it.label + ' ' + (it.detail ?? '')).toLowerCase().includes(q)) : qo.items
   }
+  const extra = quickExtras.items.value
+  if (extra) return extra
   if (t.startsWith('>')) {
     const q = t.slice(1).trim().toLowerCase()
     return commands.filter((c) => c.label.toLowerCase().includes(q))
@@ -696,10 +717,12 @@ const quickItems = computed<PickItem[]>(() => {
 })
 const quickPlaceholder = computed(() => {
   if (qo.mode === 'pick') return qo.placeholder
-  return indexing.value ? 'Indexing files…' : 'Search files by name. > for commands, : for a line'
+  return indexing.value ? 'Indexing files…' : 'Search files by name. Type ? to see all prefixes'
 })
 const quickEmpty = computed(() => {
   if (qo.mode === 'pick') return 'No match.'
+  const extra = quickExtras.empty.value
+  if (extra) return extra
   if (qo.text.startsWith('@')) {
     if (!current.value) return 'Open a file to see its symbols.'
     if (quickSymsBusy.value) return 'Loading symbols…'
@@ -814,13 +837,29 @@ function focusTree(): void {
 }
 
 // ---------- side bar
-const side = ref<'explorer' | 'search'>('explorer')
+const side = ref<'explorer' | 'search' | 'kova'>('explorer')
 const searchPanel = ref<InstanceType<typeof SearchPanel> | null>(null)
 function showSearch(replace = false): void {
   side.value = 'search'
   const v = focused.value.view
   const sel = v ? v.state.sliceDoc(v.state.selection.main.from, v.state.selection.main.to) : ''
   void nextTick(() => searchPanel.value?.focus(sel, replace))
+}
+// KE1 K6: tab Tinker untuk project Laravel jendela ini (folder file aktif bila Laravel).
+function openTinkerHere(): void {
+  const here = current.value ? rootOf(current.value.path) : root.value
+  const laravel = kovaLaravel()
+  openTinker(laravel.includes(here) || !laravel.length ? here : laravel[0])
+}
+function kovaLaravel(): string[] {
+  return roots.value.filter((r) => useKova().config.value.projects.some((p) => (p.kind ?? '').toLowerCase() === 'laravel' && samePath(p.path, r)))
+}
+function closeTinker(): void {
+  const f = tinkerTab.folder
+  tinkerTab.folder = null
+  hideTinker()
+  if (f) void tinkerStop(f).catch(() => undefined)
+  focused.value.view?.focus()
 }
 function openHit(path: string, line: number, col: number, endCol: number): void {
   void openFile(path, { line, col, endCol, preview: true })
@@ -918,6 +957,7 @@ function globalKey(e: KeyboardEvent): boolean {
     'Ctrl+Shift+U': () => togglePanel('output'),
     'Ctrl+`': toggleTerminal,
     'Ctrl+Shift+`': newTerminal,
+    'Ctrl+Alt+T': openTinkerHere,
   }
   const fn = map[c]
   if (!fn) return false
@@ -943,7 +983,7 @@ function tabKey(e: KeyboardEvent, gi: number, i: number): void {
 /** F6 / Shift F6: pindah fokus antar bagian (side bar, editor, panel). */
 function cycleParts(back: boolean): void {
   const parts: (() => boolean)[] = [
-    () => { const el = document.querySelector<HTMLElement>(side.value === 'explorer' ? '.kx-row[tabindex="0"]' : '.ks-in'); el?.focus(); return !!el },
+    () => { const el = document.querySelector<HTMLElement>(side.value === 'explorer' ? '.kx-row[tabindex="0"]' : side.value === 'kova' ? '.kv button' : '.ks-in'); el?.focus(); return !!el },
     () => { const v = focused.value.view; if (activeOf(focused.value) && v) { v.focus(); return true } return false },
     () => { if (!panelOpen.value) return false; const el = document.querySelector<HTMLElement>('.ke-pt[aria-selected="true"]'); el?.focus(); return !!el },
   ]
@@ -1607,6 +1647,9 @@ onBeforeUnmount(() => {
       <button type="button" class="ke-ab" :aria-pressed="side === 'search'" aria-label="Search" title="Search (Ctrl Shift F)" @click="showSearch()">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
       </button>
+      <button type="button" class="ke-ab" :aria-pressed="side === 'kova'" aria-label="Kova" title="Kova: project status, services, Logs" @click="side = 'kova'">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5"/></svg>
+      </button>
     </nav>
     <div class="ke-side">
       <Explorer
@@ -1615,6 +1658,7 @@ onBeforeUnmount(() => {
         @add-folder="addFolderToWorkspace"
       />
       <SearchPanel v-show="side === 'search'" ref="searchPanel" :root-name="rootName" :rel="relOf" :apply="applyReplace" @open="openHit" @toast="toast" />
+      <KovaView v-if="side === 'kova'" :roots="roots" :name="rootName" @tinker="openTinker" @add-to-kova="addToKova" />
     </div>
     <div v-if="loadError" class="ke-scrim">
       <div class="ke-modal" role="alertdialog" aria-modal="true" aria-labelledby="ke-le-t">
@@ -1632,7 +1676,7 @@ onBeforeUnmount(() => {
         <button type="button" class="ke-btn pri" @click="addToKova(notInKova[0])">Add to Kova</button>
         <button type="button" class="ke-btn" @click="kovaHintDismissed = true">Dismiss</button>
       </div>
-      <div class="ke-groups">
+      <div v-show="!tinkerTab.shown" class="ke-groups">
         <section
           v-for="(g, gi) in groups" :key="g.key" class="ke-group" :class="{ focused: gi === fg && groups.length > 1 }"
           :aria-label="groups.length > 1 ? `Editor group ${gi + 1}` : 'Editor'" @focusin="fg = gi"
@@ -1694,6 +1738,10 @@ onBeforeUnmount(() => {
           </div>
         </section>
       </div>
+      <TinkerTab
+        v-if="tinkerTab.folder" v-show="tinkerTab.shown" :key="tinkerTab.folder" :folder="tinkerTab.folder" :name="baseName(tinkerTab.folder)"
+        :file-count="allTabs.length" @open="(p, l) => openFile(p, { line: l })" @close="closeTinker"
+      />
       <section v-show="panelOpen" class="ke-panel" aria-label="Panel">
         <div class="ke-ptabs" role="tablist" aria-label="Panel">
           <button v-for="pt in (['problems', 'output', 'terminal'] as const)" :key="pt" type="button" role="tab" class="ke-pt" :aria-selected="panelTab === pt" @click="showPanelTab(pt)">

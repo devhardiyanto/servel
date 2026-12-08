@@ -446,6 +446,31 @@ Kova Editor dan Dumps lulus UAT pemilik (1 Desember 2026) dan tidak lagi berlabe
 | TC-AX33 | Grup acme dengan 3 project: klik **Open** di header grup, lalu kembali ke Kova. Pilih acme-api › Kova Editor. | Satu jendela berisi 3 folder; tombol grup menjadi **Show window**; tombol project juga Show window dan memfokuskan jendela grup itu (bukan jendela kedua). | ⬜ | ⬜ | | |
 | TC-AX34 | Kova Editor satu folder (shop-api) › Explorer › **Add folder to workspace…**, pilih shop-web (belum project), nama `shop`, Make workspace. | Grup shop berisi shop-api dan shop-web (shop-web ditambah dengan hasil deteksi, tidak dijalankan); jendela workspace terbuka, jendela shop-api tertutup. Tidak ada file .code-workspace yang ditulis. | ⬜ | ⬜ | | |
 
+## AY · Kova Editor KE1 (v3.33)
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-AY20 | Kova Editor, folder acme-api. Ctrl P tanpa mengetik. | Daftar dimulai dengan prefix: Go to File, Show and Run Commands `>`, Search for Text `%`, Go to Symbol in Editor `@`, Go to Line `:`, Kova actions `k`; di bawahnya file yang terbuka. Pilih satu prefix: kotak terisi prefix itu. | ⬜ | ⬜ | |  |
+| TC-AY21 | Ctrl P, ketik `?`. | Hanya daftar prefix. Placeholder kotak kosong: "Search files by name. Type ? to see all prefixes". | ⬜ | ⬜ | |  |
+| TC-AY22 | Ctrl P, ketik `%Invoice::latest`. | Setelah jeda singkat muncul baris yang cocok (isi baris, detail `app/...php:12`). Enter membuka file di baris dan kolom itu. Satu huruf saja (`%I`): pesan minta minimal 2 huruf. | ⬜ | ⬜ | |  |
+| TC-AY23 | Ctrl P, `%` dengan kata yang muncul lebih dari 200 kali. | Hanya 200 hasil pertama, ditambah baris "Showing the first 200 matches. Open Search for all of them" yang membuka side bar Search dengan kata itu. | ⬜ | ⬜ | |  |
+| TC-AY24 | Ctrl P, `>`, `@`, `:12`, dan `kernel`. | Perilaku lama tetap: perintah, simbol, Go to line 12, cari file `kernel` (bukan aksi Kova). | ⬜ | ⬜ | |  |
+| TC-AY25 | acme-api berhenti. Ctrl P, ketik `k ` lalu `start`. | Aksi "Start dev server" (detail `acme-api · stopped`). Enter: dev server menyala, sama dengan Start di jendela Kova. | ⬜ | ⬜ | |  |
+| TC-AY26 | acme-api berjalan. Ctrl P, `k restart`, lalu `k logs`, `k services`, `k show`. | Restart dev server, Open Logs (jendela utama ke depan di Logs project itu), Open Services (layar Services), Show in Kova (Projects dengan acme-api terpilih). | ⬜ | ⬜ | |  |
+| TC-AY27 | Folder yang bukan project Kova (mis. docs-site). Ctrl P, `k `. | Hanya Show Kova view dan Show main window; teks kosong menjelaskan folder ini bukan project Kova bila tidak ada yang cocok. | ⬜ | ⬜ | |  |
+| TC-AY28 | Klik ikon Kova (kubus) di activity bar. acme-api berhenti. | View Kova: Dev server stopped dengan perintah dan port, tombol **Start acme-api**, catatan Dumps dan Mail kosong sampai project berjalan; Services profil dengan status per service; Logs "No output since this window opened". | ⬜ | ⬜ | |  |
+| TC-AY29 | Di view Kova klik Start, tunggu berjalan. Lalu Restart, Open, Stop. | Status berubah starting lalu running tanpa reload (event site-status-changed). Baris Logs terakhir ikut bertambah. Open membuka http://localhost:<port>. Stop: kembali stopped. Jendela Kova menampilkan status yang sama. | ⬜ | ⬜ | |  |
+| TC-AY30 | Profil acme-api berisi MySQL dan Redis, Redis mati. View Kova. | Redis "stopped", MySQL ":3306"; **Start services** menyalakan service profil tanpa mematikan yang lain. Engine container mati: status service "unknown" dengan penjelasan, bukan "stopped". | ⬜ | ⬜ | |  |
+| TC-AY31 | Workspace grup acme (acme-api, acme-shop, docs-site). View Kova. | Satu bagian per project Kova dengan nama project; docs-site di "Not in Kova" dengan Add to Kova. Tab dan Shift Tab mencapai semua tombol, fokus terlihat; F6 dari side bar mencapai tombol pertama view Kova. | ⬜ | ⬜ | |  |
+| TC-AY32 | Project Laravel acme-api. Ctrl Alt T (atau `k tinker` › New Tinker scratch, atau tombol Tinker di view Kova). | Tab **Tinker** dengan label "Tinker acme-api" menggantikan area editor; tab Files kembali ke file yang terbuka. Tidak ada proses yang berjalan sebelum Run (status "Not started"). | ⬜ | ⬜ | |  |
+| TC-AY33 | Tinker: tulis `Invoice::query()->count();` dan `Invoice::latest()->first()?->amount;`, Ctrl Enter tanpa pilihan. | Run pertama menyalakan php artisan tinker (PHP versi project dari mise, env project). Kolom Result: tiap pernyataan `› kode` lalu `= nilai`, judul run dengan waktu, lama ms, dan "booted Laravel in N ms". Run kedua lebih cepat, variabel dari run sebelumnya masih ada. | ⬜ | ⬜ | | Butuh project Laravel dengan database |
+| TC-AY34 | Pilih satu baris saja, Ctrl Enter. | Hanya pernyataan yang dipilih berjalan; klik `› kode` memindah kursor ke barisnya. | ⬜ | ⬜ | |  |
+| TC-AY35 | Tulis `Invoce::count();` lalu `$after = 1;`, Run. | Error "Class \"Invoce\" not found" dengan kelas Error dan link "scratch line N" yang menunjuk baris itu; `$after = 1;` ditandai Not run: an earlier statement failed. | ⬜ | ⬜ | | Butuh project Laravel dengan database |
+| TC-AY36 | Tulis `foo(1,` (kurung tidak ditutup), Run. | Tidak ada yang dijalankan; pesan "Line N: a ( is not closed." | ⬜ | ⬜ | |  |
+| TC-AY37 | Tulis `sleep(40);`, Run. | Setelah 30 detik: "Stopped after 30 s. Tinker was restarted, so variables from earlier runs are gone." Run berikutnya menyalakan sesi baru. `echo str_repeat('x', 300000);`: keluaran dipotong dengan catatan 64 KB / 256 KB. | ⬜ | ⬜ | |  |
+| TC-AY38 | Folder tanpa `artisan`, atau project Laravel tanpa `vendor` / tanpa laravel/tinker. Buka Tinker. | Run nonaktif dengan alasan jujur: bukan project Laravel, "Run composer install", atau "composer require laravel/tinker --dev". | ⬜ | ⬜ | |  |
+| TC-AY39 | Tinker berjalan. Tutup tab Tinker (×), lalu ulangi dan tutup jendela editor. | Proses php artisan tinker berhenti (Task Manager / `ps`), tidak tertinggal. Isi scratch tetap ada saat Tinker dibuka lagi untuk project yang sama. | ⬜ | ⬜ | |  |
+
 ## W · Khusus Windows
 
 | ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |

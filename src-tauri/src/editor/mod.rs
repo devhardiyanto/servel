@@ -19,6 +19,7 @@ pub mod ops;
 pub mod recent;
 pub mod search;
 pub mod term;
+pub mod tinker;
 pub mod watch;
 
 use std::collections::HashMap;
@@ -284,6 +285,7 @@ pub fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
         }
         lsp::stop_window(window.app_handle(), window.label());
         term::stop_window(window.app_handle(), window.label());
+        tinker::stop_window(window.app_handle(), window.label());
         watch::stop_window(window.app_handle(), window.label());
     }
 }
