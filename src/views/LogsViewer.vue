@@ -6,7 +6,8 @@ import UiInput from '@/components/ui/UiInput.vue'
 import UiSegmented from '@/components/ui/UiSegmented.vue'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import UiToggle from '@/components/ui/UiToggle.vue'
-import { useLogFocus } from '@/composables/useLogFocus'
+import { useLogFocus, type LogFocus } from '@/composables/useLogFocus'
+import LaravelLogPanel from '@/components/LaravelLogPanel.vue'
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useLogs } from '@/composables/useLogs'
 import { useLogCopy } from '@/composables/useLogCopy'
@@ -34,6 +35,11 @@ const projectNames = computed(() => useConfig().config.value.projects.map((p) =>
 interface SourceTab { value: string; label: string; match: (src: string) => boolean }
 const KOVA_SRC = new Set(['KOVA', 'ENV', 'PHP'])
 
+/** Project Laravel dengan folder: punya storage/logs/laravel.log. */
+const laravelProjects = computed(() =>
+  useConfig().config.value.projects.filter((p) => /laravel/i.test(p.kind ?? '') && !!p.path),
+)
+
 const sourceTabs = computed<SourceTab[]>(() => {
   const names = new Set(projectNames.value)
   const present = new Set(lines.value.map((l) => l.src))
@@ -48,9 +54,17 @@ const sourceTabs = computed<SourceTab[]>(() => {
     out.push({ value: `svc:${d.id}`, label: d.name, match: (s) => s === src })
   }
   if (present.has('MISE')) out.push({ value: 'mise', label: 'mise', match: (s) => s === 'MISE' })
+  // Laravel log (canvas NC1): file log project, bukan baris di buffer Logs.
+  if (laravelProjects.value.length) out.push({ value: 'laravel', label: 'Laravel log', match: () => false })
   out.push({ value: 'kova', label: 'Kova', match: (s) => KOVA_SRC.has(s) })
   return out
 })
+
+const laravelName = ref('')
+const laravelProject = computed(
+  () => laravelProjects.value.find((p) => p.name === laravelName.value) ?? laravelProjects.value[0] ?? null,
+)
+const onLaravel = computed(() => activeTab.value === 'laravel')
 
 const activeTab = ref('all')
 const activeSource = computed(() => sourceTabs.value.find((t) => t.value === activeTab.value) ?? sourceTabs.value[0])
@@ -279,13 +293,25 @@ function scrollToBottom(): void {
 
 const { handleKeydown, handleCopy, focusContainer } = useLogCopy(logAreaRef, filteredLines)
 
-onMounted(async () => {
-  // Dibuka dari "View log" di kartu project: langsung ke output project itu.
-  const wanted = useLogFocus().take()
-  if (wanted && projectNames.value.includes(wanted)) {
-    activeTab.value = 'projects'
-    projectFilter.value = wanted
+/** Dibuka dari "View log" (output project) atau "Show in Laravel log" (editor). */
+function applyFocus(wanted: LogFocus | null): void {
+  if (!wanted || !projectNames.value.includes(wanted.name)) return
+  if (wanted.source === 'laravel' && laravelProjects.value.some((p) => p.name === wanted.name)) {
+    activeTab.value = 'laravel'
+    laravelName.value = wanted.name
+    return
   }
+  activeTab.value = 'projects'
+  projectFilter.value = wanted.name
+}
+const logFocus = useLogFocus()
+// Layar Logs sudah terbuka saat permintaan datang.
+watch(logFocus.pending, (f) => {
+  if (f) applyFocus(logFocus.take())
+})
+
+onMounted(async () => {
+  applyFocus(logFocus.take())
   document.addEventListener('keydown', handleFindKey)
   document.addEventListener('keydown', handleKeydown)
   logAreaRef.value?.addEventListener('copy', handleCopy)
@@ -353,6 +379,7 @@ function triggerDownload(text: string, filename: string): void {
         @update:model-value="activeTab = $event"
       />
       <div class="lv-header__right">
+        <template v-if="!onLaravel">
         <div class="lv-search">
         <UiIcon name="search" class="lv-search__i" />
         <UiInput
@@ -382,6 +409,8 @@ function triggerDownload(text: string, filename: string): void {
         <UiButton variant="quiet" :disabled="tabLines.length === 0" @click="clearView">
           {{ clearTarget.label === 'all' ? 'Clear all' : `Clear ${clearTarget.label}` }}
         </UiButton>
+        </template>
+        <UiButton v-else-if="laravelProject" @click="projectActions.openProject(laravelProject)">Open project</UiButton>
       </div>
     </header>
 
@@ -404,6 +433,23 @@ function triggerDownload(text: string, filename: string): void {
       >
         {{ c.name }}<span v-if="c.errors > 0" class="lv-chip__err">{{ c.errors }}</span>
       </button>
+    </div>
+
+    <!-- Laravel log: satu project Laravel dipilih lewat chip. -->
+    <div v-if="onLaravel && laravelProjects.length > 1" class="lv-chips" role="group" aria-label="Laravel projects">
+      <button
+        v-for="p in laravelProjects"
+        :key="p.id"
+        class="lv-chip"
+        :class="{ 'lv-chip--active': laravelProject?.id === p.id }"
+        :aria-pressed="laravelProject?.id === p.id"
+        @click="laravelName = p.name"
+      >
+        {{ p.name }}
+      </button>
+    </div>
+    <div v-if="onLaravel && laravelProject" class="lv-laravel" v-bind="tabPanelAttrs('lv', activeTab)">
+      <LaravelLogPanel :key="laravelProject.id" :project="laravelProject" />
     </div>
 
     <!-- Proses di dalam satu project (prefiks concurrently). -->
@@ -441,7 +487,7 @@ function triggerDownload(text: string, filename: string): void {
       </template>
     </UiBanner>
 
-    <div ref="logAreaRef" class="lv-area" v-bind="tabPanelAttrs('lv', activeTab)" tabindex="0" @click="focusContainer" @scroll.passive="onAreaScroll">
+    <div v-show="!onLaravel" ref="logAreaRef" class="lv-area" v-bind="onLaravel ? {} : tabPanelAttrs('lv', activeTab)" tabindex="0" @click="focusContainer" @scroll.passive="onAreaScroll">
       <button v-if="hiddenCount > 0" type="button" class="lv-older" @click.stop="showOlder">
         Show {{ Math.min(hiddenCount, RENDER_STEP).toLocaleString() }} older lines
         <span class="lv-older__count">({{ hiddenCount.toLocaleString() }} hidden)</span>
@@ -485,7 +531,7 @@ function triggerDownload(text: string, filename: string): void {
       </EmptyState>
     </div>
 
-    <footer class="lv-footer">
+    <footer v-show="!onLaravel" class="lv-footer">
       <span class="lv-footer__stats">
         {{ filteredLines.length }}<template v-if="filterWords.length > 0 || problemsOnly"> of {{ tabLines.length }}</template> lines
         <span v-if="errorCount > 0" class="lv-footer__errors">&nbsp;· {{ errorCount }} errors</span>
@@ -555,6 +601,8 @@ function triggerDownload(text: string, filename: string): void {
 }
 
 /* Baris kedua: proses di dalam project terpilih, sedikit menjorok. */
+.lv-laravel { flex: 1; min-height: 0; overflow: auto; padding: var(--space-3) var(--space-5); background: var(--bg); }
+
 .lv-chips--parts { padding-left: calc(var(--space-4) + var(--space-3)); }
 
 .lv-chip {

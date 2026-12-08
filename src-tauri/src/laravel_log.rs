@@ -235,6 +235,30 @@ pub fn view(dir: &Path) -> LogView {
     }
 }
 
+fn same_path(a: &str, b: &str) -> bool {
+    let norm = |s: &str| s.trim().replace('\\', "/").to_lowercase();
+    norm(a) == norm(b)
+}
+
+/// Ringkasan entri terbaru yang menunjuk `file:line` (lokasi exception atau
+/// salah satu frame), untuk baris "Opened from a kova:// link" di editor.
+pub fn note_for(entries: &[Entry], file: &str, line: Option<u32>) -> Option<String> {
+    let hits = |f: &str, l: Option<u32>| same_path(f, file) && (line.is_none() || l == line);
+    let e = entries.iter().rev().find(|e| {
+        e.file.as_deref().is_some_and(|f| hits(f, e.line)) || e.frames.iter().any(|fr| hits(&fr.file, fr.line))
+    })?;
+    let class = e.exception.as_deref().map(|c| c.rsplit('\\').next().unwrap_or(c).to_string());
+    Some(match class {
+        Some(c) => format!("{}: {}", c, e.message),
+        None => e.message.clone(),
+    })
+}
+
+/// [`note_for`] dari log project di `dir` (bagian akhir file saja).
+pub fn note_in(dir: &Path, file: &str, line: Option<u32>) -> Option<String> {
+    note_for(&view(dir).entries, file, line)
+}
+
 #[tauri::command]
 pub async fn laravel_log(app: AppHandle, project_id: String) -> Result<LogView, String> {
     let cfg = crate::commands::config::load_config(&app)?;
@@ -288,6 +312,16 @@ mod tests {
         assert_eq!(e[1].level, "INFO");
         assert_eq!(e[2].message, "Slow query");
         assert!(e[0].raw.contains("[stacktrace]"));
+    }
+
+    #[test]
+    fn finds_the_entry_for_a_link() {
+        let e = parse(SAMPLE);
+        let f = "/home/dev/code/acme-shop/app/Http/Controllers/InvoiceController.php";
+        let note = note_for(&e, f, Some(42)).unwrap();
+        assert_eq!(note, "QueryException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'invoices.paid'");
+        assert!(note_for(&e, f, Some(7)).is_none(), "baris lain tidak cocok");
+        assert!(note_for(&e, "/home/dev/code/acme-shop/routes/web.php", None).is_none());
     }
 
     #[test]

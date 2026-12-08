@@ -17,6 +17,7 @@ const emit = defineEmits<{
   deleted: [paths: string[]]
   changed: [paths: string[]]
   toast: [text: string, action?: { label: string; run: () => void }]
+  addFolder: []
 }>()
 
 type Op = { kind: 'move'; from: string; to: string } | { kind: 'trash'; paths: string[] } | { kind: 'create'; path: string }
@@ -446,6 +447,9 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
       </button>
       <button type="button" class="kx-icon" aria-label="New folder" title="New folder" @click="startNew('folder')">
         <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M2 4h4l1.5 1.5H14V13H2z M8 8v3.5 M6.25 9.75h3.5"/></svg>
+      </button>
+      <button v-if="roots.length === 1" type="button" class="kx-icon" aria-label="Add folder to workspace…" title="Add folder to workspace…" @click="emit('addFolder')">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M1.5 3.5h4l1.5 1.5h5.5v3 M1.5 3.5V12h6 M12 9.5v5 M9.5 12h5"/></svg>
       </button>
       <button type="button" class="kx-icon" aria-label="Refresh" title="Refresh" @click="refreshAll">
         <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.5 M13 2.5V5h-2.5"/></svg>

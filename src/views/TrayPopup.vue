@@ -23,7 +23,12 @@ const { runtime, stateOf } = useProjectRuntime()
 const version = ref('')
 const defs = ref<ServiceDef[]>([])
 const running = ref<Record<string, boolean>>({})
-const busy = ref<Record<string, boolean>>({})
+/**
+ * Start on open (canvas NA3): project yang sedang dinyalakan untuk Open.
+ * Penantiannya di Rust (`site_open`), bukan di sini: popup ini disembunyikan
+ * saat kehilangan fokus dan timer di webview tersembunyi bisa diperlambat.
+ */
+const opening = ref<string[]>([])
 const error = ref('')
 const root = ref<HTMLElement | null>(null)
 
@@ -164,15 +169,17 @@ const allRows = computed<Row[]>(() =>
     })
     // Environment yang dipakai, bila bukan Default.
     const env = info?.envName ? ` · ${info.envName}` : ''
+    // Start on open: klik lagi membatalkan (dev server yang baru dinyalakan berhenti).
+    if (opening.value.includes(p.id)) return row('starting', 'opening… · Cancel', `starting, opens localhost:${p.port} when it answers`, 'Cancel', false)
     if (st === 'running') return row('running', `:${p.port}${env}`, `running${env ? ` with ${info?.envName}` : ''}`, `Open localhost:${p.port}`, false)
     if (st === 'unresponsive') return row('unresponsive', `:${p.port}`, 'not answering', `Open localhost:${p.port}`, false)
     if (st === 'starting') return row('starting', 'starting…', 'starting', '', true)
     if (!runnable(p)) return row('stopped', 'not set up', 'not set up yet', '', true)
     if (st === 'exited') {
       const code = info?.exitCode !== null && info?.exitCode !== undefined ? ` (${info.exitCode})` : ''
-      return row('exited', `exited${code} · Start`, `exited${code}`, 'Start', false)
+      return row('exited', `exited${code} · Open`, `exited${code}`, `Start and open localhost:${p.port}`, false)
     }
-    return row('stopped', 'Start', 'stopped', 'Start', false)
+    return row('stopped', 'Open', 'stopped', `Start and open localhost:${p.port}`, false)
   }),
 )
 
@@ -246,13 +253,18 @@ async function onProject(r: Row): Promise<void> {
     await hide()
     return
   }
-  busy.value = { ...busy.value, [p.id]: true }
+  if (opening.value.includes(p.id)) {
+    await invoke('site_open_cancel', { id: p.id }).catch((e) => (error.value = String(e)))
+    return
+  }
+  // Ditandai langsung; event `site-opening-changed` menyusul dari Rust.
+  opening.value = [...opening.value, p.id]
   try {
-    await invoke('site_start', { project: p })
+    if (await invoke<boolean>('site_open', { project: p })) await hide()
   } catch (e) {
-    error.value = String(e)
+    error.value = `${p.name} wasn't opened: ${String(e)}`
   } finally {
-    busy.value = { ...busy.value, [p.id]: false }
+    opening.value = await invoke<string[]>('sites_opening').catch(() => opening.value.filter((id) => id !== p.id))
   }
 }
 
@@ -335,6 +347,7 @@ onMounted(async () => {
     defs.value = []
   }
   await refresh()
+  opening.value = await invoke<string[]>('sites_opening').catch(() => [])
   unlisten.push(
     await listen<Record<string, boolean>>('container-status-snapshot', (e) => {
       running.value = { ...e.payload }
@@ -344,6 +357,7 @@ onMounted(async () => {
       running.value = { ...running.value, [e.payload.service]: e.payload.running }
       settlePending()
     }),
+    await listen<string[]>('site-opening-changed', (e) => (opening.value = e.payload)),
     await listen('tray-popup-shown', async () => {
       // Tiap kali dibuka mulai dari tampilan ringkas.
       showAll.value = false
@@ -394,7 +408,7 @@ onUnmounted(() => {
             v-for="r in b.rows"
             :key="r.project.id"
             class="tp-item"
-            :disabled="r.disabled || busy[r.project.id]"
+            :disabled="r.disabled"
             @click="onProject(r)"
           >
             <StatusDot :state="r.dot" />

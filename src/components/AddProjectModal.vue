@@ -14,7 +14,7 @@ import { useConfig } from '@/composables/useConfig'
 import { samePath } from '@/utils/paths'
 
 const emit = defineEmits<{ added: [id: string] }>()
-const { adding, selectRequest } = useProjectActions()
+const { adding, addingPath, selectRequest } = useProjectActions()
 const { config } = useConfig()
 const toast = useToast()
 
@@ -40,7 +40,13 @@ async function pick(): Promise<void> {
 }
 
 watch(adding, (on) => {
-  if (on) void pick()
+  if (!on) return
+  // Folder sudah dipilih di tempat lain (Add to Kova di editor): tanpa dialog.
+  if (addingPath.value) {
+    pickError.value = ''
+    path.value = addingPath.value
+    addingPath.value = null
+  } else void pick()
 })
 
 function showExisting(): void {

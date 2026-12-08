@@ -29,6 +29,9 @@ import { useVersionContext } from './composables/useVersionContext'
 import UnsavedChangesModal from './components/UnsavedChangesModal.vue'
 import { registerAutoRestartToasts } from './composables/useAutoRestart'
 import { useLogFocus } from './composables/useLogFocus'
+import { useEditorEntry } from './composables/useEditorEntry'
+import { useProjectActions } from './composables/useProjectActions'
+import { editorSpike } from './editor/api'
 import { useUnsavedGuard } from './composables/useUnsavedGuard'
 
 // Onboarding hanya sampai pernah diselesaikan sekali. Sampai config
@@ -132,7 +135,10 @@ const versionCtx = useVersionContext()
 // terminal) memeriksa ulang engine dan mise, jadi hasil deteksi lama tidak
 // bertahan sampai Kova ditutup. Paling sering sekali per 10 detik.
 let lastFocusCheck = 0
+const editorEntry = useEditorEntry()
 function onWindowFocus(): void {
+  // Status jendela editor (Open / Show window) selalu diperbarui saat kembali.
+  void editorEntry.refresh()
   const now = Date.now()
   if (now - lastFocusCheck < 10_000) return
   lastFocusCheck = now
@@ -150,6 +156,24 @@ onMounted(() => {
       action: { label: 'Copy path', run: () => void navigator.clipboard?.writeText(e.payload.path).catch(() => undefined) },
     })
   })
+  // S3: "Add to Kova" di editor untuk folder yang bukan project membuka Add
+  // project dengan folder itu; Kova tidak menambahkannya diam-diam.
+  void listen<{ path: string }>('kova-add-project', (e) => {
+    const actions = useProjectActions()
+    void setView('projects')
+    actions.addingPath.value = e.payload.path
+    actions.adding.value = true
+  })
+  void listen<{ name: string; folders: string[] }>('kova-make-workspace', (e) => {
+    void editorEntry.makeWorkspace(e.payload.name, e.payload.folders)
+  })
+  // NC3: "Show in Laravel log" di Kova Editor → Logs › Laravel log project itu.
+  void listen<{ projectId: string }>('kova-show-laravel-log', (e) => {
+    const p = useConfig().config.value.projects.find((x) => x.id === e.payload.projectId)
+    if (!p) return
+    useLogFocus().focusLaravel(p.name)
+    void setView('logs')
+  })
   registerAutoRestartToasts((e) => {
     if (e.kind === 'project') useLogFocus().focusProject(e.name)
     void setView('logs')
@@ -162,8 +186,19 @@ onMounted(() => {
   void restoreServiceSelection()
   lastFocusCheck = Date.now()
   window.addEventListener('focus', onWindowFocus)
+  window.addEventListener('keydown', onOpenFolderKey)
 })
-onUnmounted(() => window.removeEventListener('focus', onWindowFocus))
+onUnmounted(() => {
+  window.removeEventListener('focus', onWindowFocus)
+  window.removeEventListener('keydown', onOpenFolderKey)
+})
+
+/** Ctrl O (Cmd O): Open folder… di Kova Editor dari mana pun di Kova (S0, S1). */
+function onOpenFolderKey(e: KeyboardEvent): void {
+  if (!editorSpike.value || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'o' || !(e.ctrlKey || e.metaKey)) return
+  e.preventDefault()
+  void editorEntry.openFolder()
+}
 </script>
 
 <template>

@@ -16,6 +16,7 @@ pub mod format;
 pub mod fs;
 pub mod lsp;
 pub mod ops;
+pub mod recent;
 pub mod search;
 pub mod term;
 pub mod watch;
@@ -107,19 +108,35 @@ fn canonical_dir(folder: &str) -> Result<PathBuf, String> {
 
 /// File yang dibuka di baris tertentu (mis. dari path:line di Logs).
 #[derive(serde::Serialize, Clone)]
-struct OpenAt {
-    path: String,
-    line: Option<u32>,
+pub struct OpenAt {
+    pub path: String,
+    pub line: Option<u32>,
+    /// Asal pembukaan untuk baris info di atas editor (canvas NC3):
+    /// `link` (kova://) atau `laravel-log` (frame di Laravel log).
+    pub origin: Option<String>,
+    /// Ringkasan error, mis. `ErrorException: Attempt to read property ...`.
+    pub note: Option<String>,
 }
 
 /// Buka folder di Kova Editor, atau fokuskan jendela yang sudah membukanya.
-/// `file` dan `line` (opsional) membuka file itu di baris tersebut.
-/// `async` karena membuat jendela dari command sinkron bisa macet di Windows.
+/// `file` dan `line` (opsional) membuka file itu di baris tersebut; `origin`
+/// dan `note` (opsional) mengisi baris "Opened from ..." dengan tombol Show in
+/// Laravel log. `async` karena membuat jendela dari command sinkron bisa macet
+/// di Windows.
 #[tauri::command]
-pub async fn editor_open(app: AppHandle, folder: String, file: Option<String>, line: Option<u32>) -> Result<String, String> {
+pub async fn editor_open(
+    app: AppHandle,
+    folder: String,
+    file: Option<String>,
+    line: Option<u32>,
+    origin: Option<String>,
+    note: Option<String>,
+) -> Result<String, String> {
     let root = canonical_dir(&folder)?;
     let name = root.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| fs::display_path(&root));
-    open_window(app, Workspace { name, folders: vec![root], single: true }, file, line).await
+    let origin = origin.filter(|o| o == "link" || o == "laravel-log");
+    let at = file.map(|path| OpenAt { path, line, origin, note: note.map(|n| n.chars().take(300).collect()) });
+    open_window(app, Workspace { name, folders: vec![root], single: true }, at).await
 }
 
 /// Buka beberapa folder sebagai satu workspace (grup project Kova atau
@@ -138,17 +155,33 @@ pub async fn editor_open_workspace(app: AppHandle, name: String, folders: Vec<St
         return Err("none of the folders exist on this PC".to_string());
     }
     let name = if name.trim().is_empty() { "Workspace".to_string() } else { name.trim().to_string() };
-    open_window(app, Workspace { name, single: list.len() == 1, folders: list }, None, None).await
+    open_window(app, Workspace { name, single: list.len() == 1, folders: list }, None).await
 }
 
-async fn open_window(app: AppHandle, ws: Workspace, file: Option<String>, line: Option<u32>) -> Result<String, String> {
-    let label = label_for_folders(&ws.folders);
+async fn open_window(app: AppHandle, ws: Workspace, at: Option<OpenAt>) -> Result<String, String> {
+    recent::record(&app, &ws.name, &ws.folders, !ws.single);
+    let mut label = label_for_folders(&ws.folders);
+    // S5: satu folder satu jendela. Folder yang sudah jadi anggota jendela
+    // workspace dibuka lewat jendela itu, bukan jendela kedua.
+    if ws.single && app.get_webview_window(&label).is_none() {
+        let owner = app
+            .state::<EditorRoots>()
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|(_, w)| w.folders.contains(&ws.folders[0]))
+            .map(|(l, _)| l.clone());
+        if let Some(l) = owner {
+            label = l;
+        }
+    }
     if let Some(w) = app.get_webview_window(&label) {
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
-        if let Some(path) = file {
-            let _ = app.emit_to(label.as_str(), "kova-editor-open", OpenAt { path, line });
+        if let Some(at) = at {
+            let _ = app.emit_to(label.as_str(), "kova-editor-open", at);
         }
         return Ok(label);
     }
@@ -157,10 +190,16 @@ async fn open_window(app: AppHandle, ws: Workspace, file: Option<String>, line: 
     app.state::<EditorRoots>().0.lock().unwrap().insert(label.clone(), ws.clone());
 
     let mut url = format!("index.html?view=editor&root={}", encode_query(&display));
-    if let Some(f) = &file {
-        url.push_str(&format!("&file={}", encode_query(f)));
-        if let Some(l) = line {
+    if let Some(at) = &at {
+        url.push_str(&format!("&file={}", encode_query(&at.path)));
+        if let Some(l) = at.line {
             url.push_str(&format!("&line={}", l));
+        }
+        if let Some(o) = &at.origin {
+            url.push_str(&format!("&from={}", encode_query(o)));
+        }
+        if let Some(n) = &at.note {
+            url.push_str(&format!("&note={}", encode_query(n)));
         }
     }
     let built = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(url.into()))
@@ -210,6 +249,31 @@ pub fn editor_show_main(app: AppHandle) {
         let _ = w.show();
         let _ = w.set_focus();
     }
+}
+
+#[derive(serde::Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct ShowLaravelLog {
+    project_id: String,
+}
+
+/// "Show in Laravel log" (canvas NC3): bawa jendela utama ke depan di
+/// Logs › Laravel log project yang memuat `file`.
+#[tauri::command]
+pub fn editor_show_laravel_log(app: AppHandle, file: String) -> Result<(), String> {
+    let cfg = crate::commands::config::load_config(&app)?;
+    let roots: Vec<String> = cfg.projects.iter().map(|p| p.path.clone()).collect();
+    let root = crate::deeplink::owning_project(std::path::Path::new(&file), &roots)
+        .ok_or("This file is not inside a project in Kova.")?;
+    let project = cfg
+        .projects
+        .iter()
+        .filter(|p| !p.path.is_empty())
+        .find(|p| std::fs::canonicalize(&p.path).ok().as_deref() == Some(root.as_path()))
+        .ok_or("This file is not inside a project in Kova.")?;
+    editor_show_main(app.clone());
+    app.emit("kova-show-laravel-log", ShowLaravelLog { project_id: project.id.clone() })
+        .map_err(|e| e.to_string())
 }
 
 /// Jendela editor ditutup biasa (bukan disembunyikan seperti jendela utama).
@@ -297,7 +361,7 @@ fn watch_crashes(win: &tauri::WebviewWindow, ws: Workspace) {
                         let _ = w.destroy();
                     }
                     tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-                    let _ = open_window(app, ws, None, None).await;
+                    let _ = open_window(app, ws, None).await;
                 });
             }
             Ok(())

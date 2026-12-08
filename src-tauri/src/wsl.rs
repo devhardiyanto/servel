@@ -167,6 +167,83 @@ pub async fn wsl_path_tools(distro: String) -> Result<Vec<ToolCurrent>, String> 
     tools_in(&d, "~").await
 }
 
+/// Versi tool di PATH distro yang bukan milik mise (canvas L3: baris "PATH",
+/// mis. Go dari apt di `/usr/bin/go`). Satu baris per tool:
+/// `@<bin>\t<versi>\t<path>\t<paket dpkg atau kosong>`.
+const PATH_VERSIONS_SCRIPT: &str = r#"for b in go node php python3; do
+  for p in $(type -ap "$b" 2>/dev/null); do
+    case "$p" in */mise/*) continue ;; esac
+    case "$b" in
+      go) v=$("$p" env GOVERSION 2>/dev/null) ;;
+      node) v=$("$p" -v 2>/dev/null) ;;
+      php) v=$("$p" -r 'echo PHP_VERSION;' 2>/dev/null) ;;
+      python3) v=$("$p" -c 'import platform;print(platform.python_version())' 2>/dev/null) ;;
+    esac
+    [ -n "$v" ] || continue
+    pkg=$(dpkg -S "$p" 2>/dev/null || dpkg -S "$(readlink -f "$p")" 2>/dev/null)
+    printf '@%s\t%s\t%s\t%s\n' "$b" "$v" "$p" "${pkg%%:*}"
+    break
+  done
+done
+true"#;
+
+/// Tool di PATH distro di luar mise.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PathTool {
+    /// Nama tab Runtimes: `go`, `node`, `php`, `python`.
+    pub tool: String,
+    pub version: String,
+    /// Path Linux binary, mis. `/usr/bin/go`.
+    pub path: String,
+    /// Paket dpkg pemilik binary (artinya dipasang lewat apt), bila ada.
+    pub package: Option<String>,
+}
+
+/// Parse keluaran `PATH_VERSIONS_SCRIPT`.
+pub fn parse_path_versions(out: &str) -> Vec<PathTool> {
+    let mut list = Vec::new();
+    for l in out.lines() {
+        let Some(rest) = l.trim_end_matches('\r').strip_prefix('@') else { continue };
+        let mut f = rest.split('\t');
+        let (Some(bin), Some(ver), Some(path)) = (f.next(), f.next(), f.next()) else { continue };
+        let tool = match bin {
+            "python3" => "python",
+            "go" | "node" | "php" => bin,
+            _ => continue,
+        };
+        let version = ver.trim();
+        let version = match tool {
+            "go" => version.strip_prefix("go").unwrap_or(version),
+            "node" => version.strip_prefix('v').unwrap_or(version),
+            _ => version,
+        };
+        if version.is_empty() || !path.starts_with('/') || list.iter().any(|t: &PathTool| t.tool == tool) {
+            continue;
+        }
+        let package = f.next().map(str::trim).filter(|p| !p.is_empty()).map(str::to_string);
+        list.push(PathTool { tool: tool.to_string(), version: version.to_string(), path: path.to_string(), package });
+    }
+    list
+}
+
+/// Runtimes › WSL dengan mise (canvas L3): versi di PATH distro di luar mise,
+/// ditampilkan dengan chip PATH karena Kova tidak bisa mengganti atau menghapusnya.
+#[tauri::command]
+pub async fn wsl_path_versions(distro: String) -> Result<Vec<PathTool>, String> {
+    let crate::mise::Host::Wsl(d) = crate::mise::host_of(&Some(distro))? else { return Err("no distro".into()) };
+    let out = silent_command("wsl.exe")
+        .args(["-d", &d, "--cd", "~", "--exec", "bash", "-lc", PATH_VERSIONS_SCRIPT])
+        .env("WSL_UTF8", "1")
+        .kill_on_drop(true)
+        .output();
+    let out = tokio::time::timeout(std::time::Duration::from_secs(30), out)
+        .await
+        .map_err(|_| format!("{d} did not answer within 30 s"))?
+        .map_err(|e| format!("could not run wsl.exe: {e}"))?;
+    Ok(parse_path_versions(&String::from_utf8_lossy(&out.stdout)))
+}
+
 /// Folder php.ini yang dibaca `php` di distro (Linux path), dari `php --ini`.
 #[tauri::command]
 pub async fn wsl_php_ini_dir(distro: String) -> Result<String, String> {
@@ -224,6 +301,37 @@ mod php_ini_tests {
         let none = "Configuration File (php.ini) Path: /home/dev/.local/share/mise/installs/php/8.4.14/lib\nLoaded Configuration File:         (none)\n";
         assert_eq!(super::parse_php_ini_dir(none).as_deref(), Some("/home/dev/.local/share/mise/installs/php/8.4.14/lib"));
         assert_eq!(super::parse_php_ini_dir("bash: php: command not found"), None);
+    }
+}
+
+#[cfg(test)]
+mod path_versions_tests {
+    use super::*;
+
+    #[test]
+    fn path_versions_outside_mise() {
+        let out = "@go\tgo1.22.2\t/usr/bin/go\tgolang-go\n@node\tv18.19.1\t/usr/bin/node\tnodejs\n@python3\t3.12.3\t/usr/bin/python3\tpython3-minimal\r\n@php\t8.3.6\t/home/dev/bin/php\t\n";
+        let t = parse_path_versions(out);
+        assert_eq!(t.len(), 4);
+        assert_eq!(t[0], PathTool { tool: "go".into(), version: "1.22.2".into(), path: "/usr/bin/go".into(), package: Some("golang-go".into()) });
+        assert_eq!(t[1].version, "18.19.1");
+        assert_eq!((t[2].tool.as_str(), t[2].package.as_deref()), ("python", Some("python3-minimal")));
+        assert_eq!(t[3].package, None, "not from apt: path only");
+    }
+
+    #[test]
+    fn path_versions_skip_noise_and_duplicates() {
+        let out = "bash: warning\n@go\t\t/usr/bin/go\t\n@go\tgo1.21.0\trelative/go\t\n@ruby\t3.2\t/usr/bin/ruby\t\n@go\tgo1.22.2\t/usr/local/go/bin/go\n@go\tgo1.20\t/usr/bin/go\tgolang-go\n";
+        let t = parse_path_versions(out);
+        assert_eq!(t.len(), 1);
+        assert_eq!((t[0].version.as_str(), t[0].path.as_str(), t[0].package.as_deref()), ("1.22.2", "/usr/local/go/bin/go", None));
+        assert!(parse_path_versions("").is_empty());
+    }
+
+    #[test]
+    fn path_versions_script_skips_mise_dirs() {
+        assert!(PATH_VERSIONS_SCRIPT.contains("*/mise/*) continue"));
+        assert!(PATH_VERSIONS_SCRIPT.contains("dpkg -S"));
     }
 }
 
