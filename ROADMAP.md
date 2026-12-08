@@ -923,7 +923,7 @@ Keputusan yang mengikat semua milestone di bawah:
 
 ### AX · v3.31: Herd 2, Laravel log, pintu masuk editor
 
-v3.31.0 (6 Desember 2026) berisi N-A1–N-A5 dan N-C1–N-C3. Sisa AX (pintu masuk editor, Flow K/L, keadaan N-A6/N-C4) dirilis sebagai v3.32.0. Uji: TC-AX1 sampai TC-AX12.
+v3.31.0 (6 Desember 2026) berisi N-A1–N-A5 dan N-C1–N-C3. Sisa AX (pintu masuk editor, Flow K/L, keadaan N-A6/N-C4) dirilis sebagai v3.32.0. Uji: TC-AX1 sampai TC-AX16.
 
 - [x] **N-A1** Starter kit di New project Laravel (None, React, Vue, Livewire). Kode selesai: `composer create-project` repo starter kit resmi (`laravel/react-starter-kit`, dst.), lalu `npm install` dan `npm run build`; pratinjau perintah ikut kit. Belum diuji sungguhan.
 - [x] **N-A2** `php artisan dev` (Laravel 13.16+) dikenali dari `vendor/.../Foundation/DevCommands.php`; jadi perintah utama di Linux/macOS, di Windows ditawarkan dengan catatan (pail butuh pcntl). Port lewat `SERVER_PORT` yang sudah di-set Kova.
@@ -935,7 +935,7 @@ v3.31.0 (6 Desember 2026) berisi N-A1–N-A5 dan N-C1–N-C3. Sisa AX (pintu mas
 - [x] **N-C2, N-C3** Link `kova://open?file=..&line=..`: provider Inspector mengisi `config('app.editor') = 'kova'` bila project belum mengatur editor (Laravel membuat link `kova://open?...` untuk nama editor yang tidak dikenal), Kova terdaftar sebagai pembuka `kova://` (Windows: HKCU, Linux: xdg-mime; macOS belum), link diteruskan ke Kova yang berjalan lewat kanal kontrol, file dibuka di Kova Editor. Hanya file di dalam folder project; selain itu ditolak dengan toast Copy path. Butuh Dumps menyala (provider Inspector). "Show in Laravel log" dari editor belum.
 - [ ] **N-C4** Keadaan: log kosong, file tidak terbaca, protokol belum terdaftar.
 - [ ] Audit 008 no. 1–2: menu Open… + Recent, folder di luar Kova, tambah folder jadi workspace, Open dan Import `.code-workspace` dari Projects (WS-S0, S1, S3, S4, W1).
-- [ ] Audit 008 no. 8–9: waktu build dan ukuran image (Flow K3), baris "Service that answers on the port" (K6), baris PATH di distro yang memakai mise (L3).
+- [x] Audit 008 no. 8–9: K3 baris Image di Overview mode Dockerfile (`built 11:02 in 38 s · 24.1 MB`): waktu dan ukuran dari `image list --format json` engine, lama build diukur skrip run (`Image built in N s`); nilai yang tidak dilaporkan engine ditulis "size not reported by wslc". K6 pilihan "Service that answers on the port" di Project settings mode Compose dengan Port on this PC / Port in the container; bila compose belum memetakan port project ke service itu, Kova menambah override `127.0.0.1:<port>:<port container>`; Overview menampilkan Answers on. L3 baris PATH (versi di luar mise, `apt · /usr/bin/go`) di Runtimes › WSL yang memakai mise. Uji: TC-AX13 sampai TC-AX16. Belum diuji dengan wslc sungguhan (nama subperintah image di wslc belum dipastikan).
 
 ### AY · v3.33: Kova Editor KE1, shell dan Tinker
 

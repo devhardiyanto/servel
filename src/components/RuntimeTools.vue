@@ -65,13 +65,20 @@ async function checkDistroMise(): Promise<void> {
   if (loc.value !== d) return
   distroMise.value = v
   pathTools.value = []
+  pathVersions.value = []
   // Canvas L2: tanpa mise, tunjukkan versi yang sudah ada di PATH distro.
   if (v === null) {
     const found = await invoke<{ tool: string; version: string }[]>('wsl_path_tools', { distro: d }).catch(() => [])
     if (loc.value === d) pathTools.value = found
+  } else {
+    // Canvas L3: dengan mise, versi di PATH yang bukan milik mise (mis. apt) tetap tampil.
+    const found = await invoke<PathTool[]>('wsl_path_versions', { distro: d }).catch(() => [])
+    if (loc.value === d) pathVersions.value = found
   }
 }
 const pathTools = ref<{ tool: string; version: string }[]>([])
+interface PathTool { tool: string; version: string; path: string; package: string | null }
+const pathVersions = ref<PathTool[]>([])
 
 async function copyMiseCommand(): Promise<void> {
   try {
@@ -192,6 +199,8 @@ onUnmounted(() => {
 })
 
 const rows = computed(() => data.value[key()]?.versions ?? [])
+/** Baris PATH (canvas L3): hanya di distro yang memakai mise. */
+const pathRow = computed(() => (loc.value && distroMise.value ? pathVersions.value.find((t) => t.tool === tool.value) ?? null : null))
 const rtInstall = useRuntimeInstall()
 const isFresh = (version: string): boolean => rtInstall.fresh.value.has(freshKey(tool.value, version, distroArg.value))
 // The job lives in useRuntimeInstall, so it survives leaving this page.
@@ -374,7 +383,7 @@ const tabs = computed(() => TOOLS.value.map((t) => ({ value: t.value, label: t.l
     </UiBanner>
 
     <template v-else>
-      <EmptyState v-if="rows.length === 0" :title="`No ${meta.label} versions yet`" icon="lines">
+      <EmptyState v-if="rows.length === 0 && !pathRow" :title="`No ${meta.label} versions yet`" icon="lines">
         Install one here, or add {{ tool }} to a project's mise.toml. Kova installs it with mise.
       </EmptyState>
       <table v-else class="rtt-table">
@@ -402,8 +411,18 @@ const tabs = computed(() => TOOLS.value.map((t) => ({ value: t.value, label: t.l
               <UiMenu v-else :items="menuItems(r)" :label="`${meta.label} ${r.version} actions`" @select="onMenu(r, $event)" />
             </td>
           </tr>
+          <tr v-if="pathRow" title="Installed outside mise. Kova cannot switch or remove it.">
+            <td class="rtt-mono rtt-ver">{{ pathRow.version }}</td>
+            <td><UiChip>PATH</UiChip></td>
+            <td class="rtt-used rtt-mono">{{ pathRow.package ? `apt · ${pathRow.path}` : pathRow.path }}</td>
+            <td class="rtt-act"><span class="sr-only">Installed outside mise. Kova cannot switch or remove it.</span></td>
+          </tr>
         </tbody>
       </table>
+      <p v-if="pathRow" class="rtt-dim">
+        PATH = {{ meta.label }} {{ pathRow.version }} installed in {{ loc }} without mise{{ pathRow.package ? ` (apt package ${pathRow.package})` : '' }}.
+        It runs where no mise version applies. Kova cannot switch or remove it.
+      </p>
     </template>
 
     <UiBanner v-if="installing" tone="info" :title="`Installing ${toolLabel(installing.tool)} ${installing.version}${installing.distro ? ` in ${installing.distro}` : ''}`">

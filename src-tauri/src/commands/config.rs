@@ -160,6 +160,10 @@ pub struct ContainerSpec {
     /// Service compose yang tidak dijalankan karena Kova sudah punya.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub skip_compose_services: Vec<String>,
+    /// Service compose yang menjawab di port project (canvas K6). Kosong =
+    /// tidak dipilih; Kova tidak menambah pemetaan port.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub compose_service: String,
 }
 
 /// Satu environment project selain Default.

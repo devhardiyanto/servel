@@ -36,8 +36,9 @@ const removing = computed(() => config.value.projects.find((p) => p.id === remov
 const form = ref({ name: '', path: '', command: '', port: '', profileId: '', startServices: false, autoStart: false, wsl: false })
 // Run with (Flow K): Command, Dockerfile, atau Compose.
 const runMode = ref<RunMode>('command')
-const cform = ref({ dockerfile: '', containerPort: '', joinServices: true, composeFile: '', skip: [] as string[] })
-const cinfo = ref<{ dockerfile: boolean; composeFile: string | null; composeServices: string[]; exposePort: number | null } | null>(null)
+const cform = ref({ dockerfile: '', containerPort: '', joinServices: true, composeFile: '', skip: [] as string[], composeService: '' })
+interface ComposePort { service: string; host: number | null; followsProjectPort: boolean; container: number }
+const cinfo = ref<{ dockerfile: boolean; composeFile: string | null; composeServices: string[]; composePorts: ComposePort[]; exposePort: number | null } | null>(null)
 /** File container yang ada di folder (canvas K1: "Found in the folder"). */
 const foundFiles = computed(() => [cinfo.value?.dockerfile ? 'Dockerfile' : '', cinfo.value?.composeFile ?? ''].filter(Boolean))
 // Pindah ke Dockerfile dengan port kosong: isi dari EXPOSE.
@@ -59,12 +60,45 @@ async function loadContainerInfo(): Promise<void> {
   cinfo.value = null
   if (!form.value.path) return
   try {
-    cinfo.value = await invoke('project_container_info', { path: form.value.path })
+    cinfo.value = await invoke('project_container_info', { path: form.value.path, composeFile: cform.value.composeFile.trim() || null })
   } catch {
     cinfo.value = null
   }
 }
 watch(() => form.value.path, loadContainerInfo)
+let composeFileTimer: ReturnType<typeof setTimeout> | undefined
+watch(() => cform.value.composeFile, () => {
+  clearTimeout(composeFileTimer)
+  composeFileTimer = setTimeout(() => void loadContainerInfo(), 300)
+})
+
+// Canvas K6: service compose yang menjawab di port project.
+const answerOptions = computed(() => {
+  const names = cinfo.value?.composeServices ?? []
+  const list = cform.value.composeService && !names.includes(cform.value.composeService) ? [cform.value.composeService, ...names] : names
+  return [{ value: '', label: 'Not chosen' }, ...list.map((n) => ({ value: n, label: n }))]
+})
+const answerPorts = computed(() => (cinfo.value?.composePorts ?? []).filter((x) => x.service === cform.value.composeService))
+// Belum dipilih: usulkan service yang sudah memetakan port project, lalu yang punya port.
+watch([runMode, cinfo], () => {
+  if (runMode.value !== 'compose' || cform.value.composeService || !cinfo.value) return
+  const ports = cinfo.value.composePorts
+  const port = Number(form.value.port)
+  const pick = ports.find((x) => x.followsProjectPort || (port > 0 && x.host === port)) ?? ports.find((x) => x.host !== null)
+  if (pick) cform.value.composeService = pick.service
+})
+/** Kalimat di bawah pilihan: port mana yang dipakai dan siapa yang memetakannya. */
+const answerNote = computed(() => {
+  const svc = cform.value.composeService
+  const port = form.value.port.trim() || 'the project port'
+  const file = cform.value.composeFile.trim() || cinfo.value?.composeFile || 'the compose file'
+  if (!svc) return `Kova only checks that something answers on ${port}.`
+  const own = answerPorts.value.find((x) => x.followsProjectPort || (x.host !== null && String(x.host) === form.value.port.trim()))
+  if (own?.followsProjectPort) return `${file} publishes \${PORT} for ${svc}; Kova sets PORT to ${port}.`
+  if (own) return `${file} already publishes ${port} for ${svc}; Kova adds nothing.`
+  const cport = containerPort(cform.value.containerPort) || answerPorts.value[0]?.container || port
+  return `Kova adds 127.0.0.1:${port} to ${svc}:${cport} when it starts compose.`
+})
 const formDistro = computed(() => wslDistro(form.value.path))
 const formError = ref('')
 const portState = ref<{ free: boolean; reason: string; suggestion: number | null } | null>(null)
@@ -95,6 +129,7 @@ watch(editing, (p) => {
     joinServices: c.joinServices ?? true,
     composeFile: c.composeFile ?? '',
     skip: [...(c.skipComposeServices ?? [])],
+    composeService: c.composeService ?? '',
   }
   void loadContainerInfo()
 })
@@ -167,7 +202,7 @@ async function save(): Promise<void> {
   if (form.value.port.trim() !== '' && projectPort(form.value.port) === null) return void (formError.value = 'Use a port from 1024 to 65535.')
   if (portChecking.value) return void (formError.value = 'Still checking the port. Try again in a moment.')
   if (portState.value && !portState.value.free) return void (formError.value = portState.value.reason)
-  if (runMode.value === 'dockerfile' && containerPort(cform.value.containerPort) === null) {
+  if (runMode.value !== 'command' && containerPort(cform.value.containerPort) === null) {
     return void (formError.value = 'Port in the container must be 1 to 65535.')
   }
   const other = config.value.projects.find((x) => x.id !== p.id && samePath(x.path, form.value.path))
@@ -196,6 +231,7 @@ async function save(): Promise<void> {
         joinServices: cform.value.joinServices,
         composeFile: cform.value.composeFile.trim(),
         skipComposeServices: cform.value.skip,
+        composeService: runMode.value === 'compose' ? cform.value.composeService : '',
       },
     })
     if (pathChanged) await versionCtx.refresh()
@@ -260,6 +296,32 @@ async function confirmRemove(): Promise<void> {
       <template v-if="runMode === 'compose'">
         <UiBanner v-if="engine === 'wslc'" tone="warn" title="Compose needs the Docker engine">WSL containers has no compose yet. Switch the engine in Settings › Services, or use Dockerfile.</UiBanner>
         <UiInput v-model="cform.composeFile" label="Compose file" mono :placeholder="cinfo?.composeFile ?? 'compose.yaml'" :help="cinfo?.composeServices.length ? `Found: ${cinfo.composeServices.join(', ')}` : 'No compose file found in the folder'" />
+        <UiInput
+          v-model="cform.composeService"
+          label="Service that answers on the port"
+          as="select"
+          :options="answerOptions"
+          :help="cform.composeService ? 'Kova waits for this one before showing Running' : ''"
+        />
+        <div class="pdl-grid2">
+          <UiInput
+            v-model="form.port"
+            label="Port on this PC"
+            mono
+            placeholder="8000"
+            :help="portState?.free ? `${form.port} is free` : ''"
+            :error="portState && !portState.free ? portState.reason : ''"
+          />
+          <UiInput
+            v-model="cform.containerPort"
+            label="Port in the container"
+            mono
+            :disabled="!cform.composeService"
+            :placeholder="answerPorts[0] ? String(answerPorts[0].container) : form.port || '8080'"
+            :help="answerPorts[0] && !cform.containerPort ? 'Empty = the port in the compose file' : ''"
+          />
+        </div>
+        <p class="pdl-hint">{{ answerNote }}</p>
         <div v-if="overlapping.length" class="pdl-overlap">
           <span class="pdl-label">Also a Kova service</span>
           <label v-for="n in overlapping" :key="n" class="pdl-toggle">
@@ -289,6 +351,7 @@ async function confirmRemove(): Promise<void> {
       </p>
       <CommandSuggestions v-if="runMode === 'command'" v-model="form.command" :path="form.path" />
       <UiInput
+        v-if="runMode !== 'compose'"
         v-model="form.port"
         label="Port"
         mono
