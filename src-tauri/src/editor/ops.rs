@@ -114,6 +114,50 @@ pub fn free_name(dir: &Path, name: &str) -> PathBuf {
     unreachable!()
 }
 
+/// Nama "Keep both" saat memindah ke folder yang sudah punya nama itu (canvas
+/// F5): `web.php` → `web (1).php`, `web (2).php`, … Folder: `app (1)`.
+pub fn keep_both_name(dir: &Path, name: &str, is_dir: bool) -> PathBuf {
+    let (stem, ext) = match name.rfind('.') {
+        Some(i) if i > 0 && !is_dir => (&name[..i], &name[i..]),
+        _ => (name, ""),
+    };
+    for n in 1..10_000 {
+        let p = dir.join(format!("{stem} ({n}){ext}"));
+        if !exists(&p) {
+            return p;
+        }
+    }
+    dir.join(format!("{stem} ({}){ext}", std::process::id()))
+}
+
+/// Ukuran dan waktu ubah untuk dialog nama bentrok.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EntryInfo {
+    pub dir: bool,
+    pub size: u64,
+    /// Milidetik sejak epoch.
+    pub modified: u64,
+}
+
+#[tauri::command]
+pub fn editor_entry_info(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>, path: String) -> Result<Option<EntryInfo>, String> {
+    let root = roots.root_for(window.label(), &path)?;
+    let p = resolve_entry(&root, &path)?;
+    let Ok(m) = std::fs::metadata(&p) else { return Ok(None) };
+    let modified = m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_millis() as u64).unwrap_or(0);
+    Ok(Some(EntryInfo { dir: m.is_dir(), size: if m.is_dir() { 0 } else { m.len() }, modified }))
+}
+
+/// Path "Keep both" di `dir` untuk `name`.
+#[tauri::command]
+pub fn editor_keep_both_path(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>, dir: String, name: String, is_dir: bool) -> Result<String, String> {
+    let root = roots.root_for(window.label(), &dir)?;
+    let d = resolve_entry(&root, &dir)?;
+    check_name(&name)?;
+    Ok(display_path(&keep_both_name(&d, &name, is_dir)))
+}
+
 fn copy_tree(src: &Path, dst: &Path) -> std::io::Result<()> {
     let meta = std::fs::symlink_metadata(src)?;
     if meta.is_dir() {
@@ -228,6 +272,20 @@ fn restore(_want: &[PathBuf]) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn keep_both_names_count_up() {
+        let d = std::env::temp_dir().join(format!("kova-keepboth-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("web.php"), "").unwrap();
+        assert!(keep_both_name(&d, "web.php", false).ends_with("web (1).php"));
+        std::fs::write(d.join("web (1).php"), "").unwrap();
+        assert!(keep_both_name(&d, "web.php", false).ends_with("web (2).php"));
+        assert!(keep_both_name(&d, "app.v2", true).ends_with("app.v2 (1)"));
+        assert!(keep_both_name(&d, ".env", false).ends_with(".env (1)"));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
     use super::*;
 
     fn tmp(tag: &str) -> PathBuf {

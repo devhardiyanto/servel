@@ -22,7 +22,7 @@ import ProblemsPanel from './ProblemsPanel.vue'
 import OutputPanel from './OutputPanel.vue'
 import EditPreview, { type PreviewFile } from './EditPreview.vue'
 import EditorSettingsForm from './EditorSettings.vue'
-import { open as openDialog } from '@tauri-apps/plugin-dialog'
+import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog'
 import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { indentUnit } from '@codemirror/language'
@@ -31,7 +31,7 @@ import ContextMenu, { type MenuItem } from './ContextMenu.vue'
 import {
   editorRoot, indexFiles, readFile, writeFile, statFile, showMain, showLaravelLog, errorCode, errorText, type OpenOrigin,
   backupPut, backupDrop, backupList, editorInfo, watchFolder, ENCODINGS, encodingLabel, phpFormatter, formatFile,
-  editorWorkspace, openWorkspace, kovaGroups, readCodeWorkspace, listTasks, type WsFolder,
+  editorWorkspace, openWorkspace, kovaGroups, readCodeWorkspace, listTasks, appliedSettings, appliedText, type WsFolder, type AppliedSettings,
 } from './api'
 import { langFor } from './languages'
 import { kovaTheme, kovaHighlight } from './theme'
@@ -39,9 +39,10 @@ import { rank } from './fuzzy'
 import { chord } from './keys'
 import {
   INSTALL, capabilities, documentSymbols, lspClosed, lspFor, lspRequest, pathUri, problems, restartServer, setupLsp,
-  status as lspStatus, uriPath, type LspDiag, type Server,
+  status as lspStatus, uriPath, stopIdleServers, checkIdle, type LspDiag, type Server,
 } from './lsp'
-import { editorSettings, followSettings, setEditorSetting } from './settings'
+import { applyWindowOverrides, editorSettings, followSettings, setEditorSetting, type EditorSettings } from './settings'
+import AppliedSettingsList from '@/components/AppliedSettingsList.vue'
 import { baseName, dirName, isInside, movedPath, relPath, samePath } from './paths'
 import { chainAt, flatten, kindName, normalize, type FlatSym, type Sym } from './symbols'
 import {
@@ -473,6 +474,33 @@ async function save(t: Tab | null = current.value, force = false): Promise<boole
     return false
   }
 }
+/**
+ * F10 Save as…: tulis isi tab ke file lain (mis. file asli read-only atau
+ * dikunci program lain). Tab asal tetap terbuka dengan perubahannya; file
+ * baru dibuka di tab sendiri. Hanya di dalam folder jendela ini.
+ */
+async function saveAs(t: Tab): Promise<void> {
+  let target: string | null
+  try {
+    target = await saveDialog({ title: `Save ${t.name} as`, defaultPath: t.path })
+  } catch (e) {
+    toast(errorText(e))
+    return
+  }
+  if (!target) return
+  if (samePath(target, t.path)) {
+    await save(t)
+    return
+  }
+  try {
+    await writeFile(target, docOf(t).doc.toString(), t.eol, t.bom, t.encoding, null)
+  } catch (e) {
+    toast(`Couldn't save as ${baseName(target)}: ${errorText(e)}`)
+    return
+  }
+  await openFile(target, { preview: false, focus: true })
+  toast(t.dirty ? `Saved a copy as ${baseName(target)}. ${t.name} still has your unsaved changes.` : `Saved a copy as ${baseName(target)}.`)
+}
 async function saveAll(): Promise<void> {
   for (const t of allTabs.value) if (t.dirty) await save(t)
 }
@@ -622,6 +650,8 @@ const indexing = ref(false)
 interface Cmd { label: string; keys?: string; run: () => void | Promise<void> }
 const commands: Cmd[] = [
   { label: 'File: Save', keys: 'Ctrl S', run: () => void save() },
+  { label: 'Language Servers: Stop Idle', run: () => void stopIdleServers().then((n) => toast(n ? `Stopped ${n} idle language server${n === 1 ? '' : 's'}.` : 'No idle language servers: every running server has open files.')) },
+  { label: 'File: Save As…', keys: 'Ctrl Shift S', run: () => { const t = current.value; if (t) void saveAs(t) } },
   { label: 'File: Save All', keys: 'Ctrl K S', run: saveAll },
   { label: 'File: New File…', run: () => explorer.value?.newFile() },
   { label: 'File: New Folder…', run: () => explorer.value?.newFolder() },
@@ -656,6 +686,7 @@ const commands: Cmd[] = [
   { label: 'Workspaces: Open Kova Project Group…', run: openGroup },
   { label: 'Workspaces: Import .code-workspace (Preview)…', run: importCodeWorkspace },
   { label: 'Workspaces: Add Folder to Workspace…', run: () => void addFolderToWorkspace() },
+  { label: 'Workspaces: What Was Applied (settings)', run: () => { void loadApplied().then(() => (showApplied.value = true)) } },
   { label: 'Preferences: Editor Settings', keys: 'Ctrl ,', run: () => { settingsOpen.value = true } },
 ]
 const quickItems = computed<PickItem[]>(() => {
@@ -890,6 +921,7 @@ function globalKey(e: KeyboardEvent): boolean {
   const g = focused.value
   const map: Record<string, () => void> = {
     'Ctrl+S': () => void save(),
+    'Ctrl+Shift+S': () => { if (current.value) void saveAs(current.value) },
     'Ctrl+P': () => openQuick(),
     'Ctrl+Shift+P': () => openQuick('>'),
     'F1': () => openQuick('>'),
@@ -1168,6 +1200,29 @@ async function openGroup(): Promise<void> {
   const g = groups.find((x) => x.id === it?.id)
   if (g) wsPreview.value = { title: `Open ${g.name} as a workspace`, name: g.name, source: 'Kova project group', folders: g.folders, ignored: [] }
 }
+let idleTimer: number | undefined
+
+// ---------- W1/W10: setting dari .vscode/settings.json dan .code-workspace
+const applied = ref<AppliedSettings | null>(null)
+const showApplied = ref(false)
+async function loadApplied(): Promise<void> {
+  try {
+    applied.value = await appliedSettings()
+    applyWindowOverrides(applied.value.overrides as Partial<EditorSettings>)
+  } catch {
+    applied.value = null
+  }
+}
+async function copyApplied(): Promise<void> {
+  if (!applied.value) return
+  try {
+    await navigator.clipboard.writeText(appliedText(applied.value))
+    toast('Copied the settings list.')
+  } catch {
+    toast("Couldn't copy to the clipboard.")
+  }
+}
+
 // ---------- S3, S4: folder di luar Kova dan Add folder to workspace
 const notInKova = ref<string[]>([])
 const kovaHintDismissed = ref(false)
@@ -1228,7 +1283,11 @@ async function importCodeWorkspace(): Promise<void> {
     const cw = await readCodeWorkspace(file)
     wsPreview.value = { title: `Import ${cw.name}.code-workspace`, name: cw.name, source: file, folders: cw.folders, ignored: cw.ignored }
   } catch (e) {
-    toast(`Couldn't import: ${errorText(e)}`)
+    // W3: error JSONC membawa baris dan kolom; tawarkan membuka file di baris itu.
+    const raw = errorText(e)
+    const m = /^jsonc:(\d+):\d+:([^\n]*)/.exec(raw)
+    if (m) toast(m[2], { label: 'Open at the line', run: () => void openFile(file!, { line: Number(m[1]), preview: false, focus: true }) })
+    else toast(`Couldn't import: ${raw}`)
   }
 }
 async function openPreviewWorkspace(): Promise<void> {
@@ -1236,7 +1295,7 @@ async function openPreviewWorkspace(): Promise<void> {
   wsPreview.value = null
   if (!w) return
   try {
-    await openWorkspace(w.name, usableFolders.value.map((f) => f.path))
+    await openWorkspace(w.name, usableFolders.value.map((f) => f.path), w.source === 'Kova project group' ? null : w.source)
   } catch (e) {
     toast(`Couldn't open the workspace: ${errorText(e)}`)
   }
@@ -1533,12 +1592,15 @@ let unSettings: (() => void) | null = null
 let unOpenAt: (() => void) | null = null
 onMounted(async () => {
   window.addEventListener('keydown', onKey)
+  // W4: server tanpa file terbuka dihentikan setelah N menit (Settings › Editor).
+  idleTimer = window.setInterval(() => checkIdle(editorSettings.stopIdleMinutes), 60_000)
   try {
     root.value = await editorRoot()
     const ws = await editorWorkspace().catch(() => null)
     roots.value = ws?.folders.length ? ws.folders : [root.value]
     wsName.value = ws && !ws.single ? ws.name : ''
     void refreshKovaMembership()
+    void loadApplied()
   } catch (e) {
     loadError.value = errorText(e)
     return
@@ -1587,6 +1649,7 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
+  window.clearInterval(idleTimer)
   unFocus?.()
   unClose?.()
   unDrop?.()
@@ -1673,7 +1736,10 @@ onBeforeUnmount(() => {
                 <button type="button" class="ke-btn" @click="useDisk(activeOf(g)!)">Use disk version</button>
               </template>
               <button v-else-if="activeOf(g)!.banner!.kind === 'deleted'" type="button" class="ke-btn" @click="save(activeOf(g), true)">Save to restore</button>
-              <button v-else-if="activeOf(g)!.banner!.kind === 'error'" type="button" class="ke-btn" @click="save(activeOf(g))">Try again</button>
+              <template v-else-if="activeOf(g)!.banner!.kind === 'error'">
+                <button type="button" class="ke-btn" @click="saveAs(activeOf(g)!)">Save as…</button>
+                <button type="button" class="ke-btn" @click="save(activeOf(g))">Try again</button>
+              </template>
               <button v-else-if="activeOf(g)!.banner!.kind === 'restored' || activeOf(g)!.banner!.kind === 'line'" type="button" class="ke-btn" @click="activeOf(g)!.banner = null">Dismiss</button>
             </div>
           </template>
@@ -1759,6 +1825,17 @@ onBeforeUnmount(() => {
           <button type="submit" class="ke-btn pri">Preview</button>
         </div>
       </form>
+    </div>
+    <div v-if="showApplied" class="ke-scrim">
+      <div class="ke-modal ke-ws" role="dialog" aria-modal="true" aria-labelledby="ke-ap-t" @keydown.esc="showApplied = false">
+        <h2 id="ke-ap-t">What was applied</h2>
+        <AppliedSettingsList v-if="applied && (applied.used.length || applied.notUsed.length)" :applied="applied" />
+        <p v-else>No .vscode/settings.json or .code-workspace settings for this window. Settings › Editor in Kova applies.</p>
+        <div class="acts">
+          <button v-if="applied && (applied.used.length || applied.notUsed.length)" type="button" class="ke-btn" @click="copyApplied">Copy list</button>
+          <button v-focus type="button" class="ke-btn pri" @click="showApplied = false">Done</button>
+        </div>
+      </div>
     </div>
     <div v-if="makeWs" class="ke-scrim">
       <div class="ke-modal ke-ws" role="dialog" aria-modal="true" aria-labelledby="ke-mw-t" @keydown.esc="makeWs = null">

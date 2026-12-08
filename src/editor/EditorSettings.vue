@@ -14,6 +14,12 @@ const autoSaves: { value: AutoSave; label: string }[] = [
   { value: 'afterDelay', label: 'Delayed' },
   { value: 'onFocusChange', label: 'On leave' },
 ]
+const idles = [
+  { value: '10', label: '10 min' },
+  { value: '30', label: '30 min' },
+  { value: '60', label: '1 hour' },
+  { value: '0', label: 'Never' },
+]
 function stepFont(d: number): void {
   const i = sizes.indexOf(s.fontSize)
   const next = sizes[Math.min(sizes.length - 1, Math.max(0, (i < 0 ? 2 : i) + d))]
@@ -58,7 +64,15 @@ function reset(): void {
         @update:model-value="setEditorSetting('autoSave', $event as AutoSave)"
       />
     </SettingRow>
-    <SettingRow label="Defaults" desc="Font size 13, tab size 4, spaces, no wrap, no format on save, auto save off.">
+    <SettingRow label="Stop idle servers" desc="Language servers use the most memory. Kova stops one when no file of its type has been open for this long, and starts it again when you open one. Never keeps them running until the window closes.">
+      <UiSegmented
+        label="Stop idle servers"
+        :model-value="String(s.stopIdleMinutes)"
+        :options="idles"
+        @update:model-value="setEditorSetting('stopIdleMinutes', Number($event) as 0 | 10 | 30 | 60)"
+      />
+    </SettingRow>
+    <SettingRow label="Defaults" desc="Font size 13, tab size 4, spaces, no wrap, no format on save, auto save off, stop idle servers after 30 min.">
       <UiButton @click="reset">Reset</UiButton>
     </SettingRow>
   </div>

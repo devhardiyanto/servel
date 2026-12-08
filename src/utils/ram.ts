@@ -1,4 +1,5 @@
-// Ringkasan RAM di status bar: total = service + project + Kova, diikuti
+// Ringkasan RAM di status bar: total = service + project + language server
+// Kova Editor + Kova, diikuti
 // rinciannya, supaya angka service sama persis dengan footer layar Services. Angka perkiraan (service yang belum melaporkan memori)
 // diberi awalan "~", sama dengan layar Services.
 
@@ -9,6 +10,8 @@ export interface RamParts {
   /** null = belum ada pengukuran proses. */
   projectsMb: number | null
   kovaMb: number | null
+  /** Language server Kova Editor; 0 atau tidak ada = tidak ditulis. */
+  languageServersMb?: number | null
   /** Milidetik sejak epoch; null = belum diukur. */
   measuredAt: number | null
 }
@@ -18,16 +21,19 @@ export function formatMb(mb: number): string {
 }
 
 export function summarizeRam(r: RamParts): { text: string; title: string } | null {
-  const total = r.servicesMb + (r.projectsMb ?? 0) + (r.kovaMb ?? 0)
+  const lsp = r.languageServersMb ?? 0
+  const total = r.servicesMb + (r.projectsMb ?? 0) + lsp + (r.kovaMb ?? 0)
   if (total <= 0) return null
   const est = r.servicesEstimated ? '~' : ''
   const parts = [`Services ${est}${formatMb(r.servicesMb)}`]
   if (r.projectsMb != null) parts.push(`Projects ${formatMb(r.projectsMb)}`)
-  if (r.kovaMb != null) parts.push(`Kova ${formatMb(r.kovaMb)}`)
+  if (lsp > 0) parts.push(`Language servers ${formatMb(lsp)}`)
+  if (r.kovaMb != null) parts.push(`Kova ${formatMb(r.kovaMb)} (with Kova Editor windows)`)
   // Rincian di teks: bagian yang nol tidak ditulis (mis. belum ada project berjalan).
   const shown: [string, number][] = []
   if (r.servicesMb > 0) shown.push(['services', r.servicesMb])
   if ((r.projectsMb ?? 0) > 0) shown.push(['projects', r.projectsMb ?? 0])
+  if (lsp > 0) shown.push(['language servers', lsp])
   if ((r.kovaMb ?? 0) > 0) shown.push(['Kova', r.kovaMb ?? 0])
   // Satu bagian saja: cukup namanya, angkanya sudah sama dengan total.
   const detail = shown.length === 1

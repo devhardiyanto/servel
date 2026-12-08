@@ -186,6 +186,11 @@ pub fn strip_jsonc(src: &str) -> String {
         } else if c == '/' && b.get(i + 1) == Some(&'*') {
             i += 2;
             while i + 1 < b.len() && !(b[i] == '*' && b[i + 1] == '/') {
+                // Baris baru di dalam komentar dipertahankan supaya nomor
+                // baris error tetap sama dengan file aslinya.
+                if b[i] == '\n' {
+                    out.push('\n');
+                }
                 i += 1;
             }
             i += 2;
@@ -216,8 +221,30 @@ pub struct CodeWorkspace {
     pub ignored: Vec<String>,
 }
 
+/// Error JSONC dengan baris dan kolom plus potongan file (canvas W3):
+/// `jsonc:<baris>:<kolom>:<pesan>` lalu baris-baris di sekitarnya, satu per
+/// baris dengan awalan `<nomor>|`. UI memecahnya untuk tampilan dan tombol
+/// Open in Kova Editor.
+pub fn parse_error(text: &str, e: &serde_json::Error) -> String {
+    let (line, col) = (e.line(), e.column());
+    let msg = e.to_string();
+    let msg = msg.split(" at line ").next().unwrap_or(&msg).to_string();
+    let hint = if msg.contains("expected value") || msg.contains("expected `,` or `}`") {
+        " Comments and trailing commas are fine; this looks like a missing value or comma."
+    } else {
+        ""
+    };
+    let mut out = format!("jsonc:{line}:{col}:The file could not be read: {msg} at line {line}, column {col}.{hint}");
+    let lines: Vec<&str> = text.lines().collect();
+    let from = line.saturating_sub(3);
+    for (i, l) in lines.iter().enumerate().take(line.min(lines.len())).skip(from) {
+        out.push_str(&format!("\n{}|{}", i + 1, l));
+    }
+    out
+}
+
 pub fn parse_code_workspace(file: &Path, text: &str) -> Result<CodeWorkspace, String> {
-    let v: Value = serde_json::from_str(&strip_jsonc(text)).map_err(|e| format!("this is not a valid .code-workspace file: {}", e))?;
+    let v: Value = serde_json::from_str(&strip_jsonc(text)).map_err(|e| parse_error(text, &e))?;
     let base = file.parent().unwrap_or(Path::new("."));
     let mut folders = Vec::new();
     for f in v.get("folders").and_then(|f| f.as_array()).cloned().unwrap_or_default() {
@@ -263,6 +290,16 @@ pub fn editor_read_code_workspace(path: String) -> Result<CodeWorkspace, String>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parse_errors_name_line_and_column() {
+        let text = "{\n  /* a\n     b */\n  \"folders\": [],\n  \"settings\": {\n    \"files.eol\":\n  },\n}\n";
+        let e = parse_code_workspace(Path::new("/x/acme.code-workspace"), text).unwrap_err();
+        assert!(e.starts_with("jsonc:7:3:"), "{e}");
+        assert!(e.contains("at line 7, column 3"));
+        assert!(e.contains("\n6|    \"files.eol\":"));
+        assert!(e.contains("\n7|  },"));
+    }
 
     #[test]
     fn jsonc_comments_and_trailing_commas() {

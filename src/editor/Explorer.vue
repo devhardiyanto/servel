@@ -9,6 +9,7 @@ import {
   listDir, createEntry, renameEntry, copyEntry, trashEntries, untrashEntries, errorCode, errorText, type DirEntry,
 } from './api'
 import { baseName, dirName, isInside, joinPath, relPath, samePath, splitNewName } from './paths'
+import { invoke } from '@tauri-apps/api/core'
 
 const props = defineProps<{ roots: string[]; activePath: string | null; dirtyCount: number; rootLabel?: string }>()
 const emit = defineEmits<{
@@ -214,8 +215,50 @@ async function doDelete(): Promise<void> {
   emit('toast', `${d.name} moved to the Recycle Bin.`, { label: 'Undo', run: () => void undoOp(op) })
   focusRow()
 }
-async function moveTo(from: string, dir: string): Promise<void> {
-  const to = joinPath(dir, baseName(from))
+// ---------- F5: nama bentrok saat memindah (drag, Ctrl X / Ctrl V)
+interface EntryInfo { dir: boolean; size: number; modified: number }
+const clash = ref<{ from: string; dir: string; moving: EntryInfo | null; existing: EntryInfo | null } | null>(null)
+function infoText(i: EntryInfo | null): string {
+  if (!i) return ''
+  const size = i.dir ? 'folder' : i.size >= 1024 * 1024 ? `${(i.size / 1048576).toFixed(1)} MB` : i.size >= 1024 ? `${Math.round(i.size / 1024)} KB` : `${i.size} bytes`
+  const days = Math.floor((Date.now() - i.modified) / 86_400_000)
+  const when = days <= 0 ? 'edited today' : days === 1 ? 'edited yesterday' : `edited ${days} days ago`
+  return `${size} · ${when}`
+}
+async function showClash(from: string, dir: string): Promise<void> {
+  const info = (p: string) => invoke<EntryInfo | null>('editor_entry_info', { path: p }).catch(() => null)
+  clash.value = { from, dir, moving: await info(from), existing: await info(joinPath(dir, baseName(from))) }
+}
+/** Keep both: file yang dipindah diberi nama `web (1).php`. */
+async function clashKeepBoth(): Promise<void> {
+  const c = clash.value
+  clash.value = null
+  if (!c) return
+  try {
+    const to = await invoke<string>('editor_keep_both_path', { dir: c.dir, name: baseName(c.from), isDir: !!c.moving?.dir })
+    await moveTo(c.from, c.dir, to)
+  } catch (e) {
+    emit('toast', `Couldn't move ${baseName(c.from)}: ${errorText(e)}`)
+  }
+}
+/** Replace: yang lama ke Recycle Bin dulu (bisa dikembalikan), lalu pindah. */
+async function clashReplace(): Promise<void> {
+  const c = clash.value
+  clash.value = null
+  if (!c) return
+  const old = joinPath(c.dir, baseName(c.from))
+  try {
+    await trashEntries([old])
+    emit('deleted', [old])
+  } catch (e) {
+    emit('toast', `Couldn't replace ${baseName(old)}: ${errorText(e)}`)
+    return
+  }
+  await moveTo(c.from, c.dir)
+}
+
+async function moveTo(from: string, dir: string, target?: string): Promise<void> {
+  const to = target ?? joinPath(dir, baseName(from))
   if (samePath(dirName(from), dir)) return
   try {
     const got = await renameEntry(from, to)
@@ -226,6 +269,10 @@ async function moveTo(from: string, dir: string): Promise<void> {
     await reloadDir(dir)
     focusPath.value = got
   } catch (e) {
+    if (errorCode(e) === 'exists' && !target) {
+      await showClash(from, dir)
+      return
+    }
     emit('toast', `Couldn't move ${baseName(from)}: ${errorText(e)}`)
   }
 }
@@ -502,7 +549,23 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
         </div>
       </div>
     </div>
-  </aside>
+      <div v-if="clash" class="ke-scrim">
+      <div class="ke-modal" role="dialog" aria-modal="true" aria-labelledby="kx-clash-t" @keydown.esc="clash = null">
+        <h2 id="kx-clash-t">{{ baseName(clash.dir) }} already has {{ baseName(clash.from) }}</h2>
+        <p>Moving {{ baseName(clash.from) }} from {{ relPath(dirName(clash.from), rootOf(clash.from)) || baseName(dirName(clash.from)) }} into {{ relPath(clash.dir, rootOf(clash.dir)) || baseName(clash.dir) }}.</p>
+        <ul class="kx-clash">
+          <li><span class="kx-clash-k">Moving</span> {{ baseName(clash.from) }} · {{ infoText(clash.moving) }}</li>
+          <li><span class="kx-clash-k">Already there</span> {{ baseName(clash.from) }} · {{ infoText(clash.existing) }}</li>
+        </ul>
+        <p class="ke-hint">Replace moves the file that is already there to the Recycle Bin first, so you can get it back.</p>
+        <div class="acts">
+          <button type="button" class="ke-btn" @click="clash = null">Cancel</button>
+          <button v-focus type="button" class="ke-btn" @click="clashKeepBoth">Keep both</button>
+          <button type="button" class="ke-btn pri" @click="clashReplace">Replace</button>
+        </div>
+      </div>
+    </div>
+</aside>
 </template>
 
 <style scoped>
@@ -530,4 +593,6 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
 .kx-err { padding: 8px 14px; color: var(--red); margin: 0; }
 .kx-hint { padding: 8px 14px; color: var(--muted); margin: 0; font-size: 12px; }
 .kx-ghost { position: fixed; z-index: 80; padding: 3px 8px; border-radius: 4px; background: var(--surface3); border: 1px solid var(--border-strong); font-size: 12px; pointer-events: none; white-space: nowrap; }
+.kx-clash { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.kx-clash-k { display: inline-block; min-width: 96px; color: var(--muted); }
 </style>
