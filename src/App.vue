@@ -174,6 +174,17 @@ onMounted(() => {
     useLogFocus().focusLaravel(p.name)
     void setView('logs')
   })
+  // KE1 K5/K2: "Show in Kova", "Open Logs", "Open Services" dari Kova Editor.
+  void listen<{ screen: 'projects' | 'logs' | 'services'; projectId: string | null }>('kova-editor-show', (e) => {
+    const p = useConfig().config.value.projects.find((x) => x.id === e.payload.projectId)
+    if (e.payload.screen === 'logs') {
+      if (p) useLogFocus().focusProject(p.name)
+      void setView('logs')
+    } else if (e.payload.screen === 'projects') {
+      if (p) useProjectActions().selectRequest.value = p.id
+      void setView('projects')
+    } else void setView('services')
+  })
   registerAutoRestartToasts((e) => {
     if (e.kind === 'project') useLogFocus().focusProject(e.name)
     void setView('logs')

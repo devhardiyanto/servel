@@ -146,6 +146,7 @@ pub fn run() {
         .manage(editor::term::Terminals::default())
         .manage(editor::watch::Watchers::default())
         .manage(editor::search::Searches::default())
+        .manage(editor::tinker::Tinkers::default())
         .invoke_handler(tauri::generate_handler![
             dumps::dumps_enabled,
             dumps::dumps_set_enabled,
@@ -305,6 +306,9 @@ pub fn run() {
             editor::watch::editor_watch,
             editor::search::editor_search,
             editor::search::editor_search_cancel,
+            editor::tinker::tinker_check,
+            editor::tinker::tinker_run,
+            editor::tinker::tinker_stop,
             editor::format::editor_format_file,
             editor::format::editor_php_formatter,
             editor::git::editor_git_status,
