@@ -84,6 +84,8 @@ export interface ContainerSpec {
   composeFile?: string
   /** Service compose yang dilewati karena Kova sudah menjalankannya. */
   skipComposeServices?: string[]
+  /** Service compose yang menjawab di port project; kosong = belum dipilih. */
+  composeService?: string
 }
 
 export interface ProjectGroup {

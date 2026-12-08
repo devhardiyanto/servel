@@ -259,6 +259,60 @@ const projectLines = computed(() => lines.value.filter((l) => l.src === p.value.
 const recent = computed(() => projectLines.value.slice(-12))
 const last500 = computed(() => projectLines.value.slice(-500))
 
+// Canvas K3: waktu build dan ukuran image setelah build selesai. Nilainya dari
+// engine (`image list`); yang tidak dilaporkan engine ditulis apa adanya.
+interface ImageInfo { image: string; engine: string; created: string | null; createdSince: string | null; sizeBytes: number | null }
+const imageInfo = ref<ImageInfo | null>(null)
+const imageError = ref('')
+let imageSeq = 0
+async function loadImage(): Promise<void> {
+  const seq = ++imageSeq
+  if (p.value.runMode !== 'dockerfile' || inBuild.value) return
+  try {
+    const r = await invoke<ImageInfo>('project_image_info', { projectId: p.value.id })
+    if (seq !== imageSeq) return
+    imageInfo.value = r
+    imageError.value = ''
+  } catch (err) {
+    if (seq !== imageSeq) return
+    imageInfo.value = null
+    imageError.value = String(err)
+  }
+}
+watch(() => [p.value.id, p.value.runMode, state.value, inBuild.value] as const, () => void loadImage(), { immediate: true })
+/** "38 s" dari baris "Image built in 38 s" yang dicetak skrip run setelah build. */
+const buildDuration = computed(() => {
+  for (let i = projectLines.value.length - 1; i >= 0; i--) {
+    const m = /^Image built in (\d+) s$/.exec(projectLines.value[i].text.trim())
+    if (m) return `${m[1]} s`
+  }
+  return ''
+})
+function imageSize(bytes: number): string {
+  if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`
+  if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(bytes >= 1e8 ? 0 : 1)} MB`
+  return `${Math.max(1, Math.round(bytes / 1e3))} kB`
+}
+function builtAt(created: string): string {
+  const d = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  return created.startsWith(today) ? created.slice(11) : created
+}
+const engineName = computed(() => (engine.value === 'wslc' ? 'wslc' : 'Docker'))
+const imageLine = computed(() => {
+  const i = imageInfo.value
+  if (!i) {
+    if (!imageError.value) return 'Checking…'
+    return /does not list/.test(imageError.value) ? 'Not built yet. Start builds it.' : `${engineName.value} did not report the image: ${imageError.value}`
+  }
+  const who = i.engine || engineName.value
+  const when = i.created ? `built ${builtAt(i.created)}` : i.createdSince ? `built ${i.createdSince}` : `build time not reported by ${who}`
+  const took = buildDuration.value ? ` in ${buildDuration.value}` : ''
+  const size = i.sizeBytes ? imageSize(i.sizeBytes) : `size not reported by ${who}`
+  return `${when}${took} · ${size}`
+})
+
 const TOOL_LABEL: Record<string, string> = { php: 'PHP', node: 'Node', go: 'Go', python: 'Python' }
 function toolLabel(t: ToolCurrent): string {
   return TOOL_LABEL[t.tool] ?? t.tool
@@ -747,6 +801,14 @@ const tabs = computed(() => [
           <dd>{{ containerLabel }}</dd>
           <dt>Network</dt>
           <dd class="pd-dim">{{ containerNetwork }}</dd>
+        </template>
+        <template v-if="p.runMode === 'dockerfile' && !inBuild">
+          <dt>Image</dt>
+          <dd :class="imageInfo ? 'pd-mono' : 'pd-dim'">{{ imageLine }}</dd>
+        </template>
+        <template v-if="p.runMode === 'compose' && p.container?.composeService">
+          <dt>Answers on</dt>
+          <dd><span class="pd-mono">{{ p.container.composeService }}</span> <span class="pd-dim">· localhost:{{ p.port }}</span></dd>
         </template>
         <template v-if="composeContainers.length">
           <dt>Containers</dt>
