@@ -113,9 +113,9 @@ pub fn project_entry(project: &Project, runtime: Option<&SiteRuntime>) -> Projec
                 .and_then(|r| r.exit_code)
                 .map(|c| format!("exited ({})", c))
                 .unwrap_or_else(|| "exited".into());
-            (format!("■ {} · {} · start", name, code), true)
+            (format!("■ {} · {} · start and open", name, code), true)
         }
-        _ if runnable => (format!("○ {} · stopped · start", name), true),
+        _ if runnable => (format!("○ {} · stopped · start and open", name), true),
         _ => (format!("○ {} · not set up yet", name), false),
     };
     let active = matches!(state, SiteState::Running | SiteState::Unresponsive | SiteState::Starting | SiteState::Exited);
@@ -290,36 +290,15 @@ pub(crate) async fn refresh_version_submenus(app: &AppHandle) {
     refresh(app);
 }
 
-/// Klik project: buka di browser bila berjalan, Start bila berhenti.
+/// Klik project: buka di browser. Yang berhenti dinyalakan dulu (Start on
+/// open), browser dibuka setelah port menjawab; alasan gagal masuk ke Logs.
 fn on_project(app: &AppHandle, id: &str) {
     let Ok(cfg) = load_config(app) else { return };
     let Some(project) = cfg.projects.into_iter().find(|p| p.id == id) else { return };
-    let state = crate::sites::process::snapshot(app)
-        .into_iter()
-        .find(|r| r.id == id)
-        .map(|r| r.state)
-        .unwrap_or(SiteState::Stopped);
-    match state {
-        SiteState::Running | SiteState::Unresponsive => {
-            use tauri_plugin_opener::OpenerExt;
-            let url = format!("http://localhost:{}", project.port);
-            if let Err(e) = app.opener().open_url(&url, None::<&str>) {
-                emit_log_line(app, "TRAY", &format!("could not open {}: {}", url, e));
-            }
-        }
-        SiteState::Starting => {}
-        SiteState::Stopped | SiteState::Exited => {
-            let app = app.clone();
-            tauri::async_runtime::spawn(async move {
-                if let Err(e) = crate::sites::start_with_services(&app, &project).await {
-                    let _ = app.emit(
-                        "cmd-output",
-                        serde_json::json!({ "line": format!("could not start: {}", e), "stream": "stderr", "source": project.name }),
-                    );
-                }
-            });
-        }
-    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let _ = crate::sites::open::start_and_open(&app, &project).await;
+    });
 }
 
 /// Di Windows dan macOS klik kiri maupun kanan membuka popup (`tray_popup`);
@@ -520,11 +499,11 @@ mod tests {
         assert_eq!(e.id, "p1");
 
         let e = project_entry(&p, None);
-        assert_eq!(e.label, "○ acme-api · stopped · start");
+        assert_eq!(e.label, "○ acme-api · stopped · start and open");
         assert!(e.enabled);
 
         let e = project_entry(&p, Some(&rt(SiteState::Exited, Some(1))));
-        assert_eq!(e.label, "■ acme-api · exited (1) · start");
+        assert_eq!(e.label, "■ acme-api · exited (1) · start and open");
 
         let e = project_entry(&p, Some(&rt(SiteState::Starting, None)));
         assert!(!e.enabled);

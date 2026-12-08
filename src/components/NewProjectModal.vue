@@ -77,7 +77,26 @@ const versionOptions = computed(() => [
   ...(runtimes.value?.installed ?? []).map((v) => ({ value: v, label: `${info.value.toolLabel} ${v}` })),
 ])
 const commandPreview = computed(() => info.value.preview(name.value.trim() || 'my-app', runtimes.value?.uv ?? false, laravel.value ? kit.value : 'none'))
-const canCreate = computed(() => phase.value === 'form' && !!name.value.trim() && !!parent.value && !nameError.value && !!target.value)
+// NA6: starter kit diunduh Composer; tanpa internet langkah ini pasti gagal.
+// null = belum/sedang dicek, cek ulang lewat Try again.
+const online = ref<boolean | null>(null)
+const checkingOnline = ref(false)
+const kitOffline = computed(() => laravel.value && kit.value !== 'none' && online.value === false)
+async function checkOnline(): Promise<void> {
+  checkingOnline.value = true
+  try {
+    online.value = await invoke<boolean>('scaffold_online')
+  } catch {
+    // Cek tidak jalan: jangan menghalangi, Composer yang akan memberi tahu.
+    online.value = true
+  } finally {
+    checkingOnline.value = false
+  }
+}
+watch([kit, template], () => {
+  if (laravel.value && kit.value !== 'none' && online.value !== true && !checkingOnline.value) void checkOnline()
+})
+const canCreate = computed(() => phase.value === 'form' && !!name.value.trim() && !!parent.value && !nameError.value && !!target.value && !kitOffline.value)
 
 async function loadRuntimes(): Promise<void> {
   runtimes.value = null
@@ -116,6 +135,8 @@ watch(
     output.value = []
     failure.value = ''
     created.value = null
+    online.value = null
+    if (laravel.value && kit.value !== 'none') void checkOnline()
     void loadRuntimes()
     scheduleCheck()
   },
@@ -272,7 +293,12 @@ const title = computed(() => {
             <span>{{ k.detail }}</span>
           </label>
         </div>
-        <p v-if="kit !== 'none'" class="np-dim">Starter kits are the official Laravel repositories, downloaded with Composer, so this step needs internet. Kova also runs npm install and the first build.</p>
+        <div v-if="kitOffline" class="np-offline" role="alert">
+          <b>Starter kits aren't available offline</b>
+          <span>Composer downloads them from Packagist and GitHub, and neither answered. Connect to the internet, then try again.</span>
+          <div><UiButton size="sm" :disabled="checkingOnline" @click="checkOnline">{{ checkingOnline ? 'Checking…' : 'Try again' }}</UiButton></div>
+        </div>
+        <p v-else-if="kit !== 'none'" class="np-dim">Starter kits are the official Laravel repositories, downloaded with Composer, so this step needs internet. Kova also runs npm install and the first build.</p>
       </fieldset>
       <fieldset v-if="laravel" class="np-services">
         <legend class="np-label">Services</legend>
@@ -363,6 +389,8 @@ const title = computed(() => {
 .np-log:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .np-cmd { color: var(--accent); }
 .np-done { color: var(--green); }
+.np-offline { display: flex; flex-direction: column; gap: 4px; padding: var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-md); font-size: var(--text-sm); }
+.np-offline span { color: var(--muted); font-size: var(--text-xs); }
 .np-kits { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .np-kit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--space-2); }
 .np-kit { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; font-size: var(--text-sm); }

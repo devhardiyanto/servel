@@ -6,6 +6,7 @@
 
 pub mod container;
 pub mod detect;
+pub mod open;
 pub mod process;
 pub mod workers;
 

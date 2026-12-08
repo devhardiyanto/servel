@@ -28,7 +28,7 @@ import { indentUnit } from '@codemirror/language'
 import QuickPick, { type PickItem } from './QuickPick.vue'
 import ContextMenu, { type MenuItem } from './ContextMenu.vue'
 import {
-  editorRoot, indexFiles, readFile, writeFile, statFile, showMain, errorCode, errorText,
+  editorRoot, indexFiles, readFile, writeFile, statFile, showMain, showLaravelLog, errorCode, errorText, type OpenOrigin,
   backupPut, backupDrop, backupList, editorInfo, watchFolder, ENCODINGS, encodingLabel, phpFormatter, formatFile,
   editorWorkspace, openWorkspace, kovaGroups, readCodeWorkspace, listTasks, type WsFolder,
 } from './api'
@@ -48,7 +48,9 @@ import {
 } from './edits'
 
 type Eol = '\n' | '\r\n'
-interface Banner { kind: 'conflict' | 'changed' | 'deleted' | 'error' | 'large' | 'restored'; text: string }
+interface Banner { kind: 'conflict' | 'changed' | 'deleted' | 'error' | 'large' | 'restored' | 'line'; text: string }
+/** File dibuka dari link kova:// atau frame Laravel log (canvas NC3). */
+interface Origin { from: OpenOrigin; note: string }
 interface Tab {
   path: string
   name: string
@@ -65,6 +67,8 @@ interface Tab {
   preview: boolean
   dirty: boolean
   banner: Banner | null
+  /** Baris info "Opened from ..." dengan Show in Laravel log. */
+  origin?: Origin | null
   server: Server | null
 }
 interface Group { key: number; tabs: Tab[]; active: number; view: EditorView | null }
@@ -228,7 +232,7 @@ function replaceDoc(t: Tab, text: string): void {
 
 // Klik lalu dobel klik memanggil openFile dua kali sebelum file selesai dibaca.
 const opening = new Map<string, Promise<void>>()
-interface OpenOpts { preview?: boolean; line?: number; col?: number; endCol?: number; group?: number; focus?: boolean }
+interface OpenOpts { preview?: boolean; line?: number; col?: number; endCol?: number; group?: number; focus?: boolean; origin?: Origin; external?: boolean }
 async function openFile(path: string, opts: OpenOpts = {}): Promise<void> {
   const key = path.toLowerCase()
   const pending = opening.get(key)
@@ -265,6 +269,7 @@ async function openFileNow(path: string, opts: OpenOpts): Promise<void> {
     if (!preview) t.preview = false
     activate(found.gi, found.i, focus)
     if (opts.line) goLine(opts.line, opts.col, opts.endCol)
+    markExternal(t, opts)
     return
   }
   let ft
@@ -291,6 +296,40 @@ async function openFileNow(path: string, opts: OpenOpts): Promise<void> {
   g.active = -1
   activate(gi, at, focus)
   if (opts.line) goLine(opts.line, opts.col, opts.endCol)
+  markExternal(tab, opts)
+}
+
+/**
+ * File dibuka dari luar (Logs, link kova://, Laravel log): pasang baris asal
+ * (NC3) dan beri tahu bila barisnya sudah tidak ada (NC4), bukan diam-diam
+ * pindah ke baris lain.
+ */
+function markExternal(t: Tab, opts: OpenOpts): void {
+  if (!opts.external) return
+  t.origin = opts.origin ?? null
+  const total = docOf(t).doc.lines
+  if (opts.line && opts.line > total && !t.banner) {
+    t.banner = { kind: 'line', text: `Line ${opts.line} no longer exists. The file has ${total} line${total === 1 ? '' : 's'} now. Opened at the end instead.` }
+  } else if (t.banner?.kind === 'line') {
+    t.banner = null
+  }
+}
+
+/** Teks baris asal: "Opened from a kova:// link · ErrorException: ...". */
+function originText(o: Origin): string {
+  const from = o.from === 'link' ? 'Opened from a kova:// link' : 'Opened from the Laravel log'
+  return o.note ? `${from} · ${o.note}` : from
+}
+async function showInLaravelLog(t: Tab): Promise<void> {
+  try {
+    await showLaravelLog(t.path)
+  } catch (e) {
+    toast(errorText(e))
+  }
+}
+/** Nilai `from` dari Rust (URL atau event) menjadi Origin. */
+function originOf(from: string | null | undefined, note: string | null | undefined): Origin | undefined {
+  return from === 'link' || from === 'laravel-log' ? { from, note: note ?? '' } : undefined
 }
 
 function goLine(n: number, col = 1, endCol?: number): void {
@@ -1474,8 +1513,9 @@ onMounted(async () => {
     else saveOnFocusChange()
   })
   // path:line dari Logs Kova (jendela sudah terbuka).
-  unOpenAt = await getCurrentWebviewWindow().listen<{ path: string; line: number | null }>('kova-editor-open', (ev) => {
-    void openFile(ev.payload.path, { line: ev.payload.line ?? undefined })
+  unOpenAt = await getCurrentWebviewWindow().listen<{ path: string; line: number | null; origin?: string | null; note?: string | null }>('kova-editor-open', (ev) => {
+    const { path, line, origin, note } = ev.payload
+    void openFile(path, { line: line ?? undefined, external: true, origin: originOf(origin, note) })
   })
   // Hot exit: menutup jendela tidak bertanya. Isi yang belum disimpan
   // ditulis ke cadangan dulu dan kembali saat folder ini dibuka lagi.
@@ -1492,7 +1532,7 @@ onMounted(async () => {
   // path:line dari Logs Kova (jendela baru): ?file=…&line=…
   const q = new URLSearchParams(location.search)
   const startFile = q.get('file')
-  if (startFile) await openFile(startFile, { line: Number(q.get('line')) || undefined })
+  if (startFile) await openFile(startFile, { line: Number(q.get('line')) || undefined, external: true, origin: originOf(q.get('from'), q.get('note')) })
   if (!current.value) focusTree()
   else focused.value.view?.focus()
 })
@@ -1566,6 +1606,11 @@ onBeforeUnmount(() => {
                 <button type="button" class="cb sym" :title="`${kindName(s.kind)} ${s.name}`" @click="goSymbol(gi, s)">{{ s.name }}</button>
               </template>
             </nav>
+            <div v-if="activeOf(g)!.origin" class="ke-origin" role="status">
+              <span class="bt">{{ originText(activeOf(g)!.origin!) }}</span>
+              <button type="button" class="ke-btn" @click="showInLaravelLog(activeOf(g)!)">Show in Laravel log</button>
+              <button type="button" class="x" aria-label="Hide this note" @click="activeOf(g)!.origin = null">×</button>
+            </div>
             <div v-if="activeOf(g)!.banner" class="ke-banner" :class="activeOf(g)!.banner!.kind" role="status">
               <span class="bt">{{ activeOf(g)!.banner!.text }}</span>
               <template v-if="activeOf(g)!.banner!.kind === 'conflict' || activeOf(g)!.banner!.kind === 'changed'">
@@ -1574,7 +1619,7 @@ onBeforeUnmount(() => {
               </template>
               <button v-else-if="activeOf(g)!.banner!.kind === 'deleted'" type="button" class="ke-btn" @click="save(activeOf(g), true)">Save to restore</button>
               <button v-else-if="activeOf(g)!.banner!.kind === 'error'" type="button" class="ke-btn" @click="save(activeOf(g))">Try again</button>
-              <button v-else-if="activeOf(g)!.banner!.kind === 'restored'" type="button" class="ke-btn" @click="activeOf(g)!.banner = null">Dismiss</button>
+              <button v-else-if="activeOf(g)!.banner!.kind === 'restored' || activeOf(g)!.banner!.kind === 'line'" type="button" class="ke-btn" @click="activeOf(g)!.banner = null">Dismiss</button>
             </div>
           </template>
           <div :ref="(el) => mountHost(g, el)" class="ke-host" :class="{ empty: !activeOf(g) }"></div>
@@ -1744,7 +1789,12 @@ html.kova-editor, html.kova-editor body, html.kova-editor #app { height: 100%; m
 .ke-banner .bt { flex: 1; }
 .ke-banner.conflict, .ke-banner.changed { border-color: rgba(240, 198, 116, .45); }
 .ke-banner.deleted, .ke-banner.error { border-color: rgba(241, 154, 154, .45); }
-.ke-banner.restored { border-color: rgba(111, 195, 234, .45); }
+.ke-banner.restored, .ke-banner.line { border-color: rgba(111, 195, 234, .45); }
+.ke-origin { display: flex; align-items: center; gap: 8px; padding: 4px 12px; border-bottom: 1px solid var(--border); background: var(--surface2); font-size: 12px; color: var(--muted); }
+.ke-origin .bt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ke-origin .x { width: 20px; height: 20px; border: 0; border-radius: 4px; background: none; color: var(--faint); cursor: pointer; font-size: 14px; line-height: 1; }
+.ke-origin .x:hover { color: var(--text); background: var(--hover, rgba(255, 255, 255, .06)); }
+.ke-origin .x:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .ke-host { flex: 1; min-height: 0; }
 .ke-host.empty { flex: 0; height: 0; overflow: hidden; }
 .ke-panel { height: 280px; flex: none; display: flex; flex-direction: column; border-top: 1px solid var(--border); background: var(--bg); }

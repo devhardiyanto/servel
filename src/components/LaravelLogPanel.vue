@@ -89,10 +89,16 @@ function relative(file: string): string {
   return f.toLowerCase().startsWith(base.toLowerCase() + '/') ? f.slice(base.length + 1) : f
 }
 
-async function openFrame(file: string, line: number | null): Promise<void> {
+/** Ringkasan untuk baris info editor: `ErrorException: pesan`. */
+function noteOf(e: Entry): string {
+  const cls = e.exception?.split('\\').pop()
+  return cls ? `${cls}: ${e.message}` : e.message
+}
+
+async function openFrame(file: string, line: number | null, e?: Entry): Promise<void> {
   if (!file) return
   try {
-    await openEditor(props.project.path, file, line)
+    await openEditor(props.project.path, file, line, 'laravel-log', e ? noteOf(e) : null)
   } catch (e) {
     toast.error(`Could not open ${relative(file)}: ${String(e)}`)
   }
@@ -111,6 +117,32 @@ function sizeText(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`
   return `${Math.max(1, Math.round(bytes / 1024))} KB`
 }
+// Keadaan NC4: log belum ada, file harian, file besar.
+const sep = computed(() => (props.project.path.includes('\\') && !props.project.path.includes('/') ? '\\' : '/'))
+const logsDir = computed(() => [props.project.path.replace(/[\\/]$/, ''), 'storage', 'logs'].join(sep.value))
+const fileName = computed(() => view.value?.file?.split(/[\\/]/).pop() ?? '')
+/** LOG_CHANNEL=daily: nama file memuat tanggal. */
+const daily = computed(() => /^laravel-\d{4}-\d{2}-\d{2}\.log$/.test(fileName.value))
+
+/** Folder storage/logs (atau folder project bila belum ada) di file manager. */
+async function openLogsFolder(): Promise<void> {
+  try {
+    await invoke('project_open_in', { target: 'folder', path: logsDir.value, projectId: props.project.id })
+  } catch {
+    await invoke('project_open_in', { target: 'folder', path: props.project.path, projectId: props.project.id }).catch((e) =>
+      toast.error(`Could not open the folder: ${String(e)}`),
+    )
+  }
+}
+/** File log utuh (atau hari sebelumnya) di Kova Editor. */
+async function openLogFile(path: string): Promise<void> {
+  try {
+    await openEditor(props.project.path, path)
+  } catch (e) {
+    toast.error(`Could not open ${path.split(/[\\/]/).pop()}: ${String(e)}`)
+  }
+}
+
 const levelTone = (l: string) => (ERROR_LEVELS.includes(l) ? 'err' : l === 'WARNING' || l === 'NOTICE' ? 'warn' : 'info')
 </script>
 
@@ -120,15 +152,27 @@ const levelTone = (l: string) => (ERROR_LEVELS.includes(l) ? 'err' : l === 'WARN
     <p v-else-if="view?.unsupported" class="ll-dim">{{ view.unsupported }}</p>
     <template v-else-if="view">
       <div v-if="!view.file" class="ll-empty">
-        <b>No Laravel log yet</b>
-        <span>Laravel writes storage/logs/laravel.log the first time something is logged. Kova shows it here as soon as it exists.</span>
+        <b>{{ project.name }} hasn't written a log yet</b>
+        <span>storage/logs/laravel.log appears after the first warning or error. Kova starts following it as soon as it exists.</span>
+        <div class="ll-actions"><UiButton size="sm" @click="openLogsFolder">Open storage/logs</UiButton></div>
       </div>
       <template v-else>
         <div class="ll-bar">
           <UiSegmented v-model="level" :options="levelOptions" label="Level" />
           <span class="ll-dim">{{ relative(view.file) }} · {{ sizeText(view.size) }}{{ view.partial ? ', reading from the end' : '' }}</span>
         </div>
-        <p v-if="!groups.length" class="ll-dim">{{ view.entries.length ? 'Nothing at this level.' : (view.older.length ? `Today's file is empty so far. Older days: ${view.older.slice(0, 3).join(', ')}.` : 'The log is empty.') }}</p>
+        <p v-if="daily" class="ll-dim">
+          LOG_CHANNEL=daily: Kova follows the newest file, {{ fileName }}, and switches at midnight.
+          <template v-if="view.older.length">
+            Older days:
+            <template v-for="(o, i) in view.older.slice(0, 3)" :key="o"><template v-if="i">, </template><button type="button" class="ll-link" @click="openLogFile(`${logsDir}${sep}${o}`)">{{ o }}</button></template>
+          </template>
+        </p>
+        <p v-if="view.partial" class="ll-dim">
+          Kova reads only the last 2 MB of this {{ sizeText(view.size) }} file and never loads the whole log.
+          Older entries: <button type="button" class="ll-link" @click="openLogFile(view.file!)">Open in Kova Editor</button>
+        </p>
+        <p v-if="!groups.length" class="ll-dim">{{ view.entries.length ? 'Nothing at this level.' : (daily ? 'Today\'s file is empty so far.' : 'The log is empty.') }}</p>
         <ul v-else class="ll-list">
           <li v-for="g in groups" :key="g.key" class="ll-item" :class="{ 'll-item--open': openKey === g.key }">
             <button type="button" class="ll-head" :aria-expanded="openKey === g.key" @click="openKey = openKey === g.key ? null : g.key; showVendor = false">
@@ -140,13 +184,13 @@ const levelTone = (l: string) => (ERROR_LEVELS.includes(l) ? 'err' : l === 'WARN
             <div v-if="openKey === g.key" class="ll-body">
               <p v-if="g.latest.exception" class="ll-dim">
                 {{ g.latest.exception }}<template v-if="g.latest.file"> in
-                  <button type="button" class="ll-link" @click="openFrame(g.latest.file!, g.latest.line)">{{ relative(g.latest.file) }}:{{ g.latest.line }}</button></template>
+                  <button type="button" class="ll-link" @click="openFrame(g.latest.file!, g.latest.line, g.latest)">{{ relative(g.latest.file) }}:{{ g.latest.line }}</button></template>
               </p>
               <ol v-if="g.latest.frames.length" class="ll-frames">
                 <li v-for="f in g.latest.frames.filter((x) => showVendor || !x.vendor)" :key="f.index" class="ll-frame" :class="{ 'll-frame--vendor': f.vendor }">
                   <span class="ll-fn">#{{ f.index }}</span>
                   <span class="ll-call">{{ f.call }}</span>
-                  <button v-if="f.file" type="button" class="ll-link" @click="openFrame(f.file, f.line)">{{ relative(f.file) }}{{ f.line ? `:${f.line}` : '' }}</button>
+                  <button v-if="f.file" type="button" class="ll-link" @click="openFrame(f.file, f.line, g.latest)">{{ relative(f.file) }}{{ f.line ? `:${f.line}` : '' }}</button>
                 </li>
               </ol>
               <div class="ll-actions">
@@ -160,7 +204,7 @@ const levelTone = (l: string) => (ERROR_LEVELS.includes(l) ? 'err' : l === 'WARN
         </ul>
       </template>
     </template>
-    <p v-else class="ll-dim">Reading the log…</p>
+    <p v-else class="ll-dim" role="status">Reading the end of {{ project.name }}'s Laravel log…</p>
   </section>
 </template>
 

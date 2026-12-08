@@ -150,6 +150,13 @@ onMounted(() => {
       action: { label: 'Copy path', run: () => void navigator.clipboard?.writeText(e.payload.path).catch(() => undefined) },
     })
   })
+  // NC3: "Show in Laravel log" di Kova Editor → Logs › Laravel log project itu.
+  void listen<{ projectId: string }>('kova-show-laravel-log', (e) => {
+    const p = useConfig().config.value.projects.find((x) => x.id === e.payload.projectId)
+    if (!p) return
+    useLogFocus().focusLaravel(p.name)
+    void setView('logs')
+  })
   registerAutoRestartToasts((e) => {
     if (e.kind === 'project') useLogFocus().focusProject(e.name)
     void setView('logs')

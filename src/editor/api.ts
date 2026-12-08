@@ -30,8 +30,17 @@ export const backupPut = (backup: Backup) => invoke<void>('editor_backup_put', {
 export const backupDrop = (path: string) => invoke<void>('editor_backup_drop', { path })
 export const backupList = () => invoke<Backup[]>('editor_backup_list')
 export const editorInfo = () => invoke<{ webview: string; os: string }>('editor_info')
-export const openEditor = (folder: string, file: string | null = null, line: number | null = null) =>
-  invoke<string>('editor_open', { folder, file, line })
+/** Asal file yang dibuka dari luar editor (baris info di atas editor, canvas NC3). */
+export type OpenOrigin = 'link' | 'laravel-log'
+export const openEditor = (
+  folder: string,
+  file: string | null = null,
+  line: number | null = null,
+  origin: OpenOrigin | null = null,
+  note: string | null = null,
+) => invoke<string>('editor_open', { folder, file, line, origin, note })
+/** Jendela utama Kova di Logs › Laravel log project yang memuat `file`. */
+export const showLaravelLog = (file: string) => invoke<void>('editor_show_laravel_log', { file })
 
 // Workspace dan Kova (MVP 4).
 export interface WorkspaceInfo { name: string; folders: string[]; single: boolean }
