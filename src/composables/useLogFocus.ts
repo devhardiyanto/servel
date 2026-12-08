@@ -1,17 +1,28 @@
 // Permintaan "buka Logs untuk project ini" dari layar lain. Layar Logs
-// membacanya sekali saat dibuka.
+// membacanya saat dibuka, atau langsung bila sedang terbuka (watch).
 import { ref } from 'vue'
 
-const pendingProject = ref<string | null>(null)
+export interface LogFocus {
+  /** Nama project. */
+  name: string
+  /** `laravel` = sumber Laravel log project itu, bukan output dev server. */
+  source: 'output' | 'laravel'
+}
+
+const pending = ref<LogFocus | null>(null)
 
 export function useLogFocus() {
   function focusProject(name: string): void {
-    pendingProject.value = name
+    pending.value = { name, source: 'output' }
   }
-  function take(): string | null {
-    const name = pendingProject.value
-    pendingProject.value = null
-    return name
+  /** Logs › Laravel log project itu (dari "Show in Laravel log" di Kova Editor). */
+  function focusLaravel(name: string): void {
+    pending.value = { name, source: 'laravel' }
   }
-  return { focusProject, take }
+  function take(): LogFocus | null {
+    const f = pending.value
+    pending.value = null
+    return f
+  }
+  return { focusProject, focusLaravel, take, pending }
 }

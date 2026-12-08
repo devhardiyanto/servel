@@ -117,7 +117,15 @@ pub async fn handle(app: &AppHandle, url: &str) -> Result<(), String> {
     };
     let file = std::fs::canonicalize(&path).map_err(|e| e.to_string())?;
     let shown = |p: &Path| crate::editor::fs::display_path(p);
-    crate::editor::editor_open(app.clone(), shown(&root), Some(shown(&file)), link.line)
+    // Baris info di editor (NC3): error terbaru di Laravel log yang menunjuk baris ini.
+    let note = {
+        let (root, raw, line) = (root.clone(), link.file.clone(), link.line);
+        tauri::async_runtime::spawn_blocking(move || crate::laravel_log::note_in(&root, &raw, line))
+            .await
+            .ok()
+            .flatten()
+    };
+    crate::editor::editor_open(app.clone(), shown(&root), Some(shown(&file)), link.line, Some("link".into()), note)
         .await
         .map(|_| ())
 }

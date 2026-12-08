@@ -302,6 +302,32 @@ pub async fn scaffold_runtimes(template: Template) -> Runtimes {
     Runtimes { tool: template.tool(), mise, installed, uv: resolve("uv", None).is_some() }
 }
 
+/// Proxy diatur lewat environment: koneksi langsung bisa gagal walau
+/// Composer tetap bisa mengunduh, jadi cek online dilewati.
+fn proxy_configured(get: impl Fn(&str) -> Option<String>) -> bool {
+    ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"]
+        .iter()
+        .any(|k| get(k).is_some_and(|v| !v.trim().is_empty()))
+}
+
+async fn reachable(host: &str) -> bool {
+    matches!(
+        tokio::time::timeout(std::time::Duration::from_secs(4), tokio::net::TcpStream::connect(host)).await,
+        Ok(Ok(_))
+    )
+}
+
+/// New project (canvas NA6): starter kit diunduh Composer dari Packagist dan
+/// GitHub. `false` hanya bila keduanya tidak bisa dihubungi dalam 4 detik.
+#[tauri::command]
+pub async fn scaffold_online() -> bool {
+    if proxy_configured(|k| std::env::var(k).ok()) {
+        return true;
+    }
+    let (packagist, github) = tokio::join!(reachable("repo.packagist.org:443"), reachable("github.com:443"));
+    packagist || github
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Created {
@@ -780,6 +806,13 @@ async fn connect_services(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn proxy_skips_the_online_check() {
+        assert!(proxy_configured(|k| (k == "https_proxy").then(|| "http://proxy.local:3128".to_string())));
+        assert!(!proxy_configured(|k| (k == "HTTPS_PROXY").then(|| "  ".to_string())));
+        assert!(!proxy_configured(|_| None));
+    }
 
     fn plan_t(template: Template, name: &str, version: Option<&str>, uv: bool) -> Vec<Step> {
         plan(template, StarterKit::None, name, version, uv)

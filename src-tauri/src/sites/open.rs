@@ -1,0 +1,183 @@
+//! Start on open untuk popup tray dan menu tray (canvas NA3).
+//!
+//! Open di jendela utama menunggu port di frontend (`useProjectActions.open`).
+//! Popup tray adalah jendela terpisah yang disembunyikan begitu kehilangan
+//! fokus, dan webview yang tersembunyi bisa memperlambat timer JS. Karena itu
+//! untuk tray penantiannya dijalankan di Rust: project (dan service profilnya)
+//! dinyalakan, Kova menunggu port menjawab, baru browser dibuka. Gagal atau
+//! terlalu lama: browser tidak dibuka dan alasannya ditulis ke Logs project.
+
+use std::collections::HashSet;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+use tauri::{AppHandle, Emitter};
+
+use super::process::SiteState;
+use crate::commands::config::Project;
+
+/// Batas tunggu port menjawab (sama dengan `OPEN_TIMEOUT_MS` di frontend).
+pub const OPEN_TIMEOUT: Duration = Duration::from_secs(180);
+/// Proses yang masih `stopped` selama ini setelah Start dianggap gagal mulai.
+const STOPPED_GRACE: Duration = Duration::from_secs(3);
+const POLL: Duration = Duration::from_millis(250);
+
+/// Project yang sedang dinyalakan untuk Open dari tray. Dihapus = Cancel.
+static OPENING: Mutex<Option<HashSet<String>>> = Mutex::new(None);
+
+fn with_opening<T>(f: impl FnOnce(&mut HashSet<String>) -> T) -> T {
+    let mut guard = OPENING.lock().unwrap_or_else(|e| e.into_inner());
+    f(guard.get_or_insert_with(HashSet::new))
+}
+
+fn opening_list() -> Vec<String> {
+    with_opening(|s| {
+        let mut v: Vec<String> = s.iter().cloned().collect();
+        v.sort();
+        v
+    })
+}
+
+fn emit_opening(app: &AppHandle) {
+    let _ = app.emit("site-opening-changed", opening_list());
+}
+
+/// Langkah penantian berikutnya menurut keadaan dev server.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Step {
+    Wait,
+    Ready,
+    /// Berhenti sendiri.
+    Exited,
+    /// Tidak pernah mulai.
+    NotStarted,
+    TimedOut,
+}
+
+pub fn step(state: SiteState, elapsed: Duration) -> Step {
+    match state {
+        SiteState::Running => Step::Ready,
+        SiteState::Exited => Step::Exited,
+        SiteState::Stopped if elapsed > STOPPED_GRACE => Step::NotStarted,
+        _ if elapsed > OPEN_TIMEOUT => Step::TimedOut,
+        _ => Step::Wait,
+    }
+}
+
+fn state_of(app: &AppHandle, id: &str) -> SiteState {
+    super::process::snapshot(app)
+        .into_iter()
+        .find(|r| r.id == id)
+        .map(|r| r.state)
+        .unwrap_or(SiteState::Stopped)
+}
+
+fn browse(app: &AppHandle, project: &Project) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let url = format!("http://localhost:{}", project.port);
+    app.opener().open_url(&url, None::<&str>).map_err(|e| format!("could not open {}: {}", url, e))
+}
+
+/// Buka project di browser; yang berhenti dinyalakan dulu. `Ok(true)` =
+/// browser dibuka, `Ok(false)` = sudah ditunggu di tempat lain atau dibatalkan.
+pub async fn start_and_open(app: &AppHandle, project: &Project) -> Result<bool, String> {
+    let id = project.id.clone();
+    let state = state_of(app, &id);
+    if matches!(state, SiteState::Running | SiteState::Unresponsive) {
+        browse(app, project)?;
+        return Ok(true);
+    }
+    if !with_opening(|s| s.insert(id.clone())) {
+        return Ok(false);
+    }
+    emit_opening(app);
+    let result = wait_and_open(app, project, state).await;
+    with_opening(|s| s.remove(&id));
+    emit_opening(app);
+    if let Err(e) = &result {
+        crate::commands::util::emit_log_line(app, &project.name, &format!("[kova] {}", e));
+    }
+    result
+}
+
+async fn wait_and_open(app: &AppHandle, project: &Project, state: SiteState) -> Result<bool, String> {
+    if state != SiteState::Starting {
+        super::start_with_services(app, project).await?;
+    }
+    let started = Instant::now();
+    loop {
+        tokio::time::sleep(POLL).await;
+        if !with_opening(|s| s.contains(&project.id)) {
+            return Ok(false);
+        }
+        match step(state_of(app, &project.id), started.elapsed()) {
+            Step::Wait => continue,
+            Step::Ready => {
+                browse(app, project)?;
+                return Ok(true);
+            }
+            Step::Exited | Step::NotStarted => {
+                return Err(format!(
+                    "{} stopped before localhost:{} answered, so the browser was not opened.",
+                    project.name, project.port
+                ))
+            }
+            Step::TimedOut => {
+                return Err(format!(
+                    "localhost:{} did not answer within {} seconds, so the browser was not opened.",
+                    project.port,
+                    OPEN_TIMEOUT.as_secs()
+                ))
+            }
+        }
+    }
+}
+
+/// Popup tray: Open pada project (yang berhenti dinyalakan dulu).
+#[tauri::command]
+pub async fn site_open(app: AppHandle, project: Project) -> Result<bool, String> {
+    start_and_open(&app, &project).await
+}
+
+/// Cancel: berhenti menunggu dan hentikan dev server yang baru dinyalakan.
+/// Service profil tetap menyala, sama dengan Cancel di jendela utama.
+#[tauri::command]
+pub async fn site_open_cancel(app: AppHandle, id: String) -> Result<(), String> {
+    if !with_opening(|s| s.remove(&id)) {
+        return Ok(());
+    }
+    emit_opening(&app);
+    super::stop_project(&app, &id).await
+}
+
+/// Project yang sedang ditunggu (popup dibuka ulang di tengah penantian).
+#[tauri::command]
+pub fn sites_opening() -> Vec<String> {
+    opening_list()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn waits_for_the_port_then_opens() {
+        let s = Duration::from_secs;
+        assert_eq!(step(SiteState::Starting, s(4)), Step::Wait);
+        assert_eq!(step(SiteState::Unresponsive, s(60)), Step::Wait, "port lambat tetap ditunggu");
+        assert_eq!(step(SiteState::Running, s(1)), Step::Ready);
+        assert_eq!(step(SiteState::Exited, s(1)), Step::Exited);
+        // Event status pertama bisa datang sedikit setelah Start.
+        assert_eq!(step(SiteState::Stopped, s(1)), Step::Wait);
+        assert_eq!(step(SiteState::Stopped, s(4)), Step::NotStarted);
+        assert_eq!(step(SiteState::Starting, s(181)), Step::TimedOut);
+    }
+
+    #[test]
+    fn one_wait_per_project() {
+        assert!(with_opening(|s| s.insert("acme-shop-test".into())));
+        assert!(!with_opening(|s| s.insert("acme-shop-test".into())), "klik kedua tidak menyalakan lagi");
+        assert!(opening_list().contains(&"acme-shop-test".to_string()));
+        assert!(with_opening(|s| s.remove("acme-shop-test")));
+    }
+}

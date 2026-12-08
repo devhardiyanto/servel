@@ -167,6 +167,13 @@ onMounted(() => {
   void listen<{ name: string; folders: string[] }>('kova-make-workspace', (e) => {
     void editorEntry.makeWorkspace(e.payload.name, e.payload.folders)
   })
+  // NC3: "Show in Laravel log" di Kova Editor → Logs › Laravel log project itu.
+  void listen<{ projectId: string }>('kova-show-laravel-log', (e) => {
+    const p = useConfig().config.value.projects.find((x) => x.id === e.payload.projectId)
+    if (!p) return
+    useLogFocus().focusLaravel(p.name)
+    void setView('logs')
+  })
   registerAutoRestartToasts((e) => {
     if (e.kind === 'project') useLogFocus().focusProject(e.name)
     void setView('logs')
