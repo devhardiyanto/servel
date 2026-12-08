@@ -939,11 +939,11 @@ v3.31.0 (6 Desember 2026) berisi N-A1–N-A5 dan N-C1–N-C3. Sisa AX (pintu mas
 
 ### AY · v3.33: Kova Editor KE1, shell dan Tinker
 
-- [ ] **K1** Shell lengkap: menu bar, command center, chip dev server (tiga keadaan), Outline, ikon jenis file, huruf status git di Explorer, file nesting.
+- [x] **K1** Shell lengkap: baris atas (`TitleBar.vue`) dengan menu bar File, Edit, Selection, View, Go, Terminal, Help (`MenuBar.vue`, isi dari `menus.ts` menunjuk perintah palet; perintah Edit/Selection dan dev server baru di `shellCommands.ts`; Alt atau F10 memfokuskan, Alt+huruf membuka menu, panah dan Esc), command center yang membuka Quick Open, chip dev server project (`devServer.ts`: running :port, Starting, Start <nama>; menu Open in Browser, Restart, Stop; Ctrl Alt R) memakai `site_start`/`site_restart`/`site_stop`/`site_open` dan event `site-status-changed`. View **Outline** di activity bar (`OutlineView.vue`, pohon documentSymbol yang sama dengan breadcrumbs, mengikuti kursor). Explorer: chip jenis file per ekstensi (`fileIcons.ts`), huruf status git M/U/A/D/R/C dari command baru `editor_git_status` (`git status --porcelain=v1 -z --ignored`, parser diuji), file .gitignore redup, file nesting (`nesting.ts`: composer.lock, lockfile npm/yarn/pnpm/bun, .env.*). Jendela tetap memakai bingkai native (tombol jendela tidak digambar ulang); tombol Back/Forward belum (riwayat navigasi belum ada).
 - [ ] **K2** Quick Open: prefix `%`, `k` (perintah Kova), daftar prefix.
 - [ ] **K5** View Kova di activity bar: status project, service, Logs, tombol Start/Stop.
 - [ ] **K6** Tinker sebagai tab (`php artisan tinker` lewat proses project, hasil per blok).
-- [ ] **K7, K8** Tampilan kosong (watermark) dan keadaan view baru.
+- [x] **K7, K8** Tampilan kosong (`Watermark.vue`): logo redup dan pintasan yang bisa diklik (Show all commands, Go to file, Find in files, Toggle terminal, Restart dev server untuk project Kova, New Tinker scratch bila perintah Tinker ada). Keadaan view baru: Outline tanpa file, tanpa language server, server belum terpasang (Copy install command), server berhenti (Restart), memuat, tanpa simbol; Explorer tanpa git di PATH, bukan repo git, git status gagal. Keadaan Source Control, Extensions, Tinker, dan view Kova di canvas K8 ikut fitur masing-masing.
 - [ ] Audit 008 no. 3–7, 10–12: Save as…, dialog Keep both / Replace, error import dengan baris dan kolom, Stop idle servers dan rincian RAM editor (W4, W7), task background sebagai project Kova (W6), label Show window, Use settings dan What was applied (W9, W10).
 
 ### AZ · v3.34: Inspector Insights dan Profile request

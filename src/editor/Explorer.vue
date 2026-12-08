@@ -3,12 +3,18 @@
 // atau Ctrl X / Ctrl V), salin, hapus ke Recycle Bin, dan undo (Ctrl Z).
 // Seret memakai pointer event, bukan drag HTML5: penangan drop file Tauri
 // di Windows menelan drag HTML5 di dalam webview.
-import { computed, nextTick, reactive, ref } from 'vue'
+// KE1 K1: ikon jenis file, huruf status git (M, U, D), file dari .gitignore
+// redup, dan file nesting (lockfile di bawah manifest, .env.* di bawah .env).
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
+import { invoke } from '@tauri-apps/api/core'
 import ContextMenu, { type MenuItem } from './ContextMenu.vue'
 import {
   listDir, createEntry, renameEntry, copyEntry, trashEntries, untrashEntries, errorCode, errorText, type DirEntry,
 } from './api'
 import { baseName, dirName, isInside, joinPath, relPath, samePath, splitNewName } from './paths'
+import { fileIcon } from './fileIcons'
+import { nestEntries } from './nesting'
+import { GIT_LABEL, gitLookup, gitNote, type GitFolder } from './gitStatus'
 
 const props = defineProps<{ roots: string[]; activePath: string | null; dirtyCount: number; rootLabel?: string }>()
 const emit = defineEmits<{
@@ -21,7 +27,8 @@ const emit = defineEmits<{
 }>()
 
 type Op = { kind: 'move'; from: string; to: string } | { kind: 'trash'; paths: string[] } | { kind: 'create'; path: string }
-interface Row { e: DirEntry; depth: number; root: boolean }
+/** `nested`: file yang dilipat di bawah file ini (file nesting). */
+interface Row { e: DirEntry; depth: number; root: boolean; nested: DirEntry[] }
 interface Edit { kind: 'file' | 'folder' | 'rename'; dir: string; path?: string; value: string }
 
 const children = reactive(new Map<string, DirEntry[]>())
@@ -39,14 +46,15 @@ const treeEl = ref<HTMLElement | null>(null)
 const rows = computed<Row[]>(() => {
   const out: Row[] = []
   const walk = (dir: string, depth: number) => {
-    for (const e of children.get(dir) ?? []) {
-      out.push({ e, depth, root: false })
+    for (const { e, nested } of nestEntries(children.get(dir) ?? [])) {
+      out.push({ e, depth, root: false, nested })
       if (e.dir && expanded.has(e.path)) walk(e.path, depth + 1)
+      else if (nested.length && expanded.has(e.path)) for (const n of nested) out.push({ e: n, depth: depth + 1, root: false, nested: [] })
     }
   }
   for (const r of props.roots) {
     const name = props.roots.length === 1 && props.rootLabel ? props.rootLabel : baseName(r)
-    out.push({ e: { name, path: r, dir: true }, depth: 0, root: true })
+    out.push({ e: { name, path: r, dir: true }, depth: 0, root: true, nested: [] })
     if (expanded.has(r)) walk(r, 1)
   }
   return out
@@ -72,6 +80,7 @@ async function init(): Promise<void> {
     await loadDir(r)
   }
   if (!focusPath.value) focusPath.value = props.roots[0] ?? null
+  void loadGit()
 }
 async function expand(path: string): Promise<void> {
   if (!children.has(path)) await loadDir(path)
@@ -79,8 +88,55 @@ async function expand(path: string): Promise<void> {
 }
 function toggle(e: DirEntry): void {
   if (expanded.has(e.path)) expanded.delete(e.path)
-  else void expand(e.path)
+  else if (e.dir) void expand(e.path)
+  else expanded.add(e.path)
 }
+/** Folder, atau file dengan file nesting di bawahnya. */
+const hasKids = (r: Row) => r.e.dir || r.nested.length > 0
+
+// ---------- status git (huruf di kanan nama, file .gitignore redup)
+const git = shallowRef<GitFolder[]>([])
+const lookup = computed(() => gitLookup(git.value))
+let gitTimer = 0
+let gitBusy = false
+async function loadGit(): Promise<void> {
+  if (gitBusy) return
+  gitBusy = true
+  try {
+    git.value = await invoke<GitFolder[]>('editor_git_status')
+  } catch {
+    git.value = []
+  } finally {
+    gitBusy = false
+  }
+}
+function scheduleGit(ms = 400): void {
+  window.clearTimeout(gitTimer)
+  gitTimer = window.setTimeout(() => void loadGit(), ms)
+}
+const gitNotes = computed(() => git.value
+  .map((f) => gitNote(f, props.roots.length === 1 && props.rootLabel ? props.rootLabel : baseName(f.folder)))
+  .filter((n): n is string => !!n))
+/** Status git file (tanpa folder: git tidak memberi huruf untuk folder yang dilacak). */
+function letter(r: Row): string | null {
+  if (r.root || r.e.dir) return null
+  const st = lookup.value.status(r.e.path)
+  return st && st !== 'I' ? st : null
+}
+function rowLabel(r: Row): string {
+  let s = r.e.name
+  const st = letter(r)
+  if (st) s += `, ${GIT_LABEL[st as keyof typeof GIT_LABEL]}`
+  if (!r.root && lookup.value.ignored(r.e.path)) s += ', ignored by git'
+  if (r.nested.length) s += `, ${r.nested.length} nested file${r.nested.length === 1 ? '' : 's'}`
+  return s
+}
+const onWinFocus = () => scheduleGit(100)
+onMounted(() => window.addEventListener('focus', onWinFocus))
+onBeforeUnmount(() => {
+  window.removeEventListener('focus', onWinFocus)
+  window.clearTimeout(gitTimer)
+})
 
 // ---------- refresh dari watcher
 const pending = new Set<string>()
@@ -97,6 +153,7 @@ function refresh(paths: string[]): void {
     pending.clear()
     for (const d of list) void loadDir(d)
   }, 50)
+  scheduleGit()
 }
 function reloadDir(dir: string): Promise<void> {
   return children.has(dir) || props.roots.includes(dir) ? loadDir(dir) : Promise.resolve()
@@ -335,11 +392,11 @@ function treeKey(ev: KeyboardEvent): void {
   else if (k === 'ArrowUp') focusPath.value = list[Math.max(0, i - 1)].e.path
   else if (k === 'Home') focusPath.value = list[0].e.path
   else if (k === 'End') focusPath.value = list[list.length - 1].e.path
-  else if (k === 'ArrowRight' && cur.e.dir) {
-    if (!expanded.has(cur.e.path)) void expand(cur.e.path)
+  else if (k === 'ArrowRight' && hasKids(cur)) {
+    if (!expanded.has(cur.e.path)) toggle(cur.e)
     else if (list[i + 1]?.depth > cur.depth) focusPath.value = list[i + 1].e.path
   } else if (k === 'ArrowLeft') {
-    if (cur.e.dir && expanded.has(cur.e.path)) expanded.delete(cur.e.path)
+    if (hasKids(cur) && expanded.has(cur.e.path)) expanded.delete(cur.e.path)
     else {
       const parent = list.slice(0, i).reverse().find((r) => r.depth < cur.depth)
       if (parent) focusPath.value = parent.e.path
@@ -427,6 +484,7 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
 const editValue = computed({ get: () => edit.value?.value ?? '', set: (v: string) => { if (edit.value) edit.value.value = v } })
 function refreshAll(): void {
   for (const d of [...children.keys()]) void loadDir(d)
+  void loadGit()
 }
 function collapseAll(): void {
   expanded.clear()
@@ -463,15 +521,20 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
         <div
           v-if="!(edit?.kind === 'rename' && edit.path === r.e.path)"
           :data-row="i" :data-path="r.e.path" :data-dir="r.e.dir ? '1' : '0'" role="treeitem"
-          class="kx-row" :class="{ sel: activePath === r.e.path, focus: focusPath === r.e.path, root: r.root, cut: clip?.mode === 'cut' && clip.path === r.e.path, drop: drag.over === r.e.path }"
+          class="kx-row" :class="{ sel: activePath === r.e.path, focus: focusPath === r.e.path, root: r.root, cut: clip?.mode === 'cut' && clip.path === r.e.path, drop: drag.over === r.e.path, ign: !r.root && lookup.ignored(r.e.path) }"
           :style="{ paddingLeft: `${(r.root ? 6 : 10) + Math.max(0, r.depth - 1) * 14}px` }"
           :tabindex="i === focusedIndex ? 0 : -1" :aria-level="r.depth + 1" :aria-selected="activePath === r.e.path"
-          :aria-expanded="r.e.dir ? expanded.has(r.e.path) : undefined" :title="r.root ? r.e.path : r.e.name"
+          :aria-expanded="hasKids(r) ? expanded.has(r.e.path) : undefined" :title="r.root ? r.e.path : r.e.name" :aria-label="rowLabel(r)"
           @click="rowClick(r, false)" @dblclick="rowClick(r, true)" @pointerdown="rowDown($event, r)"
           @contextmenu.prevent.stop="openMenu($event, r)" @focus="focusPath = r.e.path"
         >
-          <span class="kx-caret" aria-hidden="true">{{ r.e.dir ? (expanded.has(r.e.path) ? '▾' : '▸') : '' }}</span>
+          <span v-if="r.e.dir" class="kx-caret" aria-hidden="true">{{ expanded.has(r.e.path) ? '▾' : '▸' }}</span>
+          <span v-else-if="r.nested.length" class="kx-caret nest" aria-hidden="true" @click.stop="toggle(r.e)" @dblclick.stop>{{ expanded.has(r.e.path) ? '▾' : '▸' }}</span>
+          <span v-else class="kx-caret" aria-hidden="true"></span>
+          <span v-if="!r.e.dir" class="kx-fi" :style="{ background: fileIcon(r.e.name).color }" aria-hidden="true">{{ fileIcon(r.e.name).label }}</span>
           <span class="kx-name">{{ r.e.name }}</span>
+          <span v-if="r.nested.length && !expanded.has(r.e.path)" class="kx-nest" aria-hidden="true">+ {{ r.nested.length === 1 ? r.nested[0].name : `${r.nested.length} files` }}</span>
+          <span v-if="letter(r)" class="kx-gs" :class="`g${letter(r)}`" aria-hidden="true">{{ letter(r) }}</span>
         </div>
         <div v-else class="kx-edit" :style="{ paddingLeft: `${10 + Math.max(0, r.depth - 1) * 14 + 16}px` }">
           <input v-model="editValue" v-select class="kx-input" spellcheck="false" aria-label="New name" :aria-invalid="!!editError" @keydown="editKey" @blur="commitEdit" />
@@ -486,6 +549,7 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
         </div>
       </template>
       <p v-for="[p, msg] in failed" :key="p" class="kx-err" role="alert">{{ baseName(p) }}: {{ msg }}</p>
+      <p v-for="n in gitNotes" :key="n" class="kx-hint kx-git">{{ n }}</p>
       <p v-if="roots.length && rows.length === 1 && !failed.size && children.get(roots[0])?.length === 0" class="kx-hint">This folder is empty. Use New file to start.</p>
     </div>
     <div v-if="drag.active" class="kx-ghost" :style="{ left: drag.x + 12 + 'px', top: drag.y + 8 + 'px' }" aria-hidden="true">
@@ -522,7 +586,19 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
 .kx-row.drop { background: rgba(111, 195, 234, .2); box-shadow: inset 0 0 0 1px var(--accent); }
 .kx-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .kx-caret { width: 12px; flex: none; color: var(--muted); font-size: 10px; }
+.kx-caret.nest { cursor: pointer; }
+.kx-caret.nest:hover { color: var(--text); }
 .kx-name { overflow: hidden; text-overflow: ellipsis; }
+.kx-fi { width: 18px; height: 14px; flex: none; border-radius: 3px; font: 700 8.5px/14px var(--font-sans); text-align: center; color: #111317; letter-spacing: -.02em; overflow: hidden; }
+.kx-nest { color: var(--faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.kx-gs { margin-left: auto; padding-left: 8px; font: 500 11px var(--font-mono); }
+.kx-gs.gM { color: var(--amber); }
+.kx-gs.gU, .kx-gs.gA { color: var(--green); }
+.kx-gs.gD, .kx-gs.gC { color: var(--red); }
+.kx-gs.gR { color: var(--accent); }
+.kx-row.ign .kx-name { color: var(--faint); }
+.kx-row.ign .kx-fi { opacity: .55; }
+.kx-git { border-top: 1px solid var(--border); margin-top: 8px; }
 .kx-edit { padding: 1px 8px 1px 0; }
 .kx-input { width: 100%; box-sizing: border-box; height: 22px; padding: 0 6px; border: 1px solid var(--accent); border-radius: 3px; background: var(--bg); color: var(--text); font: 13px var(--font-sans); outline: none; }
 .kx-input[aria-invalid="true"] { border-color: var(--red); }

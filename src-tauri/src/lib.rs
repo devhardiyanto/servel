@@ -303,6 +303,7 @@ pub fn run() {
             editor::search::editor_search_cancel,
             editor::format::editor_format_file,
             editor::format::editor_php_formatter,
+            editor::git::editor_git_status,
         ])
         .on_window_event(|window, event| {
             if window.label() == tray_popup::LABEL {

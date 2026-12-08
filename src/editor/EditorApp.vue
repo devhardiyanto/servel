@@ -22,6 +22,10 @@ import ProblemsPanel from './ProblemsPanel.vue'
 import OutputPanel from './OutputPanel.vue'
 import EditPreview, { type PreviewFile } from './EditPreview.vue'
 import EditorSettingsForm from './EditorSettings.vue'
+import TitleBar from './TitleBar.vue'
+import OutlineView from './OutlineView.vue'
+import Watermark from './Watermark.vue'
+import { shellCommands } from './shellCommands'
 import { open as openDialog } from '@tauri-apps/plugin-dialog'
 import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
@@ -657,6 +661,8 @@ const commands: Cmd[] = [
   { label: 'Workspaces: Import .code-workspace (Preview)…', run: importCodeWorkspace },
   { label: 'Workspaces: Add Folder to Workspace…', run: () => void addFolderToWorkspace() },
   { label: 'Preferences: Editor Settings', keys: 'Ctrl ,', run: () => { settingsOpen.value = true } },
+  { label: 'View: Show Outline', run: () => showOutline() },
+  ...shellCommands({ view: () => (activeOf(focused.value) ? focused.value.view : null), toast }),
 ]
 const quickItems = computed<PickItem[]>(() => {
   const t = qo.text
@@ -814,7 +820,30 @@ function focusTree(): void {
 }
 
 // ---------- side bar
-const side = ref<'explorer' | 'search'>('explorer')
+const side = ref<'explorer' | 'search' | 'outline'>('explorer')
+// ---------- Outline (KE1 K1): pohon simbol yang sama dengan breadcrumbs
+const outlineView = ref<InstanceType<typeof OutlineView> | null>(null)
+function showOutline(): void {
+  side.value = 'outline'
+  if (current.value) scheduleSymbols(current.value, 0)
+  void nextTick(() => outlineView.value?.focus())
+}
+const outline = computed(() => {
+  void symTick.value
+  const t = current.value
+  const s = t?.server ? lspStatus[t.server] : undefined
+  return {
+    file: t?.name ?? null,
+    lang: t?.lang ?? '',
+    server: t?.server ? { state: s?.state ?? 'starting', label: s?.label ?? 'Language server', install: INSTALL[t.server].name } : null,
+    tree: t ? symCache.get(t.path)?.tree : undefined,
+    pos: crumbPos.get(focused.value.key) ?? null,
+  }
+})
+function outlineInstall(): void {
+  const server = current.value?.server
+  if (server) void navigator.clipboard.writeText(INSTALL[server].command).then(() => toast('Install command copied. Run it in a terminal, then restart the language server.'))
+}
 const searchPanel = ref<InstanceType<typeof SearchPanel> | null>(null)
 function showSearch(replace = false): void {
   side.value = 'search'
@@ -943,7 +972,7 @@ function tabKey(e: KeyboardEvent, gi: number, i: number): void {
 /** F6 / Shift F6: pindah fokus antar bagian (side bar, editor, panel). */
 function cycleParts(back: boolean): void {
   const parts: (() => boolean)[] = [
-    () => { const el = document.querySelector<HTMLElement>(side.value === 'explorer' ? '.kx-row[tabindex="0"]' : '.ks-in'); el?.focus(); return !!el },
+    () => { const el = document.querySelector<HTMLElement>(side.value === 'explorer' ? '.kx-row[tabindex="0"]' : side.value === 'outline' ? '.ko-row[tabindex="0"]' : '.ks-in'); el?.focus(); return !!el },
     () => { const v = focused.value.view; if (activeOf(focused.value) && v) { v.focus(); return true } return false },
     () => { if (!panelOpen.value) return false; const el = document.querySelector<HTMLElement>('.ke-pt[aria-selected="true"]'); el?.focus(); return !!el },
   ]
@@ -1600,6 +1629,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="ke">
+    <TitleBar :commands="commands" :root="root" :root-name="rootName" @quick="openQuick" @toast="toast" />
     <nav class="ke-act" aria-label="Side bar">
       <button type="button" class="ke-ab" :aria-pressed="side === 'explorer'" aria-label="Explorer" title="Explorer (Ctrl Shift E)" @click="focusTree">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M14 3H6v18h12V7z M14 3v4h4"/></svg>
@@ -1607,12 +1637,19 @@ onBeforeUnmount(() => {
       <button type="button" class="ke-ab" :aria-pressed="side === 'search'" aria-label="Search" title="Search (Ctrl Shift F)" @click="showSearch()">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
       </button>
+      <button type="button" class="ke-ab" :aria-pressed="side === 'outline'" aria-label="Outline" title="Outline" @click="showOutline">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 6h3 M10 6h10 M7 12h3 M13 12h7 M7 18h3 M13 18h7"/></svg>
+      </button>
     </nav>
     <div class="ke-side">
       <Explorer
         v-show="side === 'explorer'" ref="explorer" :roots="roots" :active-path="current?.path ?? null" :dirty-count="dirtyCount"
         @open="(p, pv) => openFile(p, { preview: pv, focus: !pv })" @moved="onMoved" @deleted="onDeleted" @changed="onDiskChange" @toast="toast"
         @add-folder="addFolderToWorkspace"
+      />
+      <OutlineView
+        v-if="side === 'outline'" ref="outlineView" v-bind="outline" @go="(s) => goSymbol(fg, s)"
+        @restart="current?.server && restartServer(current.server)" @copy-install="outlineInstall"
       />
       <SearchPanel v-show="side === 'search'" ref="searchPanel" :root-name="rootName" :rel="relOf" :apply="applyReplace" @open="openHit" @toast="toast" />
     </div>
@@ -1682,16 +1719,7 @@ onBeforeUnmount(() => {
             v-if="bulb && bulb.key === g.key && gi === fg" type="button" class="ke-bulb" :style="{ top: bulb.top + 'px' }"
             aria-label="Show code actions (Ctrl .)" title="Show code actions (Ctrl .)" @mousedown.prevent @click="showCodeActions"
           ><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M8 1.5a4.5 4.5 0 0 0-2.6 8.2c.4.3.6.7.6 1.1V12h4v-1.2c0-.4.2-.8.6-1.1A4.5 4.5 0 0 0 8 1.5z M6.2 14h3.6"/></svg></button>
-          <div v-if="!activeOf(g)" class="ke-empty">
-            <p><b>{{ rootName }}</b><template v-if="multi"> (Workspace, {{ roots.length }} folders)</template></p>
-            <div class="ke-ea">
-              <button type="button" class="ke-btn" @click="openQuick()">Open a file <kbd>Ctrl P</kbd></button>
-              <button type="button" class="ke-btn" @click="openQuick('>')">Run a command <kbd>Ctrl Shift P</kbd></button>
-              <button type="button" class="ke-btn" @click="explorer?.newFile()">New file</button>
-              <button type="button" class="ke-btn" @click="toggleTerminal">Terminal <kbd>Ctrl `</kbd></button>
-            </div>
-            <p class="ke-et">F6 moves between the side bar, the editor and the panel.</p>
-          </div>
+          <Watermark v-if="!activeOf(g)" :commands="commands" :title="multi ? `${rootName} (Workspace, ${roots.length} folders)` : rootName" @quick="openQuick" />
         </section>
       </div>
       <section v-show="panelOpen" class="ke-panel" aria-label="Panel">
@@ -1832,14 +1860,14 @@ html.kova-editor, html.kova-editor body, html.kova-editor #app { height: 100%; m
 </style>
 
 <style scoped>
-.ke { height: 100%; display: grid; grid-template-columns: 44px 260px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 24px; color: var(--text); font: 400 13px/1.4 var(--font-sans); background: var(--bg); }
-.ke-act { grid-row: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 6px; background: var(--surface); border-right: 1px solid var(--border); }
+.ke { height: 100%; display: grid; grid-template-columns: 44px 260px minmax(0, 1fr); grid-template-rows: 34px minmax(0, 1fr) 24px; color: var(--text); font: 400 13px/1.4 var(--font-sans); background: var(--bg); }
+.ke-act { grid-row: 2; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 6px; background: var(--surface); border-right: 1px solid var(--border); }
 .ke-ab { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
 .ke-ab:hover { color: var(--text); }
 .ke-ab[aria-pressed="true"] { color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
 .ke-ab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.ke-side { grid-row: 1; min-width: 0; min-height: 0; background: var(--surface); border-right: 1px solid var(--border); }
-.ke-main { grid-row: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+.ke-side { grid-row: 2; min-width: 0; min-height: 0; background: var(--surface); border-right: 1px solid var(--border); }
+.ke-main { grid-row: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
 .ke-groups { flex: 1; min-height: 0; display: flex; }
 .ke-group { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ke-group + .ke-group { border-left: 1px solid var(--border); }
@@ -1899,11 +1927,6 @@ html.kova-editor, html.kova-editor body, html.kova-editor #app { height: 100%; m
 .ke-wsl li.off b { color: var(--muted); }
 .ke-status .pi { display: inline-block; width: 7px; height: 7px; margin: 0 4px 1px 0; border-radius: 50%; background: var(--red); }
 .ke-status .pi.warn { margin-left: 6px; background: var(--amber); border-radius: 1px; transform: rotate(45deg); }
-.ke-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); text-align: center; padding: 0 16px; }
-.ke-empty p { margin: 4px 0; }
-.ke-ea { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0 6px; }
-.ke-ea kbd { margin-left: 6px; color: var(--muted); font: 11px var(--font-sans); }
-.ke-et { font-size: 12px; color: var(--faint); }
 .ke-status { grid-column: 1 / 4; display: flex; align-items: center; gap: 14px; padding: 0 10px; border-top: 1px solid var(--border); background: var(--surface); font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; }
 .ke-status .sp { flex: 1; }
 .ke-status .sb { height: 20px; padding: 0 4px; border: 0; border-radius: 3px; background: none; color: inherit; font: inherit; cursor: pointer; }
