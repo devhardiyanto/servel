@@ -65,6 +65,8 @@ export interface Project {
   mail?: boolean | null
   /** Debug: Xdebug untuk dev server project PHP ini. */
   debug?: boolean
+  /** Profile request: muat xhprof untuk dev server project PHP ini. */
+  profiler?: boolean
   /** Restart after a crash; kosong = menyala. */
   restartOnCrash?: boolean | null
   /** Health check saat composer.lock / package-lock.json berubah; kosong = menyala. */

@@ -20,7 +20,9 @@ import {
   type InspectBatch, type InspectEvent, type QueryMarks,
 } from '@/utils/inspector'
 
-const props = defineProps<{ project: Project; running: boolean; paused: boolean; query: string }>()
+const props = defineProps<{ project: Project; running: boolean; paused: boolean; query: string; canProfile?: boolean }>()
+/** N-E: rekam request berikutnya dengan xhprof (tab Profile). */
+const emit = defineEmits<{ profile: [] }>()
 const toast = useToast()
 const actions = useProjectActions()
 
@@ -192,6 +194,8 @@ defineExpose({ clear: () => { batches.value = [] }, count: computed(() => batche
         <span>Only slow</span>
       </span>
       <span v-if="prefs.onlySlow && batches.length" class="ip-dim">Showing {{ shown.length }} of {{ searched.length }} requests with a query at {{ prefs.slowMs }} ms or more</span>
+      <span class="ip-sp"></span>
+      <UiButton v-if="canProfile" size="sm" title="Record the next request to this project with xhprof, then show where the time went" @click="emit('profile')">Profile next request</UiButton>
     </div>
 
     <div v-if="replayError" class="ip-state ip-state--err" role="alert">

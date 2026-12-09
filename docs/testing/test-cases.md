@@ -513,6 +513,31 @@ Kova Editor dan Dumps lulus UAT pemilik (1 Desember 2026) dan tidak lagi berlabe
 | TC-AZ9 | **Replay** pada GET, lalu pada POST. | GET langsung dikirim ulang dan muncul sebagai baris baru dengan chip replay. POST: dialog konfirmasi (fokus di Cancel); Replay POST mengirim; Esc membatalkan. | ⬜ | ⬜ | | |
 | TC-AZ10 | Hentikan project, Replay. Lalu replay request lama setelah logout (sesi kedaluwarsa). | "Nothing answers on localhost:port … Nothing was sent." dengan **Start and replay**. Sesi kedaluwarsa: "Replay answered 419 …". Upload file: Replay mati dengan alasan "not recorded (file upload)". | ⬜ | ⬜ | | |
 
+Profile request (N-E1 sampai E3). Keputusan spike: xhprof (lihat `docs/testing/profile-spike.md`). Project contoh: acme-shop (Laravel, PHP 8.4 NTS x64, Windows).
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-AZ20 | Buka acme-shop (PHP) lalu project Node shop-web. | Tab **Profile** ada di acme-shop, tidak ada di shop-web. | ⬜ | ⬜ | | |
+| TC-AZ21 | Windows, xhprof belum ada: buka tab Profile. | Kosong "Profiling needs the xhprof extension" dengan versi PHP project dan tombol **Install xhprof**. | ⬜ | ➖ | | N-E3 |
+| TC-AZ22 | Klik **Install xhprof**. Setelah selesai cek folder `ext` PHP dan `php.ini`. | Saat mengunduh tampil "Downloading xhprof for PHP 8.4.x (8.4, NTS, x64)" (role status). Setelah selesai `php_xhprof.dll` ada di folder `ext`; `php.ini` tidak berubah (tanggal ubah sama, tanpa backup baru); teks "xhprof ... installed". | ⬜ | ➖ | | N-E3 |
+| TC-AZ23 | Install dengan jaringan mati, lalu dengan PHP yang belum punya build xhprof di PECL (mis. 8.5 bila belum ada). | Banner error "xhprof was not installed" dengan pesan jujur ("No xhprof build for PHP 8.5.x ... yet. Nothing was changed in php.ini."), tombol **Try again** dan **Open PECL page** (membuka pecl.php.net/package/xhprof di browser). | ⬜ | ➖ | | N-E3 |
+| TC-AZ24 | macOS/Linux tanpa xhprof: buka tab Profile. Lalu `pecl install xhprof`, klik **Check again**. | Teks menjelaskan Kova mengunduh xhprof hanya di Windows dan memberi perintah `pecl install xhprof`; tanpa tombol Install. Setelah dipasang, Check again menampilkan saklar Load xhprof. | ➖ | ⬜ | | |
+| TC-AZ25 | Project di `\\wsl.localhost\...` dan project mode compose: buka tab Profile. | Banner "Profile is not available for this project" dengan alasan WSL atau container; tidak ada tombol install atau rekam. | ⬜ | ➖ | | |
+| TC-AZ26 | Nyalakan **Load xhprof for this project** saat acme-shop berjalan. | Teks amber "Restart acme-shop to load it." dengan tombol **Restart**; setelah restart log berisi `[profile] xhprof loaded for this project`. `php.ini` tidak berubah. | ⬜ | ⬜ | | |
+| TC-AZ27 | Setelah restart, buka beberapa halaman tanpa merekam. Cek folder data Kova `profile/<id>/runs`. | Halaman berjalan normal; tidak ada file rekaman baru. | ⬜ | ⬜ | | Rekam hanya saat diminta |
+| TC-AZ28 | Kosongkan filter, klik **Record next request**, lalu buka localhost:8801/invoices. | Kartu "Recording armed for the next request" (sisa detik, tombol Open localhost, Cancel recording). Setelah halaman terbuka, hasil muncul sendiri: "GET /invoices recorded hh:mm · N ms while recording · N function calls". Request berikutnya tidak direkam. | ⬜ | ⬜ | | N-E1, N-E2 |
+| TC-AZ29 | Isi **Only requests to** `/invoices`, Skip assets menyala, Record. Buka `/`, lalu `/build/app.css`, lalu `/invoices?page=2`. | `/` dan aset tidak direkam (kartu armed tetap); `/invoices?page=2` direkam. | ⬜ | ⬜ | | |
+| TC-AZ30 | Isi filter `/tidak-ada`, Record, tunggu 5 menit. | Kartu armed hilang dan banner "Recording timed out. No request matched /tidak-ada in 5 minutes." | ⬜ | ⬜ | | N-E3 |
+| TC-AZ31 | Record lalu **Cancel recording**, buka halaman. | Tidak ada rekaman baru. | ⬜ | ⬜ | | |
+| TC-AZ32 | Pada hasil, tab Functions: klik header Calls, Inclusive, Exclusive, Function. Ketik "Invoice" di pencarian, nyalakan "Only this project's code". | Urutan berganti dan `aria-sort` ikut; baris disaring; fungsi milik project (bukan vendor/) tebal. Bar Share of request sebanding dengan inclusive. | ⬜ | ⬜ | | N-E2 |
+| TC-AZ33 | Klik `App\Http\Controllers\InvoiceController::index` (Tab lalu Enter juga). Klik `PDOStatement::execute`. | Kova Editor terbuka di file controller pada baris fungsi. Fungsi bawaan PHP tidak berupa link. | ⬜ | ⬜ | | |
+| TC-AZ34 | Pilih **Flame graph**. Klik kotak InvoiceController::index, lalu **Reset zoom**. Tab ke kotak berlabel, Enter. | Flame graph SVG: lebar sebanding waktu, label terpotong rapi, tooltip nama dan waktu. Klik memperbesar ke kotak itu, detail fungsi dan tombol Open in Kova Editor tampil di bawah. Reset zoom kembali. Keyboard bekerja. | ⬜ | ⬜ | | |
+| TC-AZ35 | Rekam 3 request, pilih rekaman lama dari daftar, lalu **Discard**. Rekam 11 kali. | Daftar rekaman berisi waktu, method, path; Discard menghapusnya dan membuka yang terbaru. Hanya 10 rekaman terakhir disimpan. | ⬜ | ⬜ | | |
+| TC-AZ36 | Rekam request yang dilayani sebagai file statis (mis. `/robots.txt` tanpa filter aset) atau yang berhenti sebelum PHP berjalan. | Bila tercatat tanpa fungsi: "This recording is empty" dengan penjelasan; tidak ada error. | ⬜ | ⬜ | | N-E3 |
+| TC-AZ37 | Dumps menyala (Laravel): setelah Load xhprof dan restart, panggil `dump()` di halaman, cek tab Dumps dan Requests. | Dumps dan Inspector tetap bekerja bersama profiler (stub Kova meneruskan ke prepend Dumps). | ⬜ | ⬜ | | |
+| TC-AZ38 | Tab Dumps › Requests, klik **Profile next request**. Ulangi saat xhprof belum dimuat. | Pindah ke tab Profile dan langsung armed. Bila belum siap, tab Profile menjelaskan langkah yang kurang (install, Load xhprof, restart) tanpa merekam. | ⬜ | ⬜ | | |
+| TC-AZ39 | Navigasi tab Profile hanya dengan keyboard; aktifkan reduced motion. | Semua tombol, saklar, input, header tabel, dan link fungsi bisa difokus dengan cincin fokus; status armed dan mengunduh diumumkan (aria-live). Titik berdenyut dan spinner diam saat reduced motion. | ⬜ | ⬜ | | |
+
 ## W · Khusus Windows
 
 | ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |

@@ -16,8 +16,8 @@ import type { Dump, DumpsStatus } from '@/composables/useDumps'
 import { filterDumps, type DumpKind } from '@/utils/dumps'
 import type { Project } from '@/types/mise'
 
-const props = defineProps<{ project: Project; running: boolean }>()
-const emit = defineEmits<{ status: [s: DumpsStatus] }>()
+const props = defineProps<{ project: Project; running: boolean; profile?: boolean }>()
+const emit = defineEmits<{ status: [s: DumpsStatus]; profile: [] }>()
 const { updateProject } = useConfig()
 
 /** Sama dengan KEEP di src-tauri/src/dumps/mod.rs. */
@@ -183,7 +183,16 @@ onBeforeUnmount(() => { offNew?.(); offStatus?.() })
       />
     </div>
     <p v-if="error" class="dp-err" role="alert">{{ error }}</p>
-    <InspectorPanel v-if="view === 'requests' && status?.laravel" ref="inspector" :project="project" :running="running" :paused="paused" :query="query" />
+    <InspectorPanel
+      v-if="view === 'requests' && status?.laravel"
+      ref="inspector"
+      :project="project"
+      :running="running"
+      :paused="paused"
+      :query="query"
+      :can-profile="!!profile"
+      @profile="emit('profile')"
+    />
     <p v-else-if="!newest.length" class="dp-empty">
       No dumps yet. Call <code>dump($value)</code> or <code>dd($value)</code> in this project; they show up here instead of in the page.
     </p>

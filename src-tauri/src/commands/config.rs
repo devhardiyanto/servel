@@ -105,6 +105,10 @@ pub struct Project {
     /// Debug (Xdebug) untuk dev server dan proses pendamping project PHP ini.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub debug: bool,
+    /// Profile request (N-E): muat xhprof dan prepend Kova untuk dev server
+    /// project PHP ini. Merekam hanya request yang diminta.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub profiler: bool,
     /// Restart after a crash: dev server yang mati sendiri setelah sempat
     /// menjawab dinyalakan lagi (lihat `heal.rs`). `None` = menyala.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -378,6 +382,7 @@ fn migrate(mut cfg: ConfigState) -> ConfigState {
                 health_on_lock_change: None,
                 mail: None,
                 debug: false,
+                profiler: false,
             });
         }
     }
@@ -415,6 +420,7 @@ fn migrate(mut cfg: ConfigState) -> ConfigState {
             health_on_lock_change: None,
             mail: None,
             debug: false,
+            profiler: false,
         });
     }
 
@@ -900,6 +906,7 @@ mod tests {
                 health_on_lock_change: None,
                 mail: None,
                 debug: false,
+                profiler: false,
             }],
             groups: Vec::new(),
             active_project_id: Some("p1".into()),
