@@ -915,16 +915,23 @@ mod tests {
 
     fn http_get(port: u16, path: &str) -> String {
         use std::io::{Read, Write};
+        // `php -S` bisa menerima koneksi sebelum siap melayani (respons
+        // kosong di runner CI yang lambat): ulangi sampai ada respons HTTP.
+        let mut last = String::new();
         for _ in 0..50 {
             if let Ok(mut c) = std::net::TcpStream::connect(("127.0.0.1", port)) {
+                let _ = c.set_read_timeout(Some(std::time::Duration::from_secs(5)));
                 let _ = write!(c, "GET {} HTTP/1.0\r\nHost: localhost\r\n\r\n", path);
                 let mut s = String::new();
                 let _ = c.read_to_string(&mut s);
-                return s;
+                if s.starts_with("HTTP/") {
+                    return s;
+                }
+                last = s;
             }
             std::thread::sleep(std::time::Duration::from_millis(100));
         }
-        String::new()
+        last
     }
 
     /// PHP sungguhan (server bawaan `php -S`) dengan xhprof tiruan: prepend
@@ -959,7 +966,8 @@ mod tests {
             .spawn()
             .unwrap();
         // Tidak cocok: path lain dan aset.
-        assert!(http_get(port, "/").contains("ok"));
+        let first = http_get(port, "/");
+        assert!(first.contains("ok"), "unexpected response from php -S: {:?}", first);
         http_get(port, "/invoices/app.css");
         assert!(dir.join("armed.json").exists());
         assert!(http_get(port, "/invoices?page=2").contains("ok"));

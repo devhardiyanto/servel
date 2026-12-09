@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NA6 · States for group A</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">NA6</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">State: memuat, gagal, batas restart, offline</span><span class="step-s">Empat keadaan yang paling mungkin untuk grup ini, masing-masing dengan penyebab dan satu langkah berikutnya.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="n-st2">
+    <section class="n-stc" aria-label="Loading: creating project">
+      <div class="n-stl">New project · creating<span class="k-chip acc">Loading</span></div>
+      <div class="n-stb">
+        <p class="k-row" role="status" style="margin: 0; gap: 8px"><span class="k-spin" style="color: #6fc3ea"></span><b>Step 3 of 5: npm install</b></p>
+        <div class="k-prog" aria-hidden="true"><span style="width: 48%"></span></div>
+        <div class="k-out" style="flex: 1">
+          <div class="k-ol cmd"><span class="x">$ laravel new acme-shop --react --database=mysql</span></div>
+          <div class="k-ol"><span class="x">Application ready in [C:\Users\dev\code\acme-shop]</span></div>
+          <div class="k-ol cmd"><span class="x">$ npm install</span></div>
+          <div class="k-ol dim"><span class="x">added 212 packages in 21s</span></div>
+        </div>
+        <div class="k-row"><span class="k-help">You can close this; Kova keeps going and adds the project when done.</span><span class="k-sp"></span><button class="k-btn sm">Hide</button></div>
+      </div>
+    </section>
+    <section class="n-stc" aria-label="Error: start on open failed">
+      <div class="n-stl">Start on open · failed<span class="k-chip err">Error</span></div>
+      <div class="n-stb">
+        <div class="k-banner err" role="alert"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M6 6l4 4M10 6l-4 4"></path></svg><div class="bx"><span class="bt">acme-shop wasn't opened</span><span class="bm">MySQL couldn't start: port 3306 is used by mysqld.exe outside Kova. The dev server was not started, so the browser would only show an error.</span><div class="k-row" style="margin-top: 6px"><button class="k-btn sm pri">Use 3307 for MySQL</button><button class="k-btn sm quiet">View log</button></div></div></div>
+        <ol class="n-steps" aria-label="What happened">
+          <li><span class="nb" aria-hidden="true"><svg class="k-i s14 k-err" viewBox="0 0 16 16"><path d="M5 5l6 6M11 5l-6 6"></path></svg></span><span class="tx"><b>MySQL</b><span>Port 3306 in use</span></span></li>
+          <li><span class="nb" aria-hidden="true">2</span><span class="tx"><b>Dev server</b><span>Skipped</span></span></li>
+          <li><span class="nb" aria-hidden="true">3</span><span class="tx"><b>Open in browser</b><span>Skipped</span></span></li>
+        </ol>
+      </div>
+    </section>
+    <section class="n-stc" aria-label="Error: restart limit reached">
+      <div class="n-stl">Self-healing · gave up<span class="k-chip err">Error</span></div>
+      <div class="n-stb">
+        <div class="k-banner err" role="alert"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M6 6l4 4M10 6l-4 4"></path></svg><div class="bx"><span class="bt">billing-worker crashed 3 times in 5 minutes</span><span class="bm">Kova stopped restarting it so it doesn't loop. The last error is below.</span><div class="k-row" style="margin-top: 6px"><button class="k-btn sm">Start again</button><button class="k-btn sm quiet">View log</button></div></div></div>
+        <div class="k-out">
+          <div class="k-ol err"><span class="t">11:04:51</span><span class="x">panic: dial tcp 127.0.0.1:6379: connect: connection refused</span></div>
+          <div class="k-ol warn"><span class="t">11:04:51</span><span class="x">[kova] crash 3 of 3 in 5 min, not restarting</span></div>
+        </div>
+        <span class="k-help">The counter resets when you start it yourself.</span>
+      </div>
+    </section>
+    <section class="n-stc" aria-label="Empty: starter kits offline">
+      <div class="n-stl">New project · no connection<span class="k-chip">Empty</span></div>
+      <div class="n-stb">
+        <div class="k-empty" style="padding: 12px">
+          <div class="ico"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6.5a9 9 0 0 1 12 0M4.5 9a5.5 5.5 0 0 1 7 0M8 12h.01M2.5 2.5l11 11"></path></svg></div>
+          <h3>Starter kits aren't available offline</h3>
+          <p>The Laravel installer downloads them. Connect to the internet, or create a project from one of your own templates.</p>
+          <div class="acts"><button class="k-btn pri">Try again</button><button class="k-btn quiet">Your templates</button></div>
+        </div>
+      </div>
+    </section>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Setiap state punya satu tombol utama: tunggu (memuat), ganti port, nyalakan ulang manual, atau coba lagi saat online.</p><span class="step-next">→ NB1 · Inspector</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

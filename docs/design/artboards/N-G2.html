@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NG2 · Template in New project</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">NG2</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Template sendiri di New project</span><span class="step-s">Pilihan Your templates muncul di samping template bawaan. Isinya diringkas sebelum Create, dan pratinjau perintah menunjukkan apa yang akan dijalankan.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="k-app">
+    <div class="k-shell">
+      <nav class="k-rail" aria-label="Main">
+        <div class="k-brand"><svg class="k-logo" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>Kova</div>
+        <button class="k-nav on" aria-current="page"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg>Projects<span class="cnt">4</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="2"></ellipse><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"></path></svg>Services<span class="cnt">3</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Runtimes</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5"></path></svg>Logs</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7M12.5 4h1M2.5 8h2M7.5 8h6M2.5 12h8"></path><circle cx="11" cy="4" r="1.5"></circle><circle cx="6" cy="8" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>Settings</button>
+        <div class="k-rail-foot"><span>Kova 3.31 (plan)</span><span>Engine: WSL containers</span></div>
+      </nav>
+      <div class="k-main"><div class="k-stage"><div class="k-screen">
+        <div class="k-head"><h1 class="k-h1">Projects</h1><span class="k-count">4</span><span class="k-sp"></span><button class="k-btn">New project</button><button class="k-btn pri">Add project</button></div>
+        <div class="k-body"><div class="k-list">
+          <button class="k-pcard"><span class="k-dot running"></span><span class="k-pc-main"><span class="nm">acme-shop</span><span class="pth">C:\Users\dev\code\acme-shop</span></span><span class="k-chip">Laravel</span><span class="port">8801</span><span class="k-st running">Running</span></button>
+          <button class="k-pcard"><span class="k-dot running"></span><span class="k-pc-main"><span class="nm">acme-api</span><span class="pth">C:\Users\dev\code\acme-api</span></span><span class="k-chip">Laravel</span><span class="port">8802</span><span class="k-st running">Running</span></button>
+        </div></div>
+      </div></div></div>
+    </div>
+    <div class="k-status"><span class="it"><span class="k-dot running"></span>WSL containers</span><span class="it">Services 3</span><span class="k-sp"></span><span class="it">Kova 3.31 (plan)</span></div>
+    <div class="k-scrim">
+      <div class="k-modal" role="dialog" aria-modal="true" aria-labelledby="ng2-t" style="width: 620px">
+        <div class="k-modal-h"><h2 id="ng2-t" class="k-h2">New project</h2></div>
+        <div class="k-modal-b">
+          <div class="k-seg" role="radiogroup" aria-label="Template" style="align-self: flex-start"><button role="radio" aria-checked="false">Laravel</button><button role="radio" aria-checked="false">Vue</button><button role="radio" aria-checked="false">Nuxt</button><button role="radio" aria-checked="false">Go</button><button role="radio" aria-checked="false">Python</button><button class="on" role="radio" aria-checked="true">Your templates 2</button></div>
+          <div class="k-col" role="radiogroup" aria-label="Your templates" style="gap: 6px">
+            <label class="n-ro on k-fv" style="flex-direction: row; align-items: center; gap: 12px"><input type="radio" name="tpl" checked><span class="k-col" style="gap: 2px; flex: 1"><b>Laravel React shop</b><span>From acme-shop · saved 4 Dec 2026</span></span><span class="k-row" style="gap: 6px"><span class="k-chip">php artisan dev</span><span class="k-chip">MySQL, Redis, Mailpit</span></span></label>
+            <label class="n-ro" style="flex-direction: row; align-items: center; gap: 12px"><input type="radio" name="tpl"><span class="k-col" style="gap: 2px; flex: 1"><b>Go worker</b><span>From billing-worker · saved 20 Nov 2026</span></span><span class="k-row" style="gap: 6px"><span class="k-chip">air</span><span class="k-chip">Redis</span></span></label>
+          </div>
+          <div class="k-grid2">
+            <div class="k-field"><label class="k-label" for="ng2-name">Folder name</label><input id="ng2-name" class="k-input mono focus" value="acme-shop-v2"></div>
+            <div class="k-field"><span class="k-label">Location</span><div class="k-row" style="gap: 8px; height: 32px"><span class="k-mono" style="flex: 1">C:\Users\dev\code</span><button class="k-btn sm">Change</button></div></div>
+          </div>
+          <div class="n-box"><div class="n-boxh">This template sets</div><dl class="k-kv" style="margin: 0; padding: 10px 12px"><dt>Command</dt><dd class="k-mono">php artisan dev</dd><dt>Environment</dt><dd>14 variables, 4 secrets left empty for you to fill</dd><dt>Services</dt><dd>MySQL 8.4 · database acme_shop_v2, Redis 7.4, Mailpit</dd><dt>PHP ext.</dt><dd class="k-mono">redis, xhprof</dd></dl></div>
+          <div class="k-col" style="gap: 6px"><span class="k-label">Kova runs</span><div class="n-cmd">laravel new acme-shop-v2 --react --database=mysql --no-interaction
+npm install</div></div>
+        </div>
+        <div class="k-modal-f"><button class="k-btn quiet">Manage templates</button><span class="k-sp"></span><button class="k-btn quiet">Cancel</button><button class="k-btn pri">Create project</button></div>
+      </div>
+    </div>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Pilih Your templates, pilih template, beri nama folder, Create project. Setelah dibuat, Kova meminta mengisi 4 nilai rahasia yang kosong.</p><span class="step-next">→ NG3 · Open on phone</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

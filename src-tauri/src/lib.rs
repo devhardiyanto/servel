@@ -29,6 +29,7 @@ mod deeplink;
 mod laravel_log;
 mod artisan;
 mod laravel_tools;
+mod db;
 
 use crate::commands::util::LockExt;
 use std::collections::HashMap;
@@ -151,7 +152,31 @@ pub fn run() {
         .manage(editor::watch::Watchers::default())
         .manage(editor::search::Searches::default())
         .manage(editor::tinker::Tinkers::default())
+        .manage(db::commands::DbState::default())
         .invoke_handler(tauri::generate_handler![
+            db::window::db_open_window,
+            db::commands::db_connections,
+            db::commands::db_connection_save,
+            db::commands::db_connection_delete,
+            db::commands::db_connection_duplicate,
+            db::commands::db_connection_test,
+            db::commands::db_connect,
+            db::commands::db_disconnect,
+            db::commands::db_import_scan,
+            db::commands::db_import_apply,
+            db::commands::db_tree,
+            db::commands::db_search_objects,
+            db::commands::db_ddl,
+            db::commands::db_truncate,
+            db::commands::db_drop,
+            db::commands::db_rows,
+            db::commands::db_cell,
+            db::commands::db_preview_changes,
+            db::commands::db_apply_changes,
+            db::commands::db_export,
+            db::commands::db_lock_state,
+            db::commands::db_unlock,
+            db::commands::db_lock,
             dumps::dumps_enabled,
             dumps::dumps_set_enabled,
             dumps::dumps_status,

@@ -19,6 +19,7 @@ export type IconName =
   | 'search'
   | 'trash'
   | 'chevron'
+  | 'database'
 
 withDefaults(defineProps<{ name: IconName; size?: 14 | 16 }>(), { size: 14 })
 </script>
@@ -42,6 +43,7 @@ withDefaults(defineProps<{ name: IconName; size?: 14 | 16 }>(), { size: 14 })
     <template v-else-if="name === 'search'"><circle cx="7" cy="7" r="4" /><path d="M10 10l3.5 3.5" /></template>
     <path v-else-if="name === 'trash'" d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" />
     <path v-else-if="name === 'chevron'" d="M6 4l4 4-4 4" />
+    <template v-else-if="name === 'database'"><ellipse cx="8" cy="4" rx="5" ry="1.75" /><path d="M3 4v8c0 .97 2.24 1.75 5 1.75s5-.78 5-1.75V4M3 8c0 .97 2.24 1.75 5 1.75S13 8.97 13 8" /></template>
   </svg>
 </template>
 

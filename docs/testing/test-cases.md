@@ -37,6 +37,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | NP · New project | 14 | 14 | 0 | v3.29.0 |
 | DG · Debug satu klik | 8 | 0 | 0 | v3.29.0 |
 | V · Peningkatan v3.30 | 12 | 0 | 0 | v3.30.0 |
+| BB · Kova Database 1 | 20 | 0 | 0 | v3.36.0 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -570,6 +571,31 @@ Profile request (N-E1 sampai E3). Keputusan spike: xhprof (lihat `docs/testing/p
 | TC-BA37 | Klik **Run now** pada `php artisan model:prune`. Ulangi di Laravel 8. | Laravel 9+: `schedule:test --name=model:prune` dijalankan sekali, hasil dan output tampil di bawah tabel. Laravel 8: pesan jujur bahwa versi ini tidak bisa menjalankan satu task per nama, tidak ada yang dijalankan. | ⬜ | ⬜ | |  |
 | TC-BA38 | App gagal boot (mis. sintaks error di config) lalu buka tab Queue. | Satu banner error (bukan dua) dengan file:baris penyebab bila di dalam project, tombol Laravel log dan Try again. | ⬜ | ⬜ | | N-D5 |
 | TC-BA39 | Navigasi Routes dan Queue hanya dengan keyboard; aktifkan reduced motion. | Filter, toggle, tombol URI (aria-expanded), input parameter, Retry/Forget/Run now bisa difokus dengan cincin fokus; status memuat diumumkan; spinner diam saat reduced motion. | ⬜ | ⬜ | |  |
+
+## BB · Kova Database 1: koneksi dan data (v3.36)
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-BB1 | Buka Kova Database dari Ctrl K › Open Kova Database, dari tray › Open Kova Database, dan dari tombol **Database** di bar bawah detail project acme-shop. | Satu jendela "Kova Database" (label kova-db); dibuka lagi = fokus ke jendela yang sama. Dari detail project, koneksi `acme-shop` terpilih di sidebar. | ⬜ | ⬜ | | Pintu masuk |
+| TC-BB2 | Project Laravel acme-shop dengan `DB_CONNECTION=mysql` dan DB_* di .env, service MySQL menyala. Buka Kova Database. | Grup **Kova projects** berisi acme-shop tanpa setup; Welcome menulis jumlah koneksi dari .env. Klik koneksi: terhubung, versi server di status bar. Password tidak tampil di mana pun. | ⬜ | ⬜ | | KD-C1, koneksi project |
+| TC-BB3 | Ubah DB_DATABASE di Environment project (bukan .env), buka ulang koneksi. | Nilai Environment Kova menang atas .env. | ⬜ | ⬜ | |  |
+| TC-BB4 | Ctrl N. Cari `postgres`, panah, Enter. | Pemilih tipe dengan kategori dan jumlah; Redis/MongoDB dan tipe lain redup "Coming in a later version"; Enter lanjut ke form PostgreSQL. | ⬜ | ⬜ | | KD-C2 |
+| TC-BB5 | Isi form (host, port, user, password, database, warna, grup baru), Test connection, lalu Save and connect. Tutup Kova, buka lagi. | Test menulis "Connected · PostgreSQL 16.x · N ms". Koneksi tersimpan; password ada di keyring OS (Windows Credential Manager / Secret Service, layanan `kova-database`), tidak di `db-connections.json`. | ⬜ | ⬜ | | KD-C3 |
+| TC-BB6 | Test dengan password salah, host salah, port tertutup. | Pesan per jenis (auth, network, timeout) dengan langkah yang gagal (connect/auth) dan Copy details. | ⬜ | ⬜ | | KD-X2 |
+| TC-BB7 | Tab Tunnel / Proxy: SSH ke bastion dengan key file (dan passphrase), Test SSH tunnel, lalu Test connection. | Tunnel diuji terpisah, lalu seluruh rute. Kunci host berbeda dari known_hosts ditolak dengan pesan jelas. | ⬜ | ⬜ | | KD-C4 |
+| TC-BB8 | Import dari DBeaver (lokasi bawaan) dan dari file .ncx Navicat. | Daftar koneksi dengan centang, tanda SSH/duplikat/tidak didukung; Import N connections; password DBeaver dan Navicat 12+ pindah ke keyring. | ⬜ | ⬜ | | KD-C5 |
+| TC-BB9 | Klik kanan koneksi: Edit, Duplicate, Copy as URL, Disconnect, Remove. | Copy as URL tanpa password; Remove minta konfirmasi; koneksi project tidak bisa di-Remove, Duplicate menjadikannya koneksi tersimpan. | ⬜ | ⬜ | | KD-C6 |
+| TC-BB10 | Buka pohon objek MySQL dan PostgreSQL sampai kolom dan index; pakai panah, Home/End, Enter. | Database › (schema) › Tables/Views/Routines/Triggers dengan jumlah; tabel berisi kolom dan index; pohon bisa dipakai penuh dengan keyboard. | ⬜ | ⬜ | | KD-O1 |
+| TC-BB11 | Menu tabel: Copy CREATE statement, Truncate, Drop. | DDL tersalin. Truncate/Drop minta mengetik nama tabel. | ⬜ | ⬜ | | KD-O2 |
+| TC-BB12 | Ctrl P, ketik nama kolom `email`. | Hasil tabel, view, dan kolom dari koneksi yang terhubung; memilih kolom membuka tabelnya dengan kolom itu disorot. | ⬜ | ⬜ | | KD-O3 |
+| TC-BB13 | Buka tabel orders: sort (Shift untuk beberapa kolom), filter WHERE `status = 'paid'`, ganti ukuran halaman, Next. | SQL yang dijalankan tampil di bawah dan bisa disalin; NULL tampil miring; total baris (atau tanpa total untuk tabel sangat besar). | ⬜ | ⬜ | | KD-D1 |
+| TC-BB14 | Edit 2 sel, tambah 1 baris, tandai 1 baris dihapus, Ctrl S, lalu Apply. | Sel kuning, baris baru hijau, baris dihapus dicoret. Preview menunjukkan SQL persis; Apply dalam satu transaksi. Buat satu perubahan gagal (mis. melanggar unique): semua dibatalkan dan statement yang gagal disebut. | ⬜ | ⬜ | | KD-D2 |
+| TC-BB15 | Tabel tanpa primary key, dan sebuah view. | Grid baca saja dengan alasannya. | ⬜ | ⬜ | |  |
+| TC-BB16 | Sel teks panjang / JSON / biner: Space atau dobel klik. | Penampil sel memuat nilai lengkap, tampilan JSON/Text/Hex, Copy, Set NULL. | ⬜ | ⬜ | | KD-D3 |
+| TC-BB17 | Export halaman ini dan semua baris ke CSV, JSON, INSERT. | File tertulis, toast dengan Show in folder; CSV terbuka benar di spreadsheet (koma, kutip, baris baru). | ⬜ | ⬜ | | KD-D4 |
+| TC-BB18 | Tandai koneksi Production. Coba edit lalu Apply. | Ditolak (terkunci); dialog Unlock writes 5/15/30/60 menit dengan mengetik nama koneksi; chip hitung mundur di title bar dan status bar; Lock now mengunci lagi; setelah waktu habis tulis ditolak lagi. | ⬜ | ⬜ | | KD-X1 |
+| TC-BB19 | Matikan service MySQL saat tabel terbuka, nyalakan lagi. | Keadaan koneksi putus dengan sambung ulang otomatis (2, 4, 8, 15 s) dan Stop trying; perubahan yang belum disimpan tetap ada. | ⬜ | ⬜ | | KD-X2 |
+| TC-BB20 | SQLite: New connection › SQLite, pilih file `database/database.sqlite` project. | Tabel tampil, edit dan export bekerja. | ⬜ | ⬜ | |  |
 
 ## W · Khusus Windows
 

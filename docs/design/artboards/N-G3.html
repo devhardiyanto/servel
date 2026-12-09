@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NG3 · Open on phone</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">NG3</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Open on phone</span><span class="step-s">Kova membuka project ke jaringan lokal hanya setelah diminta: bind ke LAN, Vite --host, izin Windows Firewall. QR di desain ini placeholder berlabel.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="k-app">
+    <div class="k-shell">
+      <nav class="k-rail" aria-label="Main">
+        <div class="k-brand"><svg class="k-logo" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>Kova</div>
+        <button class="k-nav on" aria-current="page"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg>Projects<span class="cnt">4</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="2"></ellipse><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"></path></svg>Services<span class="cnt">3</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Runtimes</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5"></path></svg>Logs</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7M12.5 4h1M2.5 8h2M7.5 8h6M2.5 12h8"></path><circle cx="11" cy="4" r="1.5"></circle><circle cx="6" cy="8" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>Settings</button>
+        <div class="k-rail-foot"><span>Kova 3.31 (plan)</span><span>Engine: WSL containers</span></div>
+      </nav>
+      <div class="k-main"><div class="k-stage"><div class="k-screen">
+        <div class="k-head"><h1 class="k-h1">Projects</h1><span class="k-count">4</span></div>
+        <div class="k-body"><div class="k-list">
+          <button class="k-pcard sel" aria-pressed="true"><span class="k-dot running"></span><span class="k-pc-main"><span class="nm">acme-shop</span><span class="pth">C:\Users\dev\code\acme-shop</span></span><span class="k-chip">Laravel</span><span class="port">8801</span><span class="k-st running">Running</span></button>
+          <button class="k-pcard"><span class="k-dot running"></span><span class="k-pc-main"><span class="nm">acme-api</span><span class="pth">C:\Users\dev\code\acme-api</span></span><span class="k-chip">Laravel</span><span class="port">8802</span><span class="k-st running">Running</span></button>
+        </div></div>
+      </div></div></div>
+    </div>
+    <div class="k-status"><span class="it"><span class="k-dot running"></span>WSL containers</span><span class="it">Services 3</span><span class="k-sp"></span><span class="it">Kova 3.31 (plan)</span></div>
+    <div class="k-scrim">
+      <div class="k-modal" role="dialog" aria-modal="true" aria-labelledby="ng3-t" style="width: 640px">
+        <div class="k-modal-h"><h2 id="ng3-t" class="k-h2">Open acme-shop on your phone</h2><span class="k-muted" style="font-size: 13px">Phone and PC must be on the same Wi-Fi.</span></div>
+        <div class="k-modal-b">
+          <div class="k-row" style="gap: 20px; align-items: flex-start">
+            <div class="n-qr" role="img" aria-label="QR code placeholder for the LAN address"><b>[QR CODE]</b><span>placeholder, drawn by the app from the URL below</span></div>
+            <div class="k-col" style="gap: 12px; flex: 1; min-width: 0">
+              <div class="k-field"><span class="k-label">Address on this network</span><div class="k-row" style="gap: 8px"><code class="n-cmd" style="flex: 1; font-size: 13px">http://192.168.1.20:8801</code><button class="k-btn sm">Copy</button></div></div>
+              <ol class="n-steps" aria-label="What Kova changes">
+                <li><span class="nb ok" aria-hidden="true"><svg class="k-i s14" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"></path></svg></span><span class="tx"><b>Listen on the network</b><span>Restarted php artisan dev on 0.0.0.0:8801</span></span></li>
+                <li><span class="nb ok" aria-hidden="true"><svg class="k-i s14" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"></path></svg></span><span class="tx"><b>Vite with --host</b><span>Scripts and styles load from 192.168.1.20:5173</span></span></li>
+                <li><span class="nb now" aria-hidden="true">3</span><span class="tx"><b>Allow through Windows Firewall</b><span>Windows is asking now. Allow on Private networks only.</span></span></li>
+              </ol>
+            </div>
+          </div>
+          <div class="k-banner warn"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5L14 13H2zM8 7v2.5M8 11.2h.01"></path></svg><div class="bx"><span class="bm">While this is on, anyone on this Wi-Fi can open acme-shop. Kova turns it off when you stop the project or press Stop sharing.</span></div></div>
+        </div>
+        <div class="k-modal-f"><button class="k-btn danger">Stop sharing</button><span class="k-sp"></span><button class="k-btn pri k-fv">Done</button></div>
+      </div>
+    </div>
+    <div class="k-win" role="img" aria-label="Windows Firewall prompt, drawn as a schematic" style="left: 760px; top: 470px; width: 400px; z-index: 59">
+      <div class="k-win-t">Windows Security (system prompt, schematic)</div>
+      <div style="padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+        <b>Allow Kova to communicate on these networks?</b>
+        <label class="k-check"><input type="checkbox" checked>Private networks</label>
+        <label class="k-check"><input type="checkbox">Public networks</label>
+        <div class="k-row" style="justify-content: flex-end; gap: 8px"><span class="k-btn sm">Allow</span><span class="k-btn sm quiet">Cancel</span></div>
+      </div>
+    </div>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Menu ⋯ › Open on phone. Kova menjalankan langkah 1 dan 2, lalu Windows menanyakan izin; pilih Private saja. Pindai QR dari ponsel.</p><span class="step-next">→ NG4 · Sleep idle projects</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

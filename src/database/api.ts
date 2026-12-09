@@ -1,0 +1,202 @@
+// Perintah Rust untuk Kova Database (src-tauri/src/db). File ini adalah
+// kontrak antara jendela Kova Database dan backend: nama perintah, bentuk
+// argumen dan hasil harus sama dengan `src-tauri/src/db/types.rs`.
+import { invoke } from '@tauri-apps/api/core'
+
+export type DbKind = 'mysql' | 'mariadb' | 'postgres' | 'sqlite' | 'redis' | 'mongodb'
+
+/** Koneksi tersimpan, atau dibuat otomatis dari .env project Kova (`source: 'project'`). */
+export interface Connection {
+  id: string
+  name: string
+  kind: DbKind
+  host: string
+  port: number | null
+  user: string
+  /** Nama database bawaan; untuk SQLite ini path file. */
+  database: string
+  /** Ada password di keyring OS (nilainya tidak pernah dikirim ke UI). */
+  hasPassword: boolean
+  production: boolean
+  /** Warna penanda di sidebar, mis. `red` untuk production. */
+  color: string | null
+  group: string | null
+  tunnel: Tunnel | null
+  tls: 'off' | 'prefer' | 'require'
+  source: 'saved' | 'project' | 'import'
+  /** Untuk `source: 'project'`: id dan nama project Kova, serta env yang dipakai (`.env`, `.env.staging`). */
+  projectId: string | null
+  projectName: string | null
+  envFile: string | null
+  /** Versi server terakhir yang terlihat (mis. `MySQL 8.4`). */
+  serverVersion: string | null
+  lastUsed: number | null
+}
+
+export interface Tunnel {
+  kind: 'ssh'
+  host: string
+  port: number
+  user: string
+  auth: 'password' | 'key' | 'agent'
+  keyPath: string | null
+  /** Ada password/passphrase SSH di keyring. */
+  hasSecret: boolean
+}
+
+/** Isi form New/Edit connection. `id` null untuk koneksi baru. */
+export interface ConnectionInput {
+  id: string | null
+  name: string
+  kind: DbKind
+  host: string
+  port: number | null
+  user: string
+  database: string
+  production: boolean
+  color: string | null
+  group: string | null
+  tunnel: Tunnel | null
+  tls: 'off' | 'prefer' | 'require'
+}
+
+/** Rahasia dari form. `null` = pakai yang sudah ada di keyring; `''` = hapus. */
+export interface Secrets { password: string | null; tunnelSecret: string | null }
+
+export type DbErrorKind =
+  | 'auth' | 'network' | 'timeout' | 'tls' | 'notFound' | 'tunnel'
+  | 'keyring' | 'locked' | 'sql' | 'unsupported' | 'other'
+
+/** Error terstruktur dari semua perintah `db_*` (Tauri mengirimnya sebagai objek). */
+export interface DbError {
+  kind: DbErrorKind
+  /** Satu kalimat untuk manusia. */
+  message: string
+  /** Pesan asli driver/server, untuk Copy details. */
+  detail: string | null
+  /** Langkah yang gagal saat Test: `tunnel`, `connect`, `auth`, `query`. */
+  step: string | null
+}
+
+export function asDbError(e: unknown): DbError {
+  if (e && typeof e === 'object' && 'kind' in e && 'message' in e) return e as DbError
+  return { kind: 'other', message: String(e), detail: null, step: null }
+}
+
+export interface TestStep { step: 'tunnel' | 'connect' | 'auth' | 'query'; ok: boolean; ms: number }
+export interface TestResult { ok: boolean; serverVersion: string | null; steps: TestStep[]; error: DbError | null }
+
+export interface ImportCandidate {
+  source: 'dbeaver' | 'navicat'
+  input: ConnectionInput
+  /** Password ikut terbaca dari file sumber (akan dipindah ke keyring). */
+  hasPassword: boolean
+  /** Sudah ada koneksi dengan host/port/user/database yang sama. */
+  duplicateOf: string | null
+  /** Alasan tidak bisa diimpor (tipe tidak didukung, dsb.). */
+  unsupported: string | null
+}
+
+export type NodeKind =
+  | 'database' | 'schema' | 'group' | 'table' | 'view' | 'routine' | 'trigger' | 'column' | 'index'
+
+/** Node pohon objek; anak dimuat lazy lewat `dbTree(id, node.path)`. */
+export interface TreeNode {
+  /** Path dari akar, mis. `['acme_shop', 'tables', 'orders']` (Postgres: database, schema, grup, objek). */
+  path: string[]
+  name: string
+  kind: NodeKind
+  /** Teks kecil di kanan: jumlah baris perkiraan, tipe kolom, jumlah anak grup. */
+  detail: string | null
+  hasChildren: boolean
+}
+
+/** Alamat tabel/view. `schema` null untuk MySQL/SQLite. */
+export interface TableRef { database: string; schema: string | null; name: string; kind: 'table' | 'view' }
+
+export interface ObjectHit { table: TableRef; path: string[]; kind: NodeKind; match: string }
+
+export interface Column {
+  name: string
+  /** Tipe dari server, mis. `varchar(255)`, `jsonb`. */
+  type: string
+  nullable: boolean
+  primaryKey: boolean
+  autoIncrement: boolean
+  default: string | null
+  /** Kolom bisa diedit di grid (tabel punya PK dan tipe didukung). */
+  editable: boolean
+}
+
+/** Nilai sel. Biner dikirim sebagai `{ binary: n }` (jumlah byte); teks panjang dipotong di `truncated`. */
+export type CellValue = null | string | number | boolean | { binary: number } | { truncated: string; length: number }
+
+export type FilterOp = 'eq' | 'ne' | 'lt' | 'gt' | 'le' | 'ge' | 'contains' | 'starts' | 'ends' | 'null' | 'notNull' | 'in'
+export interface Filter { column: string; op: FilterOp; value: string | null }
+export interface Sort { column: string; desc: boolean }
+
+export interface RowsQuery { offset: number; limit: number; sort: Sort[]; filters: Filter[] }
+
+export interface RowsPage {
+  columns: Column[]
+  rows: CellValue[][]
+  /** Jumlah total baris dengan filter; null kalau terlalu mahal dihitung. */
+  total: number | null
+  /** Tabel tanpa primary key: grid hanya baca. */
+  readOnlyReason: string | null
+  ms: number
+  /** SELECT yang dijalankan, untuk baris status dan Copy SQL. */
+  sql: string
+}
+
+/** Perubahan dari grid. `key` = nilai primary key baris (kolom → nilai). */
+export type Change =
+  | { op: 'update'; key: Record<string, CellValue>; values: Record<string, CellValue> }
+  | { op: 'insert'; values: Record<string, CellValue> }
+  | { op: 'delete'; key: Record<string, CellValue> }
+
+export interface ApplyResult { affected: number; ms: number; statements: number }
+
+export type ExportFormat = 'csv' | 'json' | 'insert'
+export interface ExportOptions { format: ExportFormat; scope: 'page' | 'all'; query: RowsQuery; path: string }
+export interface ExportResult { rows: number; bytes: number; path: string }
+
+/** Kunci production (KD-X1): tulis ke koneksi production butuh izin berbatas waktu. */
+export interface LockState { production: boolean; unlockedUntil: number | null }
+
+// Koneksi (KD-C1–C6)
+export const dbConnections = () => invoke<Connection[]>('db_connections')
+export const dbSaveConnection = (input: ConnectionInput, secrets: Secrets) => invoke<Connection>('db_connection_save', { input, secrets })
+export const dbDeleteConnection = (id: string) => invoke<void>('db_connection_delete', { id })
+export const dbDuplicateConnection = (id: string) => invoke<Connection>('db_connection_duplicate', { id })
+export const dbTestConnection = (input: ConnectionInput, secrets: Secrets) => invoke<TestResult>('db_connection_test', { input, secrets })
+export const dbConnect = (id: string) => invoke<{ serverVersion: string }>('db_connect', { id })
+export const dbDisconnect = (id: string) => invoke<void>('db_disconnect', { id })
+/** Cari file konfigurasi DBeaver/Navicat di lokasi bawaan, atau baca `path`. */
+export const dbImportScan = (source: 'dbeaver' | 'navicat', path: string | null) => invoke<ImportCandidate[]>('db_import_scan', { source, path })
+export const dbImportApply = (candidates: ImportCandidate[]) => invoke<Connection[]>('db_import_apply', { candidates })
+
+// Objek (KD-O1–O3)
+export const dbTree = (id: string, path: string[]) => invoke<TreeNode[]>('db_tree', { id, path })
+export const dbSearchObjects = (id: string, query: string) => invoke<ObjectHit[]>('db_search_objects', { id, query })
+export const dbDdl = (id: string, table: TableRef) => invoke<string>('db_ddl', { id, table })
+export const dbTruncate = (id: string, table: TableRef) => invoke<void>('db_truncate', { id, table })
+export const dbDrop = (id: string, table: TableRef) => invoke<void>('db_drop', { id, table })
+
+// Data (KD-D1–D4)
+export const dbRows = (id: string, table: TableRef, query: RowsQuery) => invoke<RowsPage>('db_rows', { id, table, query })
+/** Nilai lengkap satu sel (teks panjang, JSON, biner sebagai hex/base64). */
+export const dbCell = (id: string, table: TableRef, key: Record<string, CellValue>, column: string) =>
+  invoke<{ text: string | null; base64: string | null; length: number }>('db_cell', { id, table, key, column })
+export const dbPreviewChanges = (id: string, table: TableRef, changes: Change[]) => invoke<string[]>('db_preview_changes', { id, table, changes })
+/** Semua perubahan dalam satu transaksi; gagal = rollback semua. */
+export const dbApplyChanges = (id: string, table: TableRef, changes: Change[]) => invoke<ApplyResult>('db_apply_changes', { id, table, changes })
+export const dbExport = (id: string, table: TableRef, options: ExportOptions) => invoke<ExportResult>('db_export', { id, table, options })
+
+// Kunci production (KD-X1)
+export const dbLockState = (id: string) => invoke<LockState>('db_lock_state', { id })
+export const dbUnlock = (id: string, minutes: number) => invoke<LockState>('db_unlock', { id, minutes })
+export const dbLock = (id: string) => invoke<LockState>('db_lock', { id })
+
+// Jendela
+export const dbOpenWindow = (connectionId: string | null = null) => invoke<string>('db_open_window', { connectionId })

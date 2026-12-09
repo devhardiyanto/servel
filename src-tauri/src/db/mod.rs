@@ -1,0 +1,20 @@
+//! Kova Database: jendela terpisah untuk MySQL/MariaDB, PostgreSQL, SQLite
+//! (Redis dan MongoDB baru Test/Connect; browse menyusul di BD). Kontrak UI
+//! ada di `types.rs` dan `src/database/api.ts`.
+
+pub mod catalog;
+pub mod commands;
+pub mod errors;
+pub mod export;
+pub mod import;
+pub mod lock;
+pub mod secret;
+pub mod session;
+pub mod sql;
+pub mod store;
+pub mod tunnel;
+pub mod types;
+pub mod window;
+
+#[cfg(test)]
+mod sqlite_tests;

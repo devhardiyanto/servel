@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NF7 · MongoDB</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">NF7</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">MongoDB: dokumen dengan filter JSON</span><span class="step-s">Store MongoDB dari .env (MONGODB_URI atau DB_* mongodb). Koleksi di kiri, dokumen sebagai JSON yang terbaca, filter dan sort dalam sintaks Mongo biasa.</span></div><span class="k-chip" style="margin-left:auto;font-size:13px;height:26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="k-app">
+    <div class="k-shell">
+      <nav class="k-rail" aria-label="Main">
+        <div class="k-brand"><svg class="k-logo" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>Kova</div>
+        <button class="k-nav on" aria-current="page"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg>Projects<span class="cnt">4</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="2"></ellipse><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"></path></svg>Services<span class="cnt">4</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Runtimes</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5"></path></svg>Logs</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7M12.5 4h1M2.5 8h2M7.5 8h6M2.5 12h8"></path><circle cx="11" cy="4" r="1.5"></circle><circle cx="6" cy="8" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>Settings</button>
+        <div class="k-rail-foot"><span>Kova 3.31 (plan)</span><span>Engine: WSL containers</span></div>
+      </nav>
+      <div class="k-main"><div class="k-stage"><div class="k-screen">
+        <div class="k-head"><h1 class="k-h1">acme-shop</h1><span class="k-st running"><span class="k-dot running"></span>Running :8000</span><span class="k-sp"></span><button class="k-btn sm quiet"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 3h4v4M13 3L7.5 8.5M12 9.5V13H3V4h3.5"></path></svg>Open in editor</button></div>
+        <div class="k-body" style="padding:0">
+          <aside class="k-detail" aria-label="Project details" style="width:auto;flex:1;min-width:0;border-left:0">
+            <div class="k-tabs" role="tablist" style="padding-top:6px"><button class="k-tab" role="tab" aria-selected="false">Overview</button><button class="k-tab" role="tab" aria-selected="false">Logs</button><button class="k-tab" role="tab" aria-selected="false">Dumps</button><button class="k-tab" role="tab" aria-selected="false">Routes</button><button class="k-tab" role="tab" aria-selected="false">Queue</button><button class="k-tab on" role="tab" aria-selected="true">Database</button><button class="k-tab" role="tab" aria-selected="false">Profile</button></div>
+            <div class="db-bar"><label class="db-lbl" for="env-Default">Environment</label><div class="k-selw" style="width:170px"><select id="env-Default" class="k-input"><option selected>Default · running</option><option>staging</option><option>tenant-b</option></select><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></div><label class="db-lbl" for="store-mongo">Store</label><div class="k-selw" style="width:200px"><select id="store-mongo" class="k-input"><option>MySQL · acme_shop</option><option>Redis · db 0</option><option selected>MongoDB · acme_logs</option></select><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></div><span class="k-chip ok"><span class="k-dot running"></span>Kova MySQL :3306</span><span class="k-sp"></span><div class="k-seg" role="radiogroup" aria-label="View"><button class="on" role="radio" aria-checked="true">Documents</button><button class="" role="radio" aria-checked="false">Query</button></div></div>
+            <div class="db-body"><div class="db-side"><div class="db-grp">Collections · 3</div><button class="db-t on" aria-current="true"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3" width="11" height="10" rx="1"></rect><path d="M2.5 6.5h11M6.5 6.5V13"></path></svg><span class="k-mono">app_logs</span><span class="c">8,412</span></button><button class="db-t"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3" width="11" height="10" rx="1"></rect><path d="M2.5 6.5h11M6.5 6.5V13"></path></svg><span class="k-mono">webhooks</span><span class="c">96</span></button><button class="db-t"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3" width="11" height="10" rx="1"></rect><path d="M2.5 6.5h11M6.5 6.5V13"></path></svg><span class="k-mono">exports</span><span class="c">14</span></button></div><div class="db-main" style="padding:12px 16px;gap:10px"><div class="k-row" style="gap:8px"><label class="db-lbl" for="mf">Filter</label><input id="mf" class="k-input mono" value='{ "level": "error" }' style="flex:1"><label class="db-lbl" for="ms">Sort</label><input id="ms" class="k-input mono" value='{ "_id": -1 }' style="width:140px"><button class="k-btn sm pri">Find</button></div><div class="db-doc on"><div class="h"><span class="k-mono">_id 6750c1…a41</span><span class="k-help">2026-12-04 11:12</span></div><pre class="k-mono">{
+  "level": "error",
+  "channel": "billing",
+  "message": "Invoice 57 has no customer",
+  "context": { "invoice_id": 57 }
+}</pre></div><div class="db-doc"><div class="h"><span class="k-mono">_id 6750c0…9be</span><span class="k-help">2026-12-04 11:08</span></div><pre class="k-mono">{ "level": "info", "channel": "billing", "message": "Invoice 42 sent" }</pre></div><div class="db-doc"><div class="h"><span class="k-mono">_id 6750bf…2c0</span><span class="k-help">2026-12-04 10:51</span></div><pre class="k-mono">{ "level": "info", "channel": "auth", "message": "Login ok" }</pre></div><div class="db-pg"><span class="k-help">3 of 27 matching documents</span><span class="k-sp"></span><button class="k-btn sm"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg>Insert document</button><button class="k-btn sm">Edit</button><button class="k-btn sm danger">Delete</button></div></div></div>
+            
+          </aside>
+        </div>
+      </div></div></div>
+    </div>
+    <div class="k-status"><span class="it"><span class="k-dot running"></span>WSL containers</span><span class="it">Services 4</span><span class="k-sp"></span><span class="it">Kova 3.31 (plan)</span></div>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Tulis filter lalu Find. Edit membuka dokumen sebagai JSON dan menolak JSON yang rusak sebelum dikirim. Delete meminta konfirmasi dengan _id dokumen.</p><span class="step-next" style="white-space: pre-line">→ NF8 · keadaan</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
