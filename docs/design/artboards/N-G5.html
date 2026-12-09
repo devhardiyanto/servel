@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NG5 · States for templates, phone, sleep</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">NG5</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">State: belum ada template, ponsel tidak bisa membuka, bangun dari tidur</span><span class="step-s">Error Open on phone menyebut penyebab yang bisa dicek pengguna (Wi-Fi, firewall), bukan sekadar gagal.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="n-st2">
+    <section class="n-stc" aria-label="Empty: no templates">
+      <div class="n-stl">New project · Your templates<span class="k-chip">Empty</span></div>
+      <div class="n-stb"><div class="k-empty" style="padding: 8px">
+        <div class="ico"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2.5" width="10" height="11" rx="1.5"></rect><path d="M5.5 6h5M5.5 8.5h5M5.5 11h3"></path></svg></div>
+        <h3>No templates yet</h3>
+        <p>Set up one project the way you like it, then use ⋯ › Save as template on it. It shows up here.</p>
+        <div class="acts"><button class="k-btn">Back to Laravel</button></div>
+      </div></div>
+    </section>
+    <section class="n-stc" aria-label="Error: phone can't connect">
+      <div class="n-stl">Open on phone · not reachable<span class="k-chip err">Error</span></div>
+      <div class="n-stb">
+        <div class="k-banner err" role="alert"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M6 6l4 4M10 6l-4 4"></path></svg><div class="bx"><span class="bt">Windows Firewall is blocking port 8801</span><span class="bm">The permission prompt was cancelled, so the phone can't reach the PC.</span><div class="k-row" style="margin-top: 6px"><button class="k-btn sm pri">Ask again</button><button class="k-btn sm quiet">Stop sharing</button></div></div></div>
+        <div class="k-banner warn"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5L14 13H2zM8 7v2.5M8 11.2h.01"></path></svg><div class="bx"><span class="bt">This PC is on a Public network</span><span class="bm">Kova only shares on Private networks. Change the network type in Windows settings first.</span></div></div>
+      </div>
+    </section>
+    <section class="n-stc" aria-label="Loading: waking project">
+      <div class="n-stl">Sleep · waking docs-site<span class="k-chip acc">Loading</span></div>
+      <div class="n-stb">
+        <p class="k-row" role="status" style="margin: 0; gap: 8px"><span class="k-spin" style="color: #6fc3ea"></span><b>Waking docs-site for Open</b></p>
+        <ol class="n-steps">
+          <li><span class="nb now" aria-hidden="true">1</span><span class="tx"><b>Starting vite</b><span>Waiting for localhost:8804 · 2 s</span></span></li>
+          <li><span class="nb" aria-hidden="true">2</span><span class="tx"><b>Open in browser</b><span>After the port answers</span></span></li>
+        </ol>
+        <div class="k-row"><span class="k-sp"></span><button class="k-btn sm">Cancel</button></div>
+      </div>
+    </section>
+    <section class="n-stc" aria-label="Note: sleep skipped">
+      <div class="n-stl">Sleep · skipped<span class="k-chip warn">Note</span></div>
+      <div class="n-stb">
+        <div class="k-banner warn"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5L14 13H2zM8 7v2.5M8 11.2h.01"></path></svg><div class="bx"><span class="bt">acme-shop wasn't put to sleep</span><span class="bm">php artisan dev runs a queue worker, and 12 jobs are pending. Kova doesn't sleep a project while its queue has work.</span><div class="k-row" style="margin-top: 6px"><button class="k-btn sm">Open Queue</button><button class="k-btn sm quiet">Never sleep acme-shop</button></div></div></div>
+      </div>
+    </section>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Ikuti tombol di tiap state. Akhir grup fitur baru.</p><span class="step-next">selesai</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

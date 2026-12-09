@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NC4 · States for Laravel log and links</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">NC4</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">State: log belum ada, memuat log besar, link ditolak</span><span class="step-s">Link kova:// yang menunjuk ke luar folder project ditolak, tidak dibuka diam-diam. Log yang belum ada diberi penjelasan, bukan layar kosong.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="n-st2">
+    <section class="n-stc" aria-label="Empty: no laravel.log">
+      <div class="n-stl">Laravel log · file missing<span class="k-chip">Empty</span></div>
+      <div class="n-stb"><div class="k-empty" style="padding: 8px">
+        <div class="ico"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"></path><path d="M9 2v3h3"></path></svg></div>
+        <h3>acme-shop hasn't written a log yet</h3>
+        <p>storage/logs/laravel.log appears after the first warning or error. Kova starts following it as soon as it exists.</p>
+        <div class="acts"><button class="k-btn">Open storage/logs</button></div>
+      </div></div>
+    </section>
+    <section class="n-stc" aria-label="Empty: daily log channel">
+      <div class="n-stl">Laravel log · daily files<span class="k-chip">Empty</span></div>
+      <div class="n-stb">
+        <div class="k-banner info"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M8 7.5v3.5M8 5.2h.01"></path></svg><div class="bx"><span class="bt">LOG_CHANNEL=daily</span><span class="bm">Kova follows the newest file, laravel-2026-12-04.log, and switches at midnight. Today's file is empty so far.</span></div></div>
+        <div class="k-row"><span class="k-help">Older days</span><span class="k-sp"></span><div class="k-selw" style="width: 220px"><select class="k-input mono" aria-label="Log file"><option>laravel-2026-12-03.log</option></select><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></div></div>
+      </div>
+    </section>
+    <section class="n-stc" aria-label="Loading: large log">
+      <div class="n-stl">Laravel log · reading<span class="k-chip acc">Loading</span></div>
+      <div class="n-stb">
+        <p class="k-row" role="status" style="margin: 0; gap: 8px"><span class="k-spin" style="color: #6fc3ea"></span>Reading the last 5,000 lines of a 310 MB laravel.log</p>
+        <span class="k-skel" style="height: 22px"></span><span class="k-skel" style="height: 22px"></span><span class="k-skel" style="height: 22px; width: 80%"></span><span class="k-skel" style="height: 22px; width: 60%"></span>
+        <span class="k-help">Kova never loads the whole file. Older entries: Open in Kova Editor.</span>
+      </div>
+    </section>
+    <section class="n-stc" aria-label="Error: link refused">
+      <div class="n-stl">kova:// link · refused<span class="k-chip err">Error</span></div>
+      <div class="n-stb">
+        <div class="k-banner err" role="alert"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M6 6l4 4M10 6l-4 4"></path></svg><div class="bx"><span class="bt">Kova didn't open this file</span><span class="bm k-mono" style="font-size: 12px">C:\Windows\System32\drivers\etc\hosts</span><span class="bm">Links from the browser only open files inside a project folder in Kova.</span><div class="k-row" style="margin-top: 6px"><button class="k-btn sm">Copy path</button><button class="k-btn sm quiet">Dismiss</button></div></div></div>
+        <div class="k-banner warn"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5L14 13H2zM8 7v2.5M8 11.2h.01"></path></svg><div class="bx"><span class="bt">Line 42 no longer exists</span><span class="bm">The file has 38 lines now. Opened at the end instead.</span></div></div>
+      </div>
+    </section>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Ikuti tombol di tiap state. Link yang ditolak tetap bisa disalin path-nya untuk dibuka manual.</p><span class="step-next">→ ND1 · Artisan di palette</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

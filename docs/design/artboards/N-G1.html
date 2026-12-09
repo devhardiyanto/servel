@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NG1 · Save as template</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">NG1</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Save as template dari project</span><span class="step-s">Menu ⋯ › Save as template. Pilih apa yang ikut: dev command, environment, service profile, PHP extensions, versi runtime. Kode tidak disalin; nilai rahasia dikosongkan.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="k-app">
+    <div class="k-shell">
+      <nav class="k-rail" aria-label="Main">
+        <div class="k-brand"><svg class="k-logo" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>Kova</div>
+        <button class="k-nav on" aria-current="page"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg>Projects<span class="cnt">4</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="2"></ellipse><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"></path></svg>Services<span class="cnt">3</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Runtimes</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5"></path></svg>Logs</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7M12.5 4h1M2.5 8h2M7.5 8h6M2.5 12h8"></path><circle cx="11" cy="4" r="1.5"></circle><circle cx="6" cy="8" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>Settings</button>
+        <div class="k-rail-foot"><span>Kova 3.31 (plan)</span><span>Engine: WSL containers</span></div>
+      </nav>
+      <div class="k-main"><div class="k-stage"><div class="k-screen">
+        <div class="k-head"><h1 class="k-h1">Projects</h1><span class="k-count">4</span><span class="k-sp"></span><button class="k-btn">New project</button><button class="k-btn pri">Add project</button></div>
+        <div class="k-body"><div class="k-list">
+          <button class="k-pcard sel" aria-pressed="true"><span class="k-dot running"></span><span class="k-pc-main"><span class="nm">acme-shop</span><span class="pth">C:\Users\dev\code\acme-shop</span></span><span class="k-chip">Laravel</span><span class="port">8801</span><span class="k-st running">Running</span></button>
+          <button class="k-pcard"><span class="k-dot running"></span><span class="k-pc-main"><span class="nm">acme-api</span><span class="pth">C:\Users\dev\code\acme-api</span></span><span class="k-chip">Laravel</span><span class="port">8802</span><span class="k-st running">Running</span></button>
+        </div></div>
+      </div></div></div>
+    </div>
+    <div class="k-status"><span class="it"><span class="k-dot running"></span>WSL containers</span><span class="it">Services 3</span><span class="k-sp"></span><span class="it">Kova 3.31 (plan)</span></div>
+    <div class="k-scrim">
+      <div class="k-modal" role="dialog" aria-modal="true" aria-labelledby="ng1-t" style="width: 580px">
+        <div class="k-modal-h"><h2 id="ng1-t" class="k-h2">Save acme-shop as a template</h2><span class="k-muted" style="font-size: 13px">It appears under Your templates in New project.</span></div>
+        <div class="k-modal-b">
+          <div class="k-field"><label class="k-label" for="ng1-n">Template name</label><input id="ng1-n" class="k-input focus" value="Laravel React shop"></div>
+          <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px">
+            <legend class="k-label" style="padding-bottom: 6px">Include</legend>
+            <label class="k-check-row"><input type="checkbox" checked style="width: 16px; height: 16px; accent-color: #6fc3ea"><span class="lbl"><b>Starter</b><span>Laravel with React starter kit (laravel new --react)</span></span></label>
+            <label class="k-check-row"><input type="checkbox" checked style="width: 16px; height: 16px; accent-color: #6fc3ea"><span class="lbl"><b>Dev command</b><span class="k-mono">php artisan dev</span></span></label>
+            <label class="k-check-row"><input type="checkbox" checked style="width: 16px; height: 16px; accent-color: #6fc3ea"><span class="lbl"><b>Environment</b><span>14 variables from Default. APP_KEY, DB_PASSWORD and 2 other secrets are saved empty.</span></span></label>
+            <label class="k-check-row"><input type="checkbox" checked style="width: 16px; height: 16px; accent-color: #6fc3ea"><span class="lbl"><b>Service profile</b><span>MySQL 8.4, Redis 7.4, Mailpit</span></span></label>
+            <label class="k-check-row"><input type="checkbox" checked style="width: 16px; height: 16px; accent-color: #6fc3ea"><span class="lbl"><b>PHP extensions</b><span>redis, xhprof (PHP 8.4.14)</span></span></label>
+            <label class="k-check-row"><input type="checkbox" style="width: 16px; height: 16px; accent-color: #6fc3ea"><span class="lbl"><b>Runtime versions</b><span>PHP 8.4.14, Node 22.11.0 (otherwise New project asks)</span></span></label>
+          </fieldset>
+          <span class="k-help">Source code is not copied. A new project still starts from the official installer, then gets these settings.</span>
+        </div>
+        <div class="k-modal-f"><button class="k-btn quiet">Cancel</button><button class="k-btn pri">Save template</button></div>
+      </div>
+    </div>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Beri nama, centang bagian yang ikut, Save template. Rahasia di Environment selalu disimpan kosong, tidak bisa dicentang ikut.</p><span class="step-next">→ NG2 · template di New project</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

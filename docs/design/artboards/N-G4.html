@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NG4 · Sleep idle projects</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">NG4</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Sleep idle projects</span><span class="step-s">Project tanpa request selama N menit (diatur di Settings) dihentikan dan ditandai Sleeping. Membuka URL-nya dari Kova membangunkannya lewat Start on open.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="k-app">
+    <div class="k-shell">
+      <nav class="k-rail" aria-label="Main">
+        <div class="k-brand"><svg class="k-logo" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>Kova</div>
+        <button class="k-nav on" aria-current="page"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg>Projects<span class="cnt">4</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="2"></ellipse><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"></path></svg>Services<span class="cnt">3</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Runtimes</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5"></path></svg>Logs</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7M12.5 4h1M2.5 8h2M7.5 8h6M2.5 12h8"></path><circle cx="11" cy="4" r="1.5"></circle><circle cx="6" cy="8" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>Settings</button>
+        <div class="k-rail-foot"><span>Kova 3.31 (plan)</span><span>Engine: WSL containers</span></div>
+      </nav>
+      <div class="k-main"><div class="k-stage"><div class="k-screen">
+        <div class="k-head"><h1 class="k-h1">Projects</h1><span class="k-count">4</span><span class="k-sp"></span><button class="k-btn pri">Add project</button></div>
+        <div class="k-body">
+          <div class="k-list">
+            <button class="k-pcard"><span class="k-dot running"></span><span class="k-pc-main"><span class="nm">acme-shop</span><span class="pth">C:\Users\dev\code\acme-shop</span></span><span class="k-chip">Laravel</span><span class="port">8801</span><span class="k-st running">Running</span></button>
+            <button class="k-pcard"><span class="k-dot running"></span><span class="k-pc-main"><span class="nm">acme-api</span><span class="pth">C:\Users\dev\code\acme-api</span></span><span class="k-chip">Laravel</span><span class="port">8802</span><span class="k-st running">Running</span></button>
+            <button class="k-pcard"><span class="k-dot stopped"></span><span class="k-pc-main"><span class="nm">billing-worker</span><span class="pth">C:\Users\dev\code\billing-worker</span></span><span class="k-chip">Go</span><span class="port">8803</span><span class="k-st">Stopped</span></button>
+            <button class="k-pcard sel" aria-pressed="true"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true" style="color: #a2a6b2"><path d="M12.5 9.5A5 5 0 0 1 6.5 3.5a5 5 0 1 0 6 6z"></path></svg><span class="k-pc-main"><span class="nm">docs-site</span><span class="pth">C:\Users\dev\code\docs-site</span></span><span class="k-chip">Vite</span><span class="port">8804</span><span class="k-st" style="width: auto">Sleeping, wakes on open</span></button>
+          </div>
+          <aside class="k-detail" aria-label="Project details">
+            <div class="k-dh">
+              <div class="k-col" style="gap: 2px"><span class="k-dt">docs-site</span><span class="k-st"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M12.5 9.5A5 5 0 0 1 6.5 3.5a5 5 0 1 0 6 6z"></path></svg>Sleeping since 10:20</span></div>
+              <div class="k-row"><button class="k-btn sm pri k-fv"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 3h4v4M13 3L7.5 8.5M12 9.5V13H3V4h3.5"></path></svg>Open localhost:8804</button><button class="k-btn sm">Wake</button><span class="k-sp"></span></div>
+            </div>
+            <div class="k-tabs" role="tablist"><button class="k-tab on" role="tab" aria-selected="true">Overview</button><button class="k-tab" role="tab" aria-selected="false">Environment</button><button class="k-tab" role="tab" aria-selected="false">Logs</button></div>
+            <div class="k-dbody">
+              <div class="k-banner info" role="status"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M8 7.5v3.5M8 5.2h.01"></path></svg><div class="bx"><span class="bt">Put to sleep after 30 minutes without requests</span><span class="bm">Its dev server is stopped to free memory. Open, Copy URL or the tray link start it again first.</span></div></div>
+              <div class="k-col"><span class="k-sect">Recent output</span>
+                <div class="k-out">
+                  <div class="k-ol dim"><span class="t">09:49:58</span><span class="x">GET /guide/install 200</span></div>
+                  <div class="k-ol warn"><span class="t">10:20:00</span><span class="x">[kova] no requests for 30 min, sleeping (stopped vite, exit 0)</span></div>
+                </div>
+              </div>
+              <div class="k-setgrp">
+                <div class="k-setrow"><div class="lbl"><b>Sleep this project when idle</b><span>Off for projects with queue workers or scheduled tasks you rely on.</span></div><button class="k-tog on" role="switch" aria-checked="true" aria-label="Sleep this project when idle"></button></div>
+                <div class="k-setrow"><div class="lbl"><b>Sleep idle projects after</b><span>Settings › Projects · applies to all</span></div><input class="k-input mono" value="30" aria-label="Minutes before sleeping" style="width: 64px"><span class="k-help">minutes</span></div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div></div></div>
+    </div>
+    <div class="k-status"><span class="it"><span class="k-dot running"></span>WSL containers</span><span class="it">Services 3</span><span class="it">1 project sleeping</span><span class="k-sp"></span><span class="it">Kova 3.31 (plan)</span></div>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Nyalakan Sleep idle projects di Settings dan isi menit. Project yang tidur ditandai ikon bulan dan teks; Open membangunkannya dengan progres yang sama seperti NA3.</p><span class="step-next">→ NG5 · kosong, memuat, error</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

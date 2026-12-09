@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kova tokens</title>
+<link rel="stylesheet" href="kova.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb spec" style="width: 1440px; height: 1280px; font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="k-col" style="gap: 6px"><h1>Tokens</h1><p>Sumber: brief v3 (tema gelap). Semua komponen memakai variabel di kova.css; tidak ada hex lepas. Kontras dihitung terhadap bg #15171b / surface #1c1f25.</p></div>
+
+  <div class="k-col" style="gap: 12px"><h2>Color</h2>
+    <div class="spec-row">
+      <div class="spec-box" style="width: 200px"><span style="display: block; height: 56px; border-radius: 8px; background: #15171b; border: 1px solid rgba(255,255,255,.14)"></span><b>bg</b><span class="k-mono k-muted">#15171b · window</span></div>
+      <div class="spec-box" style="width: 200px"><span style="display: block; height: 56px; border-radius: 8px; background: #1c1f25; border: 1px solid rgba(255,255,255,.14)"></span><b>surface</b><span class="k-mono k-muted">#1c1f25 · card, panel</span></div>
+      <div class="spec-box" style="width: 200px"><span style="display: block; height: 56px; border-radius: 8px; background: #262a32"></span><b>surface2</b><span class="k-mono k-muted">#262a32 · selected, button</span></div>
+      <div class="spec-box" style="width: 200px"><span style="display: block; height: 56px; border-radius: 8px; background: #30353f"></span><b>surface3 (baru)</b><span class="k-mono k-muted">#30353f · hover, menu item</span></div>
+      <div class="spec-box" style="width: 200px"><span style="display: block; height: 56px; border-radius: 8px; background: #15171b; border: 1px solid rgba(255,255,255,.08)"></span><b>border / border2</b><span class="k-mono k-muted">white 8% / 14%</span></div>
+    </div>
+    <div class="spec-row">
+      <div class="spec-box" style="width: 200px"><span style="font-size: 22px; font-weight: 600; color: #e9eaee">Aa</span><b>text</b><span class="k-mono k-muted">#e9eaee · 13.7:1</span></div>
+      <div class="spec-box" style="width: 200px"><span style="font-size: 22px; font-weight: 600; color: #a2a6b2">Aa</span><b>muted</b><span class="k-mono k-muted">#a2a6b2 · 6.8:1</span></div>
+      <div class="spec-box" style="width: 200px"><span style="font-size: 22px; font-weight: 600; color: #8b909d">Aa</span><b>faint (baru)</b><span class="k-mono k-muted">#8b909d · 5.0:1 · placeholder, time</span></div>
+      <div class="spec-box" style="width: 200px"><span style="font-size: 22px; font-weight: 600; color: #6f7482">Aa</span><b>dim</b><span class="k-mono k-warn">#6f7482 · 3.5:1 · hanya garis/disabled</span></div>
+    </div>
+    <div class="spec-row">
+      <div class="spec-box" style="width: 200px"><span style="display: block; height: 56px; border-radius: 8px; background: #6fc3ea"></span><b>accent</b><span class="k-mono k-muted">#6fc3ea · 8.4:1 · ink #0e1a21 9.0:1</span></div>
+      <div class="spec-box" style="width: 200px"><span style="display: block; height: 56px; border-radius: 8px; background: #7fd6a4"></span><b>green · running</b><span class="k-mono k-muted">#7fd6a4 · 9.5:1</span></div>
+      <div class="spec-box" style="width: 200px"><span style="display: block; height: 56px; border-radius: 8px; background: #f0c674"></span><b>amber · starting / warn</b><span class="k-mono k-muted">#f0c674 · 10.3:1</span></div>
+      <div class="spec-box" style="width: 200px"><span style="display: block; height: 56px; border-radius: 8px; background: #f19a9a"></span><b>red · exited / error</b><span class="k-mono k-muted">#f19a9a · 7.7:1</span></div>
+      <div class="spec-box" style="width: 360px"><div class="k-row" style="gap: 12px"><span class="k-mono" style="color: #6fc3ea">project</span><span class="k-mono" style="color: #c3a6f0">service</span><span class="k-mono" style="color: #a2a6b2">app</span></div><b>Log source (menggantikan 2 peta hex ganda)</b><span class="k-mono k-muted">--src-project / --src-service / --src-app</span></div>
+    </div>
+  </div>
+
+  <div class="k-row" style="gap: 48px; align-items: flex-start">
+    <div class="k-col" style="gap: 12px; width: 640px"><h2>Type · Inter (UI), JetBrains Mono (data)</h2>
+      <div class="spec-box">
+        <div class="k-row" style="gap: 24px"><span class="k-mono k-muted" style="width: 90px">22 / 600</span><span style="font-size: 22px; font-weight: 600">Projects</span><span class="spec-cap">judul layar</span></div>
+        <div class="k-row" style="gap: 24px"><span class="k-mono k-muted" style="width: 90px">17 / 600</span><span style="font-size: 17px; font-weight: 600">acme-api</span><span class="spec-cap">judul panel, modal, empty state</span></div>
+        <div class="k-row" style="gap: 24px"><span class="k-mono k-muted" style="width: 90px">14 / 600</span><span style="font-size: 14px; font-weight: 600">billing-worker</span><span class="spec-cap">nama di kartu</span></div>
+        <div class="k-row" style="gap: 24px"><span class="k-mono k-muted" style="width: 90px">13 / 400</span><span style="font-size: 13px">Restart to finish updating.</span><span class="spec-cap">teks dasar, tombol</span></div>
+        <div class="k-row" style="gap: 24px"><span class="k-mono k-muted" style="width: 90px">12 / 500</span><span style="font-size: 12px">running · :8801</span><span class="spec-cap">meta, chip, label (minimum)</span></div>
+        <div class="k-row" style="gap: 24px"><span class="k-mono k-muted" style="width: 90px">mono 12</span><span class="k-mono">php artisan serve --port {port}</span><span class="spec-cap">path, port, log</span></div>
+      </div>
+      <p>Tidak ada teks di bawah 12px (sekarang 11px dipakai 57 kali). Label section: 12px, 600, uppercase, letter-spacing .06em.</p>
+    </div>
+    <div class="k-col" style="gap: 12px; width: 620px"><h2>Radius · spacing · motion</h2>
+      <div class="spec-box">
+        <div class="k-row" style="gap: 16px; align-items: flex-end">
+          <div class="k-col" style="align-items: center; gap: 6px"><span style="display: block; width: 56px; height: 40px; border-radius: 6px; background: #262a32"></span><span class="k-mono k-muted">6 · control</span></div>
+          <div class="k-col" style="align-items: center; gap: 6px"><span style="display: block; width: 56px; height: 40px; border-radius: 8px; background: #262a32"></span><span class="k-mono k-muted">8 · card</span></div>
+          <div class="k-col" style="align-items: center; gap: 6px"><span style="display: block; width: 56px; height: 40px; border-radius: 12px; background: #262a32"></span><span class="k-mono k-muted">12 · modal</span></div>
+          <div class="k-col" style="align-items: center; gap: 6px"><span style="display: block; width: 56px; height: 40px; border-radius: 16px; background: #262a32"></span><span class="k-mono k-muted">16 · onboarding</span></div>
+        </div>
+        <div class="k-row" style="gap: 10px; align-items: flex-end">
+          <div class="k-col" style="align-items: center; gap: 4px"><span style="display: block; width: 4px; height: 24px; background: #6fc3ea"></span><span class="k-mono k-muted">4</span></div>
+          <div class="k-col" style="align-items: center; gap: 4px"><span style="display: block; width: 8px; height: 24px; background: #6fc3ea"></span><span class="k-mono k-muted">8</span></div>
+          <div class="k-col" style="align-items: center; gap: 4px"><span style="display: block; width: 12px; height: 24px; background: #6fc3ea"></span><span class="k-mono k-muted">12</span></div>
+          <div class="k-col" style="align-items: center; gap: 4px"><span style="display: block; width: 16px; height: 24px; background: #6fc3ea"></span><span class="k-mono k-muted">16</span></div>
+          <div class="k-col" style="align-items: center; gap: 4px"><span style="display: block; width: 20px; height: 24px; background: #6fc3ea"></span><span class="k-mono k-muted">20</span></div>
+          <div class="k-col" style="align-items: center; gap: 4px"><span style="display: block; width: 24px; height: 24px; background: #6fc3ea"></span><span class="k-mono k-muted">24</span></div>
+          <div class="k-col" style="align-items: center; gap: 4px"><span style="display: block; width: 32px; height: 24px; background: #6fc3ea"></span><span class="k-mono k-muted">32</span></div>
+        </div>
+        <dl class="k-kv" style="margin: 0; grid-template-columns: 150px minmax(0,1fr)">
+          <dt class="k-mono">--fast 120ms</dt><dd>hover, toggle, tab, menu muncul</dd>
+          <dt class="k-mono">--base 200ms</dt><dd>modal, drawer, toast masuk/keluar</dd>
+          <dt class="k-mono">--ease</dt><dd class="k-mono">cubic-bezier(.2,0,0,1)</dd>
+          <dt>reduced motion</dt><dd>transisi mati; spinner melambat 3×; skeleton diam</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="k-col" style="gap: 12px"><h2>Logo · tanda K</h2>
+    <div class="spec-row">
+      <div class="spec-box" style="flex-direction: row; align-items: center; gap: 24px">
+        <svg viewBox="0 0 20 20" width="64" height="64" role="img" aria-label="Kova logo"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>
+        <svg viewBox="0 0 20 20" width="32" height="32" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>
+        <div class="k-col" style="gap: 4px; width: 640px"><b>Kova (nama dikunci 14 Nov 2026)</b><span class="k-muted">K dari tiga garis; kaki bawah menyala accent, seperti proses yang sedang berjalan. Dipakai di nav rail, title bar, tray dan onboarding. Terbaca di 16px.</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1280}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
