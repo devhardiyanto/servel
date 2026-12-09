@@ -183,7 +183,7 @@ onBeforeUnmount(() => { offNew?.(); offStatus?.() })
       />
     </div>
     <p v-if="error" class="dp-err" role="alert">{{ error }}</p>
-    <InspectorPanel v-if="view === 'requests' && status?.laravel" ref="inspector" :project-id="project.id" :paused="paused" :query="query" />
+    <InspectorPanel v-if="view === 'requests' && status?.laravel" ref="inspector" :project="project" :running="running" :paused="paused" :query="query" />
     <p v-else-if="!newest.length" class="dp-empty">
       No dumps yet. Call <code>dump($value)</code> or <code>dd($value)</code> in this project; they show up here instead of in the page.
     </p>

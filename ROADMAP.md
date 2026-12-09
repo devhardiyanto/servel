@@ -948,11 +948,11 @@ v3.31.0 (6 Desember 2026) berisi N-A1–N-A5 dan N-C1–N-C3. Sisa AX (pintu mas
 
 ### AZ · v3.34: Inspector Insights dan Profile request
 
-- [ ] **N-B1** Penanda query slow, duplicate, N+1 dengan saran perbaikan.
-- [ ] **N-B2** Filter "only slow", tab Views.
-- [ ] **N-B3** Request timeline (waterfall), Replay, Copy as curl.
-- [ ] **N-B4** Konfirmasi Replay untuk POST/PUT/DELETE.
-- [ ] **N-B5** Keadaan.
+- [x] **N-B1** Penanda query slow (ambang per project, bawaan 100 ms), duplicate (SQL dan binding sama), N+1 (SQL sama, binding beda, 3 kali atau lebih) dengan saran `with('relasi')` dan baris kode app yang menjalankannya (Open line).
+- [x] **N-B2** Only slow dan tab Views: view yang dirender, berapa kali, data yang dikirim (ringkasan tipe dan jumlah), Open file Blade. Waktu render per view belum diukur.
+- [x] **N-B3** Timeline (boot sampai route, query, view, mail dengan durasi, job, log, exception, response) dengan catatan bila mail atau query memakan setengah request; Replay ke `127.0.0.1:<port project>` saja (`dumps/replay.rs`, header `X-Kova-Replay`, hasilnya ditandai replay) dan Copy as curl.
+- [x] **N-B4** Konfirmasi Replay untuk selain GET (fokus awal Cancel), ringkasan body, header, cookie. Body di atas 64 KB atau upload file tidak direkam, jadi Replay mati untuk request itu.
+- [x] **N-B5** Keadaan: belum ada request (Open localhost), Only slow kosong (Set to 50 ms, Turn off), Replay gagal (dev server berhenti: Start and replay; 419: sesi kedaluwarsa). Uji: TC-AZ1 sampai TC-AZ10.
 - [ ] **N-E1–E3** Profile request: ekstensi profiler diunduh per versi PHP (pola PECL yang ada), aktif hanya untuk request yang diminta; flame graph dan tabel fungsi. Mulai dengan spike: xhprof atau SPX, dan dukungan Windows.
 
 ### BA · v3.35: Laravel tools

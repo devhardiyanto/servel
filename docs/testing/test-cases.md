@@ -498,6 +498,21 @@ Kova Editor dan Dumps lulus UAT pemilik (1 Desember 2026) dan tidak lagi berlabe
 | TC-AY46 | Folder dengan `.vscode/settings.json` berisi `"editor.tabSize": 2`, `"workbench.colorTheme"`, `"git.autofetch"`. Buka di Kova Editor, palet › What Was Applied. | Tab size 2 di jendela ini saja (Settings › Editor tidak berubah). Daftar: Used editor.tabSize = 2; Not used dengan alasan (one dark theme, no git yet). Copy list menyalin teks. | ⬜ | ⬜ | | |
 | TC-AY47 | Import `.code-workspace` satu folder dengan settings. | Pratinjau: "One folder: it opens like a folder and no group is made" dan ringkasan setting; Open membuka satu folder dengan setting file itu diterapkan. | ⬜ | ⬜ | | |
 
+## AZ · Inspector Insights dan Profile request (v3.34)
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-AZ1 | Project Laravel dengan Dumps menyala. Buka halaman daftar yang memuat relasi tanpa `with()` (25 baris). Dumps › Requests. | Baris request: `GET /invoices · InvoiceController@index`, chip `N+1 ×25`, durasi. Buka: query customers bertanda N+1 dengan saran `with('customer')` dan `in app/Http/Controllers/InvoiceController.php:24 · Open line`. | ⬜ | ⬜ | | |
+| TC-AZ2 | Klik **Open line**. | Kova Editor (atau VS Code bila editor dimatikan) terbuka di file dan baris itu. | ⬜ | ⬜ | | |
+| TC-AZ3 | Query yang sama dengan binding sama dua kali (mis. `count(*)` dipanggil dua kali). | Chip `dup ×2` di query dan di baris request. | ⬜ | ⬜ | | |
+| TC-AZ4 | Ubah **Slow at** ke 50, lalu nyalakan **Only slow**. | Penanda slow mengikuti ambang baru; hanya request dengan query di atas ambang yang tampil, dengan teks "Showing N of M". Ambang tersimpan setelah Kova dibuka ulang. | ⬜ | ⬜ | | |
+| TC-AZ5 | Only slow dengan ambang di atas semua query. | "No query took N ms or more" dengan **Set to 50 ms** dan **Turn off Only slow**. | ⬜ | ⬜ | | |
+| TC-AZ6 | Buka request halaman Blade › tab **Views**. | Satu baris per view dengan jumlah render dan data (`$invoices LengthAwarePaginator(25)`); klik nama menampilkan data lengkap; Open membuka file Blade. | ⬜ | ⬜ | | |
+| TC-AZ7 | Request POST yang mengirim mail › tab **Timeline**. | Boot, Route, Query, View, Mail (dengan durasi), Response; bila mail memakan setengah request: catatan "sending runs inline, not on the queue". | ⬜ | ⬜ | | |
+| TC-AZ8 | **Copy as curl** pada request POST, jalankan di terminal. | Perintah berisi method, URL localhost:port, header, cookie, dan body; menjalankannya mengulang request. | ⬜ | ⬜ | | |
+| TC-AZ9 | **Replay** pada GET, lalu pada POST. | GET langsung dikirim ulang dan muncul sebagai baris baru dengan chip replay. POST: dialog konfirmasi (fokus di Cancel); Replay POST mengirim; Esc membatalkan. | ⬜ | ⬜ | | |
+| TC-AZ10 | Hentikan project, Replay. Lalu replay request lama setelah logout (sesi kedaluwarsa). | "Nothing answers on localhost:port … Nothing was sent." dengan **Start and replay**. Sesi kedaluwarsa: "Replay answered 419 …". Upload file: Replay mati dengan alasan "not recorded (file upload)". | ⬜ | ⬜ | | |
+
 ## W · Khusus Windows
 
 | ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |

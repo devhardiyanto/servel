@@ -154,6 +154,7 @@ pub fn run() {
             dumps::dumps_list,
             dumps::dumps_clear,
             dumps::dumps_inspect_list,
+            dumps::replay::inspector_replay,
             dumps::dumps_open_source,
             mail::mail_status,
             mail::mail_list,

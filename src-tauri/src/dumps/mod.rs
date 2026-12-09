@@ -13,6 +13,8 @@
 //! Diagnostics), supaya project yang auto-start sebelum UI siap ikut terbaca.
 
 use crate::commands::util::lock;
+
+pub mod replay;
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -703,8 +705,18 @@ mod tests {
         assert_eq!(b["request"]["uri"], "/users?page=2");
         assert_eq!(b["status"], 500);
         let types: Vec<&str> = b["events"].as_array().unwrap().iter().map(|e| e["type"].as_str().unwrap()).collect();
-        assert_eq!(types, ["query", "query", "query", "log", "exception"]);
-        assert_eq!(b["events"][2]["bindings"][0], 3);
+        assert_eq!(types, ["route", "view", "query", "query", "query", "log", "exception"]);
+        assert_eq!(b["events"][4]["bindings"][0], 3);
+        // NB1-NB3: controller, view dengan datanya, dan baris app yang menjalankan query.
+        assert_eq!(b["events"][0]["action"], "UserController@index");
+        assert_eq!(b["request"]["action"], "UserController@index");
+        assert_eq!(b["events"][1]["name"], "users.index");
+        assert_eq!(b["events"][1]["file"], "resources/views/users/index.blade.php");
+        assert_eq!(b["events"][1]["data"]["users"], "ArrayObject(2)");
+        assert_eq!(b["events"][1]["data"]["title"], "'Users'");
+        assert!(b["events"][1]["data"].get("__env").is_none());
+        assert_eq!(b["events"][2]["file"], "inspector_stub.php");
+        assert!(b["events"][2]["line"].as_u64().unwrap() > 0);
     }
 
     #[test]
