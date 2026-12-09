@@ -146,6 +146,7 @@ fn build_menu(
 ) -> tauri::Result<Menu<tauri::Wry>> {
     let menu = Menu::new(app)?;
     menu.append(&MenuItem::with_id(app, "show", "Open Kova", true, None::<&str>)?)?;
+    menu.append(&MenuItem::with_id(app, "open_db", "Open Kova Database", true, None::<&str>)?)?;
     menu.append(&PredefinedMenuItem::separator(app)?)?;
 
     if !projects.is_empty() {
@@ -368,6 +369,9 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
                     let _ = w.unminimize();
                     let _ = w.set_focus();
                 }
+            }
+            "open_db" => {
+                let _ = crate::db::window::db_open_window(app.clone(), None);
             }
             "start_all" => {
                 let app = app.clone();

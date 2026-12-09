@@ -13,6 +13,7 @@ import { PROJECTS_PANEL, usePanelWidth } from '@/composables/usePanelWidth'
 import FrameworkLogo from '@/components/ui/FrameworkLogo.vue'
 import ServiceLogo from '@/components/ui/ServiceLogo.vue'
 import { filterCommands, projectCommandMeta, type PaletteCommand } from '@/utils/palette'
+import { dbOpenWindow } from '@/database/api'
 import { groupIdOf, orderedProjects } from '@/utils/projectGroups'
 import type { ViewName } from '@/types/navigation'
 import { useArtisan } from '@/composables/useArtisan'
@@ -136,6 +137,11 @@ const commands = computed<PaletteCommand[]>(() => {
     })
   }
 
+  list.push({ id: 'db-open', label: 'Open Kova Database', group: 'Database', keywords: 'sql mysql postgres sqlite tables connections', run: async () => { await dbOpenWindow() } })
+  for (const p of config.value.projects) {
+    if (!p.path) continue
+    list.push({ id: `db-${p.id}`, label: `Open ${p.name} database`, group: 'Database', keywords: 'sql tables env kova database', kind: p.kind, run: async () => { await dbOpenWindow(`project:${p.id}`) } })
+  }
   list.push({ id: 'artisan', label: 'Artisan…', group: 'Laravel', keywords: 'php artisan make migrate command', run: () => { query.value = 'artisan '; throw new Error('__keep_open') } })
   for (const v of VIEWS) {
     list.push({ id: `go-${v.id}`, label: `Go to ${v.label}`, group: 'Navigate', keywords: 'open show view', run: () => emit('go', v.id) })
