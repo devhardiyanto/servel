@@ -959,8 +959,8 @@ v3.31.0 (6 Desember 2026) berisi N-A1–N-A5 dan N-C1–N-C3. Sisa AX (pintu mas
 
 - [ ] **N-D1** Artisan GUI: daftar perintah dari `artisan list --format=json`, form argumen dan opsi, output langsung.
 - [ ] **N-D2** New migration / make:* dari form (dipakai juga oleh EXPLAIN dan Structure di Database).
-- [ ] **N-D3** Route explorer: `route:list --json`, filter, buka controller di editor.
-- [ ] **N-D4** Queue & Schedule: job gagal (retry, forget), `schedule:list`, jalankan satu task.
+- [x] **N-D3** Route explorer: `route:list --json`, filter, buka controller di editor.
+- [x] **N-D4** Queue & Schedule: job gagal (retry, forget), `schedule:list`, jalankan satu task.
 - [ ] **N-D5** Keadaan.
 
 ### BB · v3.36: Kova Database 1, spike, koneksi, data

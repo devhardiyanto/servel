@@ -27,6 +27,7 @@ mod editor;
 mod heal;
 mod deeplink;
 mod laravel_log;
+mod laravel_tools;
 
 use crate::commands::util::LockExt;
 use std::collections::HashMap;
@@ -171,6 +172,13 @@ pub fn run() {
             doctor::doctor_check,
             doctor::doctor_lock_stamp,
             laravel_log::laravel_log,
+            laravel_tools::routes::laravel_routes,
+            laravel_tools::routes::laravel_route_source,
+            laravel_tools::queue::laravel_queue_failed,
+            laravel_tools::queue::laravel_queue_retry,
+            laravel_tools::queue::laravel_queue_forget,
+            laravel_tools::queue::laravel_schedule_list,
+            laravel_tools::queue::laravel_schedule_run,
             doctor::doctor_fix,
             defender::defender_status,
             defender::defender_exclude,

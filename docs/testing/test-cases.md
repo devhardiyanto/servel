@@ -538,6 +538,31 @@ Profile request (N-E1 sampai E3). Keputusan spike: xhprof (lihat `docs/testing/p
 | TC-AZ38 | Tab Dumps › Requests, klik **Profile next request**. Ulangi saat xhprof belum dimuat. | Pindah ke tab Profile dan langsung armed. Bila belum siap, tab Profile menjelaskan langkah yang kurang (install, Load xhprof, restart) tanpa merekam. | ⬜ | ⬜ | | |
 | TC-AZ39 | Navigasi tab Profile hanya dengan keyboard; aktifkan reduced motion. | Semua tombol, saklar, input, header tabel, dan link fungsi bisa difokus dengan cincin fokus; status armed dan mengunduh diumumkan (aria-live). Titik berdenyut dan spinner diam saat reduced motion. | ⬜ | ⬜ | | |
 
+## BA · Laravel tools (v3.35)
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-BA20 | Project Laravel (mis. `acme-shop`) dengan `vendor/` terpasang. Buka detail project. | Tab **Routes** dan **Queue** tampil. Project non-Laravel dan project WSL tidak punya tab itu. | ⬜ | ⬜ | |  |
+| TC-BA21 | Buka tab Routes pertama kali. | Kartu "Running php artisan route:list --json in acme-shop" (aria-live), lalu tabel Method, URI, Name, Action, Middleware. Perintah dijalankan dengan PHP versi project (mise) dan Environment project. | ⬜ | ⬜ | | N-D3 |
+| TC-BA22 | Pindah tab lalu kembali ke Routes tanpa mengubah file. | Daftar tampil seketika tanpa menjalankan artisan; footer menulis "(unchanged since)" dengan jam yang sama. | ⬜ | ⬜ | | Cache |
+| TC-BA23 | Tambah route di `routes/web.php` (atau ubah `composer.lock`), buka tab Routes lagi. Klik **Refresh**. | Route baru tampil karena cache dibuang saat file berubah; Refresh selalu menjalankan ulang route:list. | ⬜ | ⬜ | | Cache |
+| TC-BA24 | Filter: pilih PUT/PATCH, ketik `invoice`, pilih middleware `auth`, nyalakan/matikan **Hide package routes**. | Hanya route yang cocok; PUT/PATCH mencakup PATCH; teks mencari URI, nama, dan action; footer "N of M routes match "invoice"". Route paket (mis. Fortify, Sanctum) tersembunyi saat saklar menyala. | ⬜ | ⬜ | |  |
+| TC-BA25 | Klik URI route `InvoiceController@show`, lalu **Open controller**. | Baris detail menampilkan `app/Http/Controllers/InvoiceController.php:33`; Kova Editor terbuka di baris method `show`. Controller invokable membuka `__invoke`; method di trait membuka kelasnya dengan catatan. | ⬜ | ⬜ | |  |
+| TC-BA26 | Route GET dengan parameter `/invoices/{invoice}`: isi `1`, klik **Open /invoices/1** dan **Copy URL**. | Tombol Open/Copy nonaktif sampai parameter wajib diisi; browser membuka `http://localhost:<port>/invoices/1`; URL tersalin dengan toast. | ⬜ | ⬜ | |  |
+| TC-BA27 | Route closure (`Route::get('/', fn () => ...)`). | Tidak ada Open controller; detail menulis "This route is a closure in a routes file." | ⬜ | ⬜ | |  |
+| TC-BA28 | Buat controller yang dirujuk route tapi belum ada (mis. `RefundController`), buka tab Routes / Refresh. | Banner "php artisan route:list failed with exit code 1", pesan `Class ... does not exist`, `routes/web.php line N`; **Open routes/web.php:N** membuka baris itu; **Laravel log** pindah ke Logs › Laravel log; **Try again** menjalankan ulang. | ⬜ | ⬜ | | N-D5 |
+| TC-BA29 | Project tanpa `vendor/` (belum composer install). | Banner info "The vendor folder is missing. Run composer install..."; artisan tidak dijalankan. | ⬜ | ⬜ | | N-D5 |
+| TC-BA30 | Project tanpa route sama sekali. | "No routes" dengan penjelasan, bukan error. | ⬜ | ⬜ | | N-D5 |
+| TC-BA31 | Buat 3 job gagal (mis. kirim mail saat Mailpit mati). Buka tab Queue. | Tabel Failed jobs (3): Job, Queue (`redis@mail`), Failed, Exception (bila versi Laravel mencetak JSON; kalau tidak catatan bahwa exception ada di Laravel log). Baris QUEUE_CONNECTION dan sumbernya (Environment, .env, atau config/queue.php). | ⬜ | ⬜ | | N-D4 |
+| TC-BA32 | Klik **Retry** pada satu job; nyalakan Mailpit dulu. | Hanya job itu dijalankan ulang (`php artisan queue:retry <id>`), toast "Sent the job back to the queue.", daftar diperbarui; perintah dan hasil tercatat di Logs project (`[queue]`). | ⬜ | ⬜ | |  |
+| TC-BA33 | Klik **Forget** pada satu job, lalu Cancel; ulangi dan konfirmasi. | Dialog konfirmasi (fokus awal di Cancel, Esc menutup) menjelaskan job tidak bisa di-retry lagi; Cancel tidak menjalankan apa pun; konfirmasi menjalankan `queue:forget <id>`. | ⬜ | ⬜ | |  |
+| TC-BA34 | Dengan 2 job gagal atau lebih: **Retry all failed**, Cancel, lalu konfirmasi. | Tidak ada yang dijalankan sebelum konfirmasi; setelah konfirmasi `queue:retry all`, daftar kosong menjadi "No failed jobs". | ⬜ | ⬜ | |  |
+| TC-BA35 | `QUEUE_CONNECTION=sync` di .env. | Banner "QUEUE_CONNECTION=sync" menjelaskan job jalan di dalam request; **Change it in Environment** membuka tab Environment; **Keep sync** menutup banner. Schedule tetap tampil. | ⬜ | ⬜ | | N-D5 |
+| TC-BA36 | Project dengan task di `routes/console.php` (command, job, closure). Lihat bagian Schedule. | Satu baris per task: perintah, ekspresi cron, next run dari Laravel. Closure tanpa description: Run now nonaktif dengan penjelasan di tooltip. | ⬜ | ⬜ | |  |
+| TC-BA37 | Klik **Run now** pada `php artisan model:prune`. Ulangi di Laravel 8. | Laravel 9+: `schedule:test --name=model:prune` dijalankan sekali, hasil dan output tampil di bawah tabel. Laravel 8: pesan jujur bahwa versi ini tidak bisa menjalankan satu task per nama, tidak ada yang dijalankan. | ⬜ | ⬜ | |  |
+| TC-BA38 | App gagal boot (mis. sintaks error di config) lalu buka tab Queue. | Satu banner error (bukan dua) dengan file:baris penyebab bila di dalam project, tombol Laravel log dan Try again. | ⬜ | ⬜ | | N-D5 |
+| TC-BA39 | Navigasi Routes dan Queue hanya dengan keyboard; aktifkan reduced motion. | Filter, toggle, tombol URI (aria-expanded), input parameter, Retry/Forget/Run now bisa difokus dengan cincin fokus; status memuat diumumkan; spinner diam saat reduced motion. | ⬜ | ⬜ | |  |
+
 ## W · Khusus Windows
 
 | ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
