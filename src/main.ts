@@ -20,6 +20,9 @@ if (view === 'editor') {
   // jadi jendela utama tidak ikut menanggungnya. Guard pintasan editor
   // berbeda (fase bubble), dipasang oleh modul editor.
   void import('./editor/main').then((m) => m.mountEditor('#app'))
+} else if (view === 'database') {
+  // Jendela Kova Database, juga di chunk sendiri.
+  void import('./database/main').then((m) => m.mountDatabase('#app'))
 } else {
   // Pintasan browser bawaan webview dimatikan di build rilis saja, supaya
   // muat ulang dan devtools tetap ada saat pengembangan.

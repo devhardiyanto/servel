@@ -298,7 +298,7 @@ pub fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
 /// devtools, riwayat) di level webview, supaya Ctrl F, Ctrl G, F5, F12, Alt ←
 /// sampai ke editor tanpa perlu `preventDefault` dari JS. Spike S1 menguji ini.
 #[cfg(windows)]
-fn disable_browser_keys<R: Runtime>(win: &tauri::WebviewWindow<R>) {
+pub(crate) fn disable_browser_keys<R: Runtime>(win: &tauri::WebviewWindow<R>) {
     use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings3;
     use windows_core::Interface;
     let _ = win.with_webview(|wv| unsafe {
@@ -311,7 +311,7 @@ fn disable_browser_keys<R: Runtime>(win: &tauri::WebviewWindow<R>) {
 }
 
 #[cfg(not(windows))]
-fn disable_browser_keys<R: Runtime>(_win: &tauri::WebviewWindow<R>) {}
+pub(crate) fn disable_browser_keys<R: Runtime>(_win: &tauri::WebviewWindow<R>) {}
 
 /// Versi WebView2 yang dipakai (S7), dibaca dari environment jendela editor.
 static WEBVIEW_VERSION: std::sync::OnceLock<String> = std::sync::OnceLock::new();

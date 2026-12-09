@@ -1,11 +1,12 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window, the tray popup and Kova Editor windows",
+  "description": "Capability for the main window, the tray popup, Kova Editor windows and Kova Database",
   "windows": [
     "main",
     "tray",
-    "editor-*"
+    "editor-*",
+    "kova-db"
   ],
   "permissions": [
     "core:default",
