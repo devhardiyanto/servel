@@ -787,7 +787,7 @@ Disepakati 1 Desember 2026 setelah UAT v3.29.0.
 
 ## Status per 24 November 2026
 
-Versi terbaru: **v3.34.0**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
+Versi terbaru: **v3.35.0**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
 
 ### Uji di perangkat (prioritas tinggi)
 
@@ -959,9 +959,9 @@ v3.31.0 (6 Desember 2026) berisi N-A1–N-A5 dan N-C1–N-C3. Sisa AX (pintu mas
 
 - [x] **N-D1** Artisan di palet: ketik `artisan` (atau pilih Artisan…), daftar perintah project terpilih dari `php artisan list --format=json` dengan PHP dan env project (`artisan.rs`), di-cache sampai `composer.lock` berubah, perintah terakhir di atas.
 - [x] **N-D2** Form dari signature: argumen jadi isian, opsi tanpa nilai jadi checkbox, opsi bernilai jadi isian; pratinjau perintah selalu terlihat; Run mengalirkan output (juga ke Logs project), exit code dan durasi, Copy; file yang dibuat `make:*` bisa dibuka di Kova Editor. Pemakaian dari EXPLAIN/Structure menunggu Kova Database.
-- [ ] **N-D3** Route explorer: `route:list --json`, filter, buka controller di editor.
-- [ ] **N-D4** Queue & Schedule: job gagal (retry, forget), `schedule:list`, jalankan satu task.
-- [ ] **N-D5** Keadaan.
+- [x] **N-D3** Route explorer: `route:list --json`, filter, buka controller di editor.
+- [x] **N-D4** Queue & Schedule: job gagal (retry, forget), `schedule:list`, jalankan satu task.
+- [x] **N-D5** Keadaan: membaca daftar perintah, app gagal boot (exit code, penyebab dengan file dan baris di project, Laravel log, Try again), kosong (routes, job gagal, schedule), queue `sync` (banner ke tab Environment). Uji: TC-BA1 sampai TC-BA8, TC-BA20 sampai TC-BA39.
 
 ### BB · v3.36: Kova Database 1, spike, koneksi, data
 
