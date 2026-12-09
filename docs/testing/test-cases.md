@@ -38,6 +38,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | DG · Debug satu klik | 8 | 0 | 0 | v3.29.0 |
 | V · Peningkatan v3.30 | 12 | 0 | 0 | v3.30.0 |
 | BB · Kova Database 1 | 20 | 0 | 0 | v3.36.0 |
+| BC · Kova Database query | 12 | 0 | 0 | v3.37.0 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -596,6 +597,23 @@ Profile request (N-E1 sampai E3). Keputusan spike: xhprof (lihat `docs/testing/p
 | TC-BB18 | Tandai koneksi Production. Coba edit lalu Apply. | Ditolak (terkunci); dialog Unlock writes 5/15/30/60 menit dengan mengetik nama koneksi; chip hitung mundur di title bar dan status bar; Lock now mengunci lagi; setelah waktu habis tulis ditolak lagi. | ⬜ | ⬜ | | KD-X1 |
 | TC-BB19 | Matikan service MySQL saat tabel terbuka, nyalakan lagi. | Keadaan koneksi putus dengan sambung ulang otomatis (2, 4, 8, 15 s) dan Stop trying; perubahan yang belum disimpan tetap ada. | ⬜ | ⬜ | | KD-X2 |
 | TC-BB20 | SQLite: New connection › SQLite, pilih file `database/database.sqlite` project. | Tabel tampil, edit dan export bekerja. | ⬜ | ⬜ | |  |
+
+## BC · Kova Database query (v3.37)
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-BC1 | Buka tab dari **+**, Ctrl T, dan **File › New query**. Pilih koneksi dan database dengan keyboard. | Tab punya dokumen dan target sendiri. Koneksi yang sedang dimuat atau gagal menampilkan status. | ⬜ | ⬜ | | KD-Q1 |
+| TC-BC2 | Buat tabel `customers` berkolom `email`. Ketik `SELECT c. FROM customers c`, panggil autocomplete setelah titik. Ganti koneksi dan ulangi. | Kolom `email` beserta tipenya muncul. Saran berubah mengikuti skema target. **Format** dan Shift Alt F merapikan SQL. | ⬜ | ⬜ | | KD-Q1 |
+| TC-BC3 | Pakai tiga statement termasuk string dan komentar yang berisi titik koma. Coba Ctrl Enter pada statement tengah, **Run selection**, lalu **Run all**. Ulangi dengan PostgreSQL dollar quote dan MySQL `DELIMITER`. | Mode eksekusi tepat. Hasil dan pesan tampil per statement dengan jumlah baris atau baris terdampak dan durasi. | ⬜ | ⬜ | | KD-Q1 |
+| TC-BC4 | Jalankan SELECT dengan 201 baris, ubah sumber dari koneksi lain, klik **Load more**, lalu ekspor CSV dan JSON. Jalankan query panjang dan klik **Cancel query**. | Grid baca saja menampilkan 200 baris awal lalu baris ke-201 dari hasil yang sama. Ekspor berisi hasil yang sama. Cancel menghentikan query dan koneksi tetap bisa dipakai. | ⬜ | ⬜ | | KD-Q1 |
+| TC-BC5 | Jalankan query berhasil dan gagal pada dua koneksi. Buka **Query history**, cari SQL, filter koneksi, dan klik **Open in new tab**. Ubah retensi, lalu buka ulang Kova. | Riwayat tersimpan per koneksi beserta waktu, durasi, status, dan jumlah baris jika tersedia. Retensi yang baru diterapkan. | ⬜ | ⬜ | | KD-Q2 |
+| TC-BC6 | Buat snippet dengan prefix `sel`, isi `SELECT 1`, lalu gunakan Tab. Matikan **Active** dan ulangi. | Snippet aktif ditawarkan dan dapat disisipkan; snippet nonaktif hilang dari saran. | ⬜ | ⬜ | | KD-Q2 |
+| TC-BC7 | Jalankan **Explain** pada SELECT dengan filter kolom tanpa index. Buka dan tutup keluaran mentah, lalu klik **Suggest index**. Ulangi dengan **Analyze** pada server yang mendukungnya. | Pohon dan indikator full scan tampil. SQL saran disalin dan skema tidak berubah. Angka aktual dan waktu muncul jika tersedia. | ⬜ | ⬜ | | KD-Q3 |
+| TC-BC8 | Di PostgreSQL atau MySQL production, centang **Analyze**, lalu **Explain** sebuah UPDATE. Ulangi pada SELECT. | UPDATE hanya mendapatkan estimasi dan data tidak berubah. SELECT bisa dianalisis di mode baca saja. | ⬜ | ⬜ | | KD-Q3, KD-X1 |
+| TC-BC9 | Dengan **Confirm writes** aktif, jalankan UPDATE berpredikat, cek nilai lama dan baru, lalu batalkan. Coba DELETE, ubah jumlah baris yang cocok dari sesi lain, lalu konfirmasi. | Pembatalan tidak menulis. DELETE mencoret baris pada preview. Perbedaan jumlah menyebabkan rollback dan kedua jumlah terlihat. | ⬜ | ⬜ | | KD-Q4 |
+| TC-BC10 | Jalankan UPDATE JOIN atau CTE tulis. Gunakan target production. | Kova menjelaskan alasan preview tidak tersedia dan meminta konfirmasi. Penulisan baru berjalan setelah kunci X1 dibuka. | ⬜ | ⬜ | | KD-Q4 |
+| TC-BC11 | Jalankan file SQLite dengan error di statement ketiga dan **Stop on first error** aktif. Klik **Open line N in editor**, perbaiki, Ctrl S, lalu buka lagi runner dan klik **Run again from #3**. | Log menunjuk error dan baris yang benar, baris disorot di editor, dan runner melanjutkan tanpa mengulang dua statement awal. | ⬜ | ⬜ | | KD-Q5 |
+| TC-BC12 | Jalankan file SQL di atas 50 MiB dengan statement kecil. Matikan **Stop on first error**, amati progres, lalu klik **Stop**. Buka salah satu baris dari log. | Runner membaca file bertahap, melanjutkan setelah error sampai dihentikan, dan editor membuka cuplikan dengan nomor baris yang sesuai. | ⬜ | ⬜ | | KD-Q5 |
 
 ## W · Khusus Windows
 

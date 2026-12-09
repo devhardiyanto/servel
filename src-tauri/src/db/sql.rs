@@ -122,7 +122,7 @@ pub fn classify_type(d: Dialect, base: &str, full: &str) -> ValueClass {
 }
 
 /// Nilai parameter yang dikirim ke driver.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Param {
     Int(i64),
     Float(f64),

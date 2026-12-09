@@ -15,6 +15,10 @@ import WelcomeTab from './components/WelcomeTab.vue'
 import ConnectionTab from './components/ConnectionTab.vue'
 import ObjectTab from './components/ObjectTab.vue'
 import SearchTab from './components/SearchTab.vue'
+import QuerySidebar from './components/QuerySidebar.vue'
+import QueryFileRunner from './components/QueryFileRunner.vue'
+import { openSqlFile } from './queryFiles'
+import QueryTab from './components/QueryTab.vue'
 import TableTab from './components/TableTab.vue'
 import ConnectionDialog from './components/ConnectionDialog.vue'
 import ImportModal from './components/ImportModal.vue'
@@ -25,16 +29,18 @@ import LockChip from './components/LockChip.vue'
 import Icon from './components/Icon.vue'
 import { colorCss, isBrowsable, kindLabel, matchesConnection } from './connections'
 import {
-  activeTab, closeDialog, closeTab, connById, currentConn, db, live, loadConnections, openSearchTab, refreshConnection, selectConnection, startClock,
+  activeTab, closeDialog, closeTab, connById, currentConn, db, live, loadConnections, openSearchTab, openQueryTab, refreshConnection, selectConnection, startClock,
   tabCommands, toast, type TabCommands,
 } from './store'
 import { hitWhere, openHit, useObjectSearch } from './useSearch'
 
 const tree = ref<InstanceType<typeof ConnectionTree> | null>(null)
-const view = ref<'connections' | 'search'>('connections')
+const view = ref<'connections' | 'search' | 'history' | 'snippets'>('connections')
 
 // --- Ctrl P: koneksi dan objek -------------------------------------------------
 const quickOpen = ref(false)
+const runner = ref(false)
+const inspectingSql = ref(false)
 const quickText = ref('')
 const quickSearch = useObjectSearch(quickText)
 const quickItems = computed<PickItem[]>(() => {
@@ -74,7 +80,10 @@ function needTable(fn: Exclude<keyof TabCommands, 'pending'>): void {
   else toast('Open a table first.')
 }
 
-const commands: ShellCmd[] = [
+const baseCommands: ShellCmd[] = [
+  { label: 'File: Open SQL file…', keys: 'Ctrl O', run: () => openSqlFile() },
+  { label: 'Tools: Run SQL file…', run: () => { runner.value = true; inspectingSql.value = false } },
+  { label: 'File: New query', keys: 'Ctrl T', run: () => openQueryTab() },
   { label: 'File: New Connection…', keys: 'Ctrl N', run: newConnection },
   { label: 'File: Import Connections…', run: importConnections },
   { label: 'File: Export Table…', run: () => needTable('exportData') },
@@ -92,15 +101,28 @@ const commands: ShellCmd[] = [
   { label: 'Help: Keyboard Shortcuts', run: () => { db.dialog = { kind: 'shortcuts' } } },
   { label: 'Help: Show Kova Main Window', run: () => void showMain() },
 ]
+const queryCommands: ShellCmd[] = [
+  { label: 'File: Save SQL file', keys: 'Ctrl S', run: () => cmds()?.save?.() },
+  { label: 'Query: Run', keys: 'Ctrl Enter', run: () => cmds()?.runQuery?.() },
+  { label: 'Query: Run selection', run: () => cmds()?.runSelection?.() },
+  { label: 'Query: Run all', run: () => cmds()?.runAll?.() },
+  { label: 'Query: Format SQL', keys: 'Shift Alt F', run: () => cmds()?.formatQuery?.() },
+  { label: 'Query: Explain', run: () => cmds()?.explainQuery?.() },
+  { label: 'Query: Preview changes', run: () => cmds()?.previewQuery?.() },
+]
+const commands = computed(() => tab.value.kind === 'query' ?
+  [...baseCommands.filter((item) => !item.label.startsWith('Edit:')), ...queryCommands] : baseCommands)
 const MENUS: MenuDef[] = [
-  { id: 'file', label: 'File', mnemonic: 'f', items: ['File: New Connection…', 'File: Import Connections…', '-', 'File: Export Table…', '-', 'File: Close Tab', '-', 'File: Show Kova Main Window'] },
+  { id: 'file', label: 'File', mnemonic: 'f', items: ['File: New query', 'File: Open SQL file…', 'File: Save SQL file', 'File: New Connection…', 'File: Import Connections…', '-', 'File: Export Table…', '-', 'File: Close Tab', '-', 'File: Show Kova Main Window'] },
   { id: 'edit', label: 'Edit', mnemonic: 'e', items: ['Edit: Save Changes', 'Edit: Discard Changes', '-', 'Edit: Add Row', 'Edit: Delete Selected Rows'] },
   { id: 'view', label: 'View', mnemonic: 'v', items: ['View: Search Objects…', 'View: Search Tab', 'View: Connections', 'View: Filter Sidebar', '-', 'View: Refresh'] },
+  { id: 'query', label: 'Query', mnemonic: 'q', items: ['Query: Run', 'Query: Run selection', 'Query: Run all', '-', 'Query: Format SQL', 'Query: Explain', 'Query: Preview changes'] },
+  { id: 'tools', label: 'Tools', mnemonic: 't', items: ['Tools: Run SQL file…'] },
   { id: 'help', label: 'Help', mnemonic: 'h', items: ['Help: Keyboard Shortcuts', 'Help: Show Kova Main Window'] },
 ]
 const SHORTCUTS: [string, string][] = [
-  ['Ctrl N', 'New connection'], ['Ctrl P', 'Search connections and objects'], ['F5', 'Refresh the tab or the connection'],
-  ['Ctrl S', 'Save grid changes (shows the SQL first)'], ['Ctrl W', 'Close tab'], ['Esc', 'Close a dialog or panel'],
+  ['Ctrl O', 'Open SQL file'], ['Ctrl T', 'New query'], ['Ctrl Enter', 'Run the statement at the cursor'], ['Shift Alt F', 'Format SQL'], ['Ctrl N', 'New connection'], ['Ctrl P', 'Search connections and objects'], ['F5', 'Refresh the tab or the connection'],
+  ['Ctrl S', 'Save the SQL file or preview grid edits'], ['Ctrl W', 'Close tab'], ['Esc', 'Close a dialog or panel'],
   ['Enter, F2', 'Edit the cell'], ['Space', 'Open the cell panel'], ['Delete', 'Mark selected rows for delete'],
   ['Shift click header', 'Sort by more columns'], ['Shift F10', 'Context menu in the sidebar and grid header'], ['Alt, F10', 'Menu bar'],
 ]
@@ -112,6 +134,10 @@ function onKey(e: KeyboardEvent): void {
   if (modal && k !== 'Ctrl+S') return
   const map: Record<string, () => void> = {
     'Ctrl+N': newConnection,
+    'Ctrl+O': () => { void openSqlFile() },
+    'Ctrl+Enter': () => cmds()?.runQuery?.(),
+    'Alt+Shift+F': () => cmds()?.formatQuery?.(),
+    'Ctrl+T': () => openQueryTab(),
     'Ctrl+P': openQuick,
     'F5': refresh,
     'Ctrl+R': refresh,
@@ -141,7 +167,7 @@ function tabIcon(kind: string): string {
 // --- status bar ------------------------------------------------------------------
 const cur = computed(() => currentConn())
 const curLive = computed(() => (cur.value ? live(cur.value.id) : null))
-const curDb = computed(() => tab.value.table?.database ?? tab.value.path?.[0] ?? cur.value?.database ?? '')
+const curDb = computed(() => tab.value.queryDatabase || (tab.value.table?.database ?? tab.value.path?.[0] ?? cur.value?.database ?? ''))
 
 let stopClock: (() => void) | null = null
 let offSelect: UnlistenFn | null = null
@@ -184,7 +210,7 @@ function unlockDone(ok: boolean): void {
         <path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none" />
       </svg>
       <span class="da-app">Kova Database</span>
-      <MenuBar :commands="commands" :menus="MENUS" @quick="openQuick" />
+      <MenuBar :commands="commands" :menus="tab.kind === 'query' ? MENUS : MENUS.filter((menu) => menu.id !== 'query')" @quick="openQuick" />
       <div class="da-center">
         <button type="button" class="da-cc" aria-label="Search connections and objects (Ctrl P)" @click="openQuick">
           <Icon name="search" /><span>Search connections and tables</span><span class="kd-sp"></span><kbd>Ctrl P</kbd>
@@ -201,9 +227,12 @@ function unlockDone(ok: boolean): void {
     <nav class="da-act" aria-label="Views">
       <button type="button" aria-label="Connections" title="Connections" :aria-pressed="view === 'connections'" @click="view = 'connections'; tree?.focusTree()"><Icon name="db" :size="16" /></button>
       <button type="button" aria-label="Search objects" title="Search objects" :aria-pressed="view === 'search'" @click="view = 'search'; openSearchTab()"><Icon name="search" :size="16" /></button>
+      <button type="button" aria-label="Query history" title="Query history" :aria-pressed="view === 'history'" @click="view = 'history'"><Icon name="clock" :size="16" /></button>
+      <button type="button" aria-label="Snippets" title="Snippets" :aria-pressed="view === 'snippets'" @click="view = 'snippets'"><Icon name="bookmark" :size="16" /></button>
     </nav>
 
-    <ConnectionTree ref="tree" @new-connection="newConnection" @import-connections="importConnections" />
+    <QuerySidebar v-if="view === 'history' || view === 'snippets'" :view="view" />
+    <ConnectionTree v-else ref="tree" @new-connection="newConnection" @import-connections="importConnections" />
 
     <main class="da-main">
       <div class="da-tabs" role="tablist" aria-label="Open tabs">
@@ -219,6 +248,7 @@ function unlockDone(ok: boolean): void {
           </button>
           <button type="button" class="x" :aria-label="`Close ${t.title}`" tabindex="-1" @click="closeTab(t.id)"><Icon name="x" :size="12" /></button>
         </div>
+        <button type="button" class="kd-btn quiet sm dq-add" aria-label="New query tab" title="New query (Ctrl T)" @click="openQueryTab()">+</button>
       </div>
       <div :id="`panel-${db.tabs.indexOf(tab)}`" class="da-panel" role="tabpanel" :aria-label="tab.title">
         <KeepAlive :max="12">
@@ -226,6 +256,7 @@ function unlockDone(ok: boolean): void {
           <ConnectionTab v-else-if="tab.kind === 'connection'" :key="tab.id" :conn-id="tab.connId!" />
           <ObjectTab v-else-if="tab.kind === 'object'" :key="tab.id" :tab-id="tab.id" :conn-id="tab.connId!" :path="tab.path!" :title="tab.title" />
           <SearchTab v-else-if="tab.kind === 'search'" key="search" />
+          <QueryTab v-else-if="tab.kind === 'query'" :key="tab.id" :tab="tab" />
           <TableTab v-else-if="tab.kind === 'table'" :key="tab.id" :tab="tab" />
         </KeepAlive>
       </div>
@@ -266,6 +297,8 @@ function unlockDone(ok: boolean): void {
       </div>
     </Modal>
 
+    <QueryFileRunner v-if="runner" v-show="!db.dialog && !inspectingSql" :visible="!db.dialog && !inspectingSql"
+      @close="runner = false; inspectingSql = false" @inspect="inspectingSql = true" />
     <QuickPick
       v-if="quickOpen" v-model="quickText" :items="quickItems" label="Search connections and objects" placeholder="Connection, table, column, view or function"
       :busy="quickSearch.busy.value" :empty="quickText.trim() ? 'No connection or object matches. Only open connections are searched.' : 'Type to search.'"

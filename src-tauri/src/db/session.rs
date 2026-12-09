@@ -198,7 +198,7 @@ pub async fn open(target: Target, steps: &mut Vec<TestStep>) -> DbResult<Session
             DbKind::Sqlite => {
                 let o = SqliteConnectOptions::new().filename(&c.database).create_if_missing(false).foreign_keys(true);
                 let p = SqlitePoolOptions::new()
-                    .max_connections(2)
+                    .max_connections(if c.database == ":memory:" { 1 } else { 2 })
                     .acquire_timeout(STEP_TIMEOUT)
                     .connect_with(o)
                     .await
@@ -345,7 +345,7 @@ fn bytes_to_text(b: Vec<u8>, class: Option<ValueClass>) -> Param {
     }
 }
 
-fn my_value(row: &MySqlRow, i: usize, class: Option<ValueClass>) -> Option<Param> {
+pub(super) fn my_value(row: &MySqlRow, i: usize, class: Option<ValueClass>) -> Option<Param> {
     let raw = row.try_get_raw(i).ok()?;
     if raw.is_null() {
         return None;
@@ -368,7 +368,7 @@ fn my_value(row: &MySqlRow, i: usize, class: Option<ValueClass>) -> Option<Param
     Some(bytes_to_text(b, class))
 }
 
-fn pg_value(row: &PgRow, i: usize, class: Option<ValueClass>) -> Option<Param> {
+pub(super) fn pg_value(row: &PgRow, i: usize, class: Option<ValueClass>) -> Option<Param> {
     let raw = row.try_get_raw(i).ok()?;
     if raw.is_null() {
         return None;
@@ -380,6 +380,7 @@ fn pg_value(row: &PgRow, i: usize, class: Option<ValueClass>) -> Option<Param> {
             "INT2" | "INT4" | "INT8" | "OID" => s.parse().map(Param::Int).unwrap_or(Param::Text(s)),
             "FLOAT4" | "FLOAT8" => s.parse().map(Param::Float).unwrap_or(Param::Text(s)),
             "BOOL" => Param::Bool(s == "t"),
+            "BYTEA" => s.strip_prefix("\\x").and_then(|b| hex::decode(b).ok()).map(Param::Bytes).unwrap_or(Param::Text(s)),
             _ => Param::Text(s),
         });
     }
@@ -403,7 +404,7 @@ fn pg_value(row: &PgRow, i: usize, class: Option<ValueClass>) -> Option<Param> {
     })
 }
 
-fn lite_value(row: &SqliteRow, i: usize, class: Option<ValueClass>) -> Option<Param> {
+pub(super) fn lite_value(row: &SqliteRow, i: usize, class: Option<ValueClass>) -> Option<Param> {
     let raw = row.try_get_raw(i).ok()?;
     if raw.is_null() {
         return None;

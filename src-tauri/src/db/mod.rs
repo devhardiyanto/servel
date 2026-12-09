@@ -18,3 +18,10 @@ pub mod window;
 
 #[cfg(test)]
 mod sqlite_tests;
+
+pub mod query_script;
+pub mod query;
+mod query_history;
+mod query_explain;
+mod query_preview;
+mod query_file;

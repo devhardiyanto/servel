@@ -21,6 +21,7 @@ const props = defineProps<{
   offset: number
   hidden: string[]
   focusColumn?: string
+  preview?: { deleted: boolean; updated: string[] }
 }>()
 const emit = defineEmits<{
   edit: [ref: RowRef, column: string, value: CellValue]
@@ -36,7 +37,8 @@ const active = defineModel<CellPos | null>('active', { required: true })
 const editing = ref<{ pos: CellPos; text: string } | null>(null)
 const root = ref<HTMLElement | null>(null)
 
-const cols = computed(() => props.columns.map((c, i) => ({ c, i })).filter((x) => !props.hidden.includes(x.c.name)))
+const originalColumns = computed(() => props.columns.length - (props.preview?.updated.length ?? 0))
+const cols = computed(() => props.columns.slice(0, originalColumns.value).map((c, i) => ({ c, i })).filter((x) => !props.hidden.includes(x.c.name)))
 
 interface ViewRow { ref: RowRef; values: CellValue[]; isNew: boolean; deleted: boolean; label: string }
 const view = computed<ViewRow[]>(() => {
@@ -45,7 +47,7 @@ const view = computed<ViewRow[]>(() => {
     out.push({ ref: { kind: 'insert', id: ins.id }, values: props.columns.map((c) => ins.values[c.name] ?? null), isNew: true, deleted: false, label: '+' })
   }
   props.rows.forEach((r, i) => {
-    out.push({ ref: { kind: 'row', index: i }, values: r, isNew: false, deleted: isDeleted(props.buffer, props.columns, r), label: String(props.offset + i + 1) })
+    out.push({ ref: { kind: 'row', index: i }, values: r, isNew: false, deleted: props.preview?.deleted || isDeleted(props.buffer, props.columns, r), label: String(props.offset + i + 1) })
   })
   return out
 })
@@ -62,6 +64,11 @@ function cellState(vr: ViewRow, ci: number): { value: CellValue; changed: boolea
     return { value: v ?? null, changed: false, old: null, unset: v === undefined }
   }
   const orig = vr.values[ci] ?? null
+  const update = props.preview?.updated.findIndex((name) => name === col.name || name.toLowerCase() === col.name.toLowerCase()) ?? -1
+  if (update >= 0) {
+    const value = vr.values[originalColumns.value + update] ?? null
+    return { value, changed: value !== orig, old: orig, unset: false }
+  }
   const p = pendingValue(props.buffer, props.columns, vr.values, col.name)
   return p === undefined ? { value: orig, changed: false, old: orig, unset: false } : { value: p, changed: true, old: orig, unset: false }
 }
