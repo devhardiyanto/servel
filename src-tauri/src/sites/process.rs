@@ -711,6 +711,9 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
     // Dumps (Experimental): prepend milik Kova untuk PHP di Windows/Linux/macOS.
     if wsl_target.is_none() && cplan.is_none() && !unc {
         let mut extra = crate::dumps::prepare(app, site).await.unwrap_or_default();
+        // Profile request: xhprof dan prepend Kova; harus setelah Dumps
+        // (meneruskan ke prepend Dumps) dan hanya untuk dev server.
+        crate::profile::prepare(app, site, &mut extra).await;
         // Debug: Xdebug hanya untuk proses project ini (ini milik Kova).
         crate::debug::prepare(app, site, &mut extra).await;
         // Dev server PHP lebih cepat (OPcache, worker); hanya dev server.
@@ -1256,6 +1259,7 @@ mod tests {
             health_on_lock_change: None,
             mail: None,
             debug: false,
+            profiler: false,
         }
     }
 

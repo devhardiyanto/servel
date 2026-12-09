@@ -953,7 +953,7 @@ v3.31.0 (6 Desember 2026) berisi N-A1–N-A5 dan N-C1–N-C3. Sisa AX (pintu mas
 - [ ] **N-B3** Request timeline (waterfall), Replay, Copy as curl.
 - [ ] **N-B4** Konfirmasi Replay untuk POST/PUT/DELETE.
 - [ ] **N-B5** Keadaan.
-- [ ] **N-E1–E3** Profile request: ekstensi profiler diunduh per versi PHP (pola PECL yang ada), aktif hanya untuk request yang diminta; flame graph dan tabel fungsi. Mulai dengan spike: xhprof atau SPX, dan dukungan Windows.
+- [x] **N-E1–E3** Profile request: ekstensi profiler diunduh per versi PHP (pola PECL yang ada), aktif hanya untuk request yang diminta; flame graph dan tabel fungsi. Mulai dengan spike: xhprof atau SPX, dan dukungan Windows. Selesai: spike memilih xhprof (build Windows di sumber PECL resmi, Apache 2.0; SPX tanpa build Windows dan GPL), catatan di `docs/testing/profile-spike.md`. Tab Profile per project PHP: Install xhprof (Windows, `pecl.rs`, php.ini tidak diubah; macOS/Linux lewat `pecl install`), saklar Load xhprof (ini milik Kova lewat `PHP_INI_SCAN_DIR`, stub prepend meneruskan ke prepend Dumps), Record next request dengan filter path, lewati aset, dan batas 5 menit (klaim `rename()` atomik, jadi hanya satu request). Rust (`profile/mod.rs`) membaca hasil `xhprof_disable()` menjadi tabel fungsi (calls, inclusive, exclusive, gabungan rekursi `@N`) dan flame graph SVG tanpa pustaka; klik fungsi membuka file:baris di Kova Editor. Tombol Profile next request di Inspector › Requests. Keadaan: belum terpasang, mengunduh, gagal unduh/tidak ada build, timeout, profil kosong, WSL/container tidak didukung. Menyimpang dari NE1: xhprof dimuat per project (saklar) karena ini hanya dibaca saat PHP mulai; perekaman tetap satu request. Test: TC-AZ20..TC-AZ39.
 
 ### BA · v3.35: Laravel tools
 

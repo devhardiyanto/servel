@@ -22,6 +22,7 @@ mod defender;
 mod mail;
 mod scaffold;
 mod debug;
+mod profile;
 mod editor;
 mod heal;
 mod deeplink;
@@ -173,6 +174,13 @@ pub fn run() {
             defender::defender_status,
             defender::defender_exclude,
             debug::debug_create_launch,
+            profile::profile_supported,
+            profile::profile_status,
+            profile::profile_install,
+            profile::profile_arm,
+            profile::profile_cancel,
+            profile::profile_get,
+            profile::profile_delete,
             updater::update_check,
             commands::stats::stats_set_mode,
             updater::update_install,

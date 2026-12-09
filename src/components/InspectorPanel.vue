@@ -4,10 +4,13 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+import UiButton from '@/components/ui/UiButton.vue'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import { formatBinding, repeatedQueries, summarize, summaryLine, type InspectBatch, type InspectEvent } from '@/utils/inspector'
 
-const props = defineProps<{ projectId: string; paused: boolean; query: string }>()
+const props = defineProps<{ projectId: string; paused: boolean; query: string; canProfile?: boolean }>()
+/** N-E: rekam request berikutnya dengan xhprof (tab Profile). */
+const emit = defineEmits<{ profile: [] }>()
 
 /** Sama dengan KEEP_BATCHES di src-tauri/src/dumps/mod.rs. */
 const KEEP = 100
@@ -77,6 +80,11 @@ defineExpose({ clear: () => { batches.value = [] }, count: computed(() => batche
 
 <template>
   <div class="ip">
+    <div v-if="canProfile" class="ip-tools">
+      <UiButton title="Record the next request to this project with xhprof, then show where the time went" @click="emit('profile')">
+        Profile next request
+      </UiButton>
+    </div>
     <p v-if="!batches.length" class="ip-empty">
       No requests yet. Open a page or run a job in this project; its queries, jobs, mail, logs and exceptions show up here.
     </p>
@@ -132,6 +140,7 @@ defineExpose({ clear: () => { batches.value = [] }, count: computed(() => batche
 
 <style scoped>
 .ip { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.ip-tools { display: flex; justify-content: flex-end; }
 .ip-empty { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 .ip-list, .ip-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .ip-item { border: 1px solid var(--border); border-radius: var(--radius-xs); background: var(--bg-sunken); min-width: 0; }
