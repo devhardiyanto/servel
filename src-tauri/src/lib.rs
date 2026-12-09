@@ -27,6 +27,7 @@ mod editor;
 mod heal;
 mod deeplink;
 mod laravel_log;
+mod artisan;
 
 use crate::commands::util::LockExt;
 use std::collections::HashMap;
@@ -140,6 +141,7 @@ pub fn run() {
         .manage(sites::process::SiteProcs::default())
         .manage(sites::workers::Workers::default())
         .manage(dumps::Dumps::default())
+        .manage(artisan::ArtisanCache::default())
         .manage(doctor::Doctor::default())
         .manage(scaffold::Jobs::default())
         .manage(editor::EditorRoots::default())
@@ -171,6 +173,8 @@ pub fn run() {
             doctor::doctor_check,
             doctor::doctor_lock_stamp,
             laravel_log::laravel_log,
+            artisan::artisan_list,
+            artisan::artisan_run,
             doctor::doctor_fix,
             defender::defender_status,
             defender::defender_exclude,

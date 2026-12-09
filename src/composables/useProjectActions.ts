@@ -22,6 +22,8 @@ const editingId = ref<string | null>(null)
 const removingId = ref<string | null>(null)
 /** Modal Add project. */
 const adding = ref(false)
+/** Project yang sedang dipilih di layar Projects (palet Artisan memakainya). */
+const selectedProjectId = ref<string | null>(null)
 /** Folder yang sudah dipilih untuk Add project (mis. "Add to Kova" dari editor); null = dialog folder. */
 const addingPath = ref<string | null>(null)
 /** Modal New project (dari template). */
@@ -302,6 +304,7 @@ export function useProjectActions() {
     removingId,
     adding,
     addingPath,
+    selectedProjectId,
     creating,
     detailTab,
     selectRequest,

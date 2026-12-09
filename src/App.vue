@@ -15,6 +15,7 @@ import ProjectsView from './views/ProjectsView.vue'
 import NavRail from './components/shell/NavRail.vue'
 import StatusBar from './components/shell/StatusBar.vue'
 import CommandPalette from './components/CommandPalette.vue'
+import ArtisanModal from './components/ArtisanModal.vue'
 import ToastHost from './components/ui/ToastHost.vue'
 import UpdateBanner from './components/shell/UpdateBanner.vue'
 import AutoStartNotice from './components/shell/AutoStartNotice.vue'
@@ -231,6 +232,7 @@ function onOpenFolderKey(e: KeyboardEvent): void {
     </main>
     <StatusBar class="shell-status" />
     <CommandPalette ref="palette" :view="currentView" @go="setView" />
+    <ArtisanModal />
     <ToastHost />
     <UnsavedChangesModal />
   </div>

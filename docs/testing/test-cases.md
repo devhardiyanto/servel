@@ -538,6 +538,19 @@ Profile request (N-E1 sampai E3). Keputusan spike: xhprof (lihat `docs/testing/p
 | TC-AZ38 | Tab Dumps › Requests, klik **Profile next request**. Ulangi saat xhprof belum dimuat. | Pindah ke tab Profile dan langsung armed. Bila belum siap, tab Profile menjelaskan langkah yang kurang (install, Load xhprof, restart) tanpa merekam. | ⬜ | ⬜ | | |
 | TC-AZ39 | Navigasi tab Profile hanya dengan keyboard; aktifkan reduced motion. | Semua tombol, saklar, input, header tabel, dan link fungsi bisa difokus dengan cincin fokus; status armed dan mengunduh diumumkan (aria-live). Titik berdenyut dan spinner diam saat reduced motion. | ⬜ | ⬜ | | |
 
+## BA · Laravel tools (v3.35)
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-BA1 | Pilih acme-shop (Laravel) di Projects. Ctrl K, ketik `artisan make`. | Pertama kali: "Running php artisan list --format=json in acme-shop…", lalu daftar make:model, make:controller, make:migration… dengan deskripsi. Baris konteks "Artisan in acme-shop". | ⬜ | ⬜ | | |
+| TC-BA2 | Tutup palet, Ctrl K, `artisan` lagi. Lalu `composer require` paket yang menambah perintah, ulangi. | Daftar langsung muncul (cache). Setelah composer.lock berubah, daftar dibaca ulang dan perintah baru ada. | ⬜ | ⬜ | | |
+| TC-BA3 | Pilih make:model, Enter. | Form "artisan make:model": isian name (wajib), checkbox -m -f -s -c -r --policy …, isian --path; pratinjau `php artisan make:model` berubah saat diisi; Run nonaktif sampai name diisi. | ⬜ | ⬜ | | |
+| TC-BA4 | Isi `Refund`, centang -m -f -c, Run. | Output mengalir, "exit 0 · N s", Copy menyalin perintah dan output; "Open in Kova Editor: Refund.php, create_refunds_table, RefundController.php" membuka file itu. Logs project berisi baris `[artisan]`. | ⬜ | ⬜ | | |
+| TC-BA5 | Ctrl K, `artisan` tanpa teks lagi. | make:model ada di atas sebagai Recent. | ⬜ | ⬜ | | |
+| TC-BA6 | Rusak app (controller di routes/web.php yang tidak ada), Ctrl K `artisan`, lalu tekan Refresh dengan cache dikosongkan (ubah composer.lock). | Baris merah "acme-shop didn't boot, so Artisan has no commands: exit 1: … does not exist. Check Logs › Laravel log." | ⬜ | ⬜ | | |
+| TC-BA7 | Tidak ada project Laravel, atau project tanpa vendor. Ctrl K `artisan`. | "No Laravel project in Kova…" atau pesan "has no vendor folder yet. Run composer install first." | ⬜ | ⬜ | | |
+| TC-BA8 | Jalankan perintah yang gagal (mis. `migrate` dengan database mati). | Output merah dari stderr, "exit 1"; Run again tersedia; modal tidak bisa ditutup saat masih berjalan. | ⬜ | ⬜ | | |
+
 ## W · Khusus Windows
 
 | ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
