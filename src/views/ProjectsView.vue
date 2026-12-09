@@ -99,6 +99,7 @@ function newGroup(): void {
   actions.draftGroup.value = { projectId: null }
 }
 const selected = computed(() => config.value.projects.find((p) => p.id === selectedId.value) ?? null)
+watch(selectedId, (id) => { actions.selectedProjectId.value = id }, { immediate: true })
 
 // Tanpa pilihan (awal, atau project terpilih dihapus): pilih project pertama.
 watch(

@@ -957,8 +957,8 @@ v3.31.0 (6 Desember 2026) berisi N-A1–N-A5 dan N-C1–N-C3. Sisa AX (pintu mas
 
 ### BA · v3.35: Laravel tools
 
-- [ ] **N-D1** Artisan GUI: daftar perintah dari `artisan list --format=json`, form argumen dan opsi, output langsung.
-- [ ] **N-D2** New migration / make:* dari form (dipakai juga oleh EXPLAIN dan Structure di Database).
+- [x] **N-D1** Artisan di palet: ketik `artisan` (atau pilih Artisan…), daftar perintah project terpilih dari `php artisan list --format=json` dengan PHP dan env project (`artisan.rs`), di-cache sampai `composer.lock` berubah, perintah terakhir di atas.
+- [x] **N-D2** Form dari signature: argumen jadi isian, opsi tanpa nilai jadi checkbox, opsi bernilai jadi isian; pratinjau perintah selalu terlihat; Run mengalirkan output (juga ke Logs project), exit code dan durasi, Copy; file yang dibuat `make:*` bisa dibuka di Kova Editor. Pemakaian dari EXPLAIN/Structure menunggu Kova Database.
 - [ ] **N-D3** Route explorer: `route:list --json`, filter, buka controller di editor.
 - [ ] **N-D4** Queue & Schedule: job gagal (retry, forget), `schedule:list`, jalankan satu task.
 - [ ] **N-D5** Keadaan.
