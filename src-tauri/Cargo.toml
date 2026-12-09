@@ -49,6 +49,21 @@ encoding_rs = "0.8"
 grep-searcher = "0.1"
 grep-regex = "0.1"
 regex = "1"
+# Kova Database (BB): MySQL/MariaDB, PostgreSQL, SQLite lewat sqlx (rustls + ring,
+# SQLite bundled, tanpa makro). Redis dan MongoDB baru Test/Connect (browse di BD).
+sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "mysql", "postgres", "sqlite"] }
+redis = { version = "1.8", default-features = false, features = ["tokio-rustls-comp", "tls-rustls-webpki-roots"] }
+mongodb = { version = "3.6", default-features = false, features = ["compat-3-3-0", "bson-3", "rustls-tls"] }
+# Tunnel SSH murni Rust (ring, tanpa aws-lc/OpenSSL).
+russh = { version = "0.66", default-features = false, features = ["ring", "flate2", "cipher-aes-ctr", "cipher-aes-gcm", "kex-ecdh", "key-ecdsa", "key-rsa", "key-encryption", "hash-sha1"] }
+# Password koneksi dan secret SSH hanya di keyring OS.
+keyring = { version = "3.6", features = ["apple-native", "windows-native", "async-secret-service", "tokio", "crypto-rust"] }
+# Dekripsi kredensial DBeaver (AES-128-CBC) dan Navicat 12+ (AES-128-CBC).
+aes = "0.8"
+cbc = "0.1"
+base64 = "0.22"
+hex = "0.4"
+quick-xml = "0.39"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = [

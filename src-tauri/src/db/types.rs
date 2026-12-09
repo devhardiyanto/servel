@@ -168,7 +168,9 @@ pub struct ImportCandidate {
     pub duplicate_of: Option<String>,
     pub unsupported: Option<String>,
     /// Password dari file sumber; tidak pernah dikirim ke UI.
+    /// Backend menyimpan rahasia hasil scan di state (`DbState`), bukan di sini.
     #[serde(skip_serializing, default)]
+    #[allow(dead_code)]
     pub password: Option<String>,
 }
 

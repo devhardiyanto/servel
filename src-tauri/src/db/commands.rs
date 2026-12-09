@@ -1,53 +1,609 @@
-//! Perintah `db_*`. Stub sementara: diisi oleh implementasi driver (BB).
-#![allow(unused_variables)]
+//! Perintah `db_*` untuk jendela Kova Database.
 
+use super::catalog;
+use super::errors::is_dropped;
+use super::export::Exporter;
+use super::import::{self, CandidateSecrets};
+use super::lock::Locks;
+use super::secret::{self, Which};
+use super::session::{self, Session, Target};
+use super::sql::{self, ColumnMeta, Dialect, ValueClass};
+use super::store;
 use super::types::*;
+use base64::Engine;
+use std::collections::HashMap;
+use std::sync::Arc;
+use std::time::Instant;
+use tauri::{AppHandle, State};
 
-fn todo<T>() -> DbResult<T> {
-    Err(DbError::new(DbErrorKind::Unsupported, "Not implemented yet"))
+/// State bersama: sesi aktif, kunci production, rahasia hasil scan impor.
+#[derive(Default)]
+pub struct DbState {
+    sessions: tokio::sync::Mutex<HashMap<String, Arc<Session>>>,
+    pub locks: Locks,
+    imports: std::sync::Mutex<HashMap<String, CandidateSecrets>>,
+    file: std::sync::Mutex<()>,
+}
+
+impl DbState {
+    async fn evict(&self, id: &str) {
+        let s = self.sessions.lock().await.remove(id);
+        if let Some(s) = s {
+            s.close().await;
+        }
+    }
+}
+
+fn other(msg: &str, detail: impl std::fmt::Display) -> DbError {
+    DbError::new(DbErrorKind::Other, msg).with_detail(detail.to_string())
+}
+
+/// Jalankan fungsi keyring (blocking) di thread terpisah.
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> DbResult<T> + Send + 'static) -> DbResult<T> {
+    tokio::task::spawn_blocking(f).await.map_err(|e| other("A background task failed.", e))?
+}
+
+fn projects(app: &AppHandle) -> Vec<crate::commands::config::Project> {
+    crate::commands::config::load_config(app).map(|c| c.projects).unwrap_or_default()
+}
+
+fn project_of(app: &AppHandle, id: &str) -> Option<(Connection, String)> {
+    let pid = id.strip_prefix(store::PROJECT_PREFIX)?;
+    projects(app).iter().find(|p| p.id == pid).and_then(store::project_connection)
+}
+
+fn saved(app: &AppHandle) -> DbResult<Vec<Connection>> {
+    Ok(store::load(&store::path(app)?))
+}
+
+fn all_connections(app: &AppHandle) -> DbResult<Vec<Connection>> {
+    let mut list = saved(app)?;
+    list.extend(projects(app).iter().filter_map(store::project_connection).map(|(c, _)| c));
+    Ok(list)
+}
+
+fn not_found() -> DbError {
+    DbError::new(DbErrorKind::NotFound, "This connection no longer exists.")
+}
+
+fn resolve(app: &AppHandle, id: &str) -> DbResult<Connection> {
+    if id.starts_with(store::PROJECT_PREFIX) {
+        return project_of(app, id).map(|(c, _)| c).ok_or_else(not_found);
+    }
+    saved(app)?.into_iter().find(|c| c.id == id).ok_or_else(not_found)
+}
+
+/// Rahasia koneksi: project dari .env, tersimpan dari keyring.
+async fn target(app: &AppHandle, conn: Connection) -> DbResult<Target> {
+    if conn.source == Source::Project {
+        let pw = project_of(app, &conn.id).map(|(_, p)| p).filter(|p| !p.is_empty());
+        return Ok(Target { conn, password: pw, tunnel_secret: None });
+    }
+    let id = conn.id.clone();
+    let want_pw = conn.has_password;
+    let want_ssh = conn.tunnel.as_ref().is_some_and(|t| t.has_secret);
+    let (password, tunnel_secret) = blocking(move || {
+        let pw = if want_pw { secret::get(&id, Which::Db)? } else { None };
+        let ssh = if want_ssh { secret::get(&id, Which::Ssh)? } else { None };
+        Ok((pw, ssh))
+    })
+    .await?;
+    Ok(Target { conn, password, tunnel_secret })
+}
+
+fn touch(app: &AppHandle, state: &DbState, id: &str, version: &str) {
+    let Ok(path) = store::path(app) else { return };
+    let _g = state.file.lock().unwrap_or_else(|e| e.into_inner());
+    let mut list = store::load(&path);
+    if let Some(c) = list.iter_mut().find(|c| c.id == id) {
+        c.server_version = Some(version.to_string());
+        c.last_used = Some(super::lock::now_ms());
+        let _ = store::save(&path, &list);
+    }
+}
+
+async fn session(app: &AppHandle, state: &DbState, id: &str) -> DbResult<Arc<Session>> {
+    {
+        let mut m = state.sessions.lock().await;
+        if let Some(s) = m.get(id) {
+            if s.alive() {
+                return Ok(s.clone());
+            }
+            m.remove(id);
+        }
+    }
+    let conn = resolve(app, id)?;
+    let t = target(app, conn).await?;
+    let mut steps = Vec::new();
+    let s = Arc::new(session::open(t, &mut steps).await?);
+    touch(app, state, id, &s.version);
+    let mut m = state.sessions.lock().await;
+    if let Some(old) = m.insert(id.to_string(), s.clone()) {
+        old.close().await;
+    }
+    Ok(s)
+}
+
+/// Operasi baca: koneksi putus → sambung ulang sekali, lalu ulangi.
+async fn read<T, F, Fut>(app: &AppHandle, state: &DbState, id: &str, f: F) -> DbResult<T>
+where
+    F: Fn(Arc<Session>) -> Fut,
+    Fut: std::future::Future<Output = DbResult<T>>,
+{
+    let s = session(app, state, id).await?;
+    match f(s).await {
+        Err(e) if is_dropped(&e) => {
+            state.evict(id).await;
+            let s = session(app, state, id).await?;
+            f(s).await
+        }
+        r => r,
+    }
+}
+
+/// Operasi tulis: cek kunci production; koneksi putus → sesi dibuang supaya
+/// perintah berikutnya menyambung ulang (tulis tidak diulang otomatis).
+async fn write<T, F, Fut>(app: &AppHandle, state: &DbState, id: &str, f: F) -> DbResult<T>
+where
+    F: FnOnce(Arc<Session>) -> Fut,
+    Fut: std::future::Future<Output = DbResult<T>>,
+{
+    let conn = resolve(app, id)?;
+    state.locks.check_write(id, conn.production)?;
+    let s = session(app, state, id).await?;
+    let r = f(s).await;
+    if let Err(e) = &r {
+        if is_dropped(e) {
+            state.evict(id).await;
+        }
+    }
+    r
+}
+
+async fn table_columns(s: &Session, table: &TableRef) -> DbResult<Vec<ColumnMeta>> {
+    let cols = catalog::columns(s, table).await?;
+    if cols.is_empty() {
+        return Err(DbError::new(DbErrorKind::NotFound, format!("The table {} was not found.", table.name)));
+    }
+    Ok(cols)
+}
+
+fn read_only_reason(table: &TableRef, cols: &[ColumnMeta]) -> Option<String> {
+    if table.kind == "view" {
+        Some("Views are read-only.".into())
+    } else if !cols.iter().any(|c| c.primary_key) {
+        Some("This table has no primary key, so rows cannot be edited safely.".into())
+    } else {
+        None
+    }
+}
+
+// Koneksi
+
+#[tauri::command]
+pub async fn db_connections(app: AppHandle) -> DbResult<Vec<Connection>> {
+    all_connections(&app)
 }
 
 #[tauri::command]
-pub async fn db_connections() -> DbResult<Vec<Connection>> { Ok(vec![]) }
+pub async fn db_connection_save(app: AppHandle, state: State<'_, DbState>, input: ConnectionInput, secrets: Secrets) -> DbResult<Connection> {
+    if input.id.as_deref().is_some_and(|i| i.starts_with(store::PROJECT_PREFIX)) {
+        return Err(DbError::new(DbErrorKind::Unsupported, "Project connections follow the project .env; duplicate it to save an editable copy."));
+    }
+    if input.name.trim().is_empty() {
+        return Err(DbError::new(DbErrorKind::Other, "Give the connection a name."));
+    }
+    let path = store::path(&app)?;
+    let list = store::load(&path);
+    let prev = input.id.as_ref().and_then(|id| list.iter().find(|c| &c.id == id)).cloned();
+    let id = prev.as_ref().map(|p| p.id.clone()).unwrap_or_else(store::new_id);
+    let mut c = store::from_input(&input, id.clone(), Source::Saved, prev.as_ref());
+
+    let had_pw = prev.as_ref().is_some_and(|p| p.has_password);
+    let had_ssh = prev.as_ref().and_then(|p| p.tunnel.as_ref()).is_some_and(|t| t.has_secret);
+    let (pw, ssh, tunnel_on) = (secrets.password.clone(), secrets.tunnel_secret.clone(), c.tunnel.is_some());
+    let kid = id.clone();
+    let (has_pw, has_ssh) = blocking(move || {
+        let a = secret::apply(&kid, Which::Db, &pw, had_pw)?;
+        let b = if tunnel_on {
+            secret::apply(&kid, Which::Ssh, &ssh, had_ssh)?
+        } else {
+            if had_ssh {
+                secret::delete(&kid, Which::Ssh)?;
+            }
+            false
+        };
+        Ok((a, b))
+    })
+    .await?;
+    c.has_password = has_pw;
+    if let Some(t) = c.tunnel.as_mut() {
+        t.has_secret = has_ssh;
+    }
+    {
+        let _g = state.file.lock().unwrap_or_else(|e| e.into_inner());
+        let mut list = store::load(&path);
+        match list.iter_mut().find(|x| x.id == id) {
+            Some(x) => *x = c.clone(),
+            None => list.push(c.clone()),
+        }
+        store::save(&path, &list)?;
+    }
+    state.evict(&id).await;
+    Ok(c)
+}
+
 #[tauri::command]
-pub async fn db_connection_save(input: ConnectionInput, secrets: Secrets) -> DbResult<Connection> { todo() }
+pub async fn db_connection_delete(app: AppHandle, state: State<'_, DbState>, id: String) -> DbResult<()> {
+    if id.starts_with(store::PROJECT_PREFIX) {
+        return Err(DbError::new(DbErrorKind::Unsupported, "Project connections come from the project .env and cannot be deleted here."));
+    }
+    let path = store::path(&app)?;
+    {
+        let _g = state.file.lock().unwrap_or_else(|e| e.into_inner());
+        let mut list = store::load(&path);
+        list.retain(|c| c.id != id);
+        store::save(&path, &list)?;
+    }
+    state.evict(&id).await;
+    state.locks.lock(&id, false);
+    let kid = id.clone();
+    blocking(move || {
+        secret::delete(&kid, Which::Db)?;
+        secret::delete(&kid, Which::Ssh)
+    })
+    .await
+}
+
 #[tauri::command]
-pub async fn db_connection_delete(id: String) -> DbResult<()> { todo() }
+pub async fn db_connection_duplicate(app: AppHandle, state: State<'_, DbState>, id: String) -> DbResult<Connection> {
+    let src = resolve(&app, &id)?;
+    let t = target(&app, src.clone()).await?;
+    let new_id = store::new_id();
+    let mut c = store::from_input(&store::to_input(&src), new_id.clone(), Source::Saved, None);
+    c.name = format!("{} copy", src.name);
+    c.source = Source::Saved;
+    let (pw, ssh) = (t.password.clone(), t.tunnel_secret.clone());
+    let kid = new_id.clone();
+    blocking(move || {
+        if let Some(p) = &pw {
+            secret::set(&kid, Which::Db, p)?;
+        }
+        if let Some(p) = &ssh {
+            secret::set(&kid, Which::Ssh, p)?;
+        }
+        Ok(())
+    })
+    .await?;
+    c.has_password = t.password.is_some();
+    if let Some(tt) = c.tunnel.as_mut() {
+        tt.has_secret = t.tunnel_secret.is_some();
+    }
+    let path = store::path(&app)?;
+    let _g = state.file.lock().unwrap_or_else(|e| e.into_inner());
+    let mut list = store::load(&path);
+    list.push(c.clone());
+    store::save(&path, &list)?;
+    Ok(c)
+}
+
 #[tauri::command]
-pub async fn db_connection_duplicate(id: String) -> DbResult<Connection> { todo() }
+pub async fn db_connection_test(app: AppHandle, input: ConnectionInput, secrets: Secrets) -> DbResult<TestResult> {
+    let id = input.id.clone().unwrap_or_else(|| "test".into());
+    let existing = input.id.as_ref().and_then(|i| resolve(&app, i).ok());
+    let mut conn = store::from_input(&input, id, Source::Saved, existing.as_ref());
+    if let Some(e) = &existing {
+        conn.source = e.source;
+        if let (Some(t), Some(et)) = (conn.tunnel.as_mut(), e.tunnel.as_ref()) {
+            t.has_secret = et.has_secret;
+        }
+    }
+    // Rahasia dari form menang; kosong/None = pakai yang tersimpan.
+    let stored = match &existing {
+        Some(_) => target(&app, conn.clone()).await?,
+        None => Target { conn: conn.clone(), password: None, tunnel_secret: None },
+    };
+    let pick = |form: Option<String>, stored: Option<String>| match form {
+        Some(v) if !v.is_empty() => Some(v),
+        Some(_) => None,
+        None => stored,
+    };
+    let t = Target { conn, password: pick(secrets.password, stored.password), tunnel_secret: pick(secrets.tunnel_secret, stored.tunnel_secret) };
+    let mut steps = Vec::new();
+    Ok(match session::open(t, &mut steps).await {
+        Ok(s) => {
+            let v = s.version.clone();
+            s.close().await;
+            TestResult { ok: true, server_version: Some(v), steps, error: None }
+        }
+        Err(e) => TestResult { ok: false, server_version: None, steps, error: Some(e) },
+    })
+}
+
 #[tauri::command]
-pub async fn db_connection_test(input: ConnectionInput, secrets: Secrets) -> DbResult<TestResult> { todo() }
+pub async fn db_connect(app: AppHandle, state: State<'_, DbState>, id: String) -> DbResult<ConnectInfo> {
+    state.evict(&id).await;
+    let s = session(&app, &state, &id).await?;
+    Ok(ConnectInfo { server_version: s.version.clone() })
+}
+
 #[tauri::command]
-pub async fn db_connect(id: String) -> DbResult<ConnectInfo> { todo() }
+pub async fn db_disconnect(state: State<'_, DbState>, id: String) -> DbResult<()> {
+    state.evict(&id).await;
+    Ok(())
+}
+
 #[tauri::command]
-pub async fn db_disconnect(id: String) -> DbResult<()> { Ok(()) }
+pub async fn db_import_scan(app: AppHandle, state: State<'_, DbState>, source: String, path: Option<String>) -> DbResult<Vec<ImportCandidate>> {
+    let found = blocking(move || match source.as_str() {
+        "dbeaver" => import::scan_dbeaver(path.as_deref()),
+        "navicat" => import::scan_navicat(path.as_deref()),
+        _ => Err(DbError::new(DbErrorKind::Unsupported, "Import supports DBeaver and Navicat.")),
+    })
+    .await?;
+    let existing = all_connections(&app)?;
+    let mut cache = state.imports.lock().unwrap_or_else(|e| e.into_inner());
+    cache.clear();
+    let mut list: Vec<ImportCandidate> = found
+        .into_iter()
+        .map(|(c, s)| {
+            cache.insert(import::candidate_key(&c), s);
+            c
+        })
+        .collect();
+    import::mark_duplicates(&mut list, &existing);
+    Ok(list)
+}
+
 #[tauri::command]
-pub async fn db_import_scan(source: String, path: Option<String>) -> DbResult<Vec<ImportCandidate>> { todo() }
+pub async fn db_import_apply(app: AppHandle, state: State<'_, DbState>, candidates: Vec<ImportCandidate>) -> DbResult<Vec<Connection>> {
+    let mut created = Vec::new();
+    let mut secrets = Vec::new();
+    {
+        let cache = state.imports.lock().unwrap_or_else(|e| e.into_inner());
+        for c in candidates.iter().filter(|c| c.unsupported.is_none()) {
+            let sec = cache.get(&import::candidate_key(c)).cloned().unwrap_or_default();
+            let mut conn = store::from_input(&c.input, store::new_id(), Source::Import, None);
+            conn.has_password = sec.password.is_some();
+            if let Some(t) = conn.tunnel.as_mut() {
+                t.has_secret = sec.tunnel_secret.is_some();
+            }
+            secrets.push((conn.id.clone(), sec));
+            created.push(conn);
+        }
+    }
+    blocking(move || {
+        for (id, s) in secrets {
+            if let Some(p) = &s.password {
+                secret::set(&id, Which::Db, p)?;
+            }
+            if let Some(p) = &s.tunnel_secret {
+                secret::set(&id, Which::Ssh, p)?;
+            }
+        }
+        Ok(())
+    })
+    .await?;
+    let path = store::path(&app)?;
+    {
+        let _g = state.file.lock().unwrap_or_else(|e| e.into_inner());
+        let mut list = store::load(&path);
+        list.extend(created.iter().cloned());
+        store::save(&path, &list)?;
+    }
+    state.imports.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    Ok(created)
+}
+
+// Objek
+
 #[tauri::command]
-pub async fn db_import_apply(candidates: Vec<ImportCandidate>) -> DbResult<Vec<Connection>> { todo() }
+pub async fn db_tree(app: AppHandle, state: State<'_, DbState>, id: String, path: Vec<String>) -> DbResult<Vec<TreeNode>> {
+    read(&app, &state, &id, |s| {
+        let path = path.clone();
+        async move { catalog::tree(&s, &path).await }
+    })
+    .await
+}
+
 #[tauri::command]
-pub async fn db_tree(id: String, path: Vec<String>) -> DbResult<Vec<TreeNode>> { todo() }
+pub async fn db_search_objects(app: AppHandle, state: State<'_, DbState>, id: String, query: String) -> DbResult<Vec<ObjectHit>> {
+    if query.trim().is_empty() {
+        return Ok(vec![]);
+    }
+    read(&app, &state, &id, |s| {
+        let q = query.clone();
+        async move { catalog::search(&s, &q).await }
+    })
+    .await
+}
+
 #[tauri::command]
-pub async fn db_search_objects(id: String, query: String) -> DbResult<Vec<ObjectHit>> { todo() }
+pub async fn db_ddl(app: AppHandle, state: State<'_, DbState>, id: String, table: TableRef) -> DbResult<String> {
+    read(&app, &state, &id, |s| {
+        let t = table.clone();
+        async move { catalog::ddl(&s, &t).await }
+    })
+    .await
+}
+
 #[tauri::command]
-pub async fn db_ddl(id: String, table: TableRef) -> DbResult<String> { todo() }
+pub async fn db_truncate(app: AppHandle, state: State<'_, DbState>, id: String, table: TableRef) -> DbResult<()> {
+    write(&app, &state, &id, |s| async move {
+        let d = s.dialect()?;
+        if table.kind == "view" {
+            return Err(DbError::new(DbErrorKind::Sql, "A view cannot be emptied."));
+        }
+        let sql = match d {
+            Dialect::Sqlite => format!("DELETE FROM {}", d.table(&table)),
+            _ => format!("TRUNCATE TABLE {}", d.table(&table)),
+        };
+        s.execute_raw(&sql).await
+    })
+    .await
+}
+
 #[tauri::command]
-pub async fn db_truncate(id: String, table: TableRef) -> DbResult<()> { todo() }
+pub async fn db_drop(app: AppHandle, state: State<'_, DbState>, id: String, table: TableRef) -> DbResult<()> {
+    write(&app, &state, &id, |s| async move {
+        let d = s.dialect()?;
+        let kw = if table.kind == "view" { "VIEW" } else { "TABLE" };
+        s.execute_raw(&format!("DROP {} {}", kw, d.table(&table))).await
+    })
+    .await
+}
+
+// Data
+
 #[tauri::command]
-pub async fn db_drop(id: String, table: TableRef) -> DbResult<()> { todo() }
+pub async fn db_rows(app: AppHandle, state: State<'_, DbState>, id: String, table: TableRef, query: RowsQuery) -> DbResult<RowsPage> {
+    read(&app, &state, &id, |s| {
+        let (table, query) = (table.clone(), query.clone());
+        async move { rows_page(&s, &table, &query).await }
+    })
+    .await
+}
+
+pub async fn rows_page(s: &Session, table: &TableRef, query: &RowsQuery) -> DbResult<RowsPage> {
+    let t0 = Instant::now();
+    let d = s.dialect()?;
+    let cols = table_columns(s, table).await?;
+    let limit = query.limit.clamp(1, sql::MAX_LIMIT);
+    let (stmt, display) = sql::select_rows(d, table, &cols, query, limit, query.offset)?;
+    let classes: Vec<ValueClass> = cols.iter().map(|c| c.class).collect();
+    let rows = s.query(&stmt, Some(&classes)).await?;
+    let count = s.query_text(&sql::count_rows_capped(d, table, &cols, &query.filters)?).await?;
+    let total = count.first().and_then(|r| r[0].as_deref()).and_then(|v| v.parse::<u64>().ok()).filter(|n| *n <= sql::COUNT_CAP);
+    let ro = read_only_reason(table, &cols);
+    Ok(RowsPage {
+        columns: cols.iter().map(|c| c.to_column(ro.is_none())).collect(),
+        rows: rows.rows.into_iter().map(|r| r.into_iter().map(|v| session::to_cell(v, true)).collect()).collect(),
+        total,
+        read_only_reason: ro,
+        ms: t0.elapsed().as_millis() as u64,
+        sql: display,
+    })
+}
+
 #[tauri::command]
-pub async fn db_rows(id: String, table: TableRef, query: RowsQuery) -> DbResult<RowsPage> { todo() }
+pub async fn db_cell(app: AppHandle, state: State<'_, DbState>, id: String, table: TableRef, key: Key, column: String) -> DbResult<CellFull> {
+    read(&app, &state, &id, |s| {
+        let (table, key, column) = (table.clone(), key.clone(), column.clone());
+        async move { cell_full(&s, &table, &key, &column).await }
+    })
+    .await
+}
+
+pub async fn cell_full(s: &Session, table: &TableRef, key: &Key, column: &str) -> DbResult<CellFull> {
+    let d = s.dialect()?;
+    let cols = table_columns(s, table).await?;
+    let class = cols.iter().find(|c| c.name == column).map(|c| c.class);
+    let stmt = sql::select_cell(d, table, &cols, key, column)?;
+    let r = s.query(&stmt, class.map(|c| vec![c]).as_deref()).await?;
+    if r.rows.len() != 1 {
+        return Err(DbError::new(DbErrorKind::NotFound, "This row was changed or removed; reload the table."));
+    }
+    let v = r.rows.into_iter().next().and_then(|row| row.into_iter().next()).flatten();
+    Ok(match v {
+        None => CellFull { text: None, base64: None, length: 0 },
+        Some(sql::Param::Bytes(b)) => CellFull { length: b.len() as u64, base64: Some(base64::engine::general_purpose::STANDARD.encode(&b)), text: None },
+        Some(sql::Param::Text(t)) => CellFull { length: t.chars().count() as u64, text: Some(t), base64: None },
+        Some(sql::Param::Int(n)) => text_full(n.to_string()),
+        Some(sql::Param::Float(f)) => text_full(f.to_string()),
+        Some(sql::Param::Bool(b)) => text_full(b.to_string()),
+    })
+}
+
+fn text_full(t: String) -> CellFull {
+    CellFull { length: t.chars().count() as u64, text: Some(t), base64: None }
+}
+
+async fn change_stmts(s: &Session, table: &TableRef, changes: &[Change]) -> DbResult<Vec<sql::Stmt>> {
+    let d = s.dialect()?;
+    if table.kind == "view" {
+        return Err(DbError::new(DbErrorKind::Sql, "Views are read-only."));
+    }
+    let cols = table_columns(s, table).await?;
+    changes.iter().map(|c| sql::change_stmt(d, table, &cols, c)).collect()
+}
+
 #[tauri::command]
-pub async fn db_cell(id: String, table: TableRef, key: Key, column: String) -> DbResult<CellFull> { todo() }
+pub async fn db_preview_changes(app: AppHandle, state: State<'_, DbState>, id: String, table: TableRef, changes: Vec<Change>) -> DbResult<Vec<String>> {
+    read(&app, &state, &id, |s| {
+        let (table, changes) = (table.clone(), changes.clone());
+        async move { Ok(change_stmts(&s, &table, &changes).await?.into_iter().map(|x| x.display + ";").collect()) }
+    })
+    .await
+}
+
 #[tauri::command]
-pub async fn db_preview_changes(id: String, table: TableRef, changes: Vec<Change>) -> DbResult<Vec<String>> { todo() }
+pub async fn db_apply_changes(app: AppHandle, state: State<'_, DbState>, id: String, table: TableRef, changes: Vec<Change>) -> DbResult<ApplyResult> {
+    write(&app, &state, &id, |s| async move { apply_changes(&s, &table, &changes).await }).await
+}
+
+pub async fn apply_changes(s: &Session, table: &TableRef, changes: &[Change]) -> DbResult<ApplyResult> {
+    let t0 = Instant::now();
+    let stmts: Vec<(sql::Stmt, bool)> = change_stmts(s, table, changes).await?.into_iter().map(|x| (x, true)).collect();
+    let n = stmts.len() as u64;
+    let affected = s.transaction(&stmts).await?;
+    Ok(ApplyResult { affected, ms: t0.elapsed().as_millis() as u64, statements: n })
+}
+
 #[tauri::command]
-pub async fn db_apply_changes(id: String, table: TableRef, changes: Vec<Change>) -> DbResult<ApplyResult> { todo() }
+pub async fn db_export(app: AppHandle, state: State<'_, DbState>, id: String, table: TableRef, options: ExportOptions) -> DbResult<ExportResult> {
+    read(&app, &state, &id, |s| {
+        let (table, options) = (table.clone(), options.clone());
+        async move { export(&s, &table, &options).await }
+    })
+    .await
+}
+
+pub const EXPORT_PAGE: u64 = 2000;
+
+pub async fn export(s: &Session, table: &TableRef, o: &ExportOptions) -> DbResult<ExportResult> {
+    let d = s.dialect()?;
+    let cols = table_columns(s, table).await?;
+    let classes: Vec<ValueClass> = cols.iter().map(|c| c.class).collect();
+    let io = |e: std::io::Error| other("The export file could not be written.", e);
+    let file = std::fs::File::create(&o.path).map_err(io)?;
+    let mut ex = Exporter::new(std::io::BufWriter::new(file), o.format, d, d.table(table), cols.iter().map(|c| c.name.clone()).collect()).map_err(io)?;
+    let (mut offset, page, all) = if o.scope == "all" {
+        (0, EXPORT_PAGE, true)
+    } else {
+        (o.query.offset, o.query.limit.clamp(1, sql::MAX_LIMIT), false)
+    };
+    loop {
+        let (stmt, _) = sql::select_rows(d, table, &cols, &o.query, page, offset)?;
+        let r = s.query(&stmt, Some(&classes)).await?;
+        let n = r.rows.len() as u64;
+        for row in r.rows {
+            ex.row(&row).map_err(io)?;
+        }
+        if !all || n < page {
+            break;
+        }
+        offset += page;
+    }
+    let (rows, bytes) = ex.finish().map_err(io)?;
+    Ok(ExportResult { rows, bytes, path: o.path.clone() })
+}
+
+// Kunci production
+
 #[tauri::command]
-pub async fn db_export(id: String, table: TableRef, options: ExportOptions) -> DbResult<ExportResult> { todo() }
+pub async fn db_lock_state(app: AppHandle, state: State<'_, DbState>, id: String) -> DbResult<LockState> {
+    let c = resolve(&app, &id)?;
+    Ok(state.locks.state_at(&id, c.production, super::lock::now_ms()))
+}
+
 #[tauri::command]
-pub async fn db_lock_state(id: String) -> DbResult<LockState> { todo() }
+pub async fn db_unlock(app: AppHandle, state: State<'_, DbState>, id: String, minutes: u32) -> DbResult<LockState> {
+    let c = resolve(&app, &id)?;
+    Ok(state.locks.unlock_at(&id, c.production, minutes, super::lock::now_ms()))
+}
+
 #[tauri::command]
-pub async fn db_unlock(id: String, minutes: u32) -> DbResult<LockState> { todo() }
-#[tauri::command]
-pub async fn db_lock(id: String) -> DbResult<LockState> { todo() }
+pub async fn db_lock(app: AppHandle, state: State<'_, DbState>, id: String) -> DbResult<LockState> {
+    let c = resolve(&app, &id)?;
+    Ok(state.locks.lock(&id, c.production))
+}
