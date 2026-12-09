@@ -102,7 +102,7 @@ export function resolveMenu(def: MenuDef, commands: ShellCmd[]): MenuEntry[] {
 }
 
 /** Menu untuk Alt+huruf, atau null. */
-export function menuForKey(key: string): MenuDef | null {
+export function menuForKey(key: string, menus: MenuDef[] = MENUS): MenuDef | null {
   const k = key.toLowerCase()
-  return MENUS.find((m) => m.mnemonic === k) ?? null
+  return menus.find((m) => m.mnemonic === k) ?? null
 }

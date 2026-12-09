@@ -1,7 +1,324 @@
 <script setup lang="ts">
-// Placeholder: diisi oleh UI Kova Database (KD-C1 dst.).
+// Jendela Kova Database (milestone BB): title bar dengan menu, sidebar
+// koneksi dan pohon objek, tab (Welcome, koneksi, database, tabel, Search),
+// status bar. Pintasan: Ctrl N, Ctrl P, F5, Ctrl S, Ctrl W, Esc.
+import './db.css'
+import { computed, onBeforeUnmount, onMounted, ref, KeepAlive } from 'vue'
+import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+import MenuBar from '@/editor/MenuBar.vue'
+import QuickPick, { type PickItem } from '@/editor/QuickPick.vue'
+import type { MenuDef, ShellCmd } from '@/editor/menus'
+import { chord } from '@/editor/keys'
+import { showMain } from '@/editor/api'
+import ConnectionTree from './components/ConnectionTree.vue'
+import WelcomeTab from './components/WelcomeTab.vue'
+import ConnectionTab from './components/ConnectionTab.vue'
+import ObjectTab from './components/ObjectTab.vue'
+import SearchTab from './components/SearchTab.vue'
+import TableTab from './components/TableTab.vue'
+import ConnectionDialog from './components/ConnectionDialog.vue'
+import ImportModal from './components/ImportModal.vue'
+import ConfirmDialog from './components/ConfirmDialog.vue'
+import ProductionLockDialog from './components/ProductionLockDialog.vue'
+import Modal from './components/Modal.vue'
+import LockChip from './components/LockChip.vue'
+import Icon from './components/Icon.vue'
+import { colorCss, isBrowsable, kindLabel, matchesConnection } from './connections'
+import {
+  activeTab, closeDialog, closeTab, connById, currentConn, db, live, loadConnections, openSearchTab, refreshConnection, selectConnection, startClock,
+  tabCommands, toast, type TabCommands,
+} from './store'
+import { hitWhere, openHit, useObjectSearch } from './useSearch'
+
+const tree = ref<InstanceType<typeof ConnectionTree> | null>(null)
+const view = ref<'connections' | 'search'>('connections')
+
+// --- Ctrl P: koneksi dan objek -------------------------------------------------
+const quickOpen = ref(false)
+const quickText = ref('')
+const quickSearch = useObjectSearch(quickText)
+const quickItems = computed<PickItem[]>(() => {
+  const q = quickText.value
+  const conns: PickItem[] = db.connections.filter((c) => matchesConnection(c, q)).slice(0, q ? 8 : 20)
+    .map((c) => ({ id: `c:${c.id}`, kind: 'connection', label: c.name, detail: `${kindLabel(c.kind)} · ${c.host || c.database}`, run: () => selectConnection(c.id) }))
+  const hits: PickItem[] = quickSearch.results.value.slice(0, 60).map((r) => ({
+    id: `h:${r.connId}:${r.hit.path.join('/')}`, kind: r.hit.kind === 'routine' ? 'function' : r.hit.kind, label: r.hit.match, detail: hitWhere(r), run: () => openHit(r),
+  }))
+  return [...conns, ...hits]
+})
+function openQuick(): void {
+  quickText.value = ''
+  quickOpen.value = true
+}
+function pickQuick(it: PickItem): void {
+  quickOpen.value = false
+  void it.run?.()
+}
+
+// --- perintah dan menu ------------------------------------------------------------
+const tab = computed(() => activeTab())
+const cmds = () => tabCommands.get(db.active)
+
+function newConnection(): void { db.dialog = { kind: 'new' } }
+function importConnections(): void { db.dialog = { kind: 'import' } }
+function refresh(): void {
+  const c = cmds()
+  if (c?.refresh) { c.refresh(); return }
+  const conn = currentConn()
+  if (conn && live(conn.id).status === 'connected') { void refreshConnection(conn.id); return }
+  void loadConnections()
+}
+function needTable(fn: Exclude<keyof TabCommands, 'pending'>): void {
+  const f = cmds()?.[fn]
+  if (f) f()
+  else toast('Open a table first.')
+}
+
+const commands: ShellCmd[] = [
+  { label: 'File: New Connection…', keys: 'Ctrl N', run: newConnection },
+  { label: 'File: Import Connections…', run: importConnections },
+  { label: 'File: Export Table…', run: () => needTable('exportData') },
+  { label: 'File: Close Tab', keys: 'Ctrl W', run: () => closeTab(db.active) },
+  { label: 'File: Show Kova Main Window', run: () => void showMain() },
+  { label: 'Edit: Save Changes', keys: 'Ctrl S', run: () => needTable('save') },
+  { label: 'Edit: Discard Changes', run: () => needTable('discard') },
+  { label: 'Edit: Add Row', run: () => needTable('addRow') },
+  { label: 'Edit: Delete Selected Rows', keys: 'Delete', run: () => needTable('deleteRows') },
+  { label: 'View: Search Objects…', keys: 'Ctrl P', run: openQuick },
+  { label: 'View: Search Tab', run: () => { view.value = 'search'; openSearchTab() } },
+  { label: 'View: Connections', run: () => { view.value = 'connections'; tree.value?.focusTree() } },
+  { label: 'View: Filter Sidebar', run: () => tree.value?.focusFilter() },
+  { label: 'View: Refresh', keys: 'F5', run: refresh },
+  { label: 'Help: Keyboard Shortcuts', run: () => { db.dialog = { kind: 'shortcuts' } } },
+  { label: 'Help: Show Kova Main Window', run: () => void showMain() },
+]
+const MENUS: MenuDef[] = [
+  { id: 'file', label: 'File', mnemonic: 'f', items: ['File: New Connection…', 'File: Import Connections…', '-', 'File: Export Table…', '-', 'File: Close Tab', '-', 'File: Show Kova Main Window'] },
+  { id: 'edit', label: 'Edit', mnemonic: 'e', items: ['Edit: Save Changes', 'Edit: Discard Changes', '-', 'Edit: Add Row', 'Edit: Delete Selected Rows'] },
+  { id: 'view', label: 'View', mnemonic: 'v', items: ['View: Search Objects…', 'View: Search Tab', 'View: Connections', 'View: Filter Sidebar', '-', 'View: Refresh'] },
+  { id: 'help', label: 'Help', mnemonic: 'h', items: ['Help: Keyboard Shortcuts', 'Help: Show Kova Main Window'] },
+]
+const SHORTCUTS: [string, string][] = [
+  ['Ctrl N', 'New connection'], ['Ctrl P', 'Search connections and objects'], ['F5', 'Refresh the tab or the connection'],
+  ['Ctrl S', 'Save grid changes (shows the SQL first)'], ['Ctrl W', 'Close tab'], ['Esc', 'Close a dialog or panel'],
+  ['Enter, F2', 'Edit the cell'], ['Space', 'Open the cell panel'], ['Delete', 'Mark selected rows for delete'],
+  ['Shift click header', 'Sort by more columns'], ['Shift F10', 'Context menu in the sidebar and grid header'], ['Alt, F10', 'Menu bar'],
+]
+
+function onKey(e: KeyboardEvent): void {
+  if (e.defaultPrevented) return
+  const k = chord(e)
+  const modal = !!document.querySelector('.ke-scrim')
+  if (modal && k !== 'Ctrl+S') return
+  const map: Record<string, () => void> = {
+    'Ctrl+N': newConnection,
+    'Ctrl+P': openQuick,
+    'F5': refresh,
+    'Ctrl+R': refresh,
+    'Ctrl+S': () => { if (!modal) cmds()?.save?.() },
+    'Ctrl+W': () => void closeTab(db.active),
+  }
+  const f = map[k]
+  if (f) { e.preventDefault(); f() }
+}
+
+function tabKey(e: KeyboardEvent, i: number): void {
+  const n = db.tabs.length
+  let j = -1
+  if (e.key === 'ArrowRight') j = (i + 1) % n
+  else if (e.key === 'ArrowLeft') j = (i - 1 + n) % n
+  else if (e.key === 'Delete') { e.preventDefault(); void closeTab(db.tabs[i].id); return }
+  if (j < 0) return
+  e.preventDefault()
+  db.active = db.tabs[j].id
+  ;(document.querySelectorAll<HTMLElement>('.da-tabs [role="tab"]')[j])?.focus()
+}
+
+function tabIcon(kind: string): string {
+  return kind === 'table' ? 'table' : kind === 'search' ? 'search' : kind === 'object' ? 'schema' : 'db'
+}
+
+// --- status bar ------------------------------------------------------------------
+const cur = computed(() => currentConn())
+const curLive = computed(() => (cur.value ? live(cur.value.id) : null))
+const curDb = computed(() => tab.value.table?.database ?? tab.value.path?.[0] ?? cur.value?.database ?? '')
+
+let stopClock: (() => void) | null = null
+let offSelect: UnlistenFn | null = null
+onMounted(async () => {
+  window.addEventListener('keydown', onKey)
+  stopClock = startClock()
+  await loadConnections()
+  const initial = new URLSearchParams(location.search).get('conn')
+  if (initial) void selectConnection(initial)
+  try {
+    offSelect = await listen<string>('kova-db-select', (e) => void selectConnection(e.payload))
+  } catch {
+    // Di luar Tauri (pratinjau): tanpa event.
+  }
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  stopClock?.()
+  offSelect?.()
+})
+
+function confirmDone(ok: boolean): void {
+  const d = db.dialog
+  db.dialog = null
+  if (d?.kind === 'confirm') d.resolve(ok)
+}
+function unlockDone(ok: boolean): void {
+  const d = db.dialog
+  db.dialog = null
+  if (d?.kind === 'unlock') d.resolve(ok)
+}
 </script>
 
 <template>
-  <main class="kdb">Kova Database</main>
+  <div class="da">
+    <header class="da-top">
+      <svg class="da-logo" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+        <rect width="20" height="20" rx="5" fill="#262a32" />
+        <path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none" />
+        <path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none" />
+      </svg>
+      <span class="da-app">Kova Database</span>
+      <MenuBar :commands="commands" :menus="MENUS" @quick="openQuick" />
+      <div class="da-center">
+        <button type="button" class="da-cc" aria-label="Search connections and objects (Ctrl P)" @click="openQuick">
+          <Icon name="search" /><span>Search connections and tables</span><span class="kd-sp"></span><kbd>Ctrl P</kbd>
+        </button>
+      </div>
+      <span v-if="cur" class="da-cur">
+        <span class="kd-sw" :style="{ background: colorCss(cur.color, cur.id) }" aria-hidden="true"></span>
+        <b>{{ cur.name }}</b><span v-if="curDb" class="kd-faint">{{ curDb }}</span>
+        <span v-if="cur.production" class="kd-tag err">production</span>
+        <LockChip v-if="cur.production" :conn-id="cur.id" compact />
+      </span>
+    </header>
+
+    <nav class="da-act" aria-label="Views">
+      <button type="button" aria-label="Connections" title="Connections" :aria-pressed="view === 'connections'" @click="view = 'connections'; tree?.focusTree()"><Icon name="db" :size="16" /></button>
+      <button type="button" aria-label="Search objects" title="Search objects" :aria-pressed="view === 'search'" @click="view = 'search'; openSearchTab()"><Icon name="search" :size="16" /></button>
+    </nav>
+
+    <ConnectionTree ref="tree" @new-connection="newConnection" @import-connections="importConnections" />
+
+    <main class="da-main">
+      <div class="da-tabs" role="tablist" aria-label="Open tabs">
+        <div v-for="(t, i) in db.tabs" :key="t.id" class="da-tab" :class="{ on: t.id === db.active, prod: t.connId && connById(t.connId)?.production }">
+          <button
+            type="button" role="tab" class="tl" :aria-selected="t.id === db.active" :tabindex="t.id === db.active ? 0 : -1" :aria-controls="`panel-${i}`"
+            @click="db.active = t.id" @keydown="tabKey($event, i)" @auxclick.prevent="$event.button === 1 && closeTab(t.id)"
+          >
+            <Icon :name="tabIcon(t.kind)" />
+            <span>{{ t.title }}</span>
+            <span v-if="t.connId && connById(t.connId)?.production" class="kd-tag err">production</span>
+            <span v-if="db.pending[t.id]" class="dot" :title="`${db.pending[t.id]} unsaved changes`">●</span>
+          </button>
+          <button type="button" class="x" :aria-label="`Close ${t.title}`" tabindex="-1" @click="closeTab(t.id)"><Icon name="x" :size="12" /></button>
+        </div>
+      </div>
+      <div :id="`panel-${db.tabs.indexOf(tab)}`" class="da-panel" role="tabpanel" :aria-label="tab.title">
+        <KeepAlive :max="12">
+          <WelcomeTab v-if="tab.kind === 'welcome'" key="welcome" @new-connection="newConnection" @import-connections="importConnections" />
+          <ConnectionTab v-else-if="tab.kind === 'connection'" :key="tab.id" :conn-id="tab.connId!" />
+          <ObjectTab v-else-if="tab.kind === 'object'" :key="tab.id" :tab-id="tab.id" :conn-id="tab.connId!" :path="tab.path!" :title="tab.title" />
+          <SearchTab v-else-if="tab.kind === 'search'" key="search" />
+          <TableTab v-else-if="tab.kind === 'table'" :key="tab.id" :tab="tab" />
+        </KeepAlive>
+      </div>
+    </main>
+
+    <footer class="da-st">
+      <template v-if="cur">
+        <span class="it"><span class="kd-sw" :style="{ background: colorCss(cur.color, cur.id) }" aria-hidden="true"></span>{{ cur.name }}</span>
+        <span class="it">{{ curLive?.serverVersion ?? cur.serverVersion ?? kindLabel(cur.kind) }}</span>
+        <span v-if="curDb" class="it">{{ curDb }}</span>
+        <span v-if="curLive?.status === 'error'" class="it bad">Connection failed</span>
+        <span v-else-if="curLive?.status === 'connecting'" class="it">Connecting…</span>
+        <span v-else-if="curLive?.status !== 'connected' && isBrowsable(cur.kind)" class="it">Not connected</span>
+        <span v-if="cur.production" class="kd-tag err">production</span>
+        <LockChip v-if="cur.production" :conn-id="cur.id" />
+      </template>
+      <span v-else class="it">No connection selected</span>
+      <span class="kd-sp"></span>
+      <span class="it">{{ db.connections.length }} connection{{ db.connections.length === 1 ? '' : 's' }}</span>
+      <span class="it">Kova Database</span>
+    </footer>
+
+    <ConnectionDialog
+      v-if="db.dialog?.kind === 'new' || db.dialog?.kind === 'edit'" :edit-id="db.dialog.kind === 'edit' ? db.dialog.connId : null"
+      :section="db.dialog.kind === 'edit' ? db.dialog.section : 'general'" @close="closeDialog"
+    />
+    <ImportModal v-else-if="db.dialog?.kind === 'import'" @close="closeDialog" />
+    <ConfirmDialog
+      v-else-if="db.dialog?.kind === 'confirm'" :title="db.dialog.title" :body="db.dialog.body" :action="db.dialog.action" :danger="db.dialog.danger"
+      :type-text="db.dialog.typeText" @done="confirmDone"
+    />
+    <ProductionLockDialog v-else-if="db.dialog?.kind === 'unlock'" :conn-id="db.dialog.connId" @done="unlockDone" />
+    <Modal v-else-if="db.dialog?.kind === 'shortcuts'" title="Keyboard shortcuts" width="520px" @close="closeDialog">
+      <div class="kd-dbody">
+        <table class="da-keys">
+          <tbody><tr v-for="[k, d] in SHORTCUTS" :key="k"><td><kbd>{{ k }}</kbd></td><td>{{ d }}</td></tr></tbody>
+        </table>
+      </div>
+    </Modal>
+
+    <QuickPick
+      v-if="quickOpen" v-model="quickText" :items="quickItems" label="Search connections and objects" placeholder="Connection, table, column, view or function"
+      :busy="quickSearch.busy.value" :empty="quickText.trim() ? 'No connection or object matches. Only open connections are searched.' : 'Type to search.'"
+      @pick="pickQuick" @close="quickOpen = false"
+    />
+
+    <div class="da-toast-wrap" role="status" aria-live="polite">
+      <div v-if="db.toast" class="da-toast">
+        <span>{{ db.toast.text }}</span>
+        <button v-if="db.toast.action" type="button" class="kd-btn sm" @click="db.toast.action.run(); db.toast = null">{{ db.toast.action.label }}</button>
+        <button type="button" class="kd-ib" aria-label="Dismiss" @click="db.toast = null"><Icon name="x" :size="12" /></button>
+      </div>
+    </div>
+  </div>
 </template>
+
+<style scoped>
+.da { height: 100%; display: grid; grid-template-columns: 44px 268px minmax(0, 1fr); grid-template-rows: 34px minmax(0, 1fr) 24px; color: var(--text); font: 400 13px/1.45 var(--font-sans); background: var(--bg); }
+.da-top { grid-column: 1 / 4; display: flex; align-items: center; gap: 8px; padding: 0 10px; min-width: 0; border-bottom: 1px solid var(--border); background: var(--surface); }
+.da-logo { flex: none; }
+.da-app { font-weight: 600; font-size: 12px; white-space: nowrap; }
+.da-center { flex: 1; min-width: 0; display: flex; justify-content: center; }
+.da-cc { width: min(340px, 100%); height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--muted); font: 12px var(--font-sans); overflow: hidden; white-space: nowrap; }
+.da-cc:hover { color: var(--text); }
+.da-cc:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.da-cur { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; white-space: nowrap; min-width: 0; overflow: hidden; }
+.da-act { grid-row: 2; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; border-right: 1px solid var(--border); background: var(--surface); }
+.da-act button { width: 34px; height: 34px; border: 0; border-radius: 6px; background: none; color: var(--muted); display: flex; align-items: center; justify-content: center; position: relative; }
+.da-act button:hover, .da-act button[aria-pressed="true"] { background: var(--surface2); color: var(--text); }
+.da-act button[aria-pressed="true"]::before { content: ""; position: absolute; left: -5px; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: var(--text); }
+.da-act button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.da-main { grid-row: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.da-tabs { height: 34px; flex: none; display: flex; align-items: stretch; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: thin; }
+.da-tab { display: flex; align-items: center; gap: 2px; padding: 0 6px 0 0; flex: none; border-right: 1px solid var(--border); color: var(--muted); }
+.da-tab.on { background: var(--bg); color: var(--text); box-shadow: inset 0 2px 0 var(--accent); }
+.da-tab.on.prod { box-shadow: inset 0 2px 0 var(--red); }
+.da-tab .tl { display: inline-flex; align-items: center; gap: 7px; height: 100%; padding: 0 4px 0 12px; border: 0; background: none; color: inherit; font: 13px var(--font-sans); white-space: nowrap; }
+.da-tab .tl:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.da-tab .dot { color: var(--amber); font-size: 10px; }
+.da-tab .x { width: 20px; height: 20px; border: 0; border-radius: 4px; background: none; color: var(--faint); display: inline-flex; align-items: center; justify-content: center; }
+.da-tab .x:hover { background: var(--surface2); color: var(--text); }
+.da-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.da-st { grid-column: 1 / 4; display: flex; align-items: center; gap: 12px; padding: 0 10px; border-top: 1px solid var(--border); background: var(--surface); font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.da-st .it { display: inline-flex; align-items: center; gap: 6px; }
+.da-st .it.bad { color: var(--red); }
+.da-keys { border-collapse: collapse; width: 100%; font-size: 13px; }
+.da-keys td { padding: 5px 8px; border-bottom: 1px solid var(--border); }
+.da-keys td:first-child { width: 170px; white-space: nowrap; }
+.da-toast-wrap { position: fixed; right: 16px; bottom: 36px; z-index: 60; }
+.da-toast { display: flex; align-items: center; gap: 10px; max-width: 520px; padding: 8px 8px 8px 12px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface2); box-shadow: var(--shadow-md); user-select: text; }
+@media (max-width: 900px) {
+  .da { grid-template-columns: 44px 220px minmax(0, 1fr); }
+  .da-cc span:not(.kd-sp), .da-cc kbd { display: none; }
+  .da-cc { width: 32px; padding: 0 8px; }
+}
+</style>
