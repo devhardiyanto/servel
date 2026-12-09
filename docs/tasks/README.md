@@ -6,7 +6,7 @@ Aturan kerja (perintah uji, alur PR, versi, larangan): [AGENTS.md](../../AGENTS.
 
 | Versi | Milestone | File | Status | Bergantung pada |
 |---|---|---|---|---|
-| v3.36.0 | BB · Kova Database 1: koneksi dan data | (sudah dikerjakan, lihat ROADMAP) | rilis | - |
+| v3.36.0 | BB · Kova Database 1: koneksi dan data | (sudah dikerjakan, lihat ROADMAP) | selesai | - |
 | v3.37.0 | BC · Kova Database 2: query | [v3.37-BC-kova-database-query.md](v3.37-BC-kova-database-query.md) | siap | BB di `main` |
 | v3.38.0 | BD · Kova Database 3: schema, Redis, MongoDB, tab project | [v3.38-BD-kova-database-schema.md](v3.38-BD-kova-database-schema.md) | menunggu | BC |
 | v3.39.0 | BE · Kova Editor: Source Control | [v3.39-BE-source-control.md](v3.39-BE-source-control.md) | siap (paralel) | - |

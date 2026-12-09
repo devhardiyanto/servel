@@ -787,7 +787,7 @@ Disepakati 1 Desember 2026 setelah UAT v3.29.0.
 
 ## Status per 24 November 2026
 
-Versi terbaru: **v3.35.0**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
+Versi terbaru: **v3.36.0**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
 
 ### Uji di perangkat (prioritas tinggi)
 
@@ -899,6 +899,8 @@ Dikerjakan di sela fitur, per nomor yang disetujui pemilik.
 
 ## Rencana v3.31+ · desain 4–5 Desember 2026
 
+> **Mulai v3.37 dikerjakan oleh agent coding (Codex) per file tugas**, dengan review sebelum merge. Aturan kerja: [AGENTS.md](AGENTS.md). Tugas per versi dan backlog: [docs/tasks/](docs/tasks/README.md). Desain yang dirujuk diekspor ke [docs/design/artboards/](docs/design/README.md).
+
 Disepakati 5 Desember 2026. Desain di canvas: halaman 2 (fitur Kova N-A sampai N-G), halaman 6 (Kova Editor K1 sampai K8 dan final flow), halaman 8 (Kova Database), halaman 7 (storyboard semua alur). Cakupan desain terhadap kode: audit 008 (catatan lokal). Nomor versi ditentukan saat rilis; urutan di bawah adalah urutan kerja. Tiap milestone ditutup dengan test case baru di [docs/testing/test-cases.md](docs/testing/test-cases.md) dan UAT pemilik.
 
 Keputusan yang mengikat semua milestone di bawah:
@@ -965,12 +967,14 @@ v3.31.0 (6 Desember 2026) berisi N-A1–N-A5 dan N-C1–N-C3. Sisa AX (pintu mas
 
 ### BB · v3.36: Kova Database 1, spike, koneksi, data
 
-- [ ] **Spike** Driver di Rust untuk MySQL/MariaDB, PostgreSQL, SQLite, Redis, MongoDB; ukuran binary; jendela terpisah seperti Kova Editor (chunk sendiri). Hasil: daftar driver dan keputusan lanjut.
-- [ ] **KD-C1–C6** Daftar koneksi, New connection dengan pemilih tipe (kategori dan cari), form, Tunnel / Proxy (SSH) dengan Test, import dari DBeaver dan Navicat, menu koneksi. Password di keyring OS.
-- [ ] **KD-O1–O3** Pohon objek, menu tabel, cari objek.
-- [ ] **KD-D1–D4** Grid data dengan edit dan preview SQL sebelum simpan (satu transaksi), filter per kolom, isi sel panjang, export (CSV, JSON, INSERT).
-- [ ] **KD-X1–X2** Kunci production (jendela izin berbatas waktu) dan keadaan gagal.
-- [ ] Koneksi dari project Kova: dibuat otomatis dari environment project.
+v3.36.0 (9 Desember 2026). Jendela Kova Database (`src/database/`, `src-tauri/src/db/`, label `kova-db`, chunk sendiri); kontrak `db/types.rs` ⇄ `database/api.ts`. Pintu masuk: tombol Database di detail project, tray, palet. Uji: TC-BB1 sampai TC-BB20.
+
+- [x] **Spike** sqlx 0.8 (MySQL/MariaDB, PostgreSQL, SQLite bundled; rustls), redis 1.8, mongodb 3.10 (bson 3), russh 0.66 untuk tunnel SSH, keyring 3. Catatan di `docs/testing/kova-database-spike.md`. Ukuran binary belum diukur (perkiraan +8–12 MB). Redis/MongoDB: hanya Test dan connect; browsing di BD.
+- [x] **KD-C1–C6** Welcome dengan koneksi dari .env project, pemilih tipe (kategori, cari, keyboard), form General/SSL/Tunnel dengan Test per langkah, import DBeaver (`data-sources.json` + kredensial) dan Navicat `.ncx` (password 12+), menu koneksi. Password dan rahasia SSH hanya di keyring OS (layanan `kova-database`); koneksi di `db-connections.json` tanpa rahasia. Bagian Advanced (timeout, charset, init SQL) belum.
+- [x] **KD-O1–O3** Pohon lazy dengan jumlah per grup, kolom dan index; menu tabel (Copy CREATE, Truncate, Drop dengan mengetik nama); cari objek dan kolom (Ctrl P).
+- [x] **KD-D1–D4** Grid berhalaman (100/200/500), sort multi kolom, filter WHERE terstruktur dan menu header, edit tertampung dengan preview SQL lalu Apply dalam satu transaksi (update/delete harus tepat 1 baris), penampil sel panjang/biner, export CSV/JSON/INSERT (halaman atau semua). Tabel tanpa PK dan view baca saja.
+- [x] **KD-X1–X2** Kunci production di backend (tulis ditolak sampai Unlock 5–60 menit, dengan mengetik nama koneksi; chip hitung mundur) dan keadaan gagal per jenis error dengan Copy details; sambung ulang otomatis saat koneksi putus.
+- [x] Koneksi dari project Kova: `project:<id>` dari `.env` dengan nilai Environment Kova lebih kuat; password dibaca saat terhubung; `APP_ENV=production` menandai production. Belum diuji dengan server MySQL/PostgreSQL, Redis, MongoDB, atau SSH sungguhan.
 
 ### BC · v3.37: Kova Database 2, query
 
