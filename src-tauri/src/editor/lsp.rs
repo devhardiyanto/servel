@@ -751,6 +751,18 @@ pub async fn lsp_stop(window: tauri::WebviewWindow, sessions: tauri::State<'_, L
     Ok(())
 }
 
+/// PID language server yang berjalan (utama dan kedua), untuk rincian RAM.
+pub fn running_pids(app: &AppHandle) -> Vec<u32> {
+    let Some(sessions) = app.try_state::<LspSessions>() else { return Vec::new() };
+    let list: Vec<Arc<Session>> = sessions.map.lock().unwrap().values().cloned().collect();
+    list.iter()
+        .flat_map(|s| {
+            let st = s.state.lock().unwrap();
+            [Some(&st.primary), st.secondary.as_ref()].into_iter().flatten().filter_map(|p| p.pid).collect::<Vec<_>>()
+        })
+        .collect()
+}
+
 /// Hentikan semua server milik jendela yang ditutup.
 pub fn stop_window(app: &AppHandle, label: &str) {
     let Some(sessions) = app.try_state::<LspSessions>() else { return };

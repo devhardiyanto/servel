@@ -3927,7 +3927,7 @@ dependencies = [
 
 [[package]]
 name = "servel"
-version = "3.32.0"
+version = "3.33.0"
 dependencies = [
  "encoding_rs",
  "getrandom 0.2.17",

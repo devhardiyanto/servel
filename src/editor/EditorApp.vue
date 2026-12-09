@@ -3,7 +3,7 @@
 // dengan preview, CodeMirror 6, simpan dengan deteksi konflik, watcher,
 // encoding, hot exit, Quick Open (Ctrl P), palet (Ctrl Shift P), LSP, terminal.
 // Editor dibagi per grup (split): satu file hanya terbuka di satu grup.
-import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch, type Ref } from 'vue'
+import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, toRef, watch, type Ref } from 'vue'
 import { Compartment, EditorState, Prec, type Extension, type Text } from '@codemirror/state'
 import {
   EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars,
@@ -22,16 +22,25 @@ import ProblemsPanel from './ProblemsPanel.vue'
 import OutputPanel from './OutputPanel.vue'
 import EditPreview, { type PreviewFile } from './EditPreview.vue'
 import EditorSettingsForm from './EditorSettings.vue'
-import { open as openDialog } from '@tauri-apps/plugin-dialog'
+import TitleBar from './TitleBar.vue'
+import OutlineView from './OutlineView.vue'
+import Watermark from './Watermark.vue'
+import { shellCommands } from './shellCommands'
+import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog'
 import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { indentUnit } from '@codemirror/language'
 import QuickPick, { type PickItem } from './QuickPick.vue'
 import ContextMenu, { type MenuItem } from './ContextMenu.vue'
+import KovaView from './KovaView.vue'
+import TinkerTab from './TinkerTab.vue'
+import { useQuickExtras } from './quickPrefixes'
+import { useKova } from './kovaStore'
+import { hideTinker, openTinker, tinkerStop, tinkerTab } from './tinker'
 import {
   editorRoot, indexFiles, readFile, writeFile, statFile, showMain, showLaravelLog, errorCode, errorText, type OpenOrigin,
   backupPut, backupDrop, backupList, editorInfo, watchFolder, ENCODINGS, encodingLabel, phpFormatter, formatFile,
-  editorWorkspace, openWorkspace, kovaGroups, readCodeWorkspace, listTasks, type WsFolder,
+  editorWorkspace, openWorkspace, kovaGroups, readCodeWorkspace, listTasks, appliedSettings, appliedText, type WsFolder, type AppliedSettings,
 } from './api'
 import { langFor } from './languages'
 import { kovaTheme, kovaHighlight } from './theme'
@@ -39,9 +48,10 @@ import { rank } from './fuzzy'
 import { chord } from './keys'
 import {
   INSTALL, capabilities, documentSymbols, lspClosed, lspFor, lspRequest, pathUri, problems, restartServer, setupLsp,
-  status as lspStatus, uriPath, type LspDiag, type Server,
+  status as lspStatus, uriPath, stopIdleServers, checkIdle, type LspDiag, type Server,
 } from './lsp'
-import { editorSettings, followSettings, setEditorSetting } from './settings'
+import { applyWindowOverrides, editorSettings, followSettings, setEditorSetting, type EditorSettings } from './settings'
+import AppliedSettingsList from '@/components/AppliedSettingsList.vue'
 import { baseName, dirName, isInside, movedPath, relPath, samePath } from './paths'
 import { chainAt, flatten, kindName, normalize, type FlatSym, type Sym } from './symbols'
 import {
@@ -198,6 +208,7 @@ function stash(g: Group): void {
 function activate(gi: number, i: number, focus = true): void {
   const g = groups.value[gi]
   if (!g) return
+  hideTinker()
   if (i !== g.active) saveOnFocusChange()
   fg.value = gi
   const t = g.tabs[i]
@@ -473,6 +484,33 @@ async function save(t: Tab | null = current.value, force = false): Promise<boole
     return false
   }
 }
+/**
+ * F10 Save as…: tulis isi tab ke file lain (mis. file asli read-only atau
+ * dikunci program lain). Tab asal tetap terbuka dengan perubahannya; file
+ * baru dibuka di tab sendiri. Hanya di dalam folder jendela ini.
+ */
+async function saveAs(t: Tab): Promise<void> {
+  let target: string | null
+  try {
+    target = await saveDialog({ title: `Save ${t.name} as`, defaultPath: t.path })
+  } catch (e) {
+    toast(errorText(e))
+    return
+  }
+  if (!target) return
+  if (samePath(target, t.path)) {
+    await save(t)
+    return
+  }
+  try {
+    await writeFile(target, docOf(t).doc.toString(), t.eol, t.bom, t.encoding, null)
+  } catch (e) {
+    toast(`Couldn't save as ${baseName(target)}: ${errorText(e)}`)
+    return
+  }
+  await openFile(target, { preview: false, focus: true })
+  toast(t.dirty ? `Saved a copy as ${baseName(target)}. ${t.name} still has your unsaved changes.` : `Saved a copy as ${baseName(target)}.`)
+}
 async function saveAll(): Promise<void> {
   for (const t of allTabs.value) if (t.dirty) await save(t)
 }
@@ -622,6 +660,8 @@ const indexing = ref(false)
 interface Cmd { label: string; keys?: string; run: () => void | Promise<void> }
 const commands: Cmd[] = [
   { label: 'File: Save', keys: 'Ctrl S', run: () => void save() },
+  { label: 'Language Servers: Stop Idle', run: () => void stopIdleServers().then((n) => toast(n ? `Stopped ${n} idle language server${n === 1 ? '' : 's'}.` : 'No idle language servers: every running server has open files.')) },
+  { label: 'File: Save As…', keys: 'Ctrl Shift S', run: () => { const t = current.value; if (t) void saveAs(t) } },
   { label: 'File: Save All', keys: 'Ctrl K S', run: saveAll },
   { label: 'File: New File…', run: () => explorer.value?.newFile() },
   { label: 'File: New Folder…', run: () => explorer.value?.newFolder() },
@@ -641,6 +681,8 @@ const commands: Cmd[] = [
   { label: 'View: Close Editor Group', run: () => closeGroup(fg.value) },
   { label: 'View: Toggle Word Wrap', keys: 'Alt Z', run: toggleWrap },
   { label: 'Kova: Show main window', run: () => void showMain() },
+  { label: 'Kova: Show Kova View', run: () => { side.value = 'kova' } },
+  { label: 'Kova: New Tinker Scratch', keys: 'Ctrl Alt T', run: () => openTinkerHere() },
   { label: 'Explorer: Focus', keys: 'Ctrl Shift E', run: focusTree },
   { label: 'Explorer: Undo File Operation', run: () => explorer.value?.undo() },
   { label: 'View: Toggle Terminal', keys: 'Ctrl `', run: toggleTerminal },
@@ -656,14 +698,30 @@ const commands: Cmd[] = [
   { label: 'Workspaces: Open Kova Project Group…', run: openGroup },
   { label: 'Workspaces: Import .code-workspace (Preview)…', run: importCodeWorkspace },
   { label: 'Workspaces: Add Folder to Workspace…', run: () => void addFolderToWorkspace() },
+  { label: 'Workspaces: What Was Applied (settings)', run: () => { void loadApplied().then(() => (showApplied.value = true)) } },
   { label: 'Preferences: Editor Settings', keys: 'Ctrl ,', run: () => { settingsOpen.value = true } },
+  { label: 'View: Show Outline', run: () => showOutline() },
+  ...shellCommands({ view: () => (activeOf(focused.value) ? focused.value.view : null), toast }),
 ]
+// KE1 K2: `%`, `k `, `?` dan daftar prefix saat kosong (quickPrefixes.ts).
+const quickExtras = useQuickExtras(toRef(qo, 'text'), computed(() => qo.open && qo.mode === 'quick'), {
+  openQuick,
+  openFile: (path, line, col) => void openFile(path, { line, col }),
+  rel: (p) => relOf(p),
+  roots: () => roots.value,
+  recent: () => allTabs.value.map((x) => ({ label: x.name, detail: x.rel, kind: 'Open', run: () => openFile(x.path) })),
+  openTinker,
+  showSearch: (q) => { showSearch(); void nextTick(() => searchPanel.value?.focus(q, false)) },
+  showKovaView: () => { side.value = 'kova' },
+})
 const quickItems = computed<PickItem[]>(() => {
   const t = qo.text
   if (qo.mode === 'pick') {
     const q = t.trim().toLowerCase()
     return q ? qo.items.filter((it) => (it.label + ' ' + (it.detail ?? '')).toLowerCase().includes(q)) : qo.items
   }
+  const extra = quickExtras.items.value
+  if (extra) return extra
   if (t.startsWith('>')) {
     const q = t.slice(1).trim().toLowerCase()
     return commands.filter((c) => c.label.toLowerCase().includes(q))
@@ -696,10 +754,12 @@ const quickItems = computed<PickItem[]>(() => {
 })
 const quickPlaceholder = computed(() => {
   if (qo.mode === 'pick') return qo.placeholder
-  return indexing.value ? 'Indexing files…' : 'Search files by name. > for commands, : for a line'
+  return indexing.value ? 'Indexing files…' : 'Search files by name. Type ? to see all prefixes'
 })
 const quickEmpty = computed(() => {
   if (qo.mode === 'pick') return 'No match.'
+  const extra = quickExtras.empty.value
+  if (extra) return extra
   if (qo.text.startsWith('@')) {
     if (!current.value) return 'Open a file to see its symbols.'
     if (quickSymsBusy.value) return 'Loading symbols…'
@@ -814,13 +874,52 @@ function focusTree(): void {
 }
 
 // ---------- side bar
-const side = ref<'explorer' | 'search'>('explorer')
+const side = ref<'explorer' | 'search' | 'outline' | 'kova'>('explorer')
+// ---------- Outline (KE1 K1): pohon simbol yang sama dengan breadcrumbs
+const outlineView = ref<InstanceType<typeof OutlineView> | null>(null)
+function showOutline(): void {
+  side.value = 'outline'
+  if (current.value) scheduleSymbols(current.value, 0)
+  void nextTick(() => outlineView.value?.focus())
+}
+const outline = computed(() => {
+  void symTick.value
+  const t = current.value
+  const s = t?.server ? lspStatus[t.server] : undefined
+  return {
+    file: t?.name ?? null,
+    lang: t?.lang ?? '',
+    server: t?.server ? { state: s?.state ?? 'starting', label: s?.label ?? 'Language server', install: INSTALL[t.server].name } : null,
+    tree: t ? symCache.get(t.path)?.tree : undefined,
+    pos: crumbPos.get(focused.value.key) ?? null,
+  }
+})
+function outlineInstall(): void {
+  const server = current.value?.server
+  if (server) void navigator.clipboard.writeText(INSTALL[server].command).then(() => toast('Install command copied. Run it in a terminal, then restart the language server.'))
+}
 const searchPanel = ref<InstanceType<typeof SearchPanel> | null>(null)
 function showSearch(replace = false): void {
   side.value = 'search'
   const v = focused.value.view
   const sel = v ? v.state.sliceDoc(v.state.selection.main.from, v.state.selection.main.to) : ''
   void nextTick(() => searchPanel.value?.focus(sel, replace))
+}
+// KE1 K6: tab Tinker untuk project Laravel jendela ini (folder file aktif bila Laravel).
+function openTinkerHere(): void {
+  const here = current.value ? rootOf(current.value.path) : root.value
+  const laravel = kovaLaravel()
+  openTinker(laravel.includes(here) || !laravel.length ? here : laravel[0])
+}
+function kovaLaravel(): string[] {
+  return roots.value.filter((r) => useKova().config.value.projects.some((p) => (p.kind ?? '').toLowerCase() === 'laravel' && samePath(p.path, r)))
+}
+function closeTinker(): void {
+  const f = tinkerTab.folder
+  tinkerTab.folder = null
+  hideTinker()
+  if (f) void tinkerStop(f).catch(() => undefined)
+  focused.value.view?.focus()
 }
 function openHit(path: string, line: number, col: number, endCol: number): void {
   void openFile(path, { line, col, endCol, preview: true })
@@ -890,6 +989,7 @@ function globalKey(e: KeyboardEvent): boolean {
   const g = focused.value
   const map: Record<string, () => void> = {
     'Ctrl+S': () => void save(),
+    'Ctrl+Shift+S': () => { if (current.value) void saveAs(current.value) },
     'Ctrl+P': () => openQuick(),
     'Ctrl+Shift+P': () => openQuick('>'),
     'F1': () => openQuick('>'),
@@ -918,6 +1018,7 @@ function globalKey(e: KeyboardEvent): boolean {
     'Ctrl+Shift+U': () => togglePanel('output'),
     'Ctrl+`': toggleTerminal,
     'Ctrl+Shift+`': newTerminal,
+    'Ctrl+Alt+T': openTinkerHere,
   }
   const fn = map[c]
   if (!fn) return false
@@ -943,7 +1044,7 @@ function tabKey(e: KeyboardEvent, gi: number, i: number): void {
 /** F6 / Shift F6: pindah fokus antar bagian (side bar, editor, panel). */
 function cycleParts(back: boolean): void {
   const parts: (() => boolean)[] = [
-    () => { const el = document.querySelector<HTMLElement>(side.value === 'explorer' ? '.kx-row[tabindex="0"]' : '.ks-in'); el?.focus(); return !!el },
+    () => { const el = document.querySelector<HTMLElement>(side.value === 'explorer' ? '.kx-row[tabindex="0"]' : side.value === 'outline' ? '.ko-row[tabindex="0"]' : side.value === 'kova' ? '.kv button' : '.ks-in'); el?.focus(); return !!el },
     () => { const v = focused.value.view; if (activeOf(focused.value) && v) { v.focus(); return true } return false },
     () => { if (!panelOpen.value) return false; const el = document.querySelector<HTMLElement>('.ke-pt[aria-selected="true"]'); el?.focus(); return !!el },
   ]
@@ -1168,6 +1269,29 @@ async function openGroup(): Promise<void> {
   const g = groups.find((x) => x.id === it?.id)
   if (g) wsPreview.value = { title: `Open ${g.name} as a workspace`, name: g.name, source: 'Kova project group', folders: g.folders, ignored: [] }
 }
+let idleTimer: number | undefined
+
+// ---------- W1/W10: setting dari .vscode/settings.json dan .code-workspace
+const applied = ref<AppliedSettings | null>(null)
+const showApplied = ref(false)
+async function loadApplied(): Promise<void> {
+  try {
+    applied.value = await appliedSettings()
+    applyWindowOverrides(applied.value.overrides as Partial<EditorSettings>)
+  } catch {
+    applied.value = null
+  }
+}
+async function copyApplied(): Promise<void> {
+  if (!applied.value) return
+  try {
+    await navigator.clipboard.writeText(appliedText(applied.value))
+    toast('Copied the settings list.')
+  } catch {
+    toast("Couldn't copy to the clipboard.")
+  }
+}
+
 // ---------- S3, S4: folder di luar Kova dan Add folder to workspace
 const notInKova = ref<string[]>([])
 const kovaHintDismissed = ref(false)
@@ -1228,7 +1352,11 @@ async function importCodeWorkspace(): Promise<void> {
     const cw = await readCodeWorkspace(file)
     wsPreview.value = { title: `Import ${cw.name}.code-workspace`, name: cw.name, source: file, folders: cw.folders, ignored: cw.ignored }
   } catch (e) {
-    toast(`Couldn't import: ${errorText(e)}`)
+    // W3: error JSONC membawa baris dan kolom; tawarkan membuka file di baris itu.
+    const raw = errorText(e)
+    const m = /^jsonc:(\d+):\d+:([^\n]*)/.exec(raw)
+    if (m) toast(m[2], { label: 'Open at the line', run: () => void openFile(file!, { line: Number(m[1]), preview: false, focus: true }) })
+    else toast(`Couldn't import: ${raw}`)
   }
 }
 async function openPreviewWorkspace(): Promise<void> {
@@ -1236,7 +1364,7 @@ async function openPreviewWorkspace(): Promise<void> {
   wsPreview.value = null
   if (!w) return
   try {
-    await openWorkspace(w.name, usableFolders.value.map((f) => f.path))
+    await openWorkspace(w.name, usableFolders.value.map((f) => f.path), w.source === 'Kova project group' ? null : w.source)
   } catch (e) {
     toast(`Couldn't open the workspace: ${errorText(e)}`)
   }
@@ -1533,12 +1661,15 @@ let unSettings: (() => void) | null = null
 let unOpenAt: (() => void) | null = null
 onMounted(async () => {
   window.addEventListener('keydown', onKey)
+  // W4: server tanpa file terbuka dihentikan setelah N menit (Settings › Editor).
+  idleTimer = window.setInterval(() => checkIdle(editorSettings.stopIdleMinutes), 60_000)
   try {
     root.value = await editorRoot()
     const ws = await editorWorkspace().catch(() => null)
     roots.value = ws?.folders.length ? ws.folders : [root.value]
     wsName.value = ws && !ws.single ? ws.name : ''
     void refreshKovaMembership()
+    void loadApplied()
   } catch (e) {
     loadError.value = errorText(e)
     return
@@ -1587,6 +1718,7 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
+  window.clearInterval(idleTimer)
   unFocus?.()
   unClose?.()
   unDrop?.()
@@ -1600,12 +1732,19 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="ke">
+    <TitleBar :commands="commands" :root="root" :root-name="rootName" @quick="openQuick" @toast="toast" />
     <nav class="ke-act" aria-label="Side bar">
       <button type="button" class="ke-ab" :aria-pressed="side === 'explorer'" aria-label="Explorer" title="Explorer (Ctrl Shift E)" @click="focusTree">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M14 3H6v18h12V7z M14 3v4h4"/></svg>
       </button>
       <button type="button" class="ke-ab" :aria-pressed="side === 'search'" aria-label="Search" title="Search (Ctrl Shift F)" @click="showSearch()">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
+      </button>
+      <button type="button" class="ke-ab" :aria-pressed="side === 'outline'" aria-label="Outline" title="Outline" @click="showOutline">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 6h3 M10 6h10 M7 12h3 M13 12h7 M7 18h3 M13 18h7"/></svg>
+      </button>
+      <button type="button" class="ke-ab" :aria-pressed="side === 'kova'" aria-label="Kova" title="Kova: project status, services, Logs" @click="side = 'kova'">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5"/></svg>
       </button>
     </nav>
     <div class="ke-side">
@@ -1614,7 +1753,12 @@ onBeforeUnmount(() => {
         @open="(p, pv) => openFile(p, { preview: pv, focus: !pv })" @moved="onMoved" @deleted="onDeleted" @changed="onDiskChange" @toast="toast"
         @add-folder="addFolderToWorkspace"
       />
+      <OutlineView
+        v-if="side === 'outline'" ref="outlineView" v-bind="outline" @go="(s) => goSymbol(fg, s)"
+        @restart="current?.server && restartServer(current.server)" @copy-install="outlineInstall"
+      />
       <SearchPanel v-show="side === 'search'" ref="searchPanel" :root-name="rootName" :rel="relOf" :apply="applyReplace" @open="openHit" @toast="toast" />
+      <KovaView v-if="side === 'kova'" :roots="roots" :name="rootName" @tinker="openTinker" @add-to-kova="addToKova" />
     </div>
     <div v-if="loadError" class="ke-scrim">
       <div class="ke-modal" role="alertdialog" aria-modal="true" aria-labelledby="ke-le-t">
@@ -1632,7 +1776,7 @@ onBeforeUnmount(() => {
         <button type="button" class="ke-btn pri" @click="addToKova(notInKova[0])">Add to Kova</button>
         <button type="button" class="ke-btn" @click="kovaHintDismissed = true">Dismiss</button>
       </div>
-      <div class="ke-groups">
+      <div v-show="!tinkerTab.shown" class="ke-groups">
         <section
           v-for="(g, gi) in groups" :key="g.key" class="ke-group" :class="{ focused: gi === fg && groups.length > 1 }"
           :aria-label="groups.length > 1 ? `Editor group ${gi + 1}` : 'Editor'" @focusin="fg = gi"
@@ -1673,7 +1817,10 @@ onBeforeUnmount(() => {
                 <button type="button" class="ke-btn" @click="useDisk(activeOf(g)!)">Use disk version</button>
               </template>
               <button v-else-if="activeOf(g)!.banner!.kind === 'deleted'" type="button" class="ke-btn" @click="save(activeOf(g), true)">Save to restore</button>
-              <button v-else-if="activeOf(g)!.banner!.kind === 'error'" type="button" class="ke-btn" @click="save(activeOf(g))">Try again</button>
+              <template v-else-if="activeOf(g)!.banner!.kind === 'error'">
+                <button type="button" class="ke-btn" @click="saveAs(activeOf(g)!)">Save as…</button>
+                <button type="button" class="ke-btn" @click="save(activeOf(g))">Try again</button>
+              </template>
               <button v-else-if="activeOf(g)!.banner!.kind === 'restored' || activeOf(g)!.banner!.kind === 'line'" type="button" class="ke-btn" @click="activeOf(g)!.banner = null">Dismiss</button>
             </div>
           </template>
@@ -1682,18 +1829,13 @@ onBeforeUnmount(() => {
             v-if="bulb && bulb.key === g.key && gi === fg" type="button" class="ke-bulb" :style="{ top: bulb.top + 'px' }"
             aria-label="Show code actions (Ctrl .)" title="Show code actions (Ctrl .)" @mousedown.prevent @click="showCodeActions"
           ><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M8 1.5a4.5 4.5 0 0 0-2.6 8.2c.4.3.6.7.6 1.1V12h4v-1.2c0-.4.2-.8.6-1.1A4.5 4.5 0 0 0 8 1.5z M6.2 14h3.6"/></svg></button>
-          <div v-if="!activeOf(g)" class="ke-empty">
-            <p><b>{{ rootName }}</b><template v-if="multi"> (Workspace, {{ roots.length }} folders)</template></p>
-            <div class="ke-ea">
-              <button type="button" class="ke-btn" @click="openQuick()">Open a file <kbd>Ctrl P</kbd></button>
-              <button type="button" class="ke-btn" @click="openQuick('>')">Run a command <kbd>Ctrl Shift P</kbd></button>
-              <button type="button" class="ke-btn" @click="explorer?.newFile()">New file</button>
-              <button type="button" class="ke-btn" @click="toggleTerminal">Terminal <kbd>Ctrl `</kbd></button>
-            </div>
-            <p class="ke-et">F6 moves between the side bar, the editor and the panel.</p>
-          </div>
+          <Watermark v-if="!activeOf(g)" :commands="commands" :title="multi ? `${rootName} (Workspace, ${roots.length} folders)` : rootName" @quick="openQuick" />
         </section>
       </div>
+      <TinkerTab
+        v-if="tinkerTab.folder" v-show="tinkerTab.shown" :key="tinkerTab.folder" :folder="tinkerTab.folder" :name="baseName(tinkerTab.folder)"
+        :file-count="allTabs.length" @open="(p, l) => openFile(p, { line: l })" @close="closeTinker"
+      />
       <section v-show="panelOpen" class="ke-panel" aria-label="Panel">
         <div class="ke-ptabs" role="tablist" aria-label="Panel">
           <button v-for="pt in (['problems', 'output', 'terminal'] as const)" :key="pt" type="button" role="tab" class="ke-pt" :aria-selected="panelTab === pt" @click="showPanelTab(pt)">
@@ -1759,6 +1901,17 @@ onBeforeUnmount(() => {
           <button type="submit" class="ke-btn pri">Preview</button>
         </div>
       </form>
+    </div>
+    <div v-if="showApplied" class="ke-scrim">
+      <div class="ke-modal ke-ws" role="dialog" aria-modal="true" aria-labelledby="ke-ap-t" @keydown.esc="showApplied = false">
+        <h2 id="ke-ap-t">What was applied</h2>
+        <AppliedSettingsList v-if="applied && (applied.used.length || applied.notUsed.length)" :applied="applied" />
+        <p v-else>No .vscode/settings.json or .code-workspace settings for this window. Settings › Editor in Kova applies.</p>
+        <div class="acts">
+          <button v-if="applied && (applied.used.length || applied.notUsed.length)" type="button" class="ke-btn" @click="copyApplied">Copy list</button>
+          <button v-focus type="button" class="ke-btn pri" @click="showApplied = false">Done</button>
+        </div>
+      </div>
     </div>
     <div v-if="makeWs" class="ke-scrim">
       <div class="ke-modal ke-ws" role="dialog" aria-modal="true" aria-labelledby="ke-mw-t" @keydown.esc="makeWs = null">
@@ -1832,14 +1985,14 @@ html.kova-editor, html.kova-editor body, html.kova-editor #app { height: 100%; m
 </style>
 
 <style scoped>
-.ke { height: 100%; display: grid; grid-template-columns: 44px 260px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 24px; color: var(--text); font: 400 13px/1.4 var(--font-sans); background: var(--bg); }
-.ke-act { grid-row: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 6px; background: var(--surface); border-right: 1px solid var(--border); }
+.ke { height: 100%; display: grid; grid-template-columns: 44px 260px minmax(0, 1fr); grid-template-rows: 34px minmax(0, 1fr) 24px; color: var(--text); font: 400 13px/1.4 var(--font-sans); background: var(--bg); }
+.ke-act { grid-row: 2; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 6px; background: var(--surface); border-right: 1px solid var(--border); }
 .ke-ab { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
 .ke-ab:hover { color: var(--text); }
 .ke-ab[aria-pressed="true"] { color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
 .ke-ab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.ke-side { grid-row: 1; min-width: 0; min-height: 0; background: var(--surface); border-right: 1px solid var(--border); }
-.ke-main { grid-row: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+.ke-side { grid-row: 2; min-width: 0; min-height: 0; background: var(--surface); border-right: 1px solid var(--border); }
+.ke-main { grid-row: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
 .ke-groups { flex: 1; min-height: 0; display: flex; }
 .ke-group { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ke-group + .ke-group { border-left: 1px solid var(--border); }
@@ -1899,11 +2052,6 @@ html.kova-editor, html.kova-editor body, html.kova-editor #app { height: 100%; m
 .ke-wsl li.off b { color: var(--muted); }
 .ke-status .pi { display: inline-block; width: 7px; height: 7px; margin: 0 4px 1px 0; border-radius: 50%; background: var(--red); }
 .ke-status .pi.warn { margin-left: 6px; background: var(--amber); border-radius: 1px; transform: rotate(45deg); }
-.ke-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--muted); text-align: center; padding: 0 16px; }
-.ke-empty p { margin: 4px 0; }
-.ke-ea { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0 6px; }
-.ke-ea kbd { margin-left: 6px; color: var(--muted); font: 11px var(--font-sans); }
-.ke-et { font-size: 12px; color: var(--faint); }
 .ke-status { grid-column: 1 / 4; display: flex; align-items: center; gap: 14px; padding: 0 10px; border-top: 1px solid var(--border); background: var(--surface); font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; }
 .ke-status .sp { flex: 1; }
 .ke-status .sb { height: 20px; padding: 0 4px; border: 0; border-radius: 3px; background: none; color: inherit; font: inherit; cursor: pointer; }

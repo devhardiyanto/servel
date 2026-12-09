@@ -45,7 +45,20 @@ export const showLaravelLog = (file: string) => invoke<void>('editor_show_larave
 // Workspace dan Kova (MVP 4).
 export interface WorkspaceInfo { name: string; folders: string[]; single: boolean }
 export const editorWorkspace = () => invoke<WorkspaceInfo>('editor_workspace')
-export const openWorkspace = (name: string, folders: string[]) => invoke<string>('editor_open_workspace', { name, folders })
+export const openWorkspace = (name: string, folders: string[], source: string | null = null) => invoke<string>('editor_open_workspace', { name, folders, source })
+/** W10: setting yang dipakai dan tidak dipakai, dengan alasannya. */
+export interface SettingItem { key: string; value: string; reason: string }
+export interface AppliedSettings { sources: string[]; used: SettingItem[]; notUsed: SettingItem[]; overrides: Record<string, unknown> }
+export const appliedSettings = () => invoke<AppliedSettings>('editor_applied_settings')
+export const codeWorkspaceSettings = (path: string) => invoke<AppliedSettings>('editor_code_workspace_settings', { path })
+/** Daftar teks untuk "Copy list" (dibandingkan dengan setup VS Code). */
+export function appliedText(a: AppliedSettings): string {
+  const lines = [`Settings from ${a.sources.join(', ') || 'no file'}`, '', `Used (${a.used.length})`]
+  for (const i of a.used) lines.push(`  ${i.key} = ${i.value}`)
+  lines.push('', `Not used (${a.notUsed.length})`)
+  for (const i of a.notUsed) lines.push(`  ${i.key} = ${i.value}  (${i.reason})`)
+  return lines.join('\n')
+}
 export interface WsFolder { name: string; path: string; exists: boolean; unsupported: string | null }
 export const kovaGroups = () => invoke<{ id: string; name: string; folders: WsFolder[] }[]>('editor_kova_groups')
 export const readCodeWorkspace = (path: string) => invoke<{ name: string; folders: WsFolder[]; ignored: string[] }>('editor_read_code_workspace', { path })

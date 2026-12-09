@@ -140,8 +140,11 @@ pub struct RamStats {
     pub services_mb: Option<u64>,
     /// Pohon proses semua dev server yang berjalan.
     pub projects_mb: u64,
-    /// Proses Kova sendiri beserta proses WebView-nya.
+    /// Proses Kova sendiri beserta proses WebView-nya (jendela editor ikut di
+    /// sini: WebView2 berbagi proses, jadi tidak bisa dipisah per jendela).
     pub kova_mb: u64,
+    /// Language server Kova Editor (canvas W7). 0 bila tidak ada.
+    pub language_servers_mb: u64,
     /// Waktu pengukuran, milidetik sejak epoch.
     pub measured_at: u64,
 }
@@ -272,7 +275,7 @@ fn private_bytes(_pid: u32) -> Option<u64> {
 /// hanya daftar proses dan parent-nya yang dipakai. Memori dibaca per proses
 /// di pohon Kova dan dev server saja, sebagai memori privat (fallback: RSS
 /// dari sysinfo bila OS tidak memberikannya).
-pub fn measure_processes(sys: &mut sysinfo::System, dev_roots: &[u32]) -> (u64, u64) {
+pub fn measure_processes(sys: &mut sysinfo::System, dev_roots: &[u32], lsp_roots: &[u32]) -> (u64, u64, u64) {
     use sysinfo::{ProcessRefreshKind, ProcessesToUpdate};
     // Tanpa tasks: di Linux sysinfo bawaannya juga mendaftar tiap thread
     // sebagai "proses" dengan memori prosesnya, sehingga Kova (puluhan
@@ -285,7 +288,10 @@ pub fn measure_processes(sys: &mut sysinfo::System, dev_roots: &[u32]) -> (u64, 
         .filter(|(_, p)| p.thread_kind().is_none())
         .map(|(pid, p)| (pid.as_u32(), p.parent().map(|pp| pp.as_u32()), p.memory()))
         .collect();
-    let wanted = tree_pids(&all, own, dev_roots);
+    // Language server dihitung seperti dev server (subtree sendiri), lalu
+    // dipisah dari angka project.
+    let roots: Vec<u32> = dev_roots.iter().chain(lsp_roots).copied().collect();
+    let wanted = tree_pids(&all, own, &roots);
     let procs: Vec<ProcInfo> = all
         .into_iter()
         .map(|(pid, parent, rss)| {
@@ -293,8 +299,17 @@ pub fn measure_processes(sys: &mut sysinfo::System, dev_roots: &[u32]) -> (u64, 
             (pid, parent, bytes)
         })
         .collect();
-    let (projects, kova) = split_process_memory(&procs, own, dev_roots);
-    (bytes_to_mb(projects), bytes_to_mb(kova))
+    let (lsp, projects, kova) = split_with_lsp(&procs, own, dev_roots, lsp_roots);
+    (bytes_to_mb(projects), bytes_to_mb(lsp), bytes_to_mb(kova))
+}
+
+/// (byte language server, byte project, byte Kova). Subtree language server
+/// dan dev server tidak tumpang tindih, jadi project = semua akar dikurangi LSP.
+pub fn split_with_lsp(procs: &[ProcInfo], own: u32, dev_roots: &[u32], lsp_roots: &[u32]) -> (u64, u64, u64) {
+    let roots: Vec<u32> = dev_roots.iter().chain(lsp_roots).copied().collect();
+    let (all_roots, kova) = split_process_memory(procs, own, &roots);
+    let (lsp, _) = split_process_memory(procs, own, lsp_roots);
+    (lsp, all_roots.saturating_sub(lsp), kova)
 }
 
 #[cfg(test)]
@@ -306,6 +321,17 @@ mod tests {
         assert_eq!(interval_for(MODE_FAST), Some(std::time::Duration::from_secs(2)));
         assert_eq!(interval_for(MODE_NORMAL), Some(std::time::Duration::from_secs(2)));
         assert_eq!(interval_for(MODE_PAUSED), None);
+    }
+
+    #[test]
+    fn language_servers_are_split_from_kova_and_projects() {
+        const MB: u64 = 1_000_000;
+        // 1 Kova, 2 WebView, 10 dev server, 30 language server (anak 31).
+        let procs: Vec<ProcInfo> = vec![(1, Some(0), 90 * MB), (2, Some(1), 60 * MB), (10, Some(1), 100 * MB), (30, Some(1), 150 * MB), (31, Some(30), 30 * MB)];
+        let (lsp, projects, kova) = split_with_lsp(&procs, 1, &[10], &[30]);
+        assert_eq!((bytes_to_mb(lsp), bytes_to_mb(projects), bytes_to_mb(kova)), (180, 100, 150));
+        let (lsp, projects, kova) = split_with_lsp(&procs, 1, &[10], &[]);
+        assert_eq!((lsp, bytes_to_mb(projects), bytes_to_mb(kova)), (0, 100, 330));
     }
 
     #[test]

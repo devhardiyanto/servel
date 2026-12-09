@@ -207,6 +207,10 @@ interface Entry {
   stopping: boolean
   crashes: number[]
   timer: number
+  /** W4: terakhir ada file terbuka untuk server ini (ms). */
+  lastUsed: number
+  /** Dihentikan karena idle; menyala lagi saat file jenis ini dibuka. */
+  idle: boolean
 }
 const clients = new Map<Server, Entry>()
 let rootUri = ''
@@ -392,11 +396,59 @@ export function lspFor(path: string, name: string): { ext: Extension; server: Se
   if (!s) return { ext: [], server: null }
   let entry = clients.get(s.server)
   if (!entry) {
-    entry = { server: s.server, client: makeClient(s.server), id: null, stopping: false, crashes: [], timer: 0 }
+    entry = { server: s.server, client: makeClient(s.server), id: null, stopping: false, crashes: [], timer: 0, lastUsed: Date.now(), idle: false }
     clients.set(s.server, entry)
     startServer(entry)
+  } else if (entry.idle) {
+    entry.idle = false
+    log(s.server, '[kova] a file of this type was opened; starting again')
+    startServer(entry)
   }
+  entry.lastUsed = Date.now()
   return { ext: entry.client.plugin(pathUri(path), s.languageId), server: s.server }
+}
+
+// ---------- W4: Stop idle servers
+/** Server yang tidak punya file terbuka di jendela ini. */
+function hasOpenFiles(entry: Entry): boolean {
+  return entry.client.workspace.files.length > 0
+}
+
+/** Hentikan satu server idle. Ia menyala lagi saat file jenisnya dibuka. */
+async function stopIdle(entry: Entry): Promise<void> {
+  if (entry.id === null || entry.idle) return
+  window.clearTimeout(entry.timer)
+  entry.idle = true
+  entry.stopping = true
+  const old = entry.id
+  entry.id = null
+  entry.client.disconnect()
+  await invoke('lsp_stop', { id: old }).catch(() => {})
+  log(entry.server, '[kova] stopped while idle (no open files of this type)')
+  setStatus(entry, 'stopped', `${label(entry)} stopped while idle. It starts again when you open a file of this type.`)
+}
+
+/** Stop idle (status bar, palet): semua server tanpa file terbuka, sekarang juga. */
+export async function stopIdleServers(): Promise<number> {
+  let n = 0
+  for (const e of clients.values()) {
+    if (e.id !== null && !e.idle && !hasOpenFiles(e)) {
+      await stopIdle(e)
+      n++
+    }
+  }
+  return n
+}
+
+/** Dipanggil berkala: hentikan server tanpa file terbuka lebih dari `minutes` menit. */
+export function checkIdle(minutes: number, now = Date.now()): void {
+  for (const e of clients.values()) {
+    if (hasOpenFiles(e)) {
+      e.lastUsed = now
+      continue
+    }
+    if (minutes > 0 && e.id !== null && !e.idle && now - e.lastUsed > minutes * 60_000) void stopIdle(e)
+  }
 }
 
 /** Tab ditutup: tutup juga di server bila tidak sedang tampil. */

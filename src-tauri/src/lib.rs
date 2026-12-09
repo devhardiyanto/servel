@@ -146,6 +146,7 @@ pub fn run() {
         .manage(editor::term::Terminals::default())
         .manage(editor::watch::Watchers::default())
         .manage(editor::search::Searches::default())
+        .manage(editor::tinker::Tinkers::default())
         .invoke_handler(tauri::generate_handler![
             dumps::dumps_enabled,
             dumps::dumps_set_enabled,
@@ -268,6 +269,8 @@ pub fn run() {
             editor::recent::editor_recent,
             editor::recent::editor_recent_remove,
             editor::recent::editor_open_windows,
+            editor::wsettings::editor_applied_settings,
+            editor::wsettings::editor_code_workspace_settings,
             editor::recent::editor_not_in_kova,
             editor::recent::editor_add_to_kova,
             editor::recent::editor_make_workspace,
@@ -295,14 +298,20 @@ pub fn run() {
             editor::editor_info,
             editor::ops::editor_create,
             editor::ops::editor_rename,
+            editor::ops::editor_entry_info,
+            editor::ops::editor_keep_both_path,
             editor::ops::editor_copy,
             editor::ops::editor_trash,
             editor::ops::editor_untrash,
             editor::watch::editor_watch,
             editor::search::editor_search,
             editor::search::editor_search_cancel,
+            editor::tinker::tinker_check,
+            editor::tinker::tinker_run,
+            editor::tinker::tinker_stop,
             editor::format::editor_format_file,
             editor::format::editor_php_formatter,
+            editor::git::editor_git_status,
         ])
         .on_window_event(|window, event| {
             if window.label() == tray_popup::LABEL {
@@ -612,13 +621,14 @@ pub fn run() {
                     };
 
                     let roots = sites::process::running_pids(&stats_handle);
+                    let lsp_roots = editor::lsp::running_pids(&stats_handle);
                     let mut s = sys.take().unwrap_or_default();
-                    let ((projects_mb, kova_mb), s) = tauri::async_runtime::spawn_blocking(move || {
-                        let r = commands::stats::measure_processes(&mut s, &roots);
+                    let ((projects_mb, language_servers_mb, kova_mb), s) = tauri::async_runtime::spawn_blocking(move || {
+                        let r = commands::stats::measure_processes(&mut s, &roots, &lsp_roots);
                         (r, s)
                     })
                     .await
-                    .unwrap_or_else(|_| ((0, 0), sysinfo::System::new()));
+                    .unwrap_or_else(|_| ((0, 0, 0), sysinfo::System::new()));
                     sys = Some(s);
 
                     // Jangan spawn `docker stats` saat daemon down: itu yang memicu
@@ -652,7 +662,7 @@ pub fn run() {
                         .unwrap_or(0);
                     let _ = stats_handle.emit(
                         "ram-stats-changed",
-                        &RamStats { services_mb, projects_mb, kova_mb, measured_at },
+                        &RamStats { services_mb, projects_mb, kova_mb, language_servers_mb, measured_at },
                     );
 
                     sleep_or_mode_change(base_delay).await;

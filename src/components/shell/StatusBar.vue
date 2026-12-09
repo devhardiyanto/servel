@@ -12,7 +12,7 @@ const { definitions, uiState, runningCount } = useServices()
 const version = ref('')
 
 /** Payload `ram-stats-changed` dari polling backend (tiap 2 detik selama jendela terlihat). */
-interface RamEvent { servicesMb: number | null; projectsMb: number; kovaMb: number; measuredAt: number }
+interface RamEvent { servicesMb: number | null; projectsMb: number; kovaMb: number; languageServersMb?: number; measuredAt: number }
 const proc = ref<RamEvent | null>(null)
 
 // Angka service dari state yang sama dengan layar Services: service berjalan
@@ -37,6 +37,7 @@ const ram = computed(() =>
     servicesEstimated: services.value.estimated,
     projectsMb: proc.value?.projectsMb ?? null,
     kovaMb: proc.value?.kovaMb ?? null,
+    languageServersMb: proc.value?.languageServersMb ?? null,
     measuredAt: proc.value?.measuredAt ?? null,
   }),
 )
