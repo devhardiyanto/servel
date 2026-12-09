@@ -386,6 +386,9 @@ pub fn run() {
                 editor::on_window_event(window, event);
                 return;
             }
+            if window.label() != "main" {
+                return;
+            }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 let should_minimize = {
                     let state = window.app_handle().state::<Mutex<ConfigState>>();

@@ -4,10 +4,21 @@ use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewUrl, WebviewWindowBuild
 
 pub const LABEL: &str = "kova-db";
 
+static OPEN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// Buka atau fokuskan jendela Kova Database. `connection_id` dipilih di
 /// sidebar (dikirim lewat event `kova-db-select` kalau jendela sudah ada).
 #[tauri::command]
-pub fn db_open_window<R: Runtime>(app: AppHandle<R>, connection_id: Option<String>) -> Result<String, String> {
+pub async fn db_open_window<R: Runtime>(app: AppHandle<R>, connection_id: Option<String>) -> Result<String, String> {
+    // WebView2 membutuhkan event loop tetap berjalan saat jendela dibuat.
+    // Serialisasi permintaan supaya klik bersamaan tetap membuka satu jendela.
+    let _open = OPEN.lock().await;
+    tauri::async_runtime::spawn_blocking(move || open_window(app, connection_id))
+        .await
+        .map_err(|e| format!("could not start Kova Database: {e}"))?
+}
+
+fn open_window<R: Runtime>(app: AppHandle<R>, connection_id: Option<String>) -> Result<String, String> {
     if let Some(w) = app.get_webview_window(LABEL) {
         let _ = w.unminimize();
         let _ = w.show();

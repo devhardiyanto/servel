@@ -38,7 +38,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | DG · Debug satu klik | 8 | 0 | 0 | v3.29.0 |
 | V · Peningkatan v3.30 | 12 | 0 | 0 | v3.30.0 |
 | BB · Kova Database 1 | 20 | 0 | 0 | v3.36.0 |
-| BC · Kova Database query | 12 | 0 | 0 | v3.37.0 |
+| BC · Kova Database query | 14 | 0 | 0 | v3.37.0–v3.37.1 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -614,6 +614,8 @@ Profile request (N-E1 sampai E3). Keputusan spike: xhprof (lihat `docs/testing/p
 | TC-BC10 | Jalankan UPDATE JOIN atau CTE tulis. Gunakan target production. | Kova menjelaskan alasan preview tidak tersedia dan meminta konfirmasi. Penulisan baru berjalan setelah kunci X1 dibuka. | ⬜ | ⬜ | | KD-Q4 |
 | TC-BC11 | Jalankan file SQLite dengan error di statement ketiga dan **Stop on first error** aktif. Klik **Open line N in editor**, perbaiki, Ctrl S, lalu buka lagi runner dan klik **Run again from #3**. | Log menunjuk error dan baris yang benar, baris disorot di editor, dan runner melanjutkan tanpa mengulang dua statement awal. | ⬜ | ⬜ | | KD-Q5 |
 | TC-BC12 | Jalankan file SQL di atas 50 MiB dengan statement kecil. Matikan **Stop on first error**, amati progres, lalu klik **Stop**. Buka salah satu baris dari log. | Runner membaca file bertahap, melanjutkan setelah error sampai dihentikan, dan editor membuka cuplikan dengan nomor baris yang sesuai. | ⬜ | ⬜ | | KD-Q5 |
+| TC-BC13 | Di Windows, buka Kova Database dari palet, tray, dan tombol Database pada detail proyek. Klik dua kali dengan cepat, tutup, lalu buka kembali. | Welcome atau koneksi proyek tampil. Permintaan buka yang berdekatan memfokuskan satu jendela. Jendela dapat dibuka kembali. | ⬜ | ➖ | | v3.37.1, WebView2 |
+| TC-BC14 | Tutup Kova Database lewat tombol X dan Alt F4. Ulangi dengan minimize-to-tray aktif dan nonaktif. | Jendela Database tertutup dan Kova utama tetap berjalan. Menutup jendela utama masih mengikuti pengaturan minimize-to-tray. | ⬜ | ⬜ | | v3.37.1 |
 
 ## W · Khusus Windows
 
