@@ -152,6 +152,7 @@ pub fn run() {
         .manage(editor::watch::Watchers::default())
         .manage(editor::search::Searches::default())
         .manage(editor::tinker::Tinkers::default())
+        .manage(db::commands::DbState::default())
         .invoke_handler(tauri::generate_handler![
             db::window::db_open_window,
             db::commands::db_connections,

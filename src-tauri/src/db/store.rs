@@ -1,0 +1,300 @@
+//! Koneksi tersimpan (`db-connections.json` di folder config app, tanpa
+//! rahasia) dan koneksi otomatis dari `.env` project Kova.
+
+use super::types::*;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+pub const FILE: &str = "db-connections.json";
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct StoreFile {
+    #[serde(default)]
+    version: u32,
+    #[serde(default)]
+    connections: Vec<Connection>,
+}
+
+pub fn path(app: &tauri::AppHandle) -> DbResult<PathBuf> {
+    use tauri::Manager;
+    app.path()
+        .app_config_dir()
+        .map(|d| d.join(FILE))
+        .map_err(|e| DbError::new(DbErrorKind::Other, "Could not find the app config folder.").with_detail(e.to_string()))
+}
+
+pub fn load(path: &Path) -> Vec<Connection> {
+    std::fs::read_to_string(path)
+        .ok()
+        .and_then(|s| serde_json::from_str::<StoreFile>(&s).ok())
+        .map(|f| f.connections)
+        .unwrap_or_default()
+}
+
+/// Tulis atomik (tmp lalu rename). Tidak pernah berisi password.
+pub fn save(path: &Path, list: &[Connection]) -> DbResult<()> {
+    let io = |e: std::io::Error| DbError::new(DbErrorKind::Other, "Could not save the connection list.").with_detail(e.to_string());
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(io)?;
+    }
+    let body = serde_json::to_string_pretty(&StoreFile { version: 1, connections: list.to_vec() }).unwrap_or_default();
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, body).map_err(io)?;
+    std::fs::rename(&tmp, path).map_err(io)?;
+    Ok(())
+}
+
+pub fn new_id() -> String {
+    let mut b = [0u8; 8];
+    let _ = getrandom::getrandom(&mut b);
+    hex::encode(b)
+}
+
+/// Connection baru/terbarui dari isi form. Rahasia diurus terpisah.
+pub fn from_input(input: &ConnectionInput, id: String, source: Source, prev: Option<&Connection>) -> Connection {
+    Connection {
+        id,
+        name: input.name.trim().to_string(),
+        kind: input.kind,
+        host: input.host.trim().to_string(),
+        port: input.port,
+        user: input.user.clone(),
+        database: input.database.clone(),
+        has_password: prev.map(|p| p.has_password).unwrap_or(false),
+        production: input.production,
+        color: input.color.clone(),
+        group: input.group.clone().filter(|g| !g.trim().is_empty()),
+        tunnel: input.tunnel.clone(),
+        tls: input.tls,
+        source: prev.map(|p| p.source).unwrap_or(source),
+        project_id: None,
+        project_name: None,
+        env_file: None,
+        server_version: prev.and_then(|p| p.server_version.clone()),
+        last_used: prev.and_then(|p| p.last_used),
+    }
+}
+
+pub fn to_input(c: &Connection) -> ConnectionInput {
+    ConnectionInput {
+        id: Some(c.id.clone()),
+        name: c.name.clone(),
+        kind: c.kind,
+        host: c.host.clone(),
+        port: c.port,
+        user: c.user.clone(),
+        database: c.database.clone(),
+        production: c.production,
+        color: c.color.clone(),
+        group: c.group.clone(),
+        tunnel: c.tunnel.clone(),
+        tls: c.tls,
+    }
+}
+
+pub fn default_port(kind: DbKind) -> Option<u16> {
+    match kind {
+        DbKind::Mysql | DbKind::Mariadb => Some(3306),
+        DbKind::Postgres => Some(5432),
+        DbKind::Redis => Some(6379),
+        DbKind::Mongodb => Some(27017),
+        DbKind::Sqlite => None,
+    }
+}
+
+/// Kunci duplikat: kind/host/port/user/database.
+pub fn same_target(a: &ConnectionInput, b: &Connection) -> bool {
+    let norm_host = |h: &str| match h.trim().to_ascii_lowercase().as_str() {
+        "localhost" | "127.0.0.1" | "::1" => "localhost".to_string(),
+        h => h.to_string(),
+    };
+    let fam = |k: DbKind| if k == DbKind::Mariadb { DbKind::Mysql } else { k };
+    fam(a.kind) == fam(b.kind)
+        && norm_host(&a.host) == norm_host(&b.host)
+        && a.port.or(default_port(a.kind)) == b.port.or(default_port(b.kind))
+        && a.user == b.user
+        && a.database == b.database
+}
+
+// Koneksi dari .env project
+
+pub const PROJECT_PREFIX: &str = "project:";
+
+/// Isi .env (tanpa interpolasi) jadi map; baris terakhir menang.
+pub fn parse_dotenv(text: &str) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    for l in text.lines() {
+        let l = l.trim();
+        if l.is_empty() || l.starts_with('#') {
+            continue;
+        }
+        let l = l.strip_prefix("export ").unwrap_or(l);
+        let Some((k, _)) = l.split_once('=') else { continue };
+        let k = k.trim();
+        if let Some(v) = crate::laravel_tools::queue::dotenv_value(l, k) {
+            out.insert(k.to_string(), v);
+        }
+    }
+    out
+}
+
+/// Koneksi dari variabel DB_* Laravel. Hasil: (input, password).
+pub fn from_env(vars: &BTreeMap<String, String>, project_dir: &Path) -> Option<(ConnectionInput, String)> {
+    let get = |k: &str| vars.get(k).map(|v| v.trim().to_string()).filter(|v| !v.is_empty());
+    let kind = match get("DB_CONNECTION")?.to_ascii_lowercase().as_str() {
+        "mysql" => DbKind::Mysql,
+        "mariadb" => DbKind::Mariadb,
+        "pgsql" | "postgres" | "postgresql" => DbKind::Postgres,
+        "sqlite" => DbKind::Sqlite,
+        _ => return None,
+    };
+    let production = get("APP_ENV").is_some_and(|e| e.eq_ignore_ascii_case("production"));
+    if kind == DbKind::Sqlite {
+        let db = get("DB_DATABASE").unwrap_or_else(|| "database/database.sqlite".into());
+        let p = Path::new(&db);
+        let full = if p.is_absolute() || db == ":memory:" { p.to_path_buf() } else { project_dir.join(p) };
+        return Some((
+            ConnectionInput {
+                id: None,
+                name: String::new(),
+                kind,
+                host: String::new(),
+                port: None,
+                user: String::new(),
+                database: full.to_string_lossy().to_string(),
+                production,
+                color: None,
+                group: None,
+                tunnel: None,
+                tls: TlsMode::Off,
+            },
+            String::new(),
+        ));
+    }
+    let port = get("DB_PORT").and_then(|p| p.parse().ok()).or(default_port(kind));
+    let user = get("DB_USERNAME").unwrap_or_else(|| if kind == DbKind::Postgres { "postgres".into() } else { "root".into() });
+    Some((
+        ConnectionInput {
+            id: None,
+            name: String::new(),
+            kind,
+            host: get("DB_HOST").unwrap_or_else(|| "127.0.0.1".into()),
+            port,
+            user,
+            database: get("DB_DATABASE").unwrap_or_else(|| "laravel".into()),
+            production,
+            color: None,
+            group: None,
+            tunnel: None,
+            tls: TlsMode::Prefer,
+        },
+        vars.get("DB_PASSWORD").cloned().unwrap_or_default(),
+    ))
+}
+
+/// Variabel efektif project: `.env` lalu Environment Kova (yang dipasang Kova
+/// saat start menang, sama seperti dotenv Laravel yang tidak menimpa env).
+pub fn project_vars(p: &crate::commands::config::Project) -> BTreeMap<String, String> {
+    let mut vars = std::fs::read_to_string(Path::new(&p.path).join(".env")).map(|t| parse_dotenv(&t)).unwrap_or_default();
+    for (k, v) in p.effective_env() {
+        vars.insert(k, v);
+    }
+    vars
+}
+
+pub fn project_connection(p: &crate::commands::config::Project) -> Option<(Connection, String)> {
+    if p.path.trim().is_empty() {
+        return None;
+    }
+    let vars = project_vars(p);
+    let (input, password) = from_env(&vars, Path::new(&p.path))?;
+    let mut c = from_input(&input, format!("{}{}", PROJECT_PREFIX, p.id), Source::Project, None);
+    c.name = p.name.clone();
+    c.has_password = !password.is_empty();
+    c.project_id = Some(p.id.clone());
+    c.project_name = Some(p.name.clone());
+    c.env_file = Some(".env".into());
+    Some((c, password))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn vars(s: &str) -> BTreeMap<String, String> {
+        parse_dotenv(s)
+    }
+
+    #[test]
+    fn env_mysql() {
+        let v = vars("APP_ENV=local\nDB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_PORT=3307\nDB_DATABASE=acme_shop\nDB_USERNAME=acme\nDB_PASSWORD=\"s3cr#t\"\n");
+        let (i, pw) = from_env(&v, Path::new("/home/dev/acme-shop")).unwrap();
+        assert_eq!(i.kind, DbKind::Mysql);
+        assert_eq!(i.port, Some(3307));
+        assert_eq!(i.database, "acme_shop");
+        assert_eq!(i.user, "acme");
+        assert_eq!(pw, "s3cr#t");
+        assert!(!i.production);
+    }
+
+    #[test]
+    fn env_pgsql_defaults_and_production() {
+        let v = vars("APP_ENV=production\nDB_CONNECTION=pgsql\n# DB_HOST=10.0.0.1\n");
+        let (i, pw) = from_env(&v, Path::new("/home/dev/acme-api")).unwrap();
+        assert_eq!(i.kind, DbKind::Postgres);
+        assert_eq!(i.host, "127.0.0.1");
+        assert_eq!(i.port, Some(5432));
+        assert_eq!(i.user, "postgres");
+        assert_eq!(pw, "");
+        assert!(i.production);
+    }
+
+    #[test]
+    fn env_sqlite_relative_and_absolute() {
+        let (i, _) = from_env(&vars("DB_CONNECTION=sqlite\n"), Path::new("/home/dev/analytics")).unwrap();
+        assert_eq!(Path::new(&i.database), Path::new("/home/dev/analytics/database/database.sqlite"));
+        let (i, _) = from_env(&vars("DB_CONNECTION=sqlite\nDB_DATABASE=/var/data/app.db\n"), Path::new("/home/dev/analytics")).unwrap();
+        assert_eq!(i.database, "/var/data/app.db");
+        assert!(from_env(&vars("DB_CONNECTION=sqlsrv\n"), Path::new("/x")).is_none());
+        assert!(from_env(&vars("APP_NAME=x\n"), Path::new("/x")).is_none());
+    }
+
+    #[test]
+    fn store_roundtrip_has_no_secrets() {
+        let dir = std::env::temp_dir().join(format!("kova-db-store-{}", new_id()));
+        let p = dir.join(FILE);
+        let input = ConnectionInput {
+            id: None,
+            name: "acme-shop".into(),
+            kind: DbKind::Mysql,
+            host: "localhost".into(),
+            port: Some(3306),
+            user: "root".into(),
+            database: "acme_shop".into(),
+            production: false,
+            color: None,
+            group: Some(" ".into()),
+            tunnel: None,
+            tls: TlsMode::Prefer,
+        };
+        let mut c = from_input(&input, new_id(), Source::Saved, None);
+        c.has_password = true;
+        save(&p, &[c.clone()]).unwrap();
+        let raw = std::fs::read_to_string(&p).unwrap();
+        assert!(!raw.to_lowercase().contains("\"password\""));
+        let back = load(&p);
+        assert_eq!(back.len(), 1);
+        assert_eq!(back[0].id, c.id);
+        assert_eq!(back[0].group, None);
+        assert!(same_target(&input, &back[0]));
+        let mut other = input.clone();
+        other.host = "127.0.0.1".into();
+        other.port = None;
+        assert!(same_target(&other, &back[0]));
+        other.database = "billing".into();
+        assert!(!same_target(&other, &back[0]));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}

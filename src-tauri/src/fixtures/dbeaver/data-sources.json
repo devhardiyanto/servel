@@ -1,0 +1,81 @@
+{
+	"folders": {
+		"Work": {}
+	},
+	"connections": {
+		"mysql8-18a1c2d3e4f-1a2b3c4d5e6f7a8b": {
+			"provider": "mysql",
+			"driver": "mysql8",
+			"name": "acme-shop local",
+			"save-password": true,
+			"folder": "Work",
+			"configuration": {
+				"host": "localhost",
+				"port": "3306",
+				"database": "acme_shop",
+				"url": "jdbc:mysql://localhost:3306/acme_shop",
+				"configurationType": "MANUAL",
+				"type": "dev",
+				"auth-model": "native"
+			}
+		},
+		"postgres-jdbc-18a1c2d3e50-2b3c4d5e6f7a8b9c": {
+			"provider": "postgresql",
+			"driver": "postgres-jdbc",
+			"name": "analytics prod",
+			"save-password": true,
+			"configuration": {
+				"host": "10.0.0.12",
+				"port": "5432",
+				"database": "analytics",
+				"url": "jdbc:postgresql://10.0.0.12:5432/analytics",
+				"type": "prod",
+				"auth-model": "native",
+				"handlers": {
+					"ssh_tunnel": {
+						"type": "TUNNEL",
+						"enabled": true,
+						"save-password": true,
+						"properties": {
+							"host": "bastion.acme.test",
+							"port": 22,
+							"authType": "PUBLIC_KEY",
+							"keyPath": "/home/dev/.ssh/id_ed25519"
+						}
+					}
+				}
+			}
+		},
+		"sqlite_jdbc-18a1c2d3e51-3c4d5e6f7a8b9c0d": {
+			"provider": "generic",
+			"driver": "sqlite_jdbc",
+			"name": "billing-worker cache",
+			"configuration": {
+				"url": "jdbc:sqlite:/home/dev/billing-worker/cache.db",
+				"type": "dev"
+			}
+		},
+		"mysql8-18a1c2d3e52-4d5e6f7a8b9c0d1e": {
+			"provider": "mysql",
+			"driver": "mariaDB",
+			"name": "acme-api maria",
+			"configuration": {
+				"host": "127.0.0.1",
+				"port": 3307,
+				"database": "acme_api",
+				"type": "test"
+			}
+		},
+		"oracle_thin-18a1c2d3e53-5e6f7a8b9c0d1e2f": {
+			"provider": "oracle",
+			"driver": "oracle_thin",
+			"name": "legacy erp",
+			"configuration": {
+				"host": "erp.acme.test",
+				"port": "1521",
+				"database": "ERP",
+				"type": "prod"
+			}
+		}
+	}
+}
