@@ -53,6 +53,7 @@ namespace {
         public $listeners = [];
         public function listen($name, $fn) { $this->listeners[$name][] = $fn; }
         public function fire($name, $event) { foreach ($this->listeners[$name] ?? [] as $fn) { $fn($event); } }
+        public function fireWild($name, $payload) { foreach ($this->listeners['composing:*'] ?? [] as $fn) { $fn($name, $payload); } }
     }
     class FakeRequest
     {
@@ -71,6 +72,7 @@ namespace {
         public $terminating = [];
         public function __construct() { $this->events = new FakeEvents(); $this->handler = new FakeHandler(); }
         public function runningInConsole() { return false; }
+        public function basePath() { return __DIR__; }
         public function bound($k) { return $k === 'request'; }
         public function make($k) { return $this->handler; }
         public function terminating($fn) { $this->terminating[] = $fn; }
@@ -85,6 +87,15 @@ namespace {
     $app = new FakeApp();
     (new Kova\Inspector\InspectorServiceProvider($app))->boot();
 
+    $app->events->fire('Illuminate\Routing\Events\RouteMatched', (object) ['route' => new class {
+        public function getActionName() { return 'App\\Http\\Controllers\\UserController@index'; }
+        public function getName() { return 'users.index'; }
+    }]);
+    $app->events->fireWild('composing: users.index', [new class {
+        public function name() { return 'users.index'; }
+        public function getPath() { return __DIR__ . '/resources/views/users/index.blade.php'; }
+        public function getData() { return ['users' => new ArrayObject([1, 2]), 'title' => 'Users', '__env' => null]; }
+    }]);
     for ($i = 1; $i <= 3; $i++) {
         $app->events->fire('Illuminate\Database\Events\QueryExecuted', (object) [
             'sql' => 'select * from posts where user_id = ?',

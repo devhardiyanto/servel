@@ -24,6 +24,7 @@ import LogTail from '@/components/LogTail.vue'
 import LaravelLogPanel from '@/components/LaravelLogPanel.vue'
 import UiSegmented from '@/components/ui/UiSegmented.vue'
 import DumpsPanel from '@/components/DumpsPanel.vue'
+import ProfilePanel from '@/components/ProfilePanel.vue'
 import MailPanel from '@/components/MailPanel.vue'
 import { dumpsEnabled, loadDumpsEnabled, type DumpsStatus } from '@/composables/useDumps'
 import ProcessesPanel from '@/components/ProcessesPanel.vue'
@@ -678,12 +679,31 @@ const mailTab = computed(
 )
 watch(mailTab, (ok) => { if (!ok && tab.value === 'mail') tab.value = 'overview' })
 
+// Profile request (N-E): tab untuk project PHP. Tombol Profile next request di
+// Inspector pindah ke tab ini dan langsung merekam bila siap.
+const profileTab = ref(false)
+const profileArm = ref(false)
+async function checkProfile(): Promise<void> {
+  if (!p.value.path) {
+    profileTab.value = false
+    return
+  }
+  profileTab.value = await invoke<boolean>('profile_supported', { projectId: p.value.id }).catch(() => false)
+}
+watch([() => p.value.id, () => p.value.path], () => void checkProfile(), { immediate: true })
+watch(profileTab, (ok) => { if (!ok && tab.value === 'profile') tab.value = 'overview' })
+function profileNext(): void {
+  tab.value = 'profile'
+  profileArm.value = true
+}
+
 const tabs = computed(() => [
   { value: 'overview', label: 'Overview' },
   { value: 'env', label: 'Environment', badge: Object.keys(p.value.env ?? {}).length || undefined },
   { value: 'logs', label: 'Logs' },
   ...(dumpsSupported.value ? [{ value: 'dumps', label: 'Dumps', badge: dumpsCount.value || undefined }] : []),
   ...(mailTab.value ? [{ value: 'mail', label: 'Mail' }] : []),
+  ...(profileTab.value ? [{ value: 'profile', label: 'Profile' }] : []),
 ])
 </script>
 
@@ -1009,7 +1029,11 @@ const tabs = computed(() => [
     </div>
 
     <div v-else-if="tab === 'dumps' && dumpsSupported" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
-      <DumpsPanel :project="p" :running="up" @status="onDumpsStatus" />
+      <DumpsPanel :project="p" :running="up" :profile="profileTab" @status="onDumpsStatus" @profile="profileNext" />
+    </div>
+
+    <div v-else-if="tab === 'profile' && profileTab" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
+      <ProfilePanel :project="p" :running="up" :arm-request="profileArm" @restart="actions.restart(p)" @arm-handled="profileArm = false" />
     </div>
 
     <div v-else-if="tab === 'mail' && mailTab" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">

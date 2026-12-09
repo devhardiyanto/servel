@@ -787,7 +787,7 @@ Disepakati 1 Desember 2026 setelah UAT v3.29.0.
 
 ## Status per 24 November 2026
 
-Versi terbaru: **v3.33.0**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
+Versi terbaru: **v3.34.0**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
 
 ### Uji di perangkat (prioritas tinggi)
 
@@ -948,12 +948,12 @@ v3.31.0 (6 Desember 2026) berisi N-A1–N-A5 dan N-C1–N-C3. Sisa AX (pintu mas
 
 ### AZ · v3.34: Inspector Insights dan Profile request
 
-- [ ] **N-B1** Penanda query slow, duplicate, N+1 dengan saran perbaikan.
-- [ ] **N-B2** Filter "only slow", tab Views.
-- [ ] **N-B3** Request timeline (waterfall), Replay, Copy as curl.
-- [ ] **N-B4** Konfirmasi Replay untuk POST/PUT/DELETE.
-- [ ] **N-B5** Keadaan.
-- [ ] **N-E1–E3** Profile request: ekstensi profiler diunduh per versi PHP (pola PECL yang ada), aktif hanya untuk request yang diminta; flame graph dan tabel fungsi. Mulai dengan spike: xhprof atau SPX, dan dukungan Windows.
+- [x] **N-B1** Penanda query slow (ambang per project, bawaan 100 ms), duplicate (SQL dan binding sama), N+1 (SQL sama, binding beda, 3 kali atau lebih) dengan saran `with('relasi')` dan baris kode app yang menjalankannya (Open line).
+- [x] **N-B2** Only slow dan tab Views: view yang dirender, berapa kali, data yang dikirim (ringkasan tipe dan jumlah), Open file Blade. Waktu render per view belum diukur.
+- [x] **N-B3** Timeline (boot sampai route, query, view, mail dengan durasi, job, log, exception, response) dengan catatan bila mail atau query memakan setengah request; Replay ke `127.0.0.1:<port project>` saja (`dumps/replay.rs`, header `X-Kova-Replay`, hasilnya ditandai replay) dan Copy as curl.
+- [x] **N-B4** Konfirmasi Replay untuk selain GET (fokus awal Cancel), ringkasan body, header, cookie. Body di atas 64 KB atau upload file tidak direkam, jadi Replay mati untuk request itu.
+- [x] **N-B5** Keadaan: belum ada request (Open localhost), Only slow kosong (Set to 50 ms, Turn off), Replay gagal (dev server berhenti: Start and replay; 419: sesi kedaluwarsa). Uji: TC-AZ1 sampai TC-AZ10.
+- [x] **N-E1–E3** Profile request: ekstensi profiler diunduh per versi PHP (pola PECL yang ada), aktif hanya untuk request yang diminta; flame graph dan tabel fungsi. Mulai dengan spike: xhprof atau SPX, dan dukungan Windows. Selesai: spike memilih xhprof (build Windows di sumber PECL resmi, Apache 2.0; SPX tanpa build Windows dan GPL), catatan di `docs/testing/profile-spike.md`. Tab Profile per project PHP: Install xhprof (Windows, `pecl.rs`, php.ini tidak diubah; macOS/Linux lewat `pecl install`), saklar Load xhprof (ini milik Kova lewat `PHP_INI_SCAN_DIR`, stub prepend meneruskan ke prepend Dumps), Record next request dengan filter path, lewati aset, dan batas 5 menit (klaim `rename()` atomik, jadi hanya satu request). Rust (`profile/mod.rs`) membaca hasil `xhprof_disable()` menjadi tabel fungsi (calls, inclusive, exclusive, gabungan rekursi `@N`) dan flame graph SVG tanpa pustaka; klik fungsi membuka file:baris di Kova Editor. Tombol Profile next request di Inspector › Requests. Keadaan: belum terpasang, mengunduh, gagal unduh/tidak ada build, timeout, profil kosong, WSL/container tidak didukung. Menyimpang dari NE1: xhprof dimuat per project (saklar) karena ini hanya dibaca saat PHP mulai; perekaman tetap satu request. Test: TC-AZ20..TC-AZ39.
 
 ### BA · v3.35: Laravel tools
 
