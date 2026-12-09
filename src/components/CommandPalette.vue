@@ -15,6 +15,9 @@ import ServiceLogo from '@/components/ui/ServiceLogo.vue'
 import { filterCommands, projectCommandMeta, type PaletteCommand } from '@/utils/palette'
 import { groupIdOf, orderedProjects } from '@/utils/projectGroups'
 import type { ViewName } from '@/types/navigation'
+import { useArtisan } from '@/composables/useArtisan'
+import { matchCommand } from '@/utils/artisan'
+import type { Project } from '@/types/mise'
 
 const props = defineProps<{ view?: ViewName | null }>()
 const emit = defineEmits<{ go: [view: ViewName] }>()
@@ -133,13 +136,45 @@ const commands = computed<PaletteCommand[]>(() => {
     })
   }
 
+  list.push({ id: 'artisan', label: 'Artisan…', group: 'Laravel', keywords: 'php artisan make migrate command', run: () => { query.value = 'artisan '; throw new Error('__keep_open') } })
   for (const v of VIEWS) {
     list.push({ id: `go-${v.id}`, label: `Go to ${v.label}`, group: 'Navigate', keywords: 'open show view', run: () => emit('go', v.id) })
   }
   return list
 })
 
-const results = computed(() => filterCommands(commands.value, query.value))
+// ---------- ND1: `artisan …` menampilkan perintah Artisan project terpilih
+const art = useArtisan()
+const artisanMode = computed(() => /^artisan(\s|$)/i.test(query.value.trimStart()))
+const artisanQuery = computed(() => query.value.trimStart().replace(/^artisan\s*/i, ''))
+/** Project untuk Artisan: yang dipilih di Projects bila Laravel, lalu Laravel yang berjalan, lalu Laravel pertama. */
+const artisanProject = computed<Project | null>(() => {
+  const laravel = config.value.projects.filter((p) => !!p.path && /laravel/i.test(p.kind ?? ''))
+  const sel = laravel.find((p) => p.id === actions.selectedProjectId.value)
+  return sel ?? laravel.find((p) => isActive(projectRt.stateOf(p.id))) ?? laravel[0] ?? null
+})
+watch(artisanMode, (on) => {
+  if (on && artisanProject.value) void art.load(artisanProject.value)
+})
+const artisanResults = computed<PaletteCommand[]>(() => {
+  const p = artisanProject.value
+  if (!p) return []
+  const list = art.lists.value[p.id] ?? []
+  const q = artisanQuery.value
+  const recent = q ? [] : art.recent(p.id).map((r) => list.find((c) => c.name === r.name)).filter((c): c is NonNullable<typeof c> => !!c)
+  const rest = list.filter((c) => matchCommand(c, q) && !recent.includes(c))
+  return [...recent, ...rest].slice(0, 60).map((c, i) => ({
+    id: `artisan-${c.name}`,
+    label: c.name,
+    group: i < recent.length ? `Recent · ${c.description}` : c.description || 'Artisan',
+    keywords: '',
+    run: () => {
+      art.target.value = { project: p, cmd: c }
+    },
+  }))
+})
+
+const results = computed(() => (artisanMode.value ? artisanResults.value : filterCommands(commands.value, query.value)))
 
 watch(query, () => { active.value = 0 })
 watch(results, (r) => { if (active.value >= r.length) active.value = Math.max(0, r.length - 1) })
@@ -164,6 +199,8 @@ async function run(cmd: PaletteCommand | undefined): Promise<void> {
     await cmd.run()
     hide()
   } catch (err) {
+    // "Artisan…" hanya mengganti isi kotak; palet tetap terbuka.
+    if (String(err).includes('__keep_open')) return
     error.value = String(err)
   }
 }
@@ -228,12 +265,23 @@ defineExpose({ show })
           <span class="cp-label"><FrameworkLogo v-if="cmd.kind" class="cp-logo" :kind="cmd.kind" :size="13" /><ServiceLogo v-else-if="cmd.service" class="cp-logo" :id="cmd.service" :size="13" />{{ cmd.label }}</span>
           <span class="cp-group">{{ cmd.group }}</span>
         </li>
-        <li v-if="results.length === 0" class="cp-empty">No command matches "{{ query }}".</li>
+        <template v-if="artisanMode && results.length === 0">
+          <li v-if="!artisanProject" class="cp-empty">No Laravel project in Kova. Add one to run Artisan commands here.</li>
+          <li v-else-if="art.loading.value === artisanProject.id" class="cp-empty" role="status">
+            Running php artisan list --format=json in {{ artisanProject.name }}. First time per project only; Kova reuses the list until composer.lock changes.
+          </li>
+          <li v-else-if="art.errors.value[artisanProject.id]" class="cp-empty cp-empty--err">
+            {{ artisanProject.name }} didn't boot, so Artisan has no commands: {{ art.errors.value[artisanProject.id].replace(/^boot: /, '') }}. Check Logs › Laravel log.
+          </li>
+          <li v-else class="cp-empty">No Artisan command matches "{{ artisanQuery }}" in {{ artisanProject.name }}.</li>
+        </template>
+        <li v-else-if="results.length === 0" class="cp-empty">No command matches "{{ query }}".</li>
       </ul>
       <p v-if="error" class="cp-error" role="alert">{{ error }}</p>
+      <p v-if="artisanMode && artisanProject" class="cp-ctx">Artisan in {{ artisanProject.name }} · from php artisan list, cached until composer.lock changes</p>
       <div class="cp-foot">
         <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
-        <span><kbd>Enter</kbd> run</span>
+        <span><kbd>Enter</kbd> {{ artisanMode ? 'open form' : 'run' }}</span>
         <span><kbd>Esc</kbd> close</span>
       </div>
     </div>
@@ -313,4 +361,6 @@ defineExpose({ show })
   font-size: var(--text-xs);
   color: var(--muted);
 }
+.cp-empty--err { color: var(--red); }
+.cp-ctx { margin: 0; padding: var(--space-1) var(--space-4); font-size: var(--text-xs); color: var(--faint); border-top: 1px solid var(--border); }
 </style>

@@ -22,6 +22,8 @@ const editingId = ref<string | null>(null)
 const removingId = ref<string | null>(null)
 /** Modal Add project. */
 const adding = ref(false)
+/** Project yang sedang dipilih di layar Projects (palet Artisan memakainya). */
+const selectedProjectId = ref<string | null>(null)
 /** Folder yang sudah dipilih untuk Add project (mis. "Add to Kova" dari editor); null = dialog folder. */
 const addingPath = ref<string | null>(null)
 /** Modal New project (dari template). */
@@ -42,7 +44,7 @@ const OPEN_TIMEOUT_MS = 180_000
 /** Project yang harus dipilih saat layar Projects dibuka (dari Logs). */
 const selectRequest = ref<string | null>(null)
 /** Tab panel detail; diubah dari luar ("Environment" di banner). */
-const detailTab = ref<'overview' | 'env' | 'logs' | 'dumps' | 'mail' | 'profile'>('overview')
+const detailTab = ref<'overview' | 'env' | 'logs' | 'dumps' | 'mail' | 'profile' | 'routes' | 'queue'>('overview')
 /**
  * Kelompok baru yang namanya sedang diketik (belum tersimpan). `projectId`
  * = project yang ikut dipindah setelah nama disimpan ("Move to group › New group…").
@@ -302,6 +304,7 @@ export function useProjectActions() {
     removingId,
     adding,
     addingPath,
+    selectedProjectId,
     creating,
     detailTab,
     selectRequest,

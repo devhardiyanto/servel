@@ -26,6 +26,8 @@ import UiSegmented from '@/components/ui/UiSegmented.vue'
 import DumpsPanel from '@/components/DumpsPanel.vue'
 import ProfilePanel from '@/components/ProfilePanel.vue'
 import MailPanel from '@/components/MailPanel.vue'
+import RoutesPanel from '@/components/RoutesPanel.vue'
+import QueuePanel from '@/components/QueuePanel.vue'
 import { dumpsEnabled, loadDumpsEnabled, type DumpsStatus } from '@/composables/useDumps'
 import ProcessesPanel from '@/components/ProcessesPanel.vue'
 import DebugSection from '@/components/DebugSection.vue'
@@ -697,6 +699,14 @@ function profileNext(): void {
   profileArm.value = true
 }
 
+// BA N-D3/N-D4: Routes dan Queue untuk project Laravel di PC ini.
+const laravelTools = computed(() => laravelProject.value && !p.value.wsl)
+watch(laravelTools, (ok) => { if (!ok && (tab.value === 'routes' || tab.value === 'queue')) tab.value = 'overview' })
+function showLaravelLog(): void {
+  logSource.value = 'laravel'
+  tab.value = 'logs'
+}
+
 const tabs = computed(() => [
   { value: 'overview', label: 'Overview' },
   { value: 'env', label: 'Environment', badge: Object.keys(p.value.env ?? {}).length || undefined },
@@ -704,6 +714,7 @@ const tabs = computed(() => [
   ...(dumpsSupported.value ? [{ value: 'dumps', label: 'Dumps', badge: dumpsCount.value || undefined }] : []),
   ...(mailTab.value ? [{ value: 'mail', label: 'Mail' }] : []),
   ...(profileTab.value ? [{ value: 'profile', label: 'Profile' }] : []),
+  ...(laravelTools.value ? [{ value: 'routes', label: 'Routes' }, { value: 'queue', label: 'Queue' }] : []),
 ])
 </script>
 
@@ -1034,6 +1045,14 @@ const tabs = computed(() => [
 
     <div v-else-if="tab === 'profile' && profileTab" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
       <ProfilePanel :project="p" :running="up" :arm-request="profileArm" @restart="actions.restart(p)" @arm-handled="profileArm = false" />
+    </div>
+
+    <div v-else-if="tab === 'routes' && laravelTools" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
+      <RoutesPanel :project="p" @laravel-log="showLaravelLog" />
+    </div>
+
+    <div v-else-if="tab === 'queue' && laravelTools" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
+      <QueuePanel :project="p" @laravel-log="showLaravelLog" @env="tab = 'env'" />
     </div>
 
     <div v-else-if="tab === 'mail' && mailTab" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">

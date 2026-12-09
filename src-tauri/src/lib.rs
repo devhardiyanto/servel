@@ -27,6 +27,8 @@ mod editor;
 mod heal;
 mod deeplink;
 mod laravel_log;
+mod artisan;
+mod laravel_tools;
 
 use crate::commands::util::LockExt;
 use std::collections::HashMap;
@@ -140,6 +142,7 @@ pub fn run() {
         .manage(sites::process::SiteProcs::default())
         .manage(sites::workers::Workers::default())
         .manage(dumps::Dumps::default())
+        .manage(artisan::ArtisanCache::default())
         .manage(doctor::Doctor::default())
         .manage(scaffold::Jobs::default())
         .manage(editor::EditorRoots::default())
@@ -171,6 +174,15 @@ pub fn run() {
             doctor::doctor_check,
             doctor::doctor_lock_stamp,
             laravel_log::laravel_log,
+            artisan::artisan_list,
+            artisan::artisan_run,
+            laravel_tools::routes::laravel_routes,
+            laravel_tools::routes::laravel_route_source,
+            laravel_tools::queue::laravel_queue_failed,
+            laravel_tools::queue::laravel_queue_retry,
+            laravel_tools::queue::laravel_queue_forget,
+            laravel_tools::queue::laravel_schedule_list,
+            laravel_tools::queue::laravel_schedule_run,
             doctor::doctor_fix,
             defender::defender_status,
             defender::defender_exclude,
