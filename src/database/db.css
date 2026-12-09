@@ -1,0 +1,99 @@
+/* Kova Database: kelas bersama komponen jendela (tombol, input, dialog,
+   tag). Semua warna dari tokens.css. Hanya berlaku di html.kova-db. */
+html.kova-db, html.kova-db body, html.kova-db #app { height: 100%; margin: 0; overflow: hidden; background: var(--bg); }
+.kova-db { --mono: var(--font-mono); }
+
+.kova-db .kd-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: var(--radius-xs); border: 1px solid var(--border-strong); background: var(--surface2); color: var(--text); font: 500 13px var(--font-sans); white-space: nowrap; }
+.kova-db .kd-btn:hover:not(:disabled) { background: var(--surface3); }
+.kova-db .kd-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.kova-db .kd-btn:disabled { opacity: .5; }
+.kova-db .kd-btn.sm { height: 26px; padding: 0 9px; font-size: 12px; }
+.kova-db .kd-btn.pri { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.kova-db .kd-btn.pri:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, white); }
+.kova-db .kd-btn.quiet { background: none; border-color: transparent; color: var(--muted); }
+.kova-db .kd-btn.quiet:hover:not(:disabled) { background: var(--surface2); color: var(--text); }
+.kova-db .kd-btn.danger { color: var(--red); border-color: rgba(241, 154, 154, .4); background: rgba(241, 154, 154, .08); }
+.kova-db .kd-btn.danger.solid { background: var(--red); border-color: var(--red); color: var(--bg); }
+.kova-db .kd-btn.danger.solid:hover:not(:disabled) { background: color-mix(in srgb, var(--red) 88%, white); }
+
+.kova-db .kd-ib { width: 26px; height: 26px; border: 0; border-radius: var(--radius-xs); background: none; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.kova-db .kd-ib:hover { background: var(--surface2); color: var(--text); }
+.kova-db .kd-ib:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.kova-db .kd-input { width: 100%; height: 30px; padding: 0 10px; border-radius: var(--radius-xs); border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); font: 13px var(--font-sans); }
+.kova-db .kd-input.mono { font: 12.5px var(--font-mono); }
+.kova-db .kd-input:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.kova-db .kd-input[aria-invalid="true"] { border-color: var(--red); }
+.kova-db select.kd-input { padding-right: 24px; }
+
+.kova-db .kd-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.kova-db .kd-f > label, .kova-db .kd-f > .lb { font-size: 12px; font-weight: 500; color: var(--muted); }
+.kova-db .kd-help { font-size: 12px; color: var(--muted); }
+.kova-db .kd-mono { font-family: var(--font-mono); }
+.kova-db .kd-faint { color: var(--faint); }
+.kova-db .kd-sp { flex: 1; }
+.kova-db .kd-row { display: flex; align-items: center; gap: 8px; }
+
+.kova-db .kd-seg { display: inline-flex; padding: 2px; border-radius: var(--radius-xs); background: var(--bg); border: 1px solid var(--border-strong); gap: 2px; flex-wrap: wrap; }
+.kova-db .kd-seg button { height: 24px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: var(--muted); font: 500 12px var(--font-sans); }
+.kova-db .kd-seg button[aria-checked="true"] { background: var(--surface3); color: var(--text); }
+.kova-db .kd-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.kova-db .kd-seg button:disabled { opacity: .5; }
+
+.kova-db .kd-check { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; }
+.kova-db .kd-check input[type="checkbox"] { width: 15px; height: 15px; margin: 2px 0 0; accent-color: var(--accent); }
+.kova-db .kd-tog { position: relative; width: 32px; height: 18px; flex: none; border-radius: 9px; border: 0; background: var(--surface3); padding: 0; margin-top: 1px; }
+.kova-db .kd-tog::after { content: ""; position: absolute; left: 3px; top: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--muted); transition: transform var(--dur-fast) var(--ease); }
+.kova-db .kd-tog[aria-checked="true"] { background: var(--accent); }
+.kova-db .kd-tog[aria-checked="true"]::after { transform: translateX(14px); background: var(--bg); }
+.kova-db .kd-tog.danger[aria-checked="true"] { background: var(--red); }
+.kova-db .kd-tog:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.kova-db .kd-sw { width: 10px; height: 10px; border-radius: 3px; flex: none; display: inline-block; }
+.kova-db .kd-tag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; font: 600 11px var(--font-sans); color: var(--muted); background: var(--surface2); white-space: nowrap; flex: none; }
+.kova-db .kd-tag.warn { color: var(--amber); background: rgba(240, 198, 116, .12); }
+.kova-db .kd-tag.err { color: var(--red); background: rgba(241, 154, 154, .14); }
+.kova-db .kd-tag.ok { color: var(--green); background: rgba(127, 214, 164, .12); }
+.kova-db .kd-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 11px; font: 600 12px var(--font-sans); }
+.kova-db .kd-chip.warn { color: var(--amber); background: rgba(240, 198, 116, .14); }
+
+.kova-db .kd-res { display: flex; align-items: center; gap: 8px; font-size: 12px; min-width: 0; }
+.kova-db .kd-res.ok { color: var(--green); }
+.kova-db .kd-res.err { color: var(--red); }
+
+.kova-db .kd-card { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); }
+.kova-db .kd-hl-row { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 10px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+.kova-db .kd-hl-row:last-child { border-bottom: 0; }
+
+.kova-db .kd-banner { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.kova-db .kd-banner .bx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.kova-db .kd-banner .bt { font-weight: 600; }
+.kova-db .kd-banner .bm { color: var(--muted); font-size: 12.5px; }
+.kova-db .kd-banner.err { background: rgba(241, 154, 154, .07); border-bottom-color: rgba(241, 154, 154, .35); }
+.kova-db .kd-banner.err .bt { color: var(--red); }
+.kova-db .kd-banner.warn { background: rgba(240, 198, 116, .06); border-bottom-color: rgba(240, 198, 116, .35); }
+
+.kova-db .kd-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px; min-height: 0; }
+.kova-db .kd-empty h3 { margin: 0; font-size: var(--text-lg); font-weight: 600; }
+.kova-db .kd-empty p { margin: 0; color: var(--muted); max-width: 460px; }
+
+.kova-db .kd-spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--surface3); border-top-color: var(--accent); animation: kd-spin .8s linear infinite; flex: none; display: inline-block; }
+@keyframes kd-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .kova-db .kd-spin { animation: none; border-top-color: var(--muted); } }
+
+.kova-db kbd, .kova-db .kd-kbd { font: 11px var(--font-sans); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border-strong); color: var(--muted); white-space: nowrap; }
+
+/* Dialog. `ke-scrim` ikut dipasang supaya menu bar tahu ada modal. */
+.kova-db .ke-scrim { position: fixed; inset: 0; z-index: 50; background: rgba(10, 11, 14, .62); display: flex; justify-content: center; align-items: flex-start; }
+.kova-db .kd-scrim { align-items: center; padding: 16px; }
+.kova-db .kd-dlg { width: min(760px, 100%); max-height: min(690px, calc(100vh - 32px)); border-radius: var(--radius-md); border: 1px solid var(--border-strong); background: var(--surface); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); display: flex; flex-direction: column; overflow: hidden; }
+.kova-db .kd-dh { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.kova-db .kd-dh h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.kova-db .kd-dbody { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+.kova-db .kd-df { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.kova-db .kd-pre { margin: 0; padding: 10px 12px; font: 12px/1.55 var(--font-mono); white-space: pre-wrap; word-break: break-word; font-variant-ligatures: none; color: var(--text); user-select: text; }
+
+/* Skeleton baris pohon dan grid. */
+.kova-db .kd-skel { display: flex; align-items: center; gap: 8px; height: 24px; }
+.kova-db input::placeholder { color: var(--dim); }
+.kova-db .kd-dlg:focus { outline: none; }

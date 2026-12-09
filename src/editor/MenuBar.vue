@@ -4,9 +4,10 @@
 // Alt (ditekan sendiri) atau F10 memfokuskan menu bar, Alt+huruf membuka
 // menunya, panah kiri/kanan pindah menu, atas/bawah pindah item, Esc kembali.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { MENUS, resolveMenu, menuForKey, type MenuEntry, type ShellCmd } from './menus'
+import { MENUS as EDITOR_MENUS, resolveMenu, menuForKey, type MenuDef, type MenuEntry, type ShellCmd } from './menus'
 
-const props = defineProps<{ commands: ShellCmd[] }>()
+// `menus`: jendela lain (Kova Database) memakai menu bar ini dengan isinya sendiri.
+const props = defineProps<{ commands: ShellCmd[]; menus?: MenuDef[] }>()
 const emit = defineEmits<{ quick: [prefix: string] }>()
 
 const root = ref<HTMLElement | null>(null)
@@ -17,7 +18,8 @@ const hint = ref(false)
 let returnTo: HTMLElement | null = null
 let altAlone = false
 
-const entries = computed<MenuEntry[]>(() => (open.value >= 0 ? resolveMenu(MENUS[open.value], props.commands) : []))
+const menuList = computed(() => props.menus ?? EDITOR_MENUS)
+const entries = computed<MenuEntry[]>(() => (open.value >= 0 ? resolveMenu(menuList.value[open.value], props.commands) : []))
 
 function barButtons(): HTMLButtonElement[] {
   return Array.from(root.value?.querySelectorAll<HTMLButtonElement>('.kmb-top') ?? [])
@@ -34,12 +36,12 @@ function remember(): void {
 }
 function focusBar(i: number): void {
   remember()
-  focusIdx.value = (i + MENUS.length) % MENUS.length
+  focusIdx.value = (i + menuList.value.length) % menuList.value.length
   void nextTick(() => barButtons()[focusIdx.value]?.focus())
 }
 async function openMenu(i: number, focus: 'first' | 'last' | 'none' = 'first'): Promise<void> {
   remember()
-  focusIdx.value = (i + MENUS.length) % MENUS.length
+  focusIdx.value = (i + menuList.value.length) % menuList.value.length
   open.value = focusIdx.value
   await nextTick()
   const list = items()
@@ -77,7 +79,7 @@ function barKey(e: KeyboardEvent, i: number): void {
     else focusBar(j)
   }
   else if (e.key === 'Home') focusBar(0)
-  else if (e.key === 'End') focusBar(MENUS.length - 1)
+  else if (e.key === 'End') focusBar(menuList.value.length - 1)
   else if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') void openMenu(i, 'first')
   else if (e.key === 'ArrowUp') void openMenu(i, 'last')
   else if (e.key === 'Escape') leave()
@@ -126,11 +128,11 @@ function onKeyDown(e: KeyboardEvent): void {
     return
   }
   if (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey && e.key.length === 1) {
-    const m = menuForKey(e.key)
+    const m = menuForKey(e.key, menuList.value)
     if (m) {
       e.preventDefault()
       hint.value = true
-      void openMenu(MENUS.indexOf(m), 'first')
+      void openMenu(menuList.value.indexOf(m), 'first')
     }
   }
 }
@@ -170,7 +172,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="kmb" role="menubar" aria-label="Menu bar" @focusout="onFocusOut">
-    <div v-for="(m, i) in MENUS" :key="m.id" class="kmb-w">
+    <div v-for="(m, i) in menuList" :key="m.id" class="kmb-w">
       <button
         type="button" class="kmb-top" role="menuitem" aria-haspopup="menu" :aria-expanded="open === i" :class="{ on: open === i }"
         :tabindex="i === focusIdx ? 0 : -1" :aria-keyshortcuts="`Alt+${m.mnemonic.toUpperCase()}`"
