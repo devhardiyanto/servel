@@ -13,7 +13,7 @@ import {
 import { colorCss, connectionUrl, groupConnections, isBrowsable, isRemote, kindLabel, matchesConnection } from '../connections'
 import {
   closeTab, confirm, connect, copyText, db, disconnect, editConnection, live, loadChildren, loadConnections, nodeId, openConnectionTab,
-  openObjectTab, openTable, refreshConnection, requestUnlock, tableRefFrom, tableTabId, tabCommands, toast, withWriteLock, writesLocked,
+  openDiagram, openObjectTab, openStructure, openTable, refreshConnection, requestUnlock, tableRefFrom, tableTabId, tabCommands, toast, withWriteLock, writesLocked,
 } from '../store'
 import { showMain } from '@/editor/api'
 
@@ -183,6 +183,10 @@ function onContext(e: MouseEvent, r: Extract<Row, { type: 'conn' | 'node' }>): v
 function openMenu(r: Extract<Row, { type: 'conn' | 'node' }>, x: number, y: number): void {
   if (r.type === 'conn') menu.value = { x, y, items: connMenu(r.conn), label: r.conn.name }
   else if (r.node.kind === 'table' || r.node.kind === 'view') menu.value = { x, y, items: tableMenu(r.conn, r.node), label: r.node.name }
+  else if (r.node.kind === 'database') menu.value = { x, y, label: r.node.name, items: [
+    { label: 'ER diagram', run: () => openDiagram(r.conn.id, r.node.path[0]) },
+    { label: 'Refresh', keys: 'F5', run: () => loadChildren(r.conn.id, r.node.path, true) },
+  ] }
   else if (r.node.hasChildren) menu.value = { x, y, label: r.node.name, items: [{ label: 'Refresh', keys: 'F5', run: () => loadChildren(r.conn.id, r.node.path, true) }] }
 }
 
@@ -256,7 +260,11 @@ function tableMenu(c: Connection, n: TreeNode): MenuItem[] {
     { label: 'Copy CREATE statement', run: () => copyDdl(c, n) },
     { label: '', sep: true },
   ]
-  if (n.kind === 'table') items.push({ label: 'Truncate…', run: () => truncate(c, n) })
+  if (n.kind === 'table') {
+    items.splice(1, 0, { label: 'Open structure', run: () => openStructure(c.id, ref) },
+      { label: 'ER diagram', run: () => openDiagram(c.id, ref.database, ref) })
+    items.push({ label: 'Truncate…', run: () => truncate(c, n) })
+  }
   items.push({ label: `Drop ${what}…`, run: () => drop(c, n) })
   return items
 }

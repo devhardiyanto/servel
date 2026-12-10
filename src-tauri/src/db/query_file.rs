@@ -70,7 +70,7 @@ pub async fn run(
         let started = Instant::now();
         let time = super::lock::now_ms();
         let result = conn.execute(query::Run { database: "", sql: &statement.sql, read_only: false,
-            transaction: false, expected: None, rollback: false, retain: false }, stop.clone()).await;
+            transaction: false, expected: None, rollback: false, retain: false, page_size: query::PAGE }, stop.clone()).await;
         let canceled = stop.stopped() && result.as_ref().err().is_some_and(|e| e.message == query::canceled().message);
         let status = QueryFileProgress {
             index, line: statement.line, sql: statement.sql.chars().take(220).collect(),
@@ -175,18 +175,18 @@ mod tests {
         let mut conn = query::QueryConnection::Lite(pool.acquire().await.unwrap());
         let stop = Arc::new(query::Stop::default());
         let write = conn.execute(query::Run { database: "", sql: "UPDATE customers SET score = 0", read_only: false,
-            transaction: true, expected: Some(1), rollback: false, retain: false }, stop.clone()).await;
+            transaction: true, expected: Some(1), rollback: false, retain: false, page_size: query::PAGE }, stop.clone()).await;
         assert!(write.err().unwrap().message.contains("Preview matched 1"));
         let score: i64 = sqlx::query_scalar("SELECT SUM(score) FROM customers").fetch_one(&pool).await.unwrap();
         assert_eq!(score, 30);
         let output = conn.execute(query::Run { database: "", sql: "WITH RECURSIVE x(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM x WHERE i<201) SELECT i FROM x",
-            read_only: true, transaction: false, expected: None, rollback: false, retain: true }, stop.clone()).await.unwrap();
+            read_only: true, transaction: false, expected: None, rollback: false, retain: true, page_size: query::PAGE }, stop.clone()).await.unwrap();
         assert_eq!((output.result.rows.len(), output.result.count, output.result.more), (200, 201, true));
         assert_eq!(output.page(1).unwrap(), [vec![CellValue::Int(201)]]);
         let signal = stop.clone();
         tokio::spawn(async move { tokio::time::sleep(std::time::Duration::from_millis(20)).await; signal.request(); });
         let canceled = conn.execute(query::Run { database: "", sql: "WITH RECURSIVE x(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM x) SELECT count(*) FROM x",
-            read_only: true, transaction: false, expected: None, rollback: false, retain: false }, stop.clone()).await;
+            read_only: true, transaction: false, expected: None, rollback: false, retain: false, page_size: query::PAGE }, stop.clone()).await;
         assert_eq!(canceled.err().unwrap().message, query::canceled().message);
     }
 }

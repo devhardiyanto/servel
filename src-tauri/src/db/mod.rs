@@ -25,3 +25,7 @@ mod query_history;
 mod query_explain;
 mod query_preview;
 mod query_file;
+
+mod schema_catalog;
+mod schema;
+mod migration;

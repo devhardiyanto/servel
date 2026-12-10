@@ -414,6 +414,13 @@ pub struct QueryPreferences {
     pub retention: usize,
     pub snippets: Vec<QuerySnippet>,
     pub confirm_writes: bool,
+    pub page_size: usize,
+    pub font_size: u8,
+    pub tab_size: u8,
+    pub unlock_minutes: u32,
+    pub theme: String,
+    pub metadata_completion: bool,
+    pub shortcuts: BTreeMap<String,String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -480,4 +487,85 @@ pub struct QueryFileText {
     pub text: String,
     pub first_line: usize,
     pub partial: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SchemaColumn {
+    pub name: String,
+    pub data_type: String,
+    pub nullable: bool,
+    pub default: Option<String>,
+    pub auto_increment: bool,
+    pub primary_key: bool,
+    pub comment: String,
+    pub editable: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SchemaIndex {
+    pub name: String,
+    pub columns: Vec<String>,
+    pub unique: bool,
+    pub editable: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SchemaForeignKey {
+    pub name: String,
+    pub columns: Vec<String>,
+    pub target_schema: Option<String>,
+    pub target_table: String,
+    pub target_columns: Vec<String>,
+    pub on_update: String,
+    pub on_delete: String,
+    pub editable: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TableSchema {
+    pub columns: Vec<SchemaColumn>,
+    pub indexes: Vec<SchemaIndex>,
+    pub foreign_keys: Vec<SchemaForeignKey>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SchemaEdit<T> {
+    pub original: Option<String>,
+    pub value: Option<T>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SchemaChanges {
+    pub columns: Vec<SchemaEdit<SchemaColumn>>,
+    pub indexes: Vec<SchemaEdit<SchemaIndex>>,
+    pub foreign_keys: Vec<SchemaEdit<SchemaForeignKey>>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiagramTable {
+    pub table: TableRef,
+    pub columns: Vec<SchemaColumn>,
+    pub foreign_keys: Vec<SchemaForeignKey>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiagramPosition {
+    pub table: String,
+    pub x: f64,
+    pub y: f64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MigrationProject {
+    pub id: String,
+    pub name: String,
 }

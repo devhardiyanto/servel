@@ -148,3 +148,39 @@ html.kova-db, html.kova-db body, html.kova-db #app { height: 100%; margin: 0; ov
 .kova-db .dq-file-log { max-height: 38vh; overflow: auto; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); }
 .kova-db .dq-file-log li { padding: 6px 9px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
 .kova-db .dq-file-error { color: var(--red); }
+
+/* Structure, diagram, and database preferences */
+.kova-db .bs-shell { display: flex; flex-direction: column; min-height: 0; min-width: 0; flex: 1; }
+.kova-db .bs-grid { flex: 1; overflow: auto; }
+.kova-db .bs-grid table { width: 100%; border-collapse: collapse; }
+.kova-db .bs-grid th, .kova-db .bs-grid td { padding: 5px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+.kova-db .bs-grid th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.kova-db .bs-grid input:not([type=checkbox]), .kova-db .bs-grid select { min-width: 92px; }
+.kova-db .bs-grid tr.changed { background: color-mix(in srgb,var(--amber) 17%,var(--bg)); }
+.kova-db .bs-grid tr.added { background: color-mix(in srgb,var(--green) 17%,var(--bg)); }
+.kova-db .bs-grid tr.deleted input, .kova-db .bs-grid tr.deleted select { text-decoration: line-through; opacity: .65; }
+.kova-db .bs-ddl { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); }
+.kova-db .bs-diagram { flex: 1; min-height: 0; width: 100%; touch-action: none; user-select: none; }
+.kova-db .bs-diagram [role=button] { cursor: grab; }
+.kova-db .bs-diagram [role=button]:focus-visible > rect { stroke: var(--accent); stroke-width: 4; }
+
+.kova-db .bs-settings { display: grid; grid-template-columns: minmax(145px, 205px) 1fr; flex: 1; min-height: 0; }
+.kova-db .bs-settings nav { padding: 12px; border-right: 1px solid var(--border); overflow: auto; }
+.kova-db .bs-settings nav a { display: block; color: var(--text); padding: 7px; }
+.kova-db .bs-settings-fields { display: block; min-width: 0; border: 0; margin: 0; padding: 12px 20px; overflow: auto; }
+.kova-db .bs-settings-fields section { border-bottom: 1px solid var(--border); margin-bottom: 16px; max-width: 640px; }
+.kova-db .bs-settings-fields h2 { margin: 0 0 8px; font-size: var(--text-md); }
+.kova-db .bs-settings-fields label { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.kova-db .bs-settings-fields .kd-input { width: 145px; }
+.kova-db .bs-settings-fields dl { display: grid; grid-template-columns: 1fr 1fr; row-gap: 6px; }
+.kova-db .bs-settings-fields dd { margin: 0; color: var(--muted); }
+.kova-db .da .dg { font-size: var(--db-font-size, 13px); }
+.kova-db .bs-light {
+  color-scheme: light;
+  --bg: #f6f7fa; --bg-sunken: #eceff4;
+  --surface: #fff; --surface2: #edf0f5; --surface3: #dfe5ee;
+  --text: #1b2330; --muted: #42536a; --faint: #56657a;
+  --border: #dce2ea; --border-strong: #b9c6d6;
+  --accent: #09618c; --green: #236b44; --red: #a33138; --amber: #815615;
+}
+.kova-db .kd-seg button[aria-pressed="true"] { background: var(--surface3); color: var(--text); }

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import { asDbError, dbQueryHistory, dbQueryHistoryClear, dbQueryPreferencesSave, type DbError, type QueryHistoryEntry, type QuerySnippet } from '../api'
+import { asDbError, dbQueryHistory, dbQueryHistoryClear, type DbError, type QueryHistoryEntry, type QuerySnippet } from '../api'
 import { confirm, connById, copyText, currentConn, db, openQueryTab, toast } from '../store'
-import { loadQueryPreferences, queryPreferences } from '../queryState'
+import { loadQueryPreferences, queryPreferences, saveQueryPreferences } from '../queryState'
 import Icon from './Icon.vue'
 
 const props = defineProps<{ view: 'history' | 'snippets' }>()
@@ -73,7 +73,7 @@ async function save(snippets = queryPreferences.value.snippets, limit = queryPre
   saving.value = true
   error.value = ''
   try {
-    queryPreferences.value = await dbQueryPreferencesSave({ retention: limit, snippets, confirmWrites })
+    await saveQueryPreferences({ retention: limit, snippets, confirmWrites })
     return true
   } catch (e) { error.value = asDbError(e).message; return false }
   finally { saving.value = false }

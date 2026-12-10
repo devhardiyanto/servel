@@ -219,7 +219,11 @@ export interface QueryHistoryEntry {
   connectionId: string; database: string; sql: string; time: number; ms: number; ok: boolean; rows: number | null
 }
 export interface QuerySnippet { prefix: string; body: string; enabled: boolean }
-export interface QueryPreferences { retention: number; snippets: QuerySnippet[]; confirmWrites: boolean }
+export interface QueryPreferences {
+  retention: number; snippets: QuerySnippet[]; confirmWrites: boolean; pageSize: number
+  fontSize: number; tabSize: number; unlockMinutes: number; theme: 'follow' | 'dark' | 'light'
+  metadataCompletion: boolean; shortcuts: Record<string, string>
+}
 
 export const dbQueryHistory = (id: string | null) => invoke<QueryHistoryEntry[]>('db_query_history', { id })
 export const dbQueryHistoryClear = (id: string | null) => invoke<void>('db_query_history_clear', { id })
@@ -253,3 +257,35 @@ export function dbQueryFileRun(key: string, id: string, database: string, path: 
 }
 export const dbQueryFileOpen = (path: string, line: number | null) => invoke<QueryFileText>('db_query_file_open', { path, line })
 export const dbQueryFileSave = (path: string, text: string) => invoke<void>('db_query_file_save', { path, text })
+
+export interface SchemaColumn {
+  name: string; dataType: string; nullable: boolean; default: string | null
+  autoIncrement: boolean; primaryKey: boolean; comment: string; editable: boolean
+}
+export interface SchemaIndex { name: string; columns: string[]; unique: boolean; editable: boolean }
+export interface SchemaForeignKey {
+  name: string; columns: string[]; targetSchema: string | null; targetTable: string; targetColumns: string[]
+  onUpdate: string; onDelete: string; editable: boolean
+}
+export interface TableSchema { columns: SchemaColumn[]; indexes: SchemaIndex[]; foreignKeys: SchemaForeignKey[] }
+export interface SchemaEdit<T> { original: string | null; value: T | null }
+export interface SchemaChanges {
+  columns: SchemaEdit<SchemaColumn>[]; indexes: SchemaEdit<SchemaIndex>[]; foreignKeys: SchemaEdit<SchemaForeignKey>[]
+}
+export interface MigrationProject { id: string; name: string }
+export interface DiagramTable { table: TableRef; columns: SchemaColumn[]; foreignKeys: SchemaForeignKey[] }
+export interface DiagramPosition { table: string; x: number; y: number }
+
+export const dbStructure = (id: string, table: TableRef) => invoke<TableSchema>('db_structure', { id, table })
+export const dbStructurePreview = (id: string, table: TableRef, expected: TableSchema, changes: SchemaChanges) =>
+  invoke<string[]>('db_structure_preview', { id, table, expected, changes })
+export const dbStructureApply = (id: string, table: TableRef, expected: TableSchema, changes: SchemaChanges, reviewed: string[]) =>
+  invoke<void>('db_structure_apply', { id, table, expected, changes, reviewed })
+export const dbMigrationProjects = (id: string) => invoke<MigrationProject[]>('db_migration_projects', { id })
+export const dbStructureMigration = (id: string, table: TableRef, expected: TableSchema, changes: SchemaChanges, projectId: string) =>
+  invoke<string>('db_structure_migration', { id, table, expected, changes, projectId })
+export const dbSchemaDiagram = (id: string, database: string) => invoke<DiagramTable[]>('db_schema_diagram', { id, database })
+export const dbDiagramPositions = (id: string, database: string) => invoke<DiagramPosition[]>('db_diagram_positions', { id, database })
+export const dbSaveDiagramPositions = (id: string, database: string, positions: DiagramPosition[]) =>
+  invoke<void>('db_diagram_positions_save', { id, database, positions })
+export const dbDiagramPng = (path: string, png: string) => invoke<void>('db_diagram_png', { path, png })

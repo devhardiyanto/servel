@@ -54,8 +54,8 @@ impl ResultFile {
         Ok(Self { data: BufWriter::new(tempfile::tempfile().map_err(io)?), pages: vec![], position: 0 })
     }
 
-    fn push(&mut self, row: &QueryRow, index: u64) -> DbResult<()> {
-        if index.is_multiple_of(PAGE as u64) { self.pages.push(self.position); }
+    fn push(&mut self, row: &QueryRow, index: u64, page_size: usize) -> DbResult<()> {
+        if index.is_multiple_of(page_size as u64) { self.pages.push(self.position); }
         let bytes = serde_json::to_vec(row).map_err(io)?;
         self.data.write_all(&bytes).and_then(|_| self.data.write_all(b"\n")).map_err(io)?;
         self.position += bytes.len() as u64 + 1;
@@ -67,6 +67,7 @@ pub struct StoredResult {
     pub result: QueryResult,
     pub dialect: Dialect,
     file: Option<Mutex<ResultFile>>,
+    page_size: usize,
 }
 
 fn cells(row: QueryRow, truncate: bool) -> Vec<CellValue> {
@@ -79,7 +80,7 @@ impl StoredResult {
         let mut file = file.lock().map_err(io)?;
         let Some(&position) = file.pages.get(index) else { return Ok(vec![]) };
         file.data.seek(SeekFrom::Start(position)).map_err(io)?;
-        BufReader::new(file.data.get_mut()).lines().take(PAGE)
+        BufReader::new(file.data.get_mut()).lines().take(self.page_size)
             .map(|line| serde_json::from_str::<QueryRow>(&line.map_err(io)?).map(|row| cells(row, true)).map_err(io)).collect()
     }
 
@@ -107,11 +108,12 @@ struct Collector {
     count: u64,
     file: Option<ResultFile>,
     retain: bool,
+    page_size: usize,
 }
 
 impl Collector {
-    fn new(retain: bool) -> Self {
-        Self { columns: vec![], rows: vec![], affected: 0, count: 0, file: None, retain }
+    fn new(retain: bool, page_size: usize) -> Self {
+        Self { columns: vec![], rows: vec![], affected: 0, count: 0, file: None, retain, page_size }
     }
 
     fn columns<C: sqlx::Column>(&mut self, columns: &[C]) {
@@ -124,9 +126,9 @@ impl Collector {
     fn row(&mut self, row: QueryRow) -> DbResult<()> {
         if self.retain {
             if self.file.is_none() { self.file = Some(ResultFile::new()?); }
-            if let Some(file) = &mut self.file { file.push(&row, self.count)?; }
+            if let Some(file) = &mut self.file { file.push(&row, self.count, self.page_size)?; }
         }
-        if self.count < PAGE as u64 { self.rows.push(cells(row, self.retain)); }
+        if self.count < self.page_size as u64 { self.rows.push(cells(row, self.retain)); }
         self.count += 1;
         Ok(())
     }
@@ -138,8 +140,8 @@ impl Collector {
         if let Some(file) = &mut self.file { file.data.flush().map_err(io)?; }
         Ok(StoredResult {
             result: QueryResult { columns: self.columns, rows: self.rows, affected: self.affected,
-                count: self.count, more: self.retain && self.count > PAGE as u64, ms },
-            dialect, file: self.file.map(Mutex::new),
+                count: self.count, more: self.retain && self.count > self.page_size as u64, ms },
+            dialect, file: self.file.map(Mutex::new), page_size: self.page_size,
         })
     }
 }
@@ -211,6 +213,7 @@ pub struct Run<'a> {
     pub expected: Option<u64>,
     pub rollback: bool,
     pub retain: bool,
+    pub page_size: usize,
 }
 
 pub enum QueryConnection {
@@ -267,7 +270,7 @@ impl QueryConnection {
             let dialect = match &self {
                 Self::My(..) => Dialect::Mysql, Self::Pg(..) => Dialect::Postgres, Self::Lite(..) => Dialect::Sqlite,
             };
-            let mut out = Collector::new(run.retain);
+            let mut out = Collector::new(run.retain, run.page_size.clamp(1, 1000));
             if stop.stopped() { return Err(canceled()); }
 
             // Cancel memakai koneksi fisik kedua. Koneksi query tetap eksklusif

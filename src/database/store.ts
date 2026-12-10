@@ -13,7 +13,7 @@ import { invalidateCompletion } from './queryState'
 export type LiveStatus = 'idle' | 'connecting' | 'connected' | 'error'
 export interface Live { status: LiveStatus; serverVersion: string | null; error: DbError | null; test: TestResult | null; testing: boolean }
 
-export type TabKind = 'welcome' | 'connection' | 'object' | 'table' | 'search' | 'query'
+export type TabKind = 'welcome' | 'connection' | 'object' | 'table' | 'search' | 'query' | 'structure' | 'diagram' | 'settings'
 export interface Tab {
   id: string
   kind: TabKind
@@ -33,6 +33,7 @@ export interface Tab {
   queryFirstLine?: number
   queryPartial?: boolean
   querySavedText?: string
+  suggestedIndex?: { name: string; column: string }
 }
 
 export interface NodeState { loading: boolean; items: TreeNode[] | null; error: DbError | null }
@@ -57,6 +58,7 @@ export interface TabCommands {
   formatQuery?: () => void
   explainQuery?: () => void
   previewQuery?: () => void
+  toggleResults?: () => void
   running?: () => boolean
   dispose?: () => void
   discard?: () => void
@@ -270,6 +272,18 @@ export function openTable(connId: string, table: TableRef, focusColumn?: string)
   openTab({ id: tableTabId(connId, table), kind: 'table', title: table.name, connId, table, focusColumn })
 }
 
+export function openStructure(connId: string, table: TableRef, suggestedIndex?: Tab['suggestedIndex']): void {
+  openTab({ id: `structure:${tableTabId(connId,table)}`, kind: 'structure', title: `${table.name} · Structure`, connId, table, suggestedIndex })
+}
+
+export function openDatabaseSettings(): void {
+  openTab({ id: 'db-settings', kind: 'settings', title: 'Settings', connId: null })
+}
+
+export function openDiagram(connId: string, database: string, table?: TableRef): void {
+  openTab({ id: `erd:${nodeId(connId,[database])}`, kind: 'diagram', title: `${database} · ER diagram`, connId, path: [database], table })
+}
+
 let queryNumber = 0
 export function openQueryTab(sql = '', connId = currentConn()?.id ?? null, database = '', path?: string, line?: number, firstLine?: number, partial = false): void {
   queryNumber += 1
@@ -284,7 +298,7 @@ export function openSearchTab(): void {
 /** Tutup tab. Tab dengan perubahan grid meminta konfirmasi dulu. */
 export async function closeTab(id: string): Promise<void> {
   if (tabCommands.get(id)?.running?.()) {
-    toast('Stop the running query before closing this tab.')
+    toast('Wait for the current operation before closing this tab.')
     return
   }
   const query = db.tabs.find((t) => t.id === id)?.kind === 'query'

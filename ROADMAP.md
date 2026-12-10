@@ -980,19 +980,19 @@ v3.36.0 (9 Desember 2026). Jendela Kova Database (`src/database/`, `src-tauri/sr
 
 - [x] **KD-Q1** Editor SQL (CodeMirror yang sama dengan Kova Editor) dengan autocomplete dari skema.
 - [x] **KD-Q2** History per koneksi (bawaan 1000) dan snippet.
-- [x] **KD-Q3** EXPLAIN sebagai pohon, saran index disalin sampai Structure tersedia di BD.
+- [x] **KD-Q3** EXPLAIN sebagai pohon; di BD, Suggest index membuka rancangan index di Structure.
 - [x] **KD-Q4** Preview perubahan: UPDATE/DELETE dijalankan dulu sebagai SELECT, jumlah baris dikonfirmasi.
 - [x] **KD-Q5** File `.sql`: buka, simpan, jalankan sebagian.
 
 ### BD · v3.38: Kova Database 3, schema, Redis, MongoDB, tab project
 
-- [ ] **KD-S1** Structure editor; project Laravel menghasilkan migration, selain itu ALTER.
-- [ ] **KD-S2** ER diagram.
+- [x] **KD-S1** Structure editor; project Laravel menghasilkan migration, selain itu ALTER.
+- [x] **KD-S2** ER diagram.
 - [ ] **KD-S3** Schema diff dengan sync SQL (production: lewat kunci X1).
 - [ ] **KD-S4** Data compare dan transfer.
 - [ ] **KD-S5** Import CSV/Excel.
 - [ ] **KD-R1, R2** Redis (SCAN, TTL, semua tipe) dan MongoDB (dokumen, filter).
-- [ ] **KD-X3** Settings Kova Database, termasuk pintasan keyboard sesuai artboard X3 (disetujui pemilik, 6 Desember 2026).
+- [x] **KD-X3** Settings Kova Database, termasuk pintasan keyboard sesuai artboard X3 (disetujui pemilik, 6 Desember 2026).
 - [ ] **N-F1–F10** Tab Database di detail project tetap ada sebagai tampilan cepat, dengan tombol Open in Kova Database (keputusan pemilik, 6 Desember 2026).
 
 ### BE · v3.39: Kova Editor KE2, Source Control

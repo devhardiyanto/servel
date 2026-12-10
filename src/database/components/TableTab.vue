@@ -16,7 +16,7 @@ import {
   addInsert, emptyBuffer, isDeleted, keyId, markDeleted, removeInsert, rowKey, setCell, setInsertCell, summarize, summaryText, toChanges, toggleDelete, changesLabel,
 } from '../editBuffer'
 import { formatOrderBy, formatWhere, parseOrderBy, parseWhere, quoteIdent, quoteValue, toggleSort, withFilter } from '../filterText'
-import { connById, copyText, db, requestUnlock, tabCommands, toast, writesLocked, type Tab } from '../store'
+import { connById, copyText, db, openStructure, requestUnlock, tabCommands, toast, writesLocked, type Tab } from '../store'
 import { MAX_RETRIES, retryDelay } from '../timing'
 
 const props = defineProps<{ tab: Tab }>()
@@ -314,6 +314,10 @@ function onEsc(e: KeyboardEvent): void {
 
 <template>
   <div class="tt" @keydown="onEsc">
+    <div v-if="table.kind === 'table'" class="dq-toolbar">
+      <strong>Data</strong>
+      <button class="kd-btn quiet sm" type="button" @click="openStructure(connId, table)">Structure</button>
+    </div>
     <div v-if="conn?.production && locked" class="kd-banner err">
       <div class="bx">
         <span class="bt">{{ conn.name }} is a production connection. Writes are locked.</span>

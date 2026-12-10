@@ -11,7 +11,7 @@ fn dialect(kind: DbKind) -> DbResult<Dialect> {
     Dialect::of(kind).ok_or_else(|| DbError::new(DbErrorKind::Unsupported, "Choose a SQL connection."))
 }
 
-async fn query_session(app: &AppHandle, state: &DbState, id: &str, database: &str) -> DbResult<Arc<Session>> {
+pub(super) async fn query_session(app: &AppHandle, state: &DbState, id: &str, database: &str) -> DbResult<Arc<Session>> {
     let mut conn = resolve(app, id)?;
     if conn.kind == DbKind::Postgres && !database.is_empty() && database != conn.database {
         conn.database = database.into();
@@ -85,11 +85,14 @@ pub async fn db_query_execute(app: AppHandle, state: State<'_, DbState>, key: St
     if !read_only { state.locks.check_write(&id, conn.production)?; }
     let s = query_session(&app, &state, &id, &database).await?;
     if !read_only { state.locks.check_write(&id, resolve(&app, &id)?.production)?; }
+    let prefs = {
+        let _lock = state.history_file.lock().map_err(query::io)?;
+        query_history::preferences(&query_data(&app)?)?
+    };
     let expected = if let Some(token) = approval {
         take_approval(&state, &token, &id, &database, &sql)?
     } else {
-        let _lock = state.history_file.lock().map_err(query::io)?;
-        if query_preview::confirm_write(d, &sql) && query_history::preferences(&query_data(&app)?)?.confirm_writes {
+        if query_preview::confirm_write(d, &sql) && prefs.confirm_writes {
             return Err(DbError::new(DbErrorKind::Sql, "Preview and confirm this write before running it."));
         }
         None
@@ -97,7 +100,7 @@ pub async fn db_query_execute(app: AppHandle, state: State<'_, DbState>, key: St
     let time = lock::now_ms();
     let started = Instant::now();
     let execution = s.execute_query(query::Run { database: &database, sql: &sql, read_only,
-        transaction: expected.is_some(), expected, rollback: false, retain: true }, &job.stop).await;
+        transaction: expected.is_some(), expected, rollback: false, retain: true, page_size: prefs.page_size }, &job.stop).await;
     record_query(&app, &state, &id, &database, &sql, time, started, &execution);
     let out = execution?;
     let result = out.result.clone();
@@ -208,7 +211,7 @@ pub async fn db_query_explain(app: AppHandle, state: State<'_, DbState>, key: St
     let time = lock::now_ms();
     let started = Instant::now();
     let result = s.execute_query(query::Run { database: &database, sql: &statement, read_only: !rollback,
-        transaction: rollback, expected: None, rollback, retain: false }, &job.stop).await;
+        transaction: rollback, expected: None, rollback, retain: false, page_size: query::PAGE }, &job.stop).await;
     record_query(&app, &state, &id, &database, &statement, time, started, &result);
     let out = result?;
     query_explain::parse(d, &out.result.rows, out.result.ms, analyze)
@@ -258,7 +261,7 @@ pub async fn db_query_preview(app: AppHandle, state: State<'_, DbState>, key: St
             } else { true };
             if can_preview {
                 let result = s.execute_query(query::Run { database: &database, sql: &plan.sql, read_only: true,
-                    transaction: false, expected: None, rollback: false, retain: false }, &job.stop).await;
+                    transaction: false, expected: None, rollback: false, retain: false, page_size: query::PAGE }, &job.stop).await;
                 match result {
                     Ok(result) => {
                         preview.sql = Some(plan.sql);

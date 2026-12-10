@@ -4,7 +4,7 @@ use super::session::Session;
 use super::sql::{classify_type, ColumnMeta, Dialect, Param, Stmt};
 use super::types::*;
 
-fn stmt(d: Dialect, sql: &str, params: Vec<Param>) -> Stmt {
+pub(super) fn stmt(d: Dialect, sql: &str, params: Vec<Param>) -> Stmt {
     // Placeholder ditulis `?`; untuk Postgres diganti `$n` berurutan.
     let sql = if d == Dialect::Postgres {
         let mut out = String::new();

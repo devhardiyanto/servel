@@ -206,3 +206,30 @@ async fn closed_port_is_network_error() {
     assert_eq!(e.kind, DbErrorKind::Network);
     assert_eq!(e.step.as_deref(), Some("connect"));
 }
+
+#[tokio::test]
+async fn sqlite_structure_and_diagram_round_trip() {
+    use super::{schema, schema_catalog};
+    let (s, dir) = setup().await;
+    s.execute_raw("CREATE TABLE invoices (id INTEGER PRIMARY KEY, customer INTEGER REFERENCES users(id))").await.unwrap();
+    let table = users();
+    let structure = schema_catalog::structure(&s,&table).await.unwrap();
+    assert!(structure.indexes.iter().any(|i| i.name=="users_score" && i.editable));
+    assert!(structure.indexes.iter().any(|i| i.unique && !i.editable));
+    let input = SchemaChanges {
+        columns: vec![SchemaEdit { original: None, value: Some(SchemaColumn { name:"state".into(),
+            data_type:"TEXT".into(),nullable:false,default:Some("'active'".into()),auto_increment:false,primary_key:false,comment:String::new(),editable:true }) }],
+        indexes: vec![SchemaEdit { original: None, value: Some(SchemaIndex { name:"users_state".into(),columns:vec!["state".into()],unique:false,editable:true }) }],
+        ..Default::default()
+    };
+    schema::apply(&s,schema::plan(s.dialect().unwrap(),&table,&structure,&input).unwrap()).await.unwrap();
+    let structure = schema_catalog::structure(&s,&table).await.unwrap();
+    assert!(structure.columns.iter().any(|c| c.name=="state" && c.default.as_deref()==Some("'active'")));
+    assert!(structure.indexes.iter().any(|i| i.name=="users_state"));
+    let diagram=schema_catalog::diagram(&s,"main").await.unwrap();
+    let invoices=diagram.iter().find(|t| t.table.name=="invoices").unwrap();
+    assert_eq!(invoices.foreign_keys[0].target_table,"users");
+    assert_eq!(invoices.foreign_keys[0].target_columns,["id"]);
+    s.close().await;
+    std::fs::remove_dir_all(dir).unwrap();
+}

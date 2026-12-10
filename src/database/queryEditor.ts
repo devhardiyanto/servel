@@ -1,7 +1,7 @@
 import { queryPreferences } from './queryState'
 import { autocompletion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete'
 import { history, historyKeymap } from '@codemirror/commands'
-import { bracketMatching, syntaxTree } from '@codemirror/language'
+import { bracketMatching, defaultHighlightStyle, syntaxHighlighting, syntaxTree } from '@codemirror/language'
 import { MySQL, PostgreSQL, SQLite, sql, type SQLNamespace } from '@codemirror/lang-sql'
 import { EditorView, highlightActiveLine, keymap } from '@codemirror/view'
 import { kovaHighlight, kovaTheme } from '@/editor/theme'
@@ -58,7 +58,7 @@ export function queryLanguage(kind: DbKind, tables: CompletionTable[]) {
 }
 
 export const queryEditorExtensions = [
-  kovaTheme, kovaHighlight, highlightActiveLine(), history(), bracketMatching(),
+  kovaTheme, highlightActiveLine(), history(), bracketMatching(),
   autocompletion(), keymap.of(historyKeymap), EditorView.contentAttributes.of({ 'aria-label': 'SQL editor' }),
 ]
 
@@ -77,3 +77,5 @@ export function snippetSource(context: CompletionContext): CompletionResult | nu
   }))
   return { from: prefix?.from ?? context.pos, options }
 }
+
+export const queryEditorHighlight = (light: boolean) => light ? syntaxHighlighting(defaultHighlightStyle) : kovaHighlight
