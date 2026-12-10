@@ -13,6 +13,7 @@ import UiModal from '@/components/ui/UiModal.vue'
 import UiToggle from '@/components/ui/UiToggle.vue'
 import { editorSpike, openEditor } from '@/editor/api'
 import { useToast } from '@/composables/useToast'
+import { projectExplain } from '@/database/projectExplain'
 import { useProjectActions } from '@/composables/useProjectActions'
 import type { Project } from '@/types/mise'
 import {
@@ -25,6 +26,11 @@ const props = defineProps<{ project: Project; running: boolean; paused: boolean;
 const emit = defineEmits<{ profile: [] }>()
 const toast = useToast()
 const actions = useProjectActions()
+function explainQuery(event: InspectEvent): void {
+  if (!event.sql) return
+  projectExplain.value = { projectId: props.project.id, sql: event.sql, bindings: event.bindings ?? [] }
+  actions.detailTab.value = 'database'
+}
 
 /** Sama dengan KEEP_BATCHES di src-tauri/src/dumps/mod.rs. */
 const KEEP = 100
@@ -256,6 +262,7 @@ defineExpose({ clear: () => { batches.value = [] }, count: computed(() => batche
                 <span v-if="marks && queryMark(marks, e).nPlusOne" class="ip-chip ip-chip--warn">N+1 ×{{ queryMark(marks, e).nPlusOne }}</span>
                 <span v-else-if="marks && queryMark(marks, e).dup" class="ip-chip">dup ×{{ queryMark(marks, e).dup }}</span>
                 <code class="ip-sql">{{ e.sql }}</code>
+                <button v-if="e.sql && props.project.path && marks && queryMark(marks, e).slow" class="ip-link" type="button" @click="explainQuery(e)">Explain</button>
                 <span class="ip-qms" :class="{ 'ip-bad': marks && queryMark(marks, e).slow }">{{ e.ms }} ms</span>
               </div>
               <span v-if="e.bindings?.length" class="ip-dim ip-mono">[{{ e.bindings.map(formatBinding).join(', ') }}]</span>

@@ -1,5 +1,5 @@
 //! Perintah Tauri editor SQL, riwayat, preview, dan skrip.
-use super::{blocking, resolve, session, target, all_connections, DbState};
+use super::{blocking, check_write, open_target, resolve, session, all_connections, DbState};
 use crate::db::{catalog, query, query_history, query_script, sql::{self, Dialect}, store, types::*};
 use crate::db::{lock, query_explain, query_file, query_preview};
 use crate::db::session::Session;
@@ -15,8 +15,7 @@ pub(super) async fn query_session(app: &AppHandle, state: &DbState, id: &str, da
     let mut conn = resolve(app, id)?;
     if conn.kind == DbKind::Postgres && !database.is_empty() && database != conn.database {
         conn.database = database.into();
-        let t = target(app, conn).await?;
-        return Ok(Arc::new(session::open(t, &mut vec![]).await?));
+        return Ok(Arc::new(open_target(app, conn, &mut vec![]).await?));
     }
     session(app, state, id).await
 }
@@ -82,9 +81,9 @@ pub async fn db_query_execute(app: AppHandle, state: State<'_, DbState>, key: St
     let d = dialect(conn.kind)?;
     validate_query(&sql, d)?;
     let read_only = conn.production && query::read_candidate(d, &sql);
-    if !read_only { state.locks.check_write(&id, conn.production)?; }
+    if !read_only { check_write(&app, &state, &id)?; }
     let s = query_session(&app, &state, &id, &database).await?;
-    if !read_only { state.locks.check_write(&id, resolve(&app, &id)?.production)?; }
+    if !read_only { check_write(&app, &state, &id)?; }
     let prefs = {
         let _lock = state.history_file.lock().map_err(query::io)?;
         query_history::preferences(&query_data(&app)?)?
@@ -92,7 +91,7 @@ pub async fn db_query_execute(app: AppHandle, state: State<'_, DbState>, key: St
     let expected = if let Some(token) = approval {
         take_approval(&state, &token, &id, &database, &sql)?
     } else {
-        if query_preview::confirm_write(d, &sql) && prefs.confirm_writes {
+        if query_preview::confirm_write(d, &sql) && (prefs.confirm_writes || id.starts_with(super::super::project::TAB_PREFIX)) {
             return Err(DbError::new(DbErrorKind::Sql, "Preview and confirm this write before running it."));
         }
         None
@@ -132,14 +131,18 @@ pub fn db_query_release(state: State<'_, DbState>, keys: Vec<String>) -> DbResul
     Ok(())
 }
 
-fn query_data(app: &AppHandle) -> DbResult<std::path::PathBuf> {
+pub(super) fn query_data(app: &AppHandle) -> DbResult<std::path::PathBuf> {
     Ok(app.path().app_data_dir().map_err(query::io)?.join("database-query"))
 }
 
 #[allow(clippy::too_many_arguments)]
 fn record_query(app: &AppHandle, state: &DbState, id: &str, database: &str, sql: &str, time: i64, started: Instant, result: &DbResult<query::StoredResult>) {
+    let connection_id = if id.starts_with(super::super::project::TAB_PREFIX) {
+        let Some(tab) = state.project_tabs.lock().ok().and_then(|tabs| tabs.get(id).cloned()) else { return };
+        super::super::project::environment_id(&tab.project, tab.environment.as_deref(), &tab.store)
+    } else { id.into() };
     let entry = QueryHistoryEntry {
-        connection_id: id.into(), database: database.into(), sql: sql.into(), time,
+        connection_id, database: database.into(), sql: sql.into(), time,
         ms: started.elapsed().as_millis() as u64, ok: result.is_ok(),
         rows: result.as_ref().ok().map(|out| if out.result.columns.is_empty() { out.result.affected } else { out.result.count }),
     };
@@ -207,7 +210,7 @@ pub async fn db_query_explain(app: AppHandle, state: State<'_, DbState>, key: St
     let statement = format!("{prefix} {sql}");
     let s = query_session(&app, &state, &id, &database).await?;
     let rollback = analyze && !safe_select;
-    if rollback { state.locks.check_write(&id, resolve(&app, &id)?.production)?; }
+    if rollback { check_write(&app, &state, &id)?; }
     let time = lock::now_ms();
     let started = Instant::now();
     let result = s.execute_query(query::Run { database: &database, sql: &statement, read_only: !rollback,
@@ -295,12 +298,12 @@ pub async fn db_query_file_run(app: AppHandle, state: State<'_, DbState>, key: S
     let job = QueryJob::start(&state, &key)?;
     let conn = resolve(&app, &id)?;
     let d = dialect(conn.kind)?;
-    state.locks.check_write(&id, conn.production)?;
+    check_write(&app, &state, &id)?;
     let script = query_file::Script::open(std::path::Path::new(&path), d)?;
     let s = query_session(&app, &state, &id, &database).await?;
     let mut conn = s.query_connection(&database).await?;
     let run = query_file::run(script, &mut conn, &job.stop, from, stop_on_error,
-        || state.locks.check_write(&id, resolve(&app, &id)?.production),
+        || check_write(&app, &state, &id),
         |status, sql, time, started, result| {
             if !sql.is_empty() { record_query(&app, &state, &id, &database, sql, time, started, result); }
             progress.send(status).map_err(query::io)

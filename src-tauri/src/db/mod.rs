@@ -40,3 +40,5 @@ mod redis_browser;
 
 #[cfg(test)]
 mod nosql_tests;
+
+mod project;

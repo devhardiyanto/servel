@@ -198,6 +198,13 @@ describe('WHERE and ORDER BY text', () => {
     ] })
     expect(parseWhere("id IN (1, 2, 'it''s')")).toEqual({ ok: true, value: [{ column: 'id', op: 'in', value: '["1","2","it\'s"]' }] })
   })
+  it('membaca kembali filter NOT LIKE dengan karakter wildcard literal', () => {
+    const filters = [{ column: 'status', op: 'notContains' as const, value: "50%_off" }]
+    const text = formatWhere(filters)
+    expect(text).toContain('NOT LIKE')
+    expect(parseWhere(text)).toEqual({ ok: true, value: filters })
+  })
+
   it('explains what it cannot read', () => {
     const or = parseWhere("a = 1 OR b = 2")
     expect(or.ok).toBe(false)

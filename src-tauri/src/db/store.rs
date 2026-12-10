@@ -194,31 +194,6 @@ pub fn from_env(vars: &BTreeMap<String, String>, project_dir: &Path) -> Option<(
     ))
 }
 
-/// Variabel efektif project: `.env` lalu Environment Kova (yang dipasang Kova
-/// saat start menang, sama seperti dotenv Laravel yang tidak menimpa env).
-pub fn project_vars(p: &crate::commands::config::Project) -> BTreeMap<String, String> {
-    let mut vars = std::fs::read_to_string(Path::new(&p.path).join(".env")).map(|t| parse_dotenv(&t)).unwrap_or_default();
-    for (k, v) in p.effective_env() {
-        vars.insert(k, v);
-    }
-    vars
-}
-
-pub fn project_connection(p: &crate::commands::config::Project) -> Option<(Connection, String)> {
-    if p.path.trim().is_empty() {
-        return None;
-    }
-    let vars = project_vars(p);
-    let (input, password) = from_env(&vars, Path::new(&p.path))?;
-    let mut c = from_input(&input, format!("{}{}", PROJECT_PREFIX, p.id), Source::Project, None);
-    c.name = p.name.clone();
-    c.has_password = !password.is_empty();
-    c.project_id = Some(p.id.clone());
-    c.project_name = Some(p.name.clone());
-    c.env_file = Some(".env".into());
-    Some((c, password))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

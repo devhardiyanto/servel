@@ -7,13 +7,14 @@ import { computed, nextTick, ref } from 'vue'
 import { emit as emitEvent } from '@tauri-apps/api/event'
 import ContextMenu, { type MenuItem } from '@/editor/ContextMenu.vue'
 import Icon from './Icon.vue'
+import { isSystemDatabase, selectTableSql, systemPath } from '../mysqlTree'
 import {
   asDbError, dbDdl, dbDeleteConnection, dbDrop, dbDuplicateConnection, dbTruncate, type Connection, type NodeKind, type TreeNode,
 } from '../api'
 import { colorCss, connectionUrl, groupConnections, hasObjectTree, isRemote, kindLabel, matchesConnection } from '../connections'
 import {
   closeTab, confirm, connect, copyText, db, disconnect, editConnection, live, loadChildren, loadConnections, nodeId, openConnectionTab,
-  openDatabaseTool, openDiagram, openMongoCollection, openObjectTab, openStructure, openTable, refreshConnection, requestUnlock, tableRefFrom, tableTabId, tabCommands, toast, withWriteLock, writesLocked,
+  openDatabaseTool, openDiagram, openMongoCollection, openObjectTab, openQueryTab, openStructure, openTable, refreshConnection, requestUnlock, tableRefFrom, tableTabId, tabCommands, toast, withWriteLock, writesLocked,
 } from '../store'
 import { showMain } from '@/editor/api'
 
@@ -141,7 +142,7 @@ async function activate(r: Extract<Row, { type: 'conn' | 'node' }>, how: 'click'
 
 function parentOf(r: Extract<Row, { type: 'conn' | 'node' }>): string | null {
   if (r.type === 'conn') return null
-  const parentPath = r.node.path.slice(0, -1)
+  const parentPath = r.level === 3 && isSystemDatabase(r.node) ? [systemPath] : r.node.path.slice(0, -1)
   return nodeId(r.conn.id, parentPath)
 }
 
@@ -164,6 +165,8 @@ function onKey(e: KeyboardEvent, r: Extract<Row, { type: 'conn' | 'node' }>): vo
       const target = p && list.find((x) => x.id === p) ? p : r.type === 'node' ? nodeId(r.conn.id, []) : null
       if (target) focusRow(target)
     }
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd' && r.type === 'node' && r.node.kind === 'table') {
+    openStructure(r.conn.id, tableRefFrom(r.node))
   } else if (e.key === 'Enter') void activate(r, 'enter')
   else if (e.key === ' ') { if (expandable) void toggle(r) }
   else if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
@@ -259,6 +262,7 @@ function tableMenu(c: Connection, n: TreeNode): MenuItem[] {
   const what = n.kind === 'view' ? 'view' : 'table'
   const items: MenuItem[] = [
     { label: 'Open data', keys: 'Enter', run: () => openTable(c.id, ref) },
+    { label: `New query on ${n.name}`, run: () => openQueryTab(selectTableSql(ref, c.kind === 'mysql' || c.kind === 'mariadb'), c.id, ref.database) },
     { label: '', sep: true },
     { label: 'Export…', run: () => { openTable(c.id, ref); db.tabs.find((t) => t.id === tableTabId(c.id, ref))!.openExport = true } },
     { label: 'Copy name', run: () => copyText(n.name, `Copied ${n.name}.`) },
@@ -266,7 +270,7 @@ function tableMenu(c: Connection, n: TreeNode): MenuItem[] {
     { label: '', sep: true },
   ]
   if (n.kind === 'table') {
-    items.splice(1, 0, { label: 'Open structure', run: () => openStructure(c.id, ref) },
+    items.splice(1, 0, { label: 'Structure', keys: 'Ctrl D', run: () => openStructure(c.id, ref) },
       { label: 'ER diagram', run: () => openDiagram(c.id, ref.database, ref) },
       { label: 'Import CSV / Excel…', run: () => openDatabaseTool('tabularImport', { connectionId: c.id, database: ref.database }, null, ref) },
       { label: 'Compare data…', run: () => openDatabaseTool('dataCompare', { connectionId: c.id, database: ref.database }, null, ref) })
@@ -403,7 +407,7 @@ defineExpose({
         <div
           v-else-if="r.type === 'node'" class="kdt-n" role="treeitem" :data-id="r.id" :aria-level="r.level"
           :aria-expanded="r.node.hasChildren ? r.expanded : undefined" :aria-selected="db.selected === r.id" :tabindex="focusId === r.id ? 0 : -1"
-          :class="{ sel: db.selected === r.id, mu: r.node.kind === 'group' && r.node.detail === '0' }" :style="{ paddingLeft: 8 + (r.level - 1) * 14 + 'px' }"
+          :title="r.node.name" :class="{ sel: db.selected === r.id, mu: r.node.kind === 'group' && r.node.detail === '0' }" :style="{ paddingLeft: 8 + (r.level - 1) * 14 + 'px' }"
           @click="activate(r, 'click')" @dblclick="activate(r, 'dbl')" @keydown="onKey($event, r)" @contextmenu="onContext($event, r)"
         >
           <span v-if="r.node.hasChildren" class="tw" :class="{ open: r.expanded }" @click.stop="toggle(r)"><Icon name="chev" /></span>

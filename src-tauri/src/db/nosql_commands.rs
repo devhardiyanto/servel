@@ -1,9 +1,9 @@
-use super::{read, resolve, session, DbState};
+use super::{check_write, read, session, DbState};
 use crate::db::{mongo_browser as mongo, redis_browser as redis, types::*};
 use tauri::{AppHandle, State};
 
 fn authorize(app: &AppHandle, state: &DbState, id: &str) -> DbResult<()> {
-    state.locks.check_write(id, resolve(app, id)?.production)
+    check_write(app, state, id)
 }
 
 #[tauri::command]

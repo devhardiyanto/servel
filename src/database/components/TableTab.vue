@@ -10,16 +10,18 @@ import ChangesPreview from './ChangesPreview.vue'
 import ExportModal from './ExportModal.vue'
 import ErrorState from './ErrorState.vue'
 import Icon from './Icon.vue'
+import Modal from './Modal.vue'
 import { asDbError, dbRows, type ApplyResult, type CellValue, type DbError, type RowsPage, type RowsQuery, type Sort, type TableRef, type Filter } from '../api'
 import { editText } from '../cells'
 import {
   addInsert, emptyBuffer, isDeleted, keyId, markDeleted, removeInsert, rowKey, setCell, setInsertCell, summarize, summaryText, toChanges, toggleDelete, changesLabel,
 } from '../editBuffer'
-import { formatOrderBy, formatWhere, parseOrderBy, parseWhere, quoteIdent, quoteValue, toggleSort, withFilter } from '../filterText'
-import { connById, copyText, db, openDatabaseTool, openStructure, requestUnlock, tabCommands, toast, writesLocked, type Tab } from '../store'
+import { formatOrderBy, formatWhere, parseOrderBy, parseWhere, quoteValue, toggleSort, withFilter } from '../filterText'
+import { connById, copyText, db, openDatabaseTool, openQueryTab, openStructure, requestUnlock, tabCommands, toast, writesLocked, type Tab } from '../store'
 import { MAX_RETRIES, retryDelay } from '../timing'
 
 const props = defineProps<{ tab: Tab }>()
+const emit = defineEmits<{ structure: []; query: [sql: string] }>()
 const connId = props.tab.connId!
 const table = props.tab.table as TableRef
 const conn = computed(() => connById(connId))
@@ -28,6 +30,15 @@ const limit = ref(200)
 const offset = ref(0)
 const sorts = ref<Sort[]>([])
 const filters = ref<Filter[]>([])
+const chosenFilter = ref<{ column: string; op: Filter['op']; value: string } | null>(null)
+function applyFilter(): void {
+  if (chosenFilter.value) setFilters(withFilter(filters.value, { ...chosenFilter.value, value: chosenFilter.value.op === 'null' || chosenFilter.value.op === 'notNull' ? null : chosenFilter.value.value }))
+  chosenFilter.value = null
+}
+function showQuery(sql: string): void {
+  if (props.tab.embedded) emit('query', sql)
+  else openQueryTab(sql, connId, table.database)
+}
 const whereText = ref('')
 const orderText = ref('')
 const whereError = ref('')
@@ -47,7 +58,6 @@ const menu = ref<{ x: number; y: number; items: MenuItem[]; label: string } | nu
 const lost = ref<{ attempt: number; at: number } | null>(null)
 const gave = ref(false)
 const grid = ref<InstanceType<typeof DataGrid> | null>(null)
-const whereEl = ref<HTMLInputElement | null>(null)
 
 const locked = computed(() => writesLocked(connId))
 const readOnlyReason = computed(() => page.value?.readOnlyReason ?? null)
@@ -232,17 +242,21 @@ function headerMenu(column: string, x: number, y: number): void {
   if (a && visible[a.col]?.name === column) {
     const vr = grid.value?.viewRow(a.row)
     const ci = columns.value.findIndex((c) => c.name === column)
-    if (vr && ci >= 0) value = vr.values[ci]
+    if (vr && ci >= 0) value = grid.value?.cellValue(a.row, ci)
   }
   const has = value !== undefined && value !== null && typeof value !== 'object'
   const v = has ? String(value) : ''
   const shown = has ? (v.length > 24 ? v.slice(0, 24) + '…' : v) : '…'
   const q = (s: string) => quoteValue(s)
-  const filterOr = (f: Filter, template: string) => (has ? setFilters(withFilter(filters.value, f)) : typeTemplate(template))
+  const filterOr = (op: Filter['op']) => {
+    if (has) setFilters(withFilter(filters.value, { column, op, value: v }))
+    else chosenFilter.value = { column, op, value: '' }
+  }
   const items: MenuItem[] = [
-    { label: `= ${has ? q(shown) : "'…'"}`, run: () => filterOr({ column, op: 'eq', value: v }, `${quoteIdent(column)} = ''`) },
-    { label: `!= ${has ? q(shown) : "'…'"}`, run: () => filterOr({ column, op: 'ne', value: v }, `${quoteIdent(column)} != ''`) },
-    { label: `LIKE '%${shown}%'`, run: () => filterOr({ column, op: 'contains', value: v }, `${quoteIdent(column)} LIKE '%%'`) },
+    { label: has ? `= ${q(shown)}` : 'Equals…', run: () => filterOr('eq') },
+    { label: has ? `!= ${q(shown)}` : 'Does not equal…', run: () => filterOr('ne') },
+    { label: has ? `LIKE '%${shown}%'` : 'Contains…', run: () => filterOr('contains') },
+    { label: has ? `NOT LIKE '%${shown}%'` : 'Does not contain…', run: () => filterOr('notContains') },
     { label: 'IS NULL', run: () => setFilters(withFilter(filters.value, { column, op: 'null', value: null })) },
     { label: 'IS NOT NULL', run: () => setFilters(withFilter(filters.value, { column, op: 'notNull', value: null })) },
   ]
@@ -259,17 +273,7 @@ function headerMenu(column: string, x: number, y: number): void {
 }
 
 /** Tulis kondisi ke WHERE dan taruh kursor di dalam tanda kutip. */
-function typeTemplate(cond: string): void {
-  whereText.value = whereText.value.trim() ? `${whereText.value.trim()} AND ${cond}` : cond
-  void nextTick(() => {
-    const el = whereEl.value
-    if (!el) return
-    el.focus()
-    const pos = whereText.value.lastIndexOf("'")
-    const at = cond.includes('%%') ? whereText.value.lastIndexOf('%') : pos
-    el.setSelectionRange(at, at)
-  })
-}
+
 
 function copyColumn(column: string): void {
   const ci = columns.value.findIndex((c) => c.name === column)
@@ -316,7 +320,7 @@ function onEsc(e: KeyboardEvent): void {
   <div class="tt" @keydown="onEsc">
     <div v-if="table.kind === 'table'" class="dq-toolbar">
       <strong>Data</strong>
-      <button class="kd-btn quiet sm" type="button" @click="openStructure(connId, table)">Structure</button>
+      <button class="kd-btn quiet sm" type="button" @click="tab.embedded ? emit('structure') : openStructure(connId, table)">Structure</button>
     </div>
     <div v-if="conn?.production && locked" class="kd-banner err">
       <div class="bx">
@@ -333,21 +337,29 @@ function onEsc(e: KeyboardEvent): void {
       <button type="button" class="kd-btn sm quiet" @click="stopRetry">Stop trying</button>
     </div>
 
+    <div v-if="tab.embedded" class="dq-toolbar">
+      <label class="kd-row">Filter column <select class="kd-input" aria-label="Filter column" @change="(e) => { const column = (e.target as HTMLSelectElement).value; if (column) chosenFilter = { column, op: 'eq', value: '' }; (e.target as HTMLSelectElement).value = '' }">
+        <option value="">Add filter…</option><option v-for="column in columns" :key="column.name">{{ column.name }}</option>
+      </select></label>
+      <button v-for="filter in filters" :key="JSON.stringify(filter)" type="button" class="kd-btn sm"
+        :title="`Remove filter on ${filter.column}`" @click="setFilters(filters.filter((item) => item !== filter))">{{ formatWhere([filter]) }} ×</button>
+      <span v-if="sorts.length" class="kd-help">Sorted by {{ sorts.map((sort) => sort.column + (sort.desc ? ' descending' : ' ascending')).join(', ') }}</span>
+    </div>
     <div class="tt-tb">
-      <label class="tt-cl" :class="{ bad: whereError }">
+      <label v-if="!tab.embedded" class="tt-cl" :class="{ bad: whereError }">
         <b>WHERE</b>
-        <input ref="whereEl" v-model="whereText" type="text" spellcheck="false" aria-label="WHERE" placeholder="status = 'open' AND amount > 10" :aria-invalid="!!whereError" @keydown.enter.prevent="applyWhere" />
+        <input v-model="whereText" type="text" spellcheck="false" aria-label="WHERE" placeholder="status = 'open' AND amount > 10" :aria-invalid="!!whereError" @keydown.enter.prevent="applyWhere" />
         <button v-if="filters.length" type="button" class="kd-ib sm" aria-label="Clear filter" title="Clear filter" @click="clearFilters"><Icon name="x" :size="12" /></button>
       </label>
-      <label class="tt-cl ob" :class="{ bad: orderError }">
+      <label v-if="!tab.embedded" class="tt-cl ob" :class="{ bad: orderError }">
         <b>ORDER BY</b>
         <input v-model="orderText" type="text" spellcheck="false" aria-label="ORDER BY" placeholder="id DESC" :aria-invalid="!!orderError" @keydown.enter.prevent="applyWhere" />
       </label>
-      <button type="button" class="kd-btn sm" title="Run again (F5)" @click="applyWhere"><Icon name="refresh" />Refresh</button>
+      <button type="button" class="kd-btn sm" title="Run again (F5)" @click="tab.embedded ? load() : applyWhere"><Icon name="refresh" />Refresh</button>
       <span class="kd-sp"></span>
       <button type="button" class="kd-btn sm quiet" :disabled="readOnly || !page" :title="locked ? 'Writes are locked on production' : readOnlyReason ?? 'Add a row'" @click="addRow"><Icon name="plus" />Row</button>
       <button type="button" class="kd-btn sm quiet" :disabled="readOnly || !page" :title="locked ? 'Writes are locked on production' : 'Mark selected rows for delete (Delete)'" @click="deleteRows"><Icon name="trash" />Delete</button>
-      <button v-if="table.kind === 'table'" type="button" class="kd-btn sm quiet" :disabled="!page" @click="openDatabaseTool('tabularImport', { connectionId: connId, database: table.database }, null, table)">Import…</button>
+      <button v-if="table.kind === 'table' && !tab.embedded" type="button" class="kd-btn sm quiet" :disabled="!page" @click="openDatabaseTool('tabularImport', { connectionId: connId, database: table.database }, null, table)">Import…</button>
       <button type="button" class="kd-btn sm quiet" :disabled="!page" @click="exporting = true"><Icon name="export" />Export</button>
     </div>
     <p v-if="whereError || orderError" class="tt-err" role="alert">{{ whereError || orderError }}</p>
@@ -401,12 +413,13 @@ function onEsc(e: KeyboardEvent): void {
       <span class="kd-help">{{ summaryText(summary) }} · nothing written yet</span>
       <span class="kd-sp"></span>
       <button type="button" class="kd-btn sm quiet" @click="discard">Discard</button>
-      <button type="button" class="kd-btn sm" @click="save(true)">Preview SQL</button>
-      <button type="button" class="kd-btn sm pri" title="Save changes (Ctrl S)" @click="save()">Save changes</button>
+      <button v-if="!tab.embedded" type="button" class="kd-btn sm" @click="save(true)">Preview SQL</button>
+      <button type="button" class="kd-btn sm pri" title="Save changes (Ctrl S)" @click="save()">{{ tab.embedded ? 'Review SQL' : 'Save changes' }}</button>
     </div>
 
     <div class="tt-foot">
-      <button v-if="page" type="button" class="tt-sql" title="Copy this SQL" @click="copyText(page.sql, 'SQL copied.')">{{ page.sql }}</button>
+      <button v-if="page" type="button" class="tt-sql" title="Open SQL in a query tab" @click="showQuery(page.sql)">{{ page.sql }}</button>
+      <button v-if="page" type="button" class="kd-btn sm quiet" @click="copyText(page.sql, 'SQL copied.')">Copy SQL</button>
       <span class="kd-sp"></span>
       <span v-if="loading && page" class="kd-spin" aria-label="Loading"></span>
       <span v-if="page" class="kd-help">
@@ -429,6 +442,21 @@ function onEsc(e: KeyboardEvent): void {
       v-if="exporting && page && conn" :conn-id="connId" :kind="conn.kind" :table="table" :query="query" :columns="columns" :rows="rows" :total="total"
       @close="exporting = false"
     />
+    <Modal v-if="chosenFilter" :title="`Filter ${chosenFilter.column}`" @close="chosenFilter = null">
+      <form class="kd-dbody" @submit.prevent="applyFilter">
+        <label class="kd-f">Operator
+          <select v-model="chosenFilter.op" class="kd-input">
+            <option value="eq">Equals</option><option value="ne">Does not equal</option>
+            <option value="lt">Less than</option><option value="le">Less than or equal</option>
+            <option value="gt">Greater than</option><option value="ge">Greater than or equal</option>
+            <option value="contains">Contains</option><option value="notContains">Does not contain</option>
+            <option value="null">Is NULL</option><option value="notNull">Is not NULL</option>
+          </select>
+        </label>
+        <label v-if="chosenFilter.op !== 'null' && chosenFilter.op !== 'notNull'" class="kd-f">Filter value <input v-model="chosenFilter.value" class="kd-input" data-autofocus aria-label="Filter value" /></label>
+        <button type="submit" class="kd-btn sm pri">Apply filter</button>
+      </form>
+    </Modal>
     <ContextMenu v-if="menu" :items="menu.items" :x="menu.x" :y="menu.y" :label="menu.label" @close="closeMenu" />
   </div>
 </template>

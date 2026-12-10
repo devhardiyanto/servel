@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { editorSpike, openEditor } from '@/editor/api'
-import { dbOpenWindow } from '@/database/api'
 import vscodeLogo from '@/assets/brand/vscode.svg'
 // Panel detail project: kepala dengan status dan aksi, lalu tab Overview,
 // Environment, Logs.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import PortOwnerBanner from '@/components/PortOwnerBanner.vue'
@@ -46,6 +45,8 @@ import { useProjectRuntime, isActive } from '@/composables/useProjectRuntime'
 import { useProjectActions, canRun, missingReason } from '@/composables/useProjectActions'
 import type { Project, ToolCurrent } from '@/types/mise'
 import { wslDistro, wslLinuxPath } from '@/utils/wsl'
+
+const ProjectDatabasePanel = defineAsyncComponent(() => import('@/components/ProjectDatabasePanel.vue'))
 
 const props = defineProps<{ project: Project }>()
 
@@ -325,15 +326,6 @@ function toolLabel(t: ToolCurrent): string {
 function sourceLabel(t: ToolCurrent): string {
   if (t.scope === 'global') return 'global'
   return t.source?.split(/[\\/]/).pop() ?? ''
-}
-
-/** Kova Database dengan koneksi dari .env project ini terpilih (id `project:<id>`). */
-async function openKovaDatabase(): Promise<void> {
-  try {
-    await dbOpenWindow(`project:${p.value.id}`)
-  } catch (err) {
-    actions.setError(p.value.id, String(err))
-  }
 }
 
 /** Jendela Kova Editor untuk folder project ini. */
@@ -721,6 +713,7 @@ const tabs = computed(() => [
   { value: 'overview', label: 'Overview' },
   { value: 'env', label: 'Environment', badge: Object.keys(p.value.env ?? {}).length || undefined },
   { value: 'logs', label: 'Logs' },
+  ...(p.value.path ? [{ value: 'database', label: 'Database' }] : []),
   ...(dumpsSupported.value ? [{ value: 'dumps', label: 'Dumps', badge: dumpsCount.value || undefined }] : []),
   ...(mailTab.value ? [{ value: 'mail', label: 'Mail' }] : []),
   ...(profileTab.value ? [{ value: 'profile', label: 'Profile' }] : []),
@@ -1049,6 +1042,11 @@ const tabs = computed(() => [
       </div>
     </div>
 
+    <div v-else-if="tab === 'database' && p.path" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
+      <ProjectDatabasePanel :key="p.id" :project="p"
+        :default-environment="isActive(state) && info ? info.envName ?? null : p.activeEnv ?? null"
+        @environment="tab = 'env'" @inspector="tab = 'dumps'" />
+    </div>
     <div v-else-if="tab === 'dumps' && dumpsSupported" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
       <DumpsPanel :project="p" :running="up" :profile="profileTab" @status="onDumpsStatus" @profile="profileNext" />
     </div>
@@ -1126,7 +1124,7 @@ const tabs = computed(() => [
         :title="editorWindow ? (editorWindow.single ? 'Kova Editor is open for this folder; bring it to the front' : `Open in the ${editorWindow.name} window`) : 'Open in Kova Editor'"
         @click="openKovaEditor"
       ><UiIcon name="edit" /><span class="pd-open-label">{{ editorWindow ? 'Show window' : 'Kova Editor' }}</span></UiButton>
-      <UiButton :disabled="!p.path" title="Open this project's database in Kova Database" @click="openKovaDatabase"><UiIcon name="database" /><span class="pd-open-label">Database</span></UiButton>
+      <UiButton :disabled="!p.path" title="Open this project's Database tab" @click="tab = 'database'"><UiIcon name="database" /><span class="pd-open-label">Database</span></UiButton>
     </div>
   </div>
 </template>

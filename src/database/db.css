@@ -215,3 +215,6 @@ html.kova-db, html.kova-db body, html.kova-db #app { height: 100%; margin: 0; ov
 .kova-db .bd-steps li[aria-current="step"] { color: var(--text); border-color: var(--accent); background: var(--surface2); }
 .kova-db .bd-wizard, .kova-db .bd-stack { display: grid; gap: 10px; }
 .kova-db .bd-wizard { flex: 1 0 auto; align-content: start; }
+
+.kova-db .dq-toolbar .kd-btn.pri kbd { color: inherit; opacity: 1; border-color: currentColor; }
+.kova-db .dq-target select[aria-label="Connection"] { max-width: 245px; min-width: min(155px, 30vw); }

@@ -76,6 +76,13 @@ export function shouldBlockKey(e: KeyLike, editable: boolean): boolean {
 }
 
 /** Pasang sekali saat aplikasi dimulai. Tidak dipasang di mode pengembangan. */
+export function installContextMenuGuard(): void {
+  window.addEventListener('contextmenu', (event) => {
+    const target = event.target
+    if (!isEditable(target) && !(target instanceof Element && target.closest('.cm-editor'))) event.preventDefault()
+  })
+}
+
 export function installWebviewGuards(): void {
   window.addEventListener(
     'keydown',
@@ -84,11 +91,7 @@ export function installWebviewGuards(): void {
     },
     { capture: true },
   )
-  // Menu konteks bawaan (Back, Reload, Save as, Print, Inspect). Di kolom teks
-  // dibiarkan supaya tempel lewat klik kanan tetap ada.
-  window.addEventListener('contextmenu', (e) => {
-    if (!isEditable(e.target)) e.preventDefault()
-  })
+  installContextMenuGuard()
   // Ctrl + roda mouse = zoom.
   window.addEventListener(
     'wheel',

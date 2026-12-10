@@ -92,6 +92,10 @@ fn version_label(kind: DbKind, raw: &str) -> String {
 
 /// Buka sesi dengan catatan langkah (tunnel, connect, auth, query).
 pub async fn open(target: Target, steps: &mut Vec<TestStep>) -> DbResult<Session> {
+    open_with_uri(target, None, steps).await
+}
+
+pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut Vec<TestStep>) -> DbResult<Session> {
     let c = &target.conn;
     let mut host = c.host.trim().to_string();
     if host.is_empty() {
@@ -127,7 +131,7 @@ pub async fn open(target: Target, steps: &mut Vec<TestStep>) -> DbResult<Session
             Err(DbError::new(DbErrorKind::NotFound, "The SQLite file was not found.").with_detail(c.database.clone()))
         }
     } else {
-        timed("connect", async {
+        if mongo_uri.is_some() { Ok(()) } else { timed("connect", async {
             tokio::net::TcpStream::connect((host.as_str(), port)).await.map(|_| ()).map_err(|e| {
                 let mut err = from_detail(e.to_string());
                 if err.kind == DbErrorKind::Other {
@@ -137,7 +141,7 @@ pub async fn open(target: Target, steps: &mut Vec<TestStep>) -> DbResult<Session
                 err
             })
         })
-        .await
+        .await }
     };
     steps.push(TestStep { step: "connect".into(), ok: r.is_ok(), ms: ms(t0) });
     r.map_err(|e| if e.step.is_none() { e.at_step("connect") } else { e })?;
@@ -250,13 +254,25 @@ pub async fn open(target: Target, steps: &mut Vec<TestStep>) -> DbResult<Session
                     cred.source = Some(if c.database.trim().is_empty() { "admin".into() } else { c.database.trim().to_string() });
                     o.credential = Some(cred);
                 }
-                let client = mongodb::Client::with_options(o).map_err(|e| from_detail(e.to_string()))?;
+                if let Some(uri) = mongo_uri {
+                    o = ClientOptions::parse(uri).await.map_err(|_| DbError::new(DbErrorKind::Unsupported, "Check the MongoDB URI and DNS settings for this environment."))?;
+                    o.server_selection_timeout = Some(Duration::from_secs(10));
+                    o.connect_timeout = Some(Duration::from_secs(10));
+                }
+                let client = mongodb::Client::with_options(o).map_err(|error| {
+                    if mongo_uri.is_some() { DbError::new(DbErrorKind::Network, "Could not initialize the project's MongoDB connection.") }
+                    else { from_detail(error.to_string()) }
+                })?;
                 // Driver Mongo malas: ping untuk benar-benar handshake + auth.
                 client
                     .database("admin")
                     .run_command(mongodb::bson::doc! { "ping": 1 })
                     .await
-                    .map_err(|e| from_detail(e.to_string()))?;
+                    .map_err(|error| {
+                        let mut error = from_detail(error.to_string());
+                        if mongo_uri.is_some() { error.detail = None; }
+                        error
+                    })?;
                 Pool::Mongo(client)
             }
         })
@@ -301,6 +317,7 @@ macro_rules! bind_params {
         let mut q = $q;
         for p in $params {
             q = match p {
+                Param::Null => q.bind(Option::<String>::None),
                 Param::Int(n) => q.bind(*n),
                 Param::Float(f) => q.bind(*f),
                 Param::Bool(b) => q.bind(*b),
@@ -318,7 +335,7 @@ pub const TRUNCATE_AT: usize = 2000;
 /// Param → nilai grid (teks panjang dipotong, biner jadi ukuran).
 pub fn to_cell(v: Option<Param>, truncate: bool) -> CellValue {
     match v {
-        None => CellValue::Null,
+        None | Some(Param::Null) => CellValue::Null,
         Some(Param::Int(n)) => CellValue::Int(n),
         Some(Param::Float(f)) => CellValue::Float(f),
         Some(Param::Bool(b)) => CellValue::Bool(b),
@@ -481,12 +498,13 @@ impl Session {
             .map(|row| {
                 row.into_iter()
                     .map(|v| {
-                        v.map(|p| match p {
-                            Param::Int(n) => n.to_string(),
-                            Param::Float(f) => f.to_string(),
-                            Param::Bool(b) => b.to_string(),
-                            Param::Text(s) => s,
-                            Param::Bytes(b) => String::from_utf8_lossy(&b).to_string(),
+                        v.and_then(|p| match p {
+                            Param::Null => None,
+                            Param::Int(n) => Some(n.to_string()),
+                            Param::Float(f) => Some(f.to_string()),
+                            Param::Bool(b) => Some(b.to_string()),
+                            Param::Text(s) => Some(s),
+                            Param::Bytes(b) => Some(String::from_utf8_lossy(&b).to_string()),
                         })
                     })
                     .collect()

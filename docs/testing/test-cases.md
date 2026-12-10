@@ -39,7 +39,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | V · Peningkatan v3.30 | 12 | 0 | 0 | v3.30.0 |
 | BB · Kova Database 1 | 20 | 0 | 0 | v3.36.0 |
 | BC · Kova Database query | 14 | 0 | 0 | v3.37.0–v3.37.1 |
-| BD · Kova Database 3 | 19 | 0 | 0 | v3.38.0 (Bagian 1–3) |
+| BD · Kova Database 3 | 35 | 0 | 0 | v3.38.0 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -641,6 +641,22 @@ Profile request (N-E1 sampai E3). Keputusan spike: xhprof (lihat `docs/testing/p
 | TC-BD17 | Buka koleksi MongoDB dari pohon. Jalankan filter Extended JSON, sort dua field, dan projection. Atur limit, pindah halaman, lalu ganti tampilan **JSON** ke **Table**. | Pohon menampilkan perkiraan jumlah dokumen bila tersedia. Hasil mengikuti filter, prioritas sort, dan projection. Tombol halaman mengikuti batas hasil. | ⬜ | ⬜ | | KD-R2 |
 | TC-BD18 | Buka dokumen dari hasil projection yang menyertakan `_id`. Hapus koma di area editor, pulihkan, lalu simpan. Coba **Delete** pada dokumen tersebut. | Editor menampilkan dokumen lengkap, termasuk field yang tidak ada di projection. Kesalahan menunjukkan baris dan kolom serta menonaktifkan Save. Konfirmasi penghapusan memuat `_id`. | ⬜ | ⬜ | | KD-R2 |
 | TC-BD19 | Pada koleksi MongoDB bertanda production, buka **Indexes** dan buat index gabungan. Coba hapus setelah unlock, lalu buka **Validation** pada koleksi yang memiliki validator. | Index baru tampil setelah konfirmasi dan unlock. Index bawaan `_id_` dilindungi. Validation menampilkan validator, level, dan action. | ⬜ | ⬜ | | KD-R2, KD-X1 |
+| TC-BD20 | Jalankan project pada environment bernama. Buka tab **Database** lalu pilih environment lain dengan nilai host yang dioverride. | Pilihan awal sama dengan dev server. Asal dan nilai pengaturan yang aman ditampilkan sebelum Connect. Password tetap tersembunyi. Pergantian berlaku di tab Database dan proses dev server tetap berjalan. | ⬜ | ⬜ | | N-F9 |
+| TC-BD21 | Buka tabel SQLite project. Sort melalui header, tambahkan filter dari kolom, edit sel, buka Review SQL, lalu konfirmasi. | Sort dan filter berlaku di grid. Perubahan tersimpan setelah review. Filter bisa dihapus lewat chip. Tabel tanpa primary key tetap hanya baca. | ⬜ | ⬜ | | N-F1, N-F2 |
+| TC-BD22 | Pilih tabel Laravel dengan model di `app/Models`. Buka model lalu buat perubahan index dari **Structure** dan pilih **Create migration instead**. | Model terbuka di Kova Editor. File migration dihasilkan dan terbuka untuk ditinjau. | ⬜ | ⬜ | | N-F1, N-F5 |
+| TC-BD23 | Dari **Query** project, jalankan SELECT dengan Ctrl Enter dan UPDATE terfilter. Di Inspector, buka Explain pada query lambat yang memiliki binding. | Draf SQL dan riwayat tersimpan per environment. Query tulis menampilkan review. Explain memakai binding asli, menunjukkan rencana estimasi, dan tidak menjalankan query yang dijelaskan. | ⬜ | ⬜ | | N-F3, N-F4 |
+| TC-BD24 | Pilih Redis dari `REDIS_*`, lihat tipe nilai dan set TTL. Pilih MongoDB dari `MONGODB_URI`, filter dokumen lalu buka editor. | Workspace mengikuti pengaturan store. Redis menampilkan TTL dan MongoDB memvalidasi Extended JSON. | ⬜ | ⬜ | | N-F6, N-F7 |
+| TC-BD25 | Buka project tanpa database, lalu gunakan konfigurasi dengan host yang tidak terjangkau dan tekan Retry. | Keadaan kosong dan gagal menjelaskan langkah berikutnya. Tab Environment dapat dibuka dari panel. | ⬜ | ⬜ | | N-F8 |
+| TC-BD26 | Pilih target remote. Coba menulis, buka Allow writes, masukkan nama yang salah lalu benar. Tutup tab dan buka kembali. | Target bertanda Remote dan Read-only. Nama yang persis diperlukan. Membuka ulang tab memulai sesi baca saja. | ⬜ | ⬜ | | N-F10 |
+| TC-BD27 | Pilih environment nonaktif lalu tekan **Open in Kova Database**. | Jendela Database membuka koneksi ke environment yang dipilih. Izin tulis di tab project tidak diwariskan. | ⬜ | ⬜ | | N-F9, N-F10 |
+| TC-BD28 | Klik kanan area kosong di Editor dan Database, lalu klik kanan CodeMirror, input biasa, pohon, header grid, dan tab. | Area kosong tidak menampilkan menu webview. Area teks tetap bisa memakai menu pengeditan dan menu Kova tetap berfungsi. | ⬜ | ⬜ | | Audit v3.37.1, 1 |
+| TC-BD29 | Buka Query pada tema gelap serta terang, lalu lihat pintasan pada tombol **Run**. | Huruf pintasan terbaca pada tombol primer di kedua tema. | ⬜ | ⬜ | | Audit v3.37.1, 2 |
+| TC-BD30 | Pilih koneksi bernama panjang pada Query dan arahkan penunjuk ke pilihan yang aktif. | Nama lengkap dapat dibaca dari pilihan atau tooltip. | ⬜ | ⬜ | | Audit v3.37.1, 3 |
+| TC-BD31 | Aktifkan sel, buka menu header kolomnya, lalu pilih sama dengan atau tidak sama dengan. Ulangi dari kolom lain tanpa sel aktif. | Opsi berbentuk item menu. Nilai sel aktif dipakai atau dialog meminta nilai. Kondisi WHERE ikut berubah. NOT LIKE tersedia pada menu yang sama. | ⬜ | ⬜ | | Audit v3.37.1, 4 |
+| TC-BD32 | Klik kanan tabel di pohon. Jalankan **Structure** melalui menu atau Ctrl D, lalu pilih **New query on** nama tabel. | Struktur tabel terbuka. Tab query berisi SELECT dengan identifier yang dikutip sesuai dialek. | ⬜ | ⬜ | | Audit v3.37.1, 5 |
+| TC-BD33 | Klik SQL di kaki grid, lalu tekan **Copy SQL**. | SQL yang sama terbuka di tab query. Aksi salin memasukkan SQL ke clipboard. | ⬜ | ⬜ | | Audit v3.37.1, 6 |
+| TC-BD34 | Persempit sidebar sampai nama tabel terpotong dan arahkan penunjuk ke namanya. | Tooltip menampilkan nama tabel lengkap. | ⬜ | ⬜ | | Audit v3.37.1, 7 |
+| TC-BD35 | Sambungkan MySQL atau MariaDB yang memperlihatkan database aplikasi dan database sistem. Perluas **System** dari bagian bawah pohon. | Database sistem yang tersedia berada di System. Database aplikasi tetap tampil pada tingkat utama. | ⬜ | ⬜ | | Audit v3.37.1, 8 |
 
 ## W · Khusus Windows
 

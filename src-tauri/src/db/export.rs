@@ -55,7 +55,7 @@ impl<W: Write> Exporter<W> {
                 let fields: Vec<String> = values
                     .iter()
                     .map(|v| match v {
-                        None => String::new(),
+                        None | Some(Param::Null) => String::new(),
                         Some(Param::Int(n)) => n.to_string(),
                         Some(Param::Float(f)) => f.to_string(),
                         Some(Param::Bool(b)) => b.to_string(),
@@ -69,7 +69,7 @@ impl<W: Write> Exporter<W> {
                 let mut obj = serde_json::Map::new();
                 for (c, v) in self.columns.iter().zip(values) {
                     let j = match v {
-                        None => serde_json::Value::Null,
+                        None | Some(Param::Null) => serde_json::Value::Null,
                         Some(Param::Int(n)) => (*n).into(),
                         Some(Param::Float(f)) => serde_json::Number::from_f64(*f).map(serde_json::Value::Number).unwrap_or_else(|| f.to_string().into()),
                         Some(Param::Bool(b)) => (*b).into(),
