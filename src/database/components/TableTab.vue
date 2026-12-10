@@ -16,7 +16,7 @@ import {
   addInsert, emptyBuffer, isDeleted, keyId, markDeleted, removeInsert, rowKey, setCell, setInsertCell, summarize, summaryText, toChanges, toggleDelete, changesLabel,
 } from '../editBuffer'
 import { formatOrderBy, formatWhere, parseOrderBy, parseWhere, quoteIdent, quoteValue, toggleSort, withFilter } from '../filterText'
-import { connById, copyText, db, openStructure, requestUnlock, tabCommands, toast, writesLocked, type Tab } from '../store'
+import { connById, copyText, db, openDatabaseTool, openStructure, requestUnlock, tabCommands, toast, writesLocked, type Tab } from '../store'
 import { MAX_RETRIES, retryDelay } from '../timing'
 
 const props = defineProps<{ tab: Tab }>()
@@ -347,6 +347,7 @@ function onEsc(e: KeyboardEvent): void {
       <span class="kd-sp"></span>
       <button type="button" class="kd-btn sm quiet" :disabled="readOnly || !page" :title="locked ? 'Writes are locked on production' : readOnlyReason ?? 'Add a row'" @click="addRow"><Icon name="plus" />Row</button>
       <button type="button" class="kd-btn sm quiet" :disabled="readOnly || !page" :title="locked ? 'Writes are locked on production' : 'Mark selected rows for delete (Delete)'" @click="deleteRows"><Icon name="trash" />Delete</button>
+      <button v-if="table.kind === 'table'" type="button" class="kd-btn sm quiet" :disabled="!page" @click="openDatabaseTool('tabularImport', { connectionId: connId, database: table.database }, null, table)">Import…</button>
       <button type="button" class="kd-btn sm quiet" :disabled="!page" @click="exporting = true"><Icon name="export" />Export</button>
     </div>
     <p v-if="whereError || orderError" class="tt-err" role="alert">{{ whereError || orderError }}</p>

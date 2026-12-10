@@ -399,7 +399,7 @@ pub fn cell_param(v: &CellValue) -> DbResult<Option<Param>> {
 }
 
 /// Parameter dengan konversi kecil per dialek (bool di MySQL/SQLite = 0/1).
-fn value_param(b: &mut SqlBuf, d: Dialect, col: &ColumnMeta, p: Param) {
+pub(super) fn value_param(b: &mut SqlBuf, d: Dialect, col: &ColumnMeta, p: Param) {
     let p = match (d, p) {
         (Dialect::Mysql | Dialect::Sqlite, Param::Bool(x)) => Param::Int(x as i64),
         (_, p) => p,

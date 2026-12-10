@@ -29,3 +29,8 @@ mod query_file;
 mod schema_catalog;
 mod schema;
 mod migration;
+
+mod schema_diff;
+mod data_move;
+mod tabular;
+mod db_dump;

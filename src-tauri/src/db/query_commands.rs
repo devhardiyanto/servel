@@ -32,14 +32,14 @@ pub async fn db_schema_completion(app: AppHandle, state: State<'_, DbState>, id:
     catalog::completion(&s, &database).await
 }
 
-struct QueryJob<'a> {
+pub(super) struct QueryJob<'a> {
     state: &'a DbState,
     key: &'a str,
-    stop: Arc<query::Stop>,
+    pub(super) stop: Arc<query::Stop>,
 }
 
 impl<'a> QueryJob<'a> {
-    fn start(state: &'a DbState, key: &'a str) -> DbResult<Self> {
+    pub(super) fn start(state: &'a DbState, key: &'a str) -> DbResult<Self> {
         let mut jobs = state.query_jobs.lock().map_err(query::io)?;
         if jobs.contains_key(key) {
             return Err(DbError::new(DbErrorKind::Other, "This query is already running."));

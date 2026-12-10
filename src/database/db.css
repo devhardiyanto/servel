@@ -184,3 +184,34 @@ html.kova-db, html.kova-db body, html.kova-db #app { height: 100%; margin: 0; ov
   --accent: #09618c; --green: #236b44; --red: #a33138; --amber: #815615;
 }
 .kova-db .kd-seg button[aria-pressed="true"] { background: var(--surface3); color: var(--text); }
+
+.kova-db .bd-work { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; height: 100%; overflow: auto; padding: 16px; }
+.kova-db .bd-work > h2 { margin: 0; font-size: 16px; }
+.kova-db .bd-work :is(p, h3) { margin: 0; }
+.kova-db .bd-work [role="alert"] { white-space: pre-line; }
+.kova-db .bd-pickers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px; }
+.kova-db .bd-picker, .kova-db .bd-options { min-width: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-xs); padding: 10px; margin: 0; }
+.kova-db .bd-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.kova-db .bd-picker > :is(.kd-help, .dq-notice) { grid-column: 1 / -1; }
+.kova-db .bd-picker legend, .kova-db .bd-options legend { color: var(--muted); padding: 0 4px; }
+.kova-db .bd-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.kova-db .bd-fields > label { display: grid; gap: 4px; }
+.kova-db .bd-options > label:has(> input) { display: flex; align-items: center; gap: 6px; }
+.kova-db .bd-fields .bd-picker { width: min(100%, 510px); }
+.kova-db .bd-split { display: grid; grid-template-columns: minmax(190px, 30%) minmax(0, 1fr); gap: 12px; min-height: 160px; max-height: 45vh; }
+.kova-db .bd-split > aside, .kova-db .bd-scroll { overflow: auto; border: 1px solid var(--border-strong); border-radius: var(--radius-xs); }
+.kova-db .bd-split > aside { padding: 8px; }
+.kova-db .bd-object { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px; align-items: center; }
+.kova-db .bd-object .kd-btn { display: block; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.kova-db .bd-object .kd-btn[aria-pressed="true"] { background: var(--surface3); color: var(--text); }
+.kova-db .bd-grid { width: 100%; border-collapse: collapse; font-size: 12px; }
+.kova-db .bd-grid :is(th, td) { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.kova-db .bd-grid th { background: var(--surface2); color: var(--muted); }
+.kova-db .bd-grid th select { margin-top: 4px; min-width: 115px; }
+.kova-db .bd-sql { border: 1px solid var(--border-strong); border-radius: var(--radius-xs); padding: 8px; }
+.kova-db .bd-sql pre { max-height: 220px; overflow: auto; font: 12px var(--mono); }
+.kova-db .bd-steps { list-style-position: inside; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
+.kova-db .bd-steps li { padding: 6px 9px; color: var(--muted); border: 1px solid var(--border); border-radius: var(--radius-xs); }
+.kova-db .bd-steps li[aria-current="step"] { color: var(--text); border-color: var(--accent); background: var(--surface2); }
+.kova-db .bd-wizard, .kova-db .bd-stack { display: grid; gap: 10px; }
+.kova-db .bd-wizard { flex: 1 0 auto; align-content: start; }
