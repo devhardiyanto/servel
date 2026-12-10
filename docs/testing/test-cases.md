@@ -39,7 +39,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | V · Peningkatan v3.30 | 12 | 0 | 0 | v3.30.0 |
 | BB · Kova Database 1 | 20 | 0 | 0 | v3.36.0 |
 | BC · Kova Database query | 14 | 0 | 0 | v3.37.0–v3.37.1 |
-| BD · Kova Database 3 | 7 | 0 | 0 | v3.38.0 (Bagian 1) |
+| BD · Kova Database 3 | 13 | 0 | 0 | v3.38.0 (Bagian 1–2) |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -629,6 +629,12 @@ Profile request (N-E1 sampai E3). Keputusan spike: xhprof (lihat `docs/testing/p
 | TC-BD5 | Buka **ER diagram** dari database dan tabel. Pilih tabel, geser dengan mouse dan Shift+panah, tutup lalu buka kembali. Gunakan Fit dan Export PNG. | Garis menghubungkan kolom foreign key ke kolom target. Posisi tersimpan, dobel klik atau Enter membuka Structure, PNG dapat dibuka. | ⬜ | ⬜ | | KD-S2 |
 | TC-BD6 | Buka **Database settings**, ubah tema, font, tab size, batas halaman, retensi, konfirmasi tulis, dan durasi unlock. Buka ulang jendela. | Preferensi tersimpan dan berlaku pada editor, hasil query, dan dialog unlock. | ⬜ | ⬜ | | KD-X3 |
 | TC-BD7 | Rekam shortcut yang sudah dipakai lalu coba kombinasi baru. Jalankan aksi dengan kombinasi baru dan pilih Reset to defaults. | Bentrok ditandai. Kombinasi baru menjalankan aksi dan ditampilkan di menu. Reset meminta konfirmasi. | ⬜ | ⬜ | | KD-X3 |
+| TC-BD8 | Buka **Tools → Schema diff** dengan dua file SQLite sementara. Tambah tabel dan kolom di sumber, serta tabel lain hanya di target. Bandingkan, pilih perubahan, lalu buka preview di tab query. | Detail memuat tipe asal dan tujuan. Tabel yang hanya ada di target mulai tanpa centang. Tab query membuka SQL untuk objek yang dipilih. | ⬜ | ⬜ | | KD-S3 |
+| TC-BD9 | Tandai koneksi tujuan sebagai production. Dari **Schema diff**, tinjau SQL, tekan **Run sync SQL**, lalu batalkan unlock. Ulangi dan beri unlock. | Langkah pertama tidak mengubah target. Setelah konfirmasi dan unlock, perubahan muncul di target. SQL lama ditolak bila struktur berubah. | ⬜ | ⬜ | | KD-S3, KD-X1 |
+| TC-BD10 | Buka **Data compare** untuk dua tabel dengan kunci unik. Siapkan satu baris per kategori lalu klik setiap angka. Tinjau SQL dengan dan tanpa **Delete rows only in target**. | Setiap angka menyaring kategori terkait. Preview menyertakan DELETE hanya saat opsi diaktifkan. | ⬜ | ⬜ | | KD-S4 |
+| TC-BD11 | Dari **Data transfer**, pilih sumber, tujuan, tabel, dan pemetaan. Lewatkan satu kolom. Mulai transfer pada tabel dengan banyak baris, lalu klik **Stop**. | Kolom yang dilewati disebut di langkah terakhir. Progres per tabel diperbarui. Stop menghentikan batch berikutnya, dan batch yang sudah dikomit tetap tersimpan. | ⬜ | ⬜ | | KD-S4 |
+| TC-BD12 | Dari menu tabel, impor CSV dengan satu baris invalid. Ubah pemetaan di header, pilih separator desimal koma, lalu unduh baris gagal dan aktifkan **Skip those rows**. Ulangi dengan XLSX bersheet ganda dan format tanggal lokal. | Pilihan sheet dan format memperbarui preview. Nomor baris dan alasan muncul. CSV gagal berisi baris yang ditolak. Impor menulis baris valid setelah konfirmasi. | ⬜ | ⬜ | | KD-S5 |
+| TC-BD13 | Dari menu database jalankan **Database export** tiga kali untuk Structure, Data, dan Structure and data. Pulihkan dump gabungan ke SQLite kosong. | Struktur hanya memuat DDL, data hanya memuat DML dan pengaturan sesi, dan dump gabungan memulihkan tabel, view, dan baris. | ⬜ | ⬜ | | KD-S5 |
 
 ## W · Khusus Windows
 

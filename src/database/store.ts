@@ -3,7 +3,7 @@
 import { reactive } from 'vue'
 import {
   asDbError, dbConnect, dbConnections, dbDisconnect, dbLock, dbLockState, dbSearchObjects, dbTestConnection, dbTree, dbUnlock,
-  type Connection, type DbError, type LockState, type ObjectHit, type TableRef, type TestResult, type TreeNode,
+  type Connection, type DatabaseTarget, type DbError, type LockState, type ObjectHit, type TableRef, type TestResult, type TreeNode,
 } from './api'
 import { inputFrom, isBrowsable } from './connections'
 import { isConnectionError } from './errors'
@@ -13,7 +13,15 @@ import { invalidateCompletion } from './queryState'
 export type LiveStatus = 'idle' | 'connecting' | 'connected' | 'error'
 export interface Live { status: LiveStatus; serverVersion: string | null; error: DbError | null; test: TestResult | null; testing: boolean }
 
-export type TabKind = 'welcome' | 'connection' | 'object' | 'table' | 'search' | 'query' | 'structure' | 'diagram' | 'settings'
+export type TabKind = 'welcome' | 'connection' | 'object' | 'table' | 'search' | 'query' | 'structure' | 'diagram' | 'settings' | DatabaseTool
+const databaseTools = {
+  schemaDiff: 'Schema diff',
+  dataCompare: 'Data compare',
+  transfer: 'Data transfer',
+  tabularImport: 'Import CSV / Excel',
+  databaseDump: 'Database export',
+} as const
+export type DatabaseTool = keyof typeof databaseTools
 export interface Tab {
   id: string
   kind: TabKind
@@ -22,6 +30,8 @@ export interface Tab {
   /** Tab `object`: path node di pohon (database, schema, grup). */
   path?: string[]
   table?: TableRef
+  toolSource?: DatabaseTarget
+  toolTarget?: DatabaseTarget
   /** Kolom yang disorot saat tabel dibuka dari hasil cari kolom. */
   focusColumn?: string
   /** Buka dialog Export begitu tab tabel siap (dari menu tabel di sidebar). */
@@ -274,6 +284,12 @@ export function openTable(connId: string, table: TableRef, focusColumn?: string)
 
 export function openStructure(connId: string, table: TableRef, suggestedIndex?: Tab['suggestedIndex']): void {
   openTab({ id: `structure:${tableTabId(connId,table)}`, kind: 'structure', title: `${table.name} · Structure`, connId, table, suggestedIndex })
+}
+
+let toolNumber = 0
+export function openDatabaseTool(kind: DatabaseTool, source?: DatabaseTarget | null, target?: DatabaseTarget | null, table?: TableRef): void {
+  openTab({ id: `db-tool:${++toolNumber}`, kind, title: databaseTools[kind], connId: null,
+    toolSource: source ?? undefined, toolTarget: target ?? undefined, table })
 }
 
 export function openDatabaseSettings(): void {

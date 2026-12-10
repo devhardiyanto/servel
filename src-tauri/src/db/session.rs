@@ -447,6 +447,32 @@ impl Session {
         })
     }
 
+    /// Stream result rows so copies and exports never need the whole table.
+    pub async fn scan<F, Fut>(&self, stmt: &Stmt, classes: &[ValueClass], mut consume: F) -> DbResult<()>
+    where
+        F: FnMut(Vec<Option<Param>>) -> Fut + Send,
+        Fut: std::future::Future<Output = DbResult<()>> + Send,
+    {
+        use futures_util::TryStreamExt;
+        self.sql_pool_only()?;
+        macro_rules! scan {
+            ($pool:expr,$decode:ident) => {{
+                let mut rows = bind_params!(sqlx::query(&stmt.sql),&stmt.params).fetch($pool);
+                while let Some(row) = rows.try_next().await.map_err(|e| from_sqlx(&e))? {
+                    let values = (0..row.len()).map(|i| $decode(&row,i,classes.get(i).copied())).collect();
+                    consume(values).await?;
+                }
+            }};
+        }
+        match &self.pool {
+            Pool::My(p) => scan!(p,my_value),
+            Pool::Pg(p) => scan!(p,pg_value),
+            Pool::Lite(p) => scan!(p,lite_value),
+            _ => unreachable!(),
+        }
+        Ok(())
+    }
+
     /// Teks per sel (untuk query katalog).
     pub async fn query_text(&self, stmt: &Stmt) -> DbResult<Vec<Vec<Option<String>>>> {
         let r = self.query(stmt, None).await?;

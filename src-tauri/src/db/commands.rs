@@ -4,6 +4,8 @@
 pub mod query_commands;
 #[path = "structure_commands.rs"]
 pub mod structure_commands;
+#[path = "compare_commands.rs"]
+pub mod compare_commands;
 
 use super::catalog;
 use super::errors::is_dropped;

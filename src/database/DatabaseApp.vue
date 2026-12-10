@@ -24,6 +24,11 @@ import { shortcutIds, shortcutKey, shortcuts, type Shortcut } from './databaseSh
 import { loadQueryPreferences, queryPreferences } from './queryState'
 import StructureTab from './components/StructureTab.vue'
 import DiagramTab from './components/DiagramTab.vue'
+import SchemaDiffTab from './components/SchemaDiffTab.vue'
+import DataCompareTab from './components/DataCompareTab.vue'
+import TransferTab from './components/TransferTab.vue'
+import TabularImportTab from './components/TabularImportTab.vue'
+import DatabaseDumpTab from './components/DatabaseDumpTab.vue'
 import TableTab from './components/TableTab.vue'
 import ConnectionDialog from './components/ConnectionDialog.vue'
 import ImportModal from './components/ImportModal.vue'
@@ -34,7 +39,7 @@ import LockChip from './components/LockChip.vue'
 import Icon from './components/Icon.vue'
 import { colorCss, isBrowsable, kindLabel, matchesConnection } from './connections'
 import {
-  activeTab, closeDialog, closeTab, connById, currentConn, db, live, loadConnections, openSearchTab, openQueryTab, openDatabaseSettings, refreshConnection, selectConnection, startClock,
+  activeTab, closeDialog, closeTab, connById, currentConn, db, live, loadConnections, openSearchTab, openQueryTab, openDatabaseTool, openDatabaseSettings, refreshConnection, selectConnection, startClock,
   tabCommands, toast, type TabCommands,
 } from './store'
 import { hitWhere, openHit, useObjectSearch } from './useSearch'
@@ -89,6 +94,10 @@ const baseCommands: ShellCmd[] = [
   { label: 'File: Database settings', run: openDatabaseSettings },
   { label: 'File: Open SQL file…', keys: 'Ctrl O', run: () => openSqlFile() },
   { label: 'Tools: Run SQL file…', run: () => { runner.value = true; inspectingSql.value = false } },
+  { label: 'Tools: Schema diff', run: () => openDatabaseTool('schemaDiff') },
+  { label: 'Tools: Data compare', run: () => openDatabaseTool('dataCompare') },
+  { label: 'Tools: Data transfer', run: () => openDatabaseTool('transfer') },
+  { label: 'Tools: Database export', run: () => openDatabaseTool('databaseDump') },
   { label: 'File: New query', keys: 'Ctrl T', run: () => openQueryTab() },
   { label: 'File: New Connection…', keys: 'Ctrl N', run: newConnection },
   { label: 'File: Import Connections…', run: importConnections },
@@ -130,7 +139,7 @@ const MENUS: MenuDef[] = [
   { id: 'edit', label: 'Edit', mnemonic: 'e', items: ['Edit: Save Changes', 'Edit: Discard Changes', '-', 'Edit: Add Row', 'Edit: Delete Selected Rows'] },
   { id: 'view', label: 'View', mnemonic: 'v', items: ['View: Search Objects…', 'View: Search Tab', 'View: Connections', 'View: Filter Sidebar', '-', 'View: Refresh'] },
   { id: 'query', label: 'Query', mnemonic: 'q', items: ['Query: Run', 'Query: Run selection', 'Query: Run all', '-', 'Query: Format SQL', 'Query: Explain', 'Query: Preview changes'] },
-  { id: 'tools', label: 'Tools', mnemonic: 't', items: ['Tools: Run SQL file…'] },
+  { id: 'tools', label: 'Tools', mnemonic: 't', items: ['Tools: Run SQL file…', 'Tools: Schema diff', 'Tools: Data compare', 'Tools: Data transfer', 'Tools: Database export'] },
   { id: 'help', label: 'Help', mnemonic: 'h', items: ['Help: Keyboard Shortcuts', 'Help: Show Kova Main Window'] },
 ]
 const fixedShortcuts: [string, string][] = [
@@ -285,6 +294,11 @@ function unlockDone(ok: boolean): void {
           <DatabaseSettings v-else-if="tab.kind === 'settings'" key="db-settings" />
           <StructureTab v-else-if="tab.kind === 'structure'" :key="tab.id" :tab="tab" />
           <DiagramTab v-else-if="tab.kind === 'diagram'" :key="tab.id" :tab="tab" />
+          <SchemaDiffTab v-else-if="tab.kind === 'schemaDiff'" :key="tab.id" :tab="tab" />
+          <DataCompareTab v-else-if="tab.kind === 'dataCompare'" :key="tab.id" :tab="tab" />
+          <TransferTab v-else-if="tab.kind === 'transfer'" :key="tab.id" :tab="tab" />
+          <TabularImportTab v-else-if="tab.kind === 'tabularImport'" :key="tab.id" :tab="tab" />
+          <DatabaseDumpTab v-else-if="tab.kind === 'databaseDump'" :key="tab.id" :tab="tab" />
           <TableTab v-else-if="tab.kind === 'table'" :key="tab.id" :tab="tab" />
         </KeepAlive>
       </div>

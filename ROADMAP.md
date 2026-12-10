@@ -988,9 +988,9 @@ v3.36.0 (9 Desember 2026). Jendela Kova Database (`src/database/`, `src-tauri/sr
 
 - [x] **KD-S1** Structure editor; project Laravel menghasilkan migration, selain itu ALTER.
 - [x] **KD-S2** ER diagram.
-- [ ] **KD-S3** Schema diff dengan sync SQL (production: lewat kunci X1).
-- [ ] **KD-S4** Data compare dan transfer.
-- [ ] **KD-S5** Import CSV/Excel.
+- [x] **KD-S3** Schema diff dengan sync SQL (production: lewat kunci X1).
+- [x] **KD-S4** Data compare dan transfer.
+- [x] **KD-S5** Import CSV/Excel dan ekspor database SQL.
 - [ ] **KD-R1, R2** Redis (SCAN, TTL, semua tipe) dan MongoDB (dokumen, filter).
 - [x] **KD-X3** Settings Kova Database, termasuk pintasan keyboard sesuai artboard X3 (disetujui pemilik, 6 Desember 2026).
 - [ ] **N-F1–F10** Tab Database di detail project tetap ada sebagai tampilan cepat, dengan tombol Open in Kova Database (keputusan pemilik, 6 Desember 2026).
