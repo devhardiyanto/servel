@@ -39,6 +39,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | V · Peningkatan v3.30 | 12 | 0 | 0 | v3.30.0 |
 | BB · Kova Database 1 | 20 | 0 | 0 | v3.36.0 |
 | BC · Kova Database query | 14 | 0 | 0 | v3.37.0–v3.37.1 |
+| BD · Kova Database 3 | 7 | 0 | 0 | v3.38.0 (Bagian 1) |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -616,6 +617,18 @@ Profile request (N-E1 sampai E3). Keputusan spike: xhprof (lihat `docs/testing/p
 | TC-BC12 | Jalankan file SQL di atas 50 MiB dengan statement kecil. Matikan **Stop on first error**, amati progres, lalu klik **Stop**. Buka salah satu baris dari log. | Runner membaca file bertahap, melanjutkan setelah error sampai dihentikan, dan editor membuka cuplikan dengan nomor baris yang sesuai. | ⬜ | ⬜ | | KD-Q5 |
 | TC-BC13 | Di Windows, buka Kova Database dari palet, tray, dan tombol Database pada detail proyek. Klik dua kali dengan cepat, tutup, lalu buka kembali. | Welcome atau koneksi proyek tampil. Permintaan buka yang berdekatan memfokuskan satu jendela. Jendela dapat dibuka kembali. | ⬜ | ➖ | | v3.37.1, WebView2 |
 | TC-BC14 | Tutup Kova Database lewat tombol X dan Alt F4. Ulangi dengan minimize-to-tray aktif dan nonaktif. | Jendela Database tertutup dan Kova utama tetap berjalan. Menutup jendela utama masih mengikuti pengaturan minimize-to-tray. | ⬜ | ⬜ | | v3.37.1 |
+
+## BD · Kova Database 3 (v3.38)
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-BD1 | Buka **Structure** dari tab Data atau menu tabel. Tambahkan kolom dan index, ubah nama kolom, lalu hapus dan pulihkan sebuah baris. | Baris baru hijau, perubahan kuning, dan baris dihapus dicoret. **Review DDL** menampilkan perubahan sebelum penulisan. | ⬜ | ⬜ | | KD-S1 |
+| TC-BD2 | Di SQLite, tambah kolom dengan default serta index. Konfirmasi DDL. Lalu ubah tipe kolom yang sudah ada. | Kolom serta index muncul setelah Apply. Perubahan tipe yang perlu rebuild ditolak dengan alasan. | ⬜ | ⬜ | | KD-S1 |
+| TC-BD3 | Di target production, buka preview lalu **Apply ALTER**. Coba lagi setelah mengubah struktur dari sesi lain. | Kova meminta unlock sebelum menulis. Snapshot yang berubah ditolak agar DDL dapat ditinjau ulang. | ⬜ | ⬜ | | KD-S1, KD-X1 |
+| TC-BD4 | Pada proyek Laravel, edit kolom, index, dan foreign key. Pilih **Create migration instead**. | File migration dibuka di Kova Editor dan berisi Blueprint untuk up/down. Database berubah setelah migration dijalankan lewat Artisan. | ⬜ | ⬜ | | KD-S1 |
+| TC-BD5 | Buka **ER diagram** dari database dan tabel. Pilih tabel, geser dengan mouse dan Shift+panah, tutup lalu buka kembali. Gunakan Fit dan Export PNG. | Garis menghubungkan kolom foreign key ke kolom target. Posisi tersimpan, dobel klik atau Enter membuka Structure, PNG dapat dibuka. | ⬜ | ⬜ | | KD-S2 |
+| TC-BD6 | Buka **Database settings**, ubah tema, font, tab size, batas halaman, retensi, konfirmasi tulis, dan durasi unlock. Buka ulang jendela. | Preferensi tersimpan dan berlaku pada editor, hasil query, dan dialog unlock. | ⬜ | ⬜ | | KD-X3 |
+| TC-BD7 | Rekam shortcut yang sudah dipakai lalu coba kombinasi baru. Jalankan aksi dengan kombinasi baru dan pilih Reset to defaults. | Bentrok ditandai. Kombinasi baru menjalankan aksi dan ditampilkan di menu. Reset meminta konfirmasi. | ⬜ | ⬜ | | KD-X3 |
 
 ## W · Khusus Windows
 
