@@ -3,6 +3,7 @@
 // koneksi dan pohon objek, tab (Welcome, koneksi, database, tabel, Search),
 // status bar. Pintasan: Ctrl N, Ctrl P, F5, Ctrl S, Ctrl W, Esc.
 import './db.css'
+import './nosql.css'
 import { computed, onBeforeUnmount, onMounted, ref, KeepAlive } from 'vue'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import MenuBar from '@/editor/MenuBar.vue'
@@ -29,6 +30,8 @@ import DataCompareTab from './components/DataCompareTab.vue'
 import TransferTab from './components/TransferTab.vue'
 import TabularImportTab from './components/TabularImportTab.vue'
 import DatabaseDumpTab from './components/DatabaseDumpTab.vue'
+import RedisTab from './components/RedisTab.vue'
+import MongoTab from './components/MongoTab.vue'
 import TableTab from './components/TableTab.vue'
 import ConnectionDialog from './components/ConnectionDialog.vue'
 import ImportModal from './components/ImportModal.vue'
@@ -299,6 +302,8 @@ function unlockDone(ok: boolean): void {
           <TransferTab v-else-if="tab.kind === 'transfer'" :key="tab.id" :tab="tab" />
           <TabularImportTab v-else-if="tab.kind === 'tabularImport'" :key="tab.id" :tab="tab" />
           <DatabaseDumpTab v-else-if="tab.kind === 'databaseDump'" :key="tab.id" :tab="tab" />
+          <RedisTab v-else-if="tab.kind === 'redis'" :key="tab.id" :tab="tab" />
+          <MongoTab v-else-if="tab.kind === 'mongo'" :key="tab.id" :tab="tab" />
           <TableTab v-else-if="tab.kind === 'table'" :key="tab.id" :tab="tab" />
         </KeepAlive>
       </div>

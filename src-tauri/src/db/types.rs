@@ -181,6 +181,7 @@ pub enum NodeKind {
     Schema,
     Group,
     Table,
+    Collection,
     View,
     Routine,
     Trigger,
@@ -728,3 +729,55 @@ pub enum DumpMode { Structure, Data, Both }
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DumpResult { pub tables: usize, pub rows: u64 }
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RedisKey { pub token: String, pub name: String, pub kind: String }
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RedisScan { pub cursor: String, pub keys: Vec<RedisKey> }
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RedisKeyValue {
+    pub kind: String,
+    pub ttl: Option<u64>,
+    pub length: u64,
+    pub partial: bool,
+    pub data: serde_json::Value,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MongoCollection { pub database: String, pub name: String }
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MongoFind {
+    pub filter: String,
+    pub sort: String,
+    pub projection: String,
+    pub offset: u32,
+    pub limit: u32,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MongoPage { pub documents: Vec<String>, pub has_more: bool }
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MongoDiagnostic {
+    pub message: String,
+    pub line: usize,
+    pub column: usize,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MongoValidation { pub validator: String, pub level: String, pub action: String }
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MongoIndexInput { pub keys: String, pub name: String, pub unique: bool }

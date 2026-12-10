@@ -568,6 +568,7 @@ dependencies = [
  "rand 0.9.5",
  "serde",
  "serde_bytes",
+ "serde_json",
  "simdutf8",
  "thiserror 2.0.18",
  "time",
@@ -5731,6 +5732,7 @@ version = "3.37.1"
 dependencies = [
  "aes 0.8.4",
  "base64 0.22.1",
+ "bson",
  "calamine",
  "cbc 0.1.2",
  "csv",
