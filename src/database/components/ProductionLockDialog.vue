@@ -7,13 +7,14 @@ import Modal from './Modal.vue'
 import { asDbError } from '../api'
 import { address } from '../connections'
 import { connById, db, unlock } from '../store'
+import { queryPreferences } from '../queryState'
 import { clockTime, UNLOCK_MINUTES } from '../timing'
 
 const props = defineProps<{ connId: string }>()
 const emit = defineEmits<{ done: [ok: boolean] }>()
 
 const conn = computed(() => connById(props.connId))
-const minutes = ref<number>(5)
+const minutes = ref<number>(queryPreferences.value.unlockMinutes)
 const typed = ref('')
 const busy = ref(false)
 const error = ref('')

@@ -2,6 +2,8 @@
 
 #[path = "query_commands.rs"]
 pub mod query_commands;
+#[path = "structure_commands.rs"]
+pub mod structure_commands;
 
 use super::catalog;
 use super::errors::is_dropped;
@@ -23,6 +25,7 @@ use tauri::{AppHandle, State};
 #[derive(Default)]
 pub struct DbState {
     sessions: tokio::sync::Mutex<HashMap<String, Arc<Session>>>,
+    schema_write: tokio::sync::Mutex<()>,
     pub locks: Locks,
     imports: std::sync::Mutex<HashMap<String, CandidateSecrets>>,
     file: std::sync::Mutex<()>,

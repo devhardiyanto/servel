@@ -19,6 +19,11 @@ import QuerySidebar from './components/QuerySidebar.vue'
 import QueryFileRunner from './components/QueryFileRunner.vue'
 import { openSqlFile } from './queryFiles'
 import QueryTab from './components/QueryTab.vue'
+import DatabaseSettings from './components/DatabaseSettings.vue'
+import { shortcutIds, shortcutKey, shortcuts, type Shortcut } from './databaseShortcuts'
+import { loadQueryPreferences, queryPreferences } from './queryState'
+import StructureTab from './components/StructureTab.vue'
+import DiagramTab from './components/DiagramTab.vue'
 import TableTab from './components/TableTab.vue'
 import ConnectionDialog from './components/ConnectionDialog.vue'
 import ImportModal from './components/ImportModal.vue'
@@ -29,7 +34,7 @@ import LockChip from './components/LockChip.vue'
 import Icon from './components/Icon.vue'
 import { colorCss, isBrowsable, kindLabel, matchesConnection } from './connections'
 import {
-  activeTab, closeDialog, closeTab, connById, currentConn, db, live, loadConnections, openSearchTab, openQueryTab, refreshConnection, selectConnection, startClock,
+  activeTab, closeDialog, closeTab, connById, currentConn, db, live, loadConnections, openSearchTab, openQueryTab, openDatabaseSettings, refreshConnection, selectConnection, startClock,
   tabCommands, toast, type TabCommands,
 } from './store'
 import { hitWhere, openHit, useObjectSearch } from './useSearch'
@@ -81,6 +86,7 @@ function needTable(fn: Exclude<keyof TabCommands, 'pending'>): void {
 }
 
 const baseCommands: ShellCmd[] = [
+  { label: 'File: Database settings', run: openDatabaseSettings },
   { label: 'File: Open SQL file…', keys: 'Ctrl O', run: () => openSqlFile() },
   { label: 'Tools: Run SQL file…', run: () => { runner.value = true; inspectingSql.value = false } },
   { label: 'File: New query', keys: 'Ctrl T', run: () => openQueryTab() },
@@ -110,35 +116,51 @@ const queryCommands: ShellCmd[] = [
   { label: 'Query: Explain', run: () => cmds()?.explainQuery?.() },
   { label: 'Query: Preview changes', run: () => cmds()?.previewQuery?.() },
 ]
-const commands = computed(() => tab.value.kind === 'query' ?
-  [...baseCommands.filter((item) => !item.label.startsWith('Edit:')), ...queryCommands] : baseCommands)
+const displayShortcut = (id: Shortcut) => shortcutKey(id, queryPreferences.value.shortcuts).split('+').join(' ')
+const menuShortcuts: Record<string, Shortcut> = {
+  'File: New query': 'newQuery', 'View: Search Objects…': 'search',
+  'Query: Run': 'run', 'Query: Format SQL': 'format', 'Query: Run selection': 'selection', 'Query: Explain': 'explain',
+}
+const commands = computed(() => {
+  const items = tab.value.kind === 'query' ? [...baseCommands.filter((item) => !item.label.startsWith('Edit:')), ...queryCommands] : baseCommands
+  return items.map((item) => menuShortcuts[item.label] ? { ...item, keys: displayShortcut(menuShortcuts[item.label]) } : item)
+})
 const MENUS: MenuDef[] = [
-  { id: 'file', label: 'File', mnemonic: 'f', items: ['File: New query', 'File: Open SQL file…', 'File: Save SQL file', 'File: New Connection…', 'File: Import Connections…', '-', 'File: Export Table…', '-', 'File: Close Tab', '-', 'File: Show Kova Main Window'] },
+  { id: 'file', label: 'File', mnemonic: 'f', items: ['File: New query', 'File: Open SQL file…', 'File: Save SQL file', 'File: Database settings', 'File: New Connection…', 'File: Import Connections…', '-', 'File: Export Table…', '-', 'File: Close Tab', '-', 'File: Show Kova Main Window'] },
   { id: 'edit', label: 'Edit', mnemonic: 'e', items: ['Edit: Save Changes', 'Edit: Discard Changes', '-', 'Edit: Add Row', 'Edit: Delete Selected Rows'] },
   { id: 'view', label: 'View', mnemonic: 'v', items: ['View: Search Objects…', 'View: Search Tab', 'View: Connections', 'View: Filter Sidebar', '-', 'View: Refresh'] },
   { id: 'query', label: 'Query', mnemonic: 'q', items: ['Query: Run', 'Query: Run selection', 'Query: Run all', '-', 'Query: Format SQL', 'Query: Explain', 'Query: Preview changes'] },
   { id: 'tools', label: 'Tools', mnemonic: 't', items: ['Tools: Run SQL file…'] },
   { id: 'help', label: 'Help', mnemonic: 'h', items: ['Help: Keyboard Shortcuts', 'Help: Show Kova Main Window'] },
 ]
-const SHORTCUTS: [string, string][] = [
-  ['Ctrl O', 'Open SQL file'], ['Ctrl T', 'New query'], ['Ctrl Enter', 'Run the statement at the cursor'], ['Shift Alt F', 'Format SQL'], ['Ctrl N', 'New connection'], ['Ctrl P', 'Search connections and objects'], ['F5', 'Refresh the tab or the connection'],
+const fixedShortcuts: [string, string][] = [
+  ['Ctrl O', 'Open SQL file'], ['Ctrl N', 'New connection'], ['F5', 'Refresh the tab or the connection'],
   ['Ctrl S', 'Save the SQL file or preview grid edits'], ['Ctrl W', 'Close tab'], ['Esc', 'Close a dialog or panel'],
   ['Enter, F2', 'Edit the cell'], ['Space', 'Open the cell panel'], ['Delete', 'Mark selected rows for delete'],
   ['Shift click header', 'Sort by more columns'], ['Shift F10', 'Context menu in the sidebar and grid header'], ['Alt, F10', 'Menu bar'],
 ]
+
+const SHORTCUTS = computed(() => [
+  ...shortcutIds.map((id) => [displayShortcut(id), shortcuts[id].label]),
+  ...fixedShortcuts,
+])
 
 function onKey(e: KeyboardEvent): void {
   if (e.defaultPrevented) return
   const k = chord(e)
   const modal = !!document.querySelector('.ke-scrim')
   if (modal && k !== 'Ctrl+S') return
+  const bindings = queryPreferences.value.shortcuts
   const map: Record<string, () => void> = {
     'Ctrl+N': newConnection,
     'Ctrl+O': () => { void openSqlFile() },
-    'Ctrl+Enter': () => cmds()?.runQuery?.(),
-    'Alt+Shift+F': () => cmds()?.formatQuery?.(),
-    'Ctrl+T': () => openQueryTab(),
-    'Ctrl+P': openQuick,
+    [shortcutKey('selection', bindings)]: () => cmds()?.runSelection?.(),
+    [shortcutKey('explain', bindings)]: () => cmds()?.explainQuery?.(),
+    [shortcutKey('results', bindings)]: () => cmds()?.toggleResults?.(),
+    [shortcutKey('run', bindings)]: () => cmds()?.runQuery?.(),
+    [shortcutKey('format', bindings)]: () => cmds()?.formatQuery?.(),
+    [shortcutKey('newQuery', bindings)]: () => openQueryTab(),
+    [shortcutKey('search', bindings)]: openQuick,
     'F5': refresh,
     'Ctrl+R': refresh,
     'Ctrl+S': () => { if (!modal) cmds()?.save?.() },
@@ -174,6 +196,7 @@ let offSelect: UnlistenFn | null = null
 onMounted(async () => {
   window.addEventListener('keydown', onKey)
   stopClock = startClock()
+  void loadQueryPreferences().catch((e) => toast(String(e)))
   await loadConnections()
   const initial = new URLSearchParams(location.search).get('conn')
   if (initial) void selectConnection(initial)
@@ -202,7 +225,7 @@ function unlockDone(ok: boolean): void {
 </script>
 
 <template>
-  <div class="da">
+  <div class="da" :class="{ 'bs-light': queryPreferences.theme === 'light' }" :style="{ '--db-font-size': queryPreferences.fontSize + 'px' }">
     <header class="da-top">
       <svg class="da-logo" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
         <rect width="20" height="20" rx="5" fill="#262a32" />
@@ -213,7 +236,7 @@ function unlockDone(ok: boolean): void {
       <MenuBar :commands="commands" :menus="tab.kind === 'query' ? MENUS : MENUS.filter((menu) => menu.id !== 'query')" @quick="openQuick" />
       <div class="da-center">
         <button type="button" class="da-cc" aria-label="Search connections and objects (Ctrl P)" @click="openQuick">
-          <Icon name="search" /><span>Search connections and tables</span><span class="kd-sp"></span><kbd>Ctrl P</kbd>
+          <Icon name="search" /><span>Search connections and tables</span><span class="kd-sp"></span><kbd>{{ displayShortcut('search') }}</kbd>
         </button>
       </div>
       <span v-if="cur" class="da-cur">
@@ -229,6 +252,8 @@ function unlockDone(ok: boolean): void {
       <button type="button" aria-label="Search objects" title="Search objects" :aria-pressed="view === 'search'" @click="view = 'search'; openSearchTab()"><Icon name="search" :size="16" /></button>
       <button type="button" aria-label="Query history" title="Query history" :aria-pressed="view === 'history'" @click="view = 'history'"><Icon name="clock" :size="16" /></button>
       <button type="button" aria-label="Snippets" title="Snippets" :aria-pressed="view === 'snippets'" @click="view = 'snippets'"><Icon name="bookmark" :size="16" /></button>
+      <span class="kd-sp"></span>
+      <button type="button" aria-label="Database settings" title="Database settings" :aria-pressed="tab.kind === 'settings'" @click="openDatabaseSettings"><Icon name="settings" :size="16" /></button>
     </nav>
 
     <QuerySidebar v-if="view === 'history' || view === 'snippets'" :view="view" />
@@ -248,7 +273,7 @@ function unlockDone(ok: boolean): void {
           </button>
           <button type="button" class="x" :aria-label="`Close ${t.title}`" tabindex="-1" @click="closeTab(t.id)"><Icon name="x" :size="12" /></button>
         </div>
-        <button type="button" class="kd-btn quiet sm dq-add" aria-label="New query tab" title="New query (Ctrl T)" @click="openQueryTab()">+</button>
+        <button type="button" class="kd-btn quiet sm dq-add" aria-label="New query tab" :title="`New query (${displayShortcut('newQuery')})`" @click="openQueryTab()">+</button>
       </div>
       <div :id="`panel-${db.tabs.indexOf(tab)}`" class="da-panel" role="tabpanel" :aria-label="tab.title">
         <KeepAlive :max="12">
@@ -257,6 +282,9 @@ function unlockDone(ok: boolean): void {
           <ObjectTab v-else-if="tab.kind === 'object'" :key="tab.id" :tab-id="tab.id" :conn-id="tab.connId!" :path="tab.path!" :title="tab.title" />
           <SearchTab v-else-if="tab.kind === 'search'" key="search" />
           <QueryTab v-else-if="tab.kind === 'query'" :key="tab.id" :tab="tab" />
+          <DatabaseSettings v-else-if="tab.kind === 'settings'" key="db-settings" />
+          <StructureTab v-else-if="tab.kind === 'structure'" :key="tab.id" :tab="tab" />
+          <DiagramTab v-else-if="tab.kind === 'diagram'" :key="tab.id" :tab="tab" />
           <TableTab v-else-if="tab.kind === 'table'" :key="tab.id" :tab="tab" />
         </KeepAlive>
       </div>

@@ -8,14 +8,15 @@ import { asDbError, dbQueryCancel, dbQueryExecute, dbQueryExplain, dbQueryFileSa
   type CompletionTable, type DbKind, type PlanNode, type QueryPlan, type QueryPreview, type QueryResult, type QueryStatement } from '../api'
 import { isBrowsable } from '../connections'
 import { emptyBuffer } from '../editBuffer'
-import { confirm, connById, connect, copyText, db, tabCommands, toast, withWriteLock, type Tab } from '../store'
-import { queryEditorExtensions, queryLanguage, snippetSource, statementAt } from '../queryEditor'
+import { confirm, connById, connect, db, openStructure, tabCommands, toast, withWriteLock, type Tab } from '../store'
+import { queryEditorExtensions, queryEditorHighlight, queryLanguage, snippetSource, statementAt } from '../queryEditor'
 import DataGrid, { type CellPos } from './DataGrid.vue'
 import ExportModal from './ExportModal.vue'
 import LockChip from './LockChip.vue'
 import { sqlFilter } from '../queryFiles'
 import QueryPlanTree from './QueryPlanTree.vue'
-import { indexSuggestion } from '../queryIndex'
+import { shortcutKey } from '../databaseShortcuts'
+import { indexCandidate } from '../queryIndex'
 import { completionCache, loadQueryPreferences, queryPreferences } from '../queryState'
 
 const props = defineProps<{ tab: Tab }>()
@@ -23,6 +24,8 @@ const id = props.tab.id
 const host = ref<HTMLElement>()
 const editor = shallowRef<EditorView>()
 const language = new Compartment()
+const preferences = new Compartment()
+const showResults = ref(true)
 const text = ref(props.tab.queryText ?? '')
 const databases = ref<string[]>([])
 const database = computed(() => props.tab.queryDatabase ?? '')
@@ -43,7 +46,7 @@ const activeCell = ref<CellPos | null>(null)
 const selection = ref<number[]>([])
 const buffer = emptyBuffer()
 
-interface Result { key: string; sql: string; line: number; data?: QueryResult; plan?: QueryPlan; kind?: DbKind; error?: string; page: number }
+interface Result { key: string; sql: string; line: number; data?: QueryResult; plan?: QueryPlan; target?: { id: string; database: string }; kind?: DbKind; error?: string; page: number }
 const results = ref<Result[]>([])
 const resultIndex = ref(0)
 const result = computed(() => results.value[resultIndex.value])
@@ -74,6 +77,7 @@ function closePreview(confirmed: boolean): void {
 }
 
 async function prepare(key: string, connId: string, name: string, sql: string): Promise<string | null | false> {
+  showResults.value = true
   const value = await dbQueryPreview(key, connId, name, sql)
   if (!value) return null
   if (!stop.value && !disposed && await showPreview(value)) return value.approval
@@ -85,7 +89,7 @@ async function prepare(key: string, connId: string, name: string, sql: string): 
 // reconnected target gets fresh metadata via Refresh.
 async function loadMetadata(): Promise<void> {
   const conn = connection.value
-  if (!conn || !isBrowsable(conn.kind)) return
+  if (!queryPreferences.value.metadataCompletion || !conn || !isBrowsable(conn.kind)) return
   const name = database.value
   if (targetLoading.value && !name) return
   const key = JSON.stringify([conn.id, name])
@@ -136,7 +140,15 @@ watch([() => props.tab.connId, database], () => {
   metadataStatus.value = ''
   if (editor.value?.hasFocus) void loadMetadata()
 })
-watch([kind, metadata], () => editor.value?.dispatch({ effects: language.reconfigure(queryLanguage(kind.value, metadata.value)) }))
+watch([kind, metadata, () => queryPreferences.value.metadataCompletion], () => editor.value?.dispatch({
+  effects: language.reconfigure(queryLanguage(kind.value, queryPreferences.value.metadataCompletion ? metadata.value : [])),
+}))
+function editorOptions() {
+  const prefs = queryPreferences.value
+  return [EditorState.tabSize.of(prefs.tabSize), EditorView.theme({ '&': { fontSize: prefs.fontSize + 'px' } }),
+    queryEditorHighlight(prefs.theme === 'light')]
+}
+watch(() => queryPreferences.value, () => editor.value?.dispatch({ effects: preferences.reconfigure(editorOptions()) }))
 watch(resultIndex, () => { activeCell.value = null; selection.value = [] })
 
 function replaceText(value: string): void {
@@ -186,6 +198,7 @@ async function run(mode: 'cursor' | 'selection' | 'all'): Promise<void> {
   if (!target || !editor.value || busy.value || !ready.value) return
   const databaseName = database.value
   busy.value = true
+  showResults.value = true
   error.value = ''
   stop.value = false
   try {
@@ -226,6 +239,7 @@ async function explain(): Promise<void> {
   const conn = connection.value
   if (!conn || busy.value || !ready.value) return
   const name = database.value
+  showResults.value = true
   busy.value = true
   stop.value = false
   error.value = ''
@@ -237,7 +251,7 @@ async function explain(): Promise<void> {
     }
     if (stop.value || disposed) return
     const key = `${instanceId}:${++sequence}`
-    const item: Result = { key, sql: statement.sql, kind: conn.kind, line: statement.line, page: 1 }
+    const item: Result = { key, sql: statement.sql, kind: conn.kind, line: statement.line, page: 1, target: { id: conn.id, database: name } }
     job.value = key
     try { item.plan = await dbQueryExplain(key, conn.id, name, statement.sql, analyze.value) }
     catch (e) { const err = asDbError(e); item.error = err.detail || err.message }
@@ -247,15 +261,28 @@ async function explain(): Promise<void> {
   finally { job.value = ''; busy.value = false }
 }
 
-function suggestion(node: PlanNode): string | null {
+function suggestion(node: PlanNode) {
   const item = result.value
-  return item?.kind ? indexSuggestion(node, item.sql, item.kind) : null
+  return item?.target && indexCandidate(node, item.sql)
+}
+
+function suggestIndex(node: PlanNode): void {
+  const item = result.value
+  const candidate = suggestion(node)
+  if (!item?.target || !candidate) return
+  const mysql = item.kind === 'mysql' || item.kind === 'mariadb'
+  openStructure(item.target.id, {
+    database: mysql && candidate.schema ? candidate.schema : item.target.database,
+    schema: item.kind === 'postgres' ? candidate.schema ?? 'public' : null,
+    kind: 'table', name: candidate.table,
+  }, { name: candidate.name, column: candidate.column })
 }
 
 async function manualPreview(): Promise<void> {
   const conn = connection.value
   if (!conn || busy.value || !ready.value) return
   const name = database.value
+  showResults.value = true
   busy.value = true
   stop.value = false
   error.value = ''
@@ -325,11 +352,9 @@ onMounted(() => {
     state: EditorState.create({ doc: text.value, extensions: [
       queryEditorExtensions, lineNumbers({ formatNumber: (n) => String(n + (props.tab.queryFirstLine ?? 1) - 1) }),
       drawSelection(), EditorState.readOnly.of(!!props.tab.queryPartial),
-      language.of(queryLanguage(kind.value, metadata.value)),
+      language.of(queryLanguage(kind.value, metadata.value)), preferences.of(editorOptions()),
       keymap.of([
         { key: 'Tab', run: expandSnippet },
-        { key: 'Mod-Enter', run: () => { void run('cursor'); return true } },
-        { key: 'Shift-Alt-f', run: () => { void formatSql(); return true } },
       ]),
       EditorView.updateListener.of((update) => {
         hasSelection.value = !update.state.selection.main.empty
@@ -358,6 +383,7 @@ onMounted(() => {
     formatQuery: () => { void formatSql() },
     explainQuery: () => { void explain() },
     previewQuery: () => { void manualPreview() },
+    toggleResults: () => { showResults.value = !showResults.value },
     dispose,
     running: () => busy.value, exportData: () => { if (result.value?.data?.columns.length) exportOpen.value = true },
     refresh: () => {
@@ -386,7 +412,7 @@ onBeforeUnmount(() => {
 <template>
   <section class="dq">
     <div class="dq-toolbar" role="toolbar" aria-label="Query">
-      <button type="button" class="kd-btn pri sm" :disabled="busy || !ready" @click="run('cursor')">Run <kbd>Ctrl Enter</kbd></button>
+      <button type="button" class="kd-btn pri sm" :disabled="busy || !ready" @click="run('cursor')">Run <kbd>{{ shortcutKey('run', queryPreferences.shortcuts).split('+').join(' ') }}</kbd></button>
       <button type="button" class="kd-btn sm" :disabled="busy || !ready || !hasSelection" @click="run('selection')">Run selection</button>
       <button type="button" class="kd-btn sm" :disabled="busy || !ready" @click="run('all')">Run all</button>
       <button v-if="busy" type="button" class="kd-btn sm" :disabled="stop" @click="cancel">Cancel query</button>
@@ -410,7 +436,7 @@ onBeforeUnmount(() => {
     <div v-if="targetError || error" class="dq-notice" role="alert">{{ targetError || error }}</div>
     <div v-if="tab.queryPartial" class="dq-summary">Read-only excerpt of a large SQL file. Use Run SQL file to execute the full file.</div>
     <div ref="host" class="dq-editor" @focusin="loadMetadata"></div>
-    <div class="dq-results">
+    <div v-show="showResults" class="dq-results">
       <div class="dq-result-tabs" role="tablist" aria-label="Query results">
         <button v-for="(item, index) in results" :key="item.key" type="button" role="tab" class="kd-btn quiet sm"
           :aria-selected="index === resultIndex && !previewIndex" @click="resultIndex = index; previewIndex = false">{{ item.plan ? 'Explain' : item.error || !item.data?.columns.length ? 'Message' : 'Result' }} {{ index + 1 }}</button>
@@ -449,7 +475,7 @@ onBeforeUnmount(() => {
       <div v-else-if="result?.plan" class="dq-plan" role="tabpanel" aria-label="Execution plan">
         <div class="dq-summary">{{ result.plan.analyzed ? 'Execution plan with analysis' : 'Estimated execution plan' }} · {{ result.plan.ms }} ms</div>
         <QueryPlanTree :nodes="result.plan.nodes" :can-suggest="(node) => !!suggestion(node)"
-          @suggest="(node) => { const sql = suggestion(node); if (sql) void copyText(sql, 'Copied CREATE INDEX.') }" />
+          @suggest="suggestIndex" />
         <details><summary>Raw output</summary><pre>{{ result.plan.raw }}</pre></details>
       </div>
       <div v-else-if="result?.error" class="dq-notice" role="alert">Line {{ result.line }}. {{ result.error }}</div>
