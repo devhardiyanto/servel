@@ -1,0 +1,127 @@
+use super::{query, types::*};
+use serde::{de::DeserializeOwned, Serialize};
+use std::io::{BufReader, BufWriter, Write};
+use std::path::{Path, PathBuf};
+
+const MAX_RETENTION: usize = 5_000;
+
+impl Default for QueryPreferences {
+    fn default() -> Self { Self { retention: 1_000, snippets: vec![], confirm_writes: true } }
+}
+
+fn load<T: DeserializeOwned + Default>(path: &Path) -> DbResult<T> {
+    match std::fs::File::open(path) {
+        Ok(file) => serde_json::from_reader(BufReader::new(file)).map_err(query::io),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(T::default()),
+        Err(e) => Err(query::io(e)),
+    }
+}
+
+fn save(path: &Path, data: &impl Serialize) -> DbResult<()> {
+    let dir = path.parent().ok_or_else(|| query::io("Missing query data folder."))?;
+    std::fs::create_dir_all(dir).map_err(query::io)?;
+    let mut temp = tempfile::NamedTempFile::new_in(dir).map_err(query::io)?;
+    {
+        let mut writer = BufWriter::new(temp.as_file_mut());
+        serde_json::to_writer(&mut writer, data).map_err(query::io)?;
+        writer.flush().map_err(query::io)?;
+    }
+    temp.persist(path).map_err(query::io)?;
+    Ok(())
+}
+
+fn settings(dir: &Path) -> PathBuf { dir.join("preferences.json") }
+fn history(dir: &Path, id: &str) -> PathBuf { dir.join(format!("{}.history.json", hex::encode(id.as_bytes()))) }
+
+pub fn preferences(dir: &Path) -> DbResult<QueryPreferences> { load(&settings(dir)) }
+
+pub fn set_preferences(dir: &Path, prefs: QueryPreferences) -> DbResult<QueryPreferences> {
+    if prefs.retention > MAX_RETENTION || prefs.snippets.len() > 200 ||
+        prefs.snippets.iter().any(|s| s.prefix.is_empty() || s.prefix.len() > 64 || s.body.len() > 16_384 ||
+            !s.prefix.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))) {
+        return Err(DbError::new(DbErrorKind::Other, "Enter a retention between 0 and 5000 and valid snippet prefixes and bodies."));
+    }
+    let mut prefixes = std::collections::HashSet::new();
+    if prefs.snippets.iter().any(|s| !prefixes.insert(s.prefix.to_ascii_lowercase())) {
+        return Err(DbError::new(DbErrorKind::Other, "Snippet prefixes must be unique."));
+    }
+    save(&settings(dir), &prefs)?;
+    if let Ok(files) = std::fs::read_dir(dir) {
+        for file in files {
+            let path = file.map_err(query::io)?.path();
+            if path.file_name().is_some_and(|name| name.to_string_lossy().ends_with(".history.json")) {
+                let mut entries: Vec<QueryHistoryEntry> = load(&path)?;
+                if entries.len() > prefs.retention {
+                    entries.truncate(prefs.retention);
+                    save(&path, &entries)?;
+                }
+            }
+        }
+    }
+    Ok(prefs)
+}
+
+pub fn list(dir: &Path, ids: &[String]) -> DbResult<Vec<QueryHistoryEntry>> {
+    let retention = preferences(dir)?.retention;
+    let mut out = Vec::new();
+    for id in ids {
+        let mut entries: Vec<QueryHistoryEntry> = load(&history(dir, id))?;
+        entries.truncate(retention);
+        out.extend(entries);
+    }
+    out.sort_by_key(|entry| std::cmp::Reverse(entry.time));
+    Ok(out)
+}
+
+pub fn clear(dir: &Path, ids: &[String]) -> DbResult<()> {
+    for id in ids {
+        match std::fs::remove_file(history(dir, id)) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(e) => return Err(query::io(e)),
+        }
+    }
+    Ok(())
+}
+
+pub fn append(dir: &Path, mut entry: QueryHistoryEntry) -> DbResult<()> {
+    let retention = preferences(dir)?.retention;
+    if retention == 0 { return Ok(()); }
+    let path = history(dir, &entry.connection_id);
+    let mut entries: Vec<QueryHistoryEntry> = load(&path)?;
+    if entry.sql.len() > 16_384 {
+        entry.sql = "-- Statement exceeds the history size limit.".into();
+    } else if entry.sql.split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+        .any(|word| ["PASSWORD", "IDENTIFIED", "CREDENTIAL", "CONNECTION_STRING"].iter().any(|s| word.eq_ignore_ascii_case(s))) {
+        entry.sql = "-- Statement may contain credentials.".into();
+    }
+    entries.insert(0, entry);
+    entries.truncate(retention);
+    save(&path, &entries)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn retention_is_per_connection_and_applies_when_changed() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path();
+        assert_eq!(preferences(path).unwrap().retention, 1000);
+        set_preferences(path, QueryPreferences { retention: 2, ..Default::default() }).unwrap();
+        for time in 0..4 {
+            for id in ["one", "two"] {
+                append(path, QueryHistoryEntry { connection_id: id.into(), database: "main".into(), sql: "SELECT 1".into(),
+                    time, ms: 0, ok: true, rows: Some(1) }).unwrap();
+            }
+        }
+        let ids = ["one".into(), "two".into()];
+        let entries = list(path, &ids).unwrap();
+        assert_eq!(entries.iter().map(|e| e.time).collect::<Vec<_>>(), [3, 3, 2, 2]);
+        set_preferences(path, QueryPreferences { retention: 1, ..Default::default() }).unwrap();
+        assert_eq!(list(path, &ids).unwrap().len(), 2);
+        clear(path, &ids[..1]).unwrap();
+        assert_eq!(list(path, &ids).unwrap()[0].connection_id, "two");
+    }
+}

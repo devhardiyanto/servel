@@ -8,11 +8,12 @@ import {
 import { inputFrom, isBrowsable } from './connections'
 import { isConnectionError } from './errors'
 import { isLocked, remainingMs } from './timing'
+import { invalidateCompletion } from './queryState'
 
 export type LiveStatus = 'idle' | 'connecting' | 'connected' | 'error'
 export interface Live { status: LiveStatus; serverVersion: string | null; error: DbError | null; test: TestResult | null; testing: boolean }
 
-export type TabKind = 'welcome' | 'connection' | 'object' | 'table' | 'search'
+export type TabKind = 'welcome' | 'connection' | 'object' | 'table' | 'search' | 'query'
 export interface Tab {
   id: string
   kind: TabKind
@@ -25,6 +26,13 @@ export interface Tab {
   focusColumn?: string
   /** Buka dialog Export begitu tab tabel siap (dari menu tabel di sidebar). */
   openExport?: boolean
+  queryText?: string
+  queryDatabase?: string
+  queryPath?: string
+  queryLine?: number
+  queryFirstLine?: number
+  queryPartial?: boolean
+  querySavedText?: string
 }
 
 export interface NodeState { loading: boolean; items: TreeNode[] | null; error: DbError | null }
@@ -43,6 +51,14 @@ export interface Toast { text: string; action?: { label: string; run: () => void
 /** Aksi tab yang dipanggil pintasan global (Ctrl S, F5) dan menu. */
 export interface TabCommands {
   save?: () => void
+  runQuery?: () => void
+  runSelection?: () => void
+  runAll?: () => void
+  formatQuery?: () => void
+  explainQuery?: () => void
+  previewQuery?: () => void
+  running?: () => boolean
+  dispose?: () => void
   discard?: () => void
   refresh?: () => void
   addRow?: () => void
@@ -137,6 +153,7 @@ export async function loadConnections(): Promise<void> {
 
 /** Ganti atau tambah koneksi setelah Save/Duplicate. */
 export function upsertConnection(c: Connection): void {
+  invalidateCompletion(c.id)
   const i = db.connections.findIndex((x) => x.id === c.id)
   if (i >= 0) db.connections.splice(i, 1, c)
   else db.connections.push(c)
@@ -177,6 +194,7 @@ export async function diagnose(id: string): Promise<void> {
 }
 
 export async function disconnect(id: string): Promise<void> {
+  invalidateCompletion(id)
   try {
     await dbDisconnect(id)
   } catch (e) {
@@ -252,23 +270,36 @@ export function openTable(connId: string, table: TableRef, focusColumn?: string)
   openTab({ id: tableTabId(connId, table), kind: 'table', title: table.name, connId, table, focusColumn })
 }
 
+let queryNumber = 0
+export function openQueryTab(sql = '', connId = currentConn()?.id ?? null, database = '', path?: string, line?: number, firstLine?: number, partial = false): void {
+  queryNumber += 1
+  openTab({ id: `query:${queryNumber}`, kind: 'query', title: path?.split(/[\\/]/).pop() || `Query ${queryNumber}`,
+    connId, queryText: sql, querySavedText: sql, queryDatabase: database, queryPath: path, queryLine: line, queryFirstLine: firstLine, queryPartial: partial })
+}
+
 export function openSearchTab(): void {
   openTab({ id: 'search', kind: 'search', title: 'Search', connId: null })
 }
 
 /** Tutup tab. Tab dengan perubahan grid meminta konfirmasi dulu. */
 export async function closeTab(id: string): Promise<void> {
-  const n = tabCommands.get(id)?.pending?.() ?? 0
+  if (tabCommands.get(id)?.running?.()) {
+    toast('Stop the running query before closing this tab.')
+    return
+  }
+  const query = db.tabs.find((t) => t.id === id)?.kind === 'query'
+  const n = db.pending[id] ?? tabCommands.get(id)?.pending?.() ?? 0
   if (n > 0) {
     const ok = await confirm({
-      title: `Discard ${n} unsaved change${n === 1 ? '' : 's'}?`,
-      body: 'The edits in this tab were not saved to the database. Closing the tab throws them away.',
+      title: query ? 'Discard unsaved SQL?' : `Discard ${n} unsaved change${n === 1 ? '' : 's'}?`,
+      body: query ? 'Save this query to keep your changes.' : 'The edits in this tab were not saved to the database. Closing the tab throws them away.',
       action: 'Discard and close', danger: true,
     })
     if (!ok) return
   }
   const i = db.tabs.findIndex((t) => t.id === id)
   if (i < 0) return
+  tabCommands.get(id)?.dispose?.()
   db.tabs.splice(i, 1)
   tabCommands.delete(id)
   delete db.pending[id]

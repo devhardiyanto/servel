@@ -30,6 +30,8 @@ withDefaults(defineProps<{ name: string; size?: number }>(), { size: 14 })
     <template v-else-if="name === 'copy'"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" /><path d="M11 5V3.5A1 1 0 0 0 10 2.5H3.5a1 1 0 0 0-1 1V10a1 1 0 0 0 1 1H5" /></template>
     <template v-else-if="name === 'export'"><path d="M8 10.5v-8M5 5.5l3-3 3 3M3 13h10" /></template>
     <template v-else-if="name === 'trash'"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 9h5.8l.6-9" /></template>
+    <template v-else-if="name === 'clock'"><circle cx="8" cy="8" r="5.5" /><path d="M8 5v3.2l2 1.3" /></template>
+    <template v-else-if="name === 'bookmark'"><path d="M4 2.5h8v11l-4-2.5-4 2.5z" /></template>
     <template v-else><circle cx="8" cy="8" r="5" /></template>
   </svg>
 </template>

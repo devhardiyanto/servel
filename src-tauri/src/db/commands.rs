@@ -1,5 +1,8 @@
 //! Perintah `db_*` untuk jendela Kova Database.
 
+#[path = "query_commands.rs"]
+pub mod query_commands;
+
 use super::catalog;
 use super::errors::is_dropped;
 use super::export::Exporter;
@@ -23,6 +26,10 @@ pub struct DbState {
     pub locks: Locks,
     imports: std::sync::Mutex<HashMap<String, CandidateSecrets>>,
     file: std::sync::Mutex<()>,
+    history_file: std::sync::Mutex<()>,
+    query_jobs: std::sync::Mutex<HashMap<String, Arc<super::query::Stop>>>,
+    query_approvals: std::sync::Mutex<HashMap<String, query_commands::Approval>>,
+    query_results: std::sync::Mutex<HashMap<String, Arc<super::query::StoredResult>>>,
 }
 
 impl DbState {

@@ -1,7 +1,7 @@
 // Perintah Rust untuk Kova Database (src-tauri/src/db). File ini adalah
 // kontrak antara jendela Kova Database dan backend: nama perintah, bentuk
 // argumen dan hasil harus sama dengan `src-tauri/src/db/types.rs`.
-import { invoke } from '@tauri-apps/api/core'
+import { Channel, invoke } from '@tauri-apps/api/core'
 
 export type DbKind = 'mysql' | 'mariadb' | 'postgres' | 'sqlite' | 'redis' | 'mongodb'
 
@@ -200,3 +200,56 @@ export const dbLock = (id: string) => invoke<LockState>('db_lock', { id })
 
 // Jendela
 export const dbOpenWindow = (connectionId: string | null = null) => invoke<string>('db_open_window', { connectionId })
+
+export interface QueryStatement { sql: string; from: number; to: number; line: number }
+export interface QueryResult { columns: Column[]; rows: CellValue[][]; affected: number; count: number; more: boolean; ms: number }
+export interface CompletionTable { table: TableRef; columns: Column[] }
+
+export const dbQuerySplit = (sql: string, kind: DbKind) => invoke<QueryStatement[]>('db_query_split', { sql, kind })
+export const dbSchemaCompletion = (id: string, database: string) => invoke<CompletionTable[]>('db_schema_completion', { id, database })
+export const dbQueryExecute = (key: string, id: string, database: string, sql: string, approval: string | null = null) =>
+  invoke<QueryResult>('db_query_execute', { key, id, database, sql, approval })
+export const dbQueryCancel = (key: string) => invoke<void>('db_query_cancel', { key })
+export const dbQueryPage = (key: string, page: number) => invoke<CellValue[][]>('db_query_page', { key, page })
+export const dbQueryExport = (key: string, path: string, format: ExportFormat, table: string) =>
+  invoke<void>('db_query_export', { key, path, format, table })
+export const dbQueryRelease = (keys: string[]) => invoke<void>('db_query_release', { keys })
+
+export interface QueryHistoryEntry {
+  connectionId: string; database: string; sql: string; time: number; ms: number; ok: boolean; rows: number | null
+}
+export interface QuerySnippet { prefix: string; body: string; enabled: boolean }
+export interface QueryPreferences { retention: number; snippets: QuerySnippet[]; confirmWrites: boolean }
+
+export const dbQueryHistory = (id: string | null) => invoke<QueryHistoryEntry[]>('db_query_history', { id })
+export const dbQueryHistoryClear = (id: string | null) => invoke<void>('db_query_history_clear', { id })
+export const dbQueryPreferences = () => invoke<QueryPreferences>('db_query_preferences')
+export const dbQueryPreferencesSave = (preferences: QueryPreferences) => invoke<QueryPreferences>('db_query_preferences_save', { preferences })
+
+export interface PlanNode {
+  operation: string; relation: string | null; schema: string | null; actualRows: number | null; estimatedRows: number | null
+  cost: number | null; time: number | null; timeShare: number | null; fullScan: boolean; largeSort: boolean; children: PlanNode[]
+}
+export interface QueryPlan { nodes: PlanNode[]; raw: string; ms: number; analyzed: boolean }
+export const dbQueryExplain = (key: string, id: string, database: string, sql: string, analyze: boolean) =>
+  invoke<QueryPlan>('db_query_explain', { key, id, database, sql, analyze })
+
+export interface QueryPreview {
+  approval: string; reason: string | null; sql: string | null; table: string | null
+  updated: string[]; deleted: boolean; data: QueryResult | null
+}
+export const dbQueryPreview = (key: string, id: string, database: string, sql: string) =>
+  invoke<QueryPreview | null>('db_query_preview', { key, id, database, sql })
+export const dbQueryPreviewRelease = (approval: string) => invoke<void>('db_query_preview_release', { approval })
+
+export interface QueryFileProgress { index: number; line: number; sql: string; ok: boolean; error: string | null; ms: number; rows: number | null }
+export interface QueryFileResult { ran: number; failed: number; next: number; stopped: boolean }
+export interface QueryFileText { text: string; firstLine: number; partial: boolean }
+
+export function dbQueryFileRun(key: string, id: string, database: string, path: string, from: number, stopOnError: boolean,
+  onProgress: (entry: QueryFileProgress) => void) {
+  const progress = new Channel<QueryFileProgress>(onProgress)
+  return invoke<QueryFileResult>('db_query_file_run', { key, id, database, path, from, stopOnError, progress })
+}
+export const dbQueryFileOpen = (path: string, line: number | null) => invoke<QueryFileText>('db_query_file_open', { path, line })
+export const dbQueryFileSave = (path: string, text: string) => invoke<void>('db_query_file_save', { path, text })

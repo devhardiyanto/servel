@@ -371,7 +371,12 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
                 }
             }
             "open_db" => {
-                let _ = crate::db::window::db_open_window(app.clone(), None);
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Err(e) = crate::db::window::db_open_window(app, None).await {
+                        eprintln!("[database] {e}");
+                    }
+                });
             }
             "start_all" => {
                 let app = app.clone();

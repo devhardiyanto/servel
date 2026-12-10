@@ -174,6 +174,23 @@ pub fn run() {
             db::commands::db_preview_changes,
             db::commands::db_apply_changes,
             db::commands::db_export,
+            db::commands::query_commands::db_query_split,
+            db::commands::query_commands::db_schema_completion,
+            db::commands::query_commands::db_query_execute,
+            db::commands::query_commands::db_query_cancel,
+            db::commands::query_commands::db_query_page,
+            db::commands::query_commands::db_query_export,
+            db::commands::query_commands::db_query_release,
+            db::commands::query_commands::db_query_history,
+            db::commands::query_commands::db_query_history_clear,
+            db::commands::query_commands::db_query_preferences,
+            db::commands::query_commands::db_query_preferences_save,
+            db::commands::query_commands::db_query_explain,
+            db::commands::query_commands::db_query_preview,
+            db::commands::query_commands::db_query_preview_release,
+            db::commands::query_commands::db_query_file_run,
+            db::commands::query_commands::db_query_file_open,
+            db::commands::query_commands::db_query_file_save,
             db::commands::db_lock_state,
             db::commands::db_unlock,
             db::commands::db_lock,
@@ -367,6 +384,9 @@ pub fn run() {
             // Jendela editor ditutup biasa; cabang di bawah hanya untuk jendela utama.
             if editor::is_editor(window.label()) {
                 editor::on_window_event(window, event);
+                return;
+            }
+            if window.label() != "main" {
                 return;
             }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {

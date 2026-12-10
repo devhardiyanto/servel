@@ -5,12 +5,12 @@ import { computed, ref } from 'vue'
 import { save as saveDialog } from '@tauri-apps/plugin-dialog'
 import { revealItemInDir } from '@tauri-apps/plugin-opener'
 import Modal from './Modal.vue'
-import { asDbError, dbExport, type CellValue, type Column, type DbKind, type ExportFormat, type RowsQuery, type TableRef } from '../api'
+import { asDbError, dbExport, dbQueryExport, type CellValue, type Column, type DbKind, type ExportFormat, type RowsQuery, type TableRef } from '../api'
 import { formatBytes } from '../cells'
 import { fileExtension, formatPage, hasPartialValues } from '../exportText'
 import { copyText, toast } from '../store'
 
-const props = defineProps<{ connId: string; kind: DbKind; table: TableRef; query: RowsQuery; columns: Column[]; rows: CellValue[][]; total: number | null }>()
+const props = defineProps<{ connId: string; kind: DbKind; table: TableRef; query?: RowsQuery; resultKey?: string; columns: Column[]; rows: CellValue[][]; total: number | null }>()
 const emit = defineEmits<{ close: [] }>()
 
 const format = ref<ExportFormat>('csv')
@@ -35,6 +35,13 @@ async function run(): Promise<void> {
   busy.value = true
   error.value = ''
   try {
+    if (props.resultKey) {
+      await dbQueryExport(props.resultKey, path.value, format.value, props.table.name)
+      emit('close')
+      toast('Exported ' + countText.value + ' to ' + path.value + '.')
+      return
+    }
+    if (!props.query) return
     const r = await dbExport(props.connId, props.table, { format: format.value, scope: scope.value, query: props.query, path: path.value })
     emit('close')
     toast(`Exported ${r.rows.toLocaleString()} rows (${formatBytes(r.bytes)}) to ${r.path}.`, { label: 'Show in folder', run: () => void revealItemInDir(r.path).catch(() => toast("Couldn't open the folder.")) })
@@ -60,7 +67,7 @@ function copy(): void {
           <button v-for="f in FORMATS" :key="f.id" type="button" role="radio" :aria-checked="format === f.id" @click="format = f.id; path = path.replace(/\.(csv|json|sql)$/i, '.' + fileExtension(f.id))">{{ f.label }}</button>
         </div>
       </div>
-      <div class="kd-f">
+      <div v-if="query" class="kd-f">
         <span id="ex-rows" class="lb">Rows</span>
         <div class="kd-seg" role="radiogroup" aria-labelledby="ex-rows">
           <button type="button" role="radio" :aria-checked="scope === 'page'" @click="scope = 'page'">This page ({{ rows.length.toLocaleString() }})</button>

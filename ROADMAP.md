@@ -787,7 +787,7 @@ Disepakati 1 Desember 2026 setelah UAT v3.29.0.
 
 ## Status per 24 November 2026
 
-Versi terbaru: **v3.36.0**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
+Versi terbaru: **v3.37.1**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
 
 ### Uji di perangkat (prioritas tinggi)
 
@@ -978,11 +978,11 @@ v3.36.0 (9 Desember 2026). Jendela Kova Database (`src/database/`, `src-tauri/sr
 
 ### BC · v3.37: Kova Database 2, query
 
-- [ ] **KD-Q1** Editor SQL (CodeMirror yang sama dengan Kova Editor) dengan autocomplete dari skema.
-- [ ] **KD-Q2** History per koneksi (bawaan 1000) dan snippet.
-- [ ] **KD-Q3** EXPLAIN sebagai alur, saran index ke Structure.
-- [ ] **KD-Q4** Preview perubahan: UPDATE/DELETE dijalankan dulu sebagai SELECT, jumlah baris dikonfirmasi.
-- [ ] **KD-Q5** File `.sql`: buka, simpan, jalankan sebagian.
+- [x] **KD-Q1** Editor SQL (CodeMirror yang sama dengan Kova Editor) dengan autocomplete dari skema.
+- [x] **KD-Q2** History per koneksi (bawaan 1000) dan snippet.
+- [x] **KD-Q3** EXPLAIN sebagai pohon, saran index disalin sampai Structure tersedia di BD.
+- [x] **KD-Q4** Preview perubahan: UPDATE/DELETE dijalankan dulu sebagai SELECT, jumlah baris dikonfirmasi.
+- [x] **KD-Q5** File `.sql`: buka, simpan, jalankan sebagian.
 
 ### BD · v3.38: Kova Database 3, schema, Redis, MongoDB, tab project
 
