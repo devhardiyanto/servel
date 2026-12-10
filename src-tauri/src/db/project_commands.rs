@@ -1,0 +1,414 @@
+use super::{not_found, projects, DbState};
+use crate::db::{
+    project, query_explain, query_preview, query_script,
+    session::Session,
+    sql::{Dialect, Param, Stmt},
+    store,
+    types::*,
+};
+use std::{path::Path, time::Instant};
+use tauri::{AppHandle, State};
+
+fn get_project(app: &AppHandle, id: &str) -> DbResult<crate::commands::config::Project> {
+    projects(app)
+        .into_iter()
+        .find(|item| item.id == id && !item.path.trim().is_empty())
+        .ok_or_else(not_found)
+}
+
+#[tauri::command]
+pub fn db_project_database_prepare(
+    app: AppHandle,
+    state: State<'_, DbState>,
+    project_id: String,
+    environment: Option<String>,
+    store_name: Option<String>,
+) -> DbResult<project::ProjectDatabase> {
+    let item = get_project(&app, &project_id)?;
+    if environment
+        .as_ref()
+        .is_some_and(|name| !item.envs.iter().any(|env| &env.name == name))
+    {
+        return Err(DbError::new(
+            DbErrorKind::NotFound,
+            "This environment no longer exists. Choose another environment.",
+        ));
+    }
+    let (values, sources) = project::vars(&item, environment.as_deref());
+    let stores = project::available(&values, Path::new(&item.path));
+    let store = store_name
+        .filter(|name| stores.contains(name))
+        .unwrap_or_else(|| project::default_store(&values).into());
+    let id = format!("{}{}", project::TAB_PREFIX, store::new_id());
+    let result =
+        project::connection(&item, environment.as_deref(), &store, id.clone()).or_else(|| {
+            stores.first().and_then(|name| {
+                project::connection(&item, environment.as_deref(), name, id.clone())
+            })
+        });
+    let (connection, remote, guarded, history_id) = if let Some((connection, _, remote, _)) = result
+    {
+        let store = match connection.kind {
+            DbKind::Redis => "redis",
+            DbKind::Mongodb => "mongodb",
+            _ => "sql",
+        };
+        let guarded = connection.production;
+        state
+            .project_tabs
+            .lock()
+            .map_err(super::super::query::io)?
+            .insert(
+                id,
+                project::Tab {
+                    project: project_id,
+                    environment: environment.clone(),
+                    store: store.into(),
+                    connection: connection.clone(),
+                    guarded,
+                    unlocked: false,
+                },
+            );
+        (
+            Some(connection),
+            remote,
+            guarded,
+            Some(project::environment_id(
+                &item.id,
+                environment.as_deref(),
+                store,
+            )),
+        )
+    } else {
+        (None, false, false, None)
+    };
+    Ok(project::ProjectDatabase {
+        connection,
+        environment: environment.unwrap_or_else(|| "Default".into()),
+        stores,
+        sources,
+        remote,
+        history_id,
+        guarded,
+    })
+}
+
+#[tauri::command]
+pub async fn db_project_query_draft(
+    app: AppHandle,
+    state: State<'_, DbState>,
+    project_id: String,
+    environment: Option<String>,
+    sql: Option<String>,
+) -> DbResult<String> {
+    let item = get_project(&app, &project_id)?;
+    if environment
+        .as_ref()
+        .is_some_and(|name| !item.envs.iter().any(|env| &env.name == name))
+    {
+        return Err(not_found());
+    }
+    let id = project::environment_id(&item.id, environment.as_deref(), "sql");
+    let dir = super::query_commands::query_data(&app)?;
+    let _guard = state.history_file.lock().map_err(crate::db::query::io)?;
+    crate::db::query_history::draft(&dir, &id, sql)
+}
+
+#[tauri::command]
+pub fn db_project_database_unlock(
+    state: State<'_, DbState>,
+    id: String,
+    confirmation: String,
+) -> DbResult<()> {
+    let mut tabs = state.project_tabs.lock().map_err(super::super::query::io)?;
+    let tab = tabs.get_mut(&id).ok_or_else(not_found)?;
+    if confirmation != tab.environment.as_deref().unwrap_or("Default") {
+        return Err(DbError::new(
+            DbErrorKind::Locked,
+            "Type the exact environment name to allow writes.",
+        ));
+    }
+    tab.unlocked = true;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn db_project_database_close(state: State<'_, DbState>, id: String) -> DbResult<()> {
+    let removed = state
+        .project_tabs
+        .lock()
+        .map_err(super::super::query::io)?
+        .remove(&id);
+    if removed.is_some() {
+        state.evict(&id).await;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn db_project_database_window(
+    app: AppHandle,
+    state: State<'_, DbState>,
+    id: String,
+) -> DbResult<String> {
+    let tab = state
+        .project_tabs
+        .lock()
+        .map_err(super::super::query::io)?
+        .get(&id)
+        .cloned()
+        .ok_or_else(not_found)?;
+    let handoff = project::environment_id(&tab.project, tab.environment.as_deref(), &tab.store);
+    state
+        .project_handoffs
+        .lock()
+        .map_err(super::super::query::io)?
+        .insert(handoff.clone());
+    crate::db::window::db_open_window(app, Some(handoff))
+        .await
+        .map_err(|error| DbError::new(DbErrorKind::Other, error))
+}
+
+#[tauri::command]
+pub fn db_project_database_model(
+    app: AppHandle,
+    project_id: String,
+    table: String,
+) -> DbResult<Option<String>> {
+    let item = get_project(&app, &project_id)?;
+    Ok(model(Path::new(&item.path), &table))
+}
+
+fn model(root: &Path, table: &str) -> Option<String> {
+    if table.is_empty()
+        || !table
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+    {
+        return None;
+    }
+    let singular = if let Some(stem) = table.strip_suffix("ies") {
+        format!("{stem}y")
+    } else if ["sses", "ches", "shes", "xes"]
+        .iter()
+        .any(|suffix| table.ends_with(suffix))
+    {
+        table[..table.len() - 2].to_owned()
+    } else if !table.ends_with("ss") {
+        table.strip_suffix('s').unwrap_or(table).to_owned()
+    } else {
+        table.to_owned()
+    };
+    let model = |name: &str| {
+        name.split('_')
+            .filter_map(|part| {
+                let mut letters = part.chars();
+                Some(letters.next()?.to_ascii_uppercase().to_string() + letters.as_str())
+            })
+            .collect::<String>()
+    };
+    let root = root.canonicalize().ok()?;
+    for name in [model(&singular), model(table)] {
+        let path = root.join("app").join("Models").join(format!("{name}.php"));
+        if let Ok(path) = path.canonicalize() {
+            if path.starts_with(&root) && path.is_file() {
+                return Some(path.to_string_lossy().into_owned());
+            }
+        }
+    }
+    None
+}
+
+fn explain_statement(
+    dialect: Dialect,
+    sql: &str,
+    values: Vec<serde_json::Value>,
+) -> DbResult<Stmt> {
+    let invalid = || {
+        DbError::new(
+            DbErrorKind::Sql,
+            "Explain requires one SQL statement with matching scalar bindings.",
+        )
+    };
+    if sql.len() > query_script::MAX_STATEMENT
+        || query_script::split(sql, dialect)?.len() != 1
+        || !matches!(
+            super::super::query::keyword(sql).as_str(),
+            "SELECT" | "WITH" | "INSERT" | "UPDATE" | "DELETE"
+        )
+    {
+        return Err(invalid());
+    }
+    use sqlparser::tokenizer::{Token, Tokenizer};
+    let tokens = Tokenizer::new(query_preview::parser_dialect(dialect), sql)
+        .tokenize_with_location()
+        .map_err(|_| invalid())?;
+    let numbered = tokens
+        .iter()
+        .any(|item| matches!(&item.token, Token::Placeholder(value) if value.starts_with('$')));
+    let placeholders: Vec<_> = tokens
+        .iter()
+        .filter_map(|item| match &item.token {
+            Token::Placeholder(value) => Some((value.as_str(), item.span.start)),
+            Token::Question if dialect == Dialect::Postgres && !numbered && !values.is_empty() => {
+                Some(("?", item.span.start))
+            }
+            _ => None,
+        })
+        .collect();
+    let positional = placeholders.iter().all(|(value, _)| *value == "?");
+    let mut statement = sql.to_owned();
+    if dialect == Dialect::Postgres && positional {
+        let lines = sql
+            .split_inclusive('\n')
+            .scan(0, |offset, line| {
+                let start = *offset;
+                *offset += line.len();
+                Some((start, line))
+            })
+            .collect::<Vec<_>>();
+        // Replace only the original placeholder spans. Quoted strings and
+        // comments keep their exact original spelling.
+        for (index, (_, location)) in placeholders.iter().enumerate().rev() {
+            let (offset, line) = lines
+                .get(location.line.saturating_sub(1) as usize)
+                .ok_or_else(invalid)?;
+            let column = line
+                .char_indices()
+                .nth(location.column.saturating_sub(1) as usize)
+                .ok_or_else(invalid)?
+                .0;
+            let byte = offset + column;
+            if sql.as_bytes().get(byte) != Some(&b'?') {
+                return Err(invalid());
+            }
+            statement.replace_range(byte..byte + 1, &format!("${}", index + 1));
+        }
+    }
+    let expected = if dialect == Dialect::Postgres && !positional {
+        let indexes = placeholders
+            .iter()
+            .map(|(value, _)| {
+                value
+                    .strip_prefix('$')
+                    .and_then(|n| n.parse::<usize>().ok())
+                    .filter(|i| *i > 0)
+            })
+            .collect::<Option<std::collections::BTreeSet<_>>>()
+            .ok_or_else(invalid)?;
+        let max = indexes.last().copied().unwrap_or_default();
+        if indexes.len() != max {
+            return Err(invalid());
+        }
+        max
+    } else {
+        if !positional {
+            return Err(invalid());
+        }
+        placeholders.len()
+    };
+    if expected != values.len() {
+        return Err(invalid());
+    }
+    let params = values
+        .into_iter()
+        .map(|value| match value {
+            serde_json::Value::Null => Ok(Param::Null),
+            serde_json::Value::Bool(value) => Ok(Param::Bool(value)),
+            serde_json::Value::String(value) => Ok(Param::Text(value)),
+            serde_json::Value::Number(value) => value
+                .as_i64()
+                .map(Param::Int)
+                .or_else(|| value.as_f64().map(Param::Float))
+                .ok_or_else(invalid),
+            _ => Err(invalid()),
+        })
+        .collect::<DbResult<Vec<_>>>()?;
+    let prefix = match dialect {
+        Dialect::Sqlite => "EXPLAIN QUERY PLAN",
+        Dialect::Postgres => "EXPLAIN (VERBOSE, FORMAT JSON)",
+        Dialect::Mysql => "EXPLAIN FORMAT=JSON",
+    };
+    Ok(Stmt {
+        sql: format!("{prefix} {statement}"),
+        params,
+        display: String::new(),
+    })
+}
+
+pub(in crate::db) async fn explain(
+    session: &Session,
+    sql: &str,
+    bindings: Vec<serde_json::Value>,
+) -> DbResult<QueryPlan> {
+    let dialect = session.dialect()?;
+    let statement = explain_statement(dialect, sql, bindings)?;
+    let time = Instant::now();
+    let rows = tokio::time::timeout(
+        crate::db::session::STEP_TIMEOUT,
+        session.query(&statement, None),
+    )
+    .await
+    .map_err(|_| DbError::new(DbErrorKind::Timeout, "The query plan timed out."))??;
+    let cells = rows
+        .rows
+        .into_iter()
+        .map(|row| {
+            row.into_iter()
+                .map(|value| crate::db::session::to_cell(value, false))
+                .collect()
+        })
+        .collect::<Vec<_>>();
+    query_explain::parse(dialect, &cells, time.elapsed().as_millis() as u64, false)
+}
+
+#[tauri::command]
+pub async fn db_project_database_explain(
+    app: AppHandle,
+    state: State<'_, DbState>,
+    id: String,
+    database: String,
+    sql: String,
+    bindings: Vec<serde_json::Value>,
+) -> DbResult<QueryPlan> {
+    if !id.starts_with(project::TAB_PREFIX) {
+        return Err(not_found());
+    }
+    let session = super::query_commands::query_session(&app, &state, &id, &database).await?;
+    explain(&session, &sql, bindings).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn explain_memisahkan_parameter_dan_mempertahankan_sql_asli() {
+        let statement = explain_statement(
+            Dialect::Postgres,
+            "SELECT '?' AS kelurahan, ? -- ?\nWHERE id = ?",
+            vec![serde_json::json!("value'"), serde_json::json!(37)],
+        )
+        .unwrap();
+        assert!(statement
+            .sql
+            .ends_with("SELECT '?' AS kelurahan, $1 -- ?\nWHERE id = $2"));
+        assert!(!statement.sql.contains("value'"));
+        assert_eq!(statement.params.len(), 2);
+        assert!(explain_statement(
+            Dialect::Sqlite,
+            "SELECT ?; DELETE FROM data",
+            vec![serde_json::json!(1)]
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn model_ditemukan_dari_nama_tabel_dan_tetap_di_folder_project() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("app/Models")).unwrap();
+        std::fs::write(dir.path().join("app/Models/InvoiceCategory.php"), "<?php").unwrap();
+        assert!(model(dir.path(), "invoice_categories").is_some());
+        assert!(model(dir.path(), "../../example").is_none());
+    }
+}

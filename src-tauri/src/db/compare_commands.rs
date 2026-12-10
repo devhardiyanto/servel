@@ -1,7 +1,7 @@
 use super::{
     blocking,
     query_commands::{query_session, QueryJob},
-    resolve, DbState,
+ DbState,
 };
 use crate::db::{data_move, db_dump, schema, schema_diff, session::Session, tabular, types::*};
 use std::path::Path;
@@ -54,7 +54,7 @@ async fn pair(
 
 fn authorize(app: &AppHandle, state: &DbState, target: &DatabaseTarget) -> DbResult<()> {
     let id = &target.connection_id;
-    state.locks.check_write(id, resolve(app, id)?.production)
+    super::check_write(app, state, id)
 }
 
 fn reviewed(expected: &str, actual: &SqlReview) -> DbResult<()> {
@@ -72,9 +72,11 @@ pub async fn db_database_tables(
     app: AppHandle,
     state: State<'_, DbState>,
     target: DatabaseTarget,
+    include_views: Option<bool>,
 ) -> DbResult<Vec<TableRef>> {
     let s = session(&app, &state, &target).await?;
-    schema_diff::objects(&s, &target.database, &["tables"]).await
+    let groups: &[&str] = if include_views == Some(true) { &["tables", "views"] } else { &["tables"] };
+    schema_diff::objects(&s, &target.database, groups).await
 }
 
 #[tauri::command]

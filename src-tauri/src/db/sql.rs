@@ -124,6 +124,7 @@ pub fn classify_type(d: Dialect, base: &str, full: &str) -> ValueClass {
 /// Nilai parameter yang dikirim ke driver.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Param {
+    Null,
     Int(i64),
     Float(f64),
     Bool(bool),
@@ -134,6 +135,7 @@ pub enum Param {
 /// Literal untuk tampilan saja (preview, Copy SQL). Tidak pernah dijalankan.
 pub fn render_literal(d: Dialect, p: &Param) -> String {
     match p {
+        Param::Null => "NULL".into(),
         Param::Int(n) => n.to_string(),
         Param::Float(f) if f.is_finite() => format!("{}", f),
         Param::Float(f) => format!("'{}'", f),
@@ -269,25 +271,26 @@ pub fn push_where(b: &mut SqlBuf, d: Dialect, cols: &[ColumnMeta], filters: &[Fi
                 b.raw(&format!("{} {} ", qc, op));
                 text_param(b, val);
             }
-            FilterOp::Contains | FilterOp::Starts | FilterOp::Ends => {
+            FilterOp::Contains | FilterOp::NotContains | FilterOp::Starts | FilterOp::Ends => {
                 let e = like_escape(&val);
                 let pat = match f.op {
-                    FilterOp::Contains => format!("%{}%", e),
+                    FilterOp::Contains | FilterOp::NotContains => format!("%{}%", e),
                     FilterOp::Starts => format!("{}%", e),
                     _ => format!("%{}", e),
                 };
+                let negation = if f.op == FilterOp::NotContains { "NOT " } else { "" };
                 match d {
                     Dialect::Mysql => {
-                        b.raw(&format!("{} LIKE ", qc));
+                        b.raw(&format!("{} {negation}LIKE ", qc));
                         b.param(Param::Text(pat), None);
                     }
                     Dialect::Postgres => {
-                        b.raw(&format!("CAST({} AS text) ILIKE ", qc));
+                        b.raw(&format!("CAST({} AS text) {negation}ILIKE ", qc));
                         b.param(Param::Text(pat), None);
                         b.raw(" ESCAPE '\\'");
                     }
                     Dialect::Sqlite => {
-                        b.raw(&format!("{} LIKE ", qc));
+                        b.raw(&format!("{} {negation}LIKE ", qc));
                         b.param(Param::Text(pat), None);
                         b.raw(" ESCAPE '\\'");
                     }

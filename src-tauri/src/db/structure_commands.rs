@@ -35,14 +35,14 @@ pub async fn db_structure_preview(app: AppHandle,state: State<'_,DbState>,id: St
 pub async fn db_structure_apply(app: AppHandle,state: State<'_,DbState>,id: String,table: TableRef,
     expected: TableSchema,changes: SchemaChanges, reviewed: Vec<String>) -> DbResult<()> {
     let _edit = state.schema_write.lock().await;
-    state.locks.check_write(&id,resolve(&app,&id)?.production)?;
+    super::check_write(&app,&state,&id)?;
     let (s,base) = current(&app,&state,&id,&table).await?;
     verify(&expected,&base)?;
     let statements = schema::plan(s.dialect()?,&table,&base,&changes)?;
     if reviewed != statements || statements.is_empty() {
         return Err(DbError::new(DbErrorKind::Sql,"Review the current DDL before applying it."));
     }
-    state.locks.check_write(&id,resolve(&app,&id)?.production)?;
+    super::check_write(&app,&state,&id)?;
     schema::apply(&s,statements).await
 }
 

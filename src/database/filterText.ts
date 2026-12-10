@@ -60,10 +60,12 @@ function valueOf(t: Tok | undefined): string | null | undefined {
 
 /** Pola LIKE yang bisa diwakili filter: `%x%`, `x%`, `%x`. */
 function likeOp(pattern: string): { op: FilterOp; value: string } | null {
-  const inner = pattern.replace(/^%/, '').replace(/%$/, '')
-  if (inner.includes('%') || inner.includes('_')) return null
   const start = pattern.startsWith('%')
-  const end = pattern.endsWith('%') && pattern.length > 1
+  const suffix = pattern.match(/(\\*)%$/)
+  const end = !!suffix && suffix[1].length % 2 === 0 && pattern.length > 1
+  const encoded = pattern.slice(start ? 1 : 0, end ? -1 : undefined)
+  if (/(?:^|[^\\])(?:\\\\)*[%_]/.test(encoded)) return null
+  const inner = encoded.replace(/\\([\\%_])/g, '$1')
   if (start && end) return { op: 'contains', value: inner }
   if (end) return { op: 'starts', value: inner }
   if (start) return { op: 'ends', value: inner }
@@ -103,13 +105,15 @@ export function parseWhere(text: string): Parsed<Filter[]> {
       if (isWord(toks[i + 1], 'NULL')) { filters.push({ column, op: 'null', value: null }); i += 2 }
       else if (isWord(toks[i + 1], 'NOT') && isWord(toks[i + 2], 'NULL')) { filters.push({ column, op: 'notNull', value: null }); i += 3 }
       else return { ok: false, error: `Write ${column} IS NULL or ${column} IS NOT NULL.` }
-    } else if (isWord(nx, 'LIKE')) {
-      const p = toks[i + 1]
+    } else if (isWord(nx, 'LIKE') || (isWord(nx, 'NOT') && isWord(toks[i + 1], 'LIKE'))) {
+      const negate = isWord(nx, 'NOT')
+      const p = toks[i + (negate ? 2 : 1)]
       if (!p || p.t !== 'str') return { ok: false, error: `LIKE needs a quoted pattern, for example ${column} LIKE '%text%'.` }
       const l = likeOp(p.v)
       if (!l) return { ok: false, error: "LIKE supports 'text%', '%text' and '%text%' only." }
-      filters.push({ column, op: l.op, value: l.value })
-      i += 2
+      if (negate && l.op !== 'contains') return { ok: false, error: "NOT LIKE supports the '%text%' pattern." }
+      filters.push({ column, op: negate ? 'notContains' : l.op, value: l.value })
+      i += negate ? 3 : 2
     } else if (isWord(nx, 'IN')) {
       if (toks[i + 1]?.t !== 'lp') return { ok: false, error: `IN needs a list, for example ${column} IN (1, 2).` }
       const vals: string[] = []
@@ -151,12 +155,14 @@ export function quoteIdent(name: string): string {
 export function formatFilter(f: Filter): string {
   const c = quoteIdent(f.column)
   const v = f.value ?? ''
+  const pattern = v.replace(/[\\%_]/g, (char) => '\\' + char)
   switch (f.op) {
     case 'null': return `${c} IS NULL`
     case 'notNull': return `${c} IS NOT NULL`
-    case 'contains': return `${c} LIKE ${quoteValue(`%${v}%`, false)}`
-    case 'starts': return `${c} LIKE ${quoteValue(`${v}%`, false)}`
-    case 'ends': return `${c} LIKE ${quoteValue(`%${v}`, false)}`
+    case 'contains': return `${c} LIKE ${quoteValue(`%${pattern}%`, false)}`
+    case 'notContains': return `${c} NOT LIKE ${quoteValue(`%${pattern}%`, false)}`
+    case 'starts': return `${c} LIKE ${quoteValue(`${pattern}%`, false)}`
+    case 'ends': return `${c} LIKE ${quoteValue(`%${pattern}`, false)}`
     case 'in': {
       let vals: string[] = []
       try { vals = JSON.parse(v) as string[] } catch { vals = v.split(',') }

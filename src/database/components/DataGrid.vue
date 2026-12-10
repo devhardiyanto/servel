@@ -223,6 +223,7 @@ watch(() => [props.focusColumn, props.columns.length] as const, ([fc]) => {
 watch(() => props.rows, () => { editing.value = null })
 
 defineExpose({
+  cellValue: (row: number, col: number) => view.value[row] ? cellState(view.value[row], col).value : undefined,
   focus: () => focusCell(active.value ?? { row: 0, col: 0 }),
   editAt: (pos: CellPos) => { focusCell(pos); startEdit(pos) },
   viewRow: (row: number) => view.value[row],

@@ -45,7 +45,7 @@ pub struct Tunnel {
     pub has_secret: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Connection {
     pub id: String,
@@ -253,6 +253,7 @@ pub enum FilterOp {
     Le,
     Ge,
     Contains,
+    NotContains,
     Starts,
     Ends,
     Null,

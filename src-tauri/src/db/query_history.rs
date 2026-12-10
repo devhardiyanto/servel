@@ -132,3 +132,14 @@ mod tests {
         assert_eq!(list(path, &ids).unwrap()[0].connection_id, "two");
     }
 }
+
+pub fn draft(dir: &Path, id: &str, sql: Option<String>) -> DbResult<String> {
+    use sha2::{Digest, Sha256};
+    let path = dir.join(format!("{}.draft.json", hex::encode(Sha256::digest(id.as_bytes()))));
+    let Some(sql) = sql else { return load(&path); };
+    if sql.len() > super::query_script::MAX_STATEMENT {
+        return Err(DbError::new(DbErrorKind::Sql, "The saved query draft is too large."));
+    }
+    save(&path, &sql)?;
+    Ok(sql)
+}

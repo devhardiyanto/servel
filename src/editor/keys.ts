@@ -6,9 +6,10 @@
 // akan jalan. Di sini guard dipasang di fase bubble dan hanya mematikan
 // perilaku bawaan untuk tombol yang tidak dipakai editor. Di Windows,
 // pintasan browser WebView2 juga dimatikan dari Rust (`editor::mod`).
-import { shouldBlockKey } from '@/utils/webviewGuards'
+import { installContextMenuGuard, shouldBlockKey } from '@/utils/webviewGuards'
 
 export function installEditorGuards(): void {
+  installContextMenuGuard()
   window.addEventListener('keydown', (e) => {
     if (!e.defaultPrevented && shouldBlockKey(e, true)) e.preventDefault()
   })

@@ -8,6 +8,7 @@ import {
 import { hasObjectTree, inputFrom, isBrowsable } from './connections'
 import { isConnectionError } from './errors'
 import { isLocked, remainingMs } from './timing'
+import { groupMysqlDatabases, isSystemDatabase, systemPath } from './mysqlTree'
 import { invalidateCompletion } from './queryState'
 
 export type LiveStatus = 'idle' | 'connecting' | 'connected' | 'error'
@@ -30,6 +31,7 @@ export interface Tab {
   /** Tab `object`: path node di pohon (database, schema, grup). */
   path?: string[]
   table?: TableRef
+  embedded?: boolean
   toolSource?: DatabaseTarget
   toolTarget?: DatabaseTarget
   /** Kolom yang disorot saat tabel dibuka dari hasil cari kolom. */
@@ -237,7 +239,12 @@ export async function loadChildren(connId: string, path: string[], force = false
   if (cur && !force && (cur.loading || cur.items)) return
   db.nodes[key] = { loading: true, items: cur?.items ?? null, error: null }
   try {
-    const items = await dbTree(connId, path)
+    const kind = connById(connId)?.kind
+    const mysql = kind === 'mysql' || kind === 'mariadb'
+    const system = mysql && path.length === 1 && path[0] === systemPath
+    let items = await dbTree(connId, system ? [] : path)
+    if (system) items = items.filter(isSystemDatabase)
+    else if (mysql && !path.length) items = groupMysqlDatabases(items)
     db.nodes[key] = { loading: false, items, error: null }
   } catch (e) {
     db.nodes[key] = { loading: false, items: null, error: asDbError(e) }
@@ -383,6 +390,10 @@ export function writesLocked(id: string | null | undefined): boolean {
 
 /** Buka dialog unlock; selesai true bila izin tulis aktif. */
 export function requestUnlock(connId: string): Promise<boolean> {
+  if (connId.startsWith('project-tab:')) {
+    toast('Use Allow writes at the top of the project database tab.')
+    return Promise.resolve(false)
+  }
   return new Promise((resolve) => {
     db.dialog = { kind: 'unlock', connId, resolve }
   })

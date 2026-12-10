@@ -20,6 +20,7 @@ import { indexCandidate } from '../queryIndex'
 import { completionCache, loadQueryPreferences, queryPreferences } from '../queryState'
 
 const props = defineProps<{ tab: Tab }>()
+const emit = defineEmits<{ draft: [sql: string] }>()
 const id = props.tab.id
 const host = ref<HTMLElement>()
 const editor = shallowRef<EditorView>()
@@ -31,7 +32,7 @@ const databases = ref<string[]>([])
 const database = computed(() => props.tab.queryDatabase ?? '')
 const connection = computed(() => connById(props.tab.connId))
 const kind = computed<DbKind>(() => connection.value?.kind ?? 'sqlite')
-const targets = computed(() => db.connections.filter((c) => isBrowsable(c.kind)))
+const targets = computed(() => db.connections.filter((c) => isBrowsable(c.kind) && (props.tab.embedded ? c.id === props.tab.connId : !c.id.startsWith('project-tab:'))))
 const metadata = shallowRef<CompletionTable[]>([])
 const metadataStatus = ref('')
 const targetError = ref('')
@@ -121,7 +122,7 @@ watch(() => props.tab.connId, async (value, previous) => {
   targetLoading.value = true
   try {
     if (!(await connect(value))) throw db.live[value]?.error ?? new Error('Could not connect.')
-    const options = (await dbTree(value, [])).map((node) => node.name)
+    const options = props.tab.embedded ? [props.tab.queryDatabase || conn.database] : (await dbTree(value, [])).map((node) => node.name)
     if (props.tab.connId !== value) return
     databases.value = options
     if (!options.includes(database.value)) props.tab.queryDatabase = options.includes(conn.database) ? conn.database : options[0] ?? ''
@@ -193,6 +194,17 @@ async function statements(mode: 'cursor' | 'selection' | 'all'): Promise<QuerySt
   return match ? [match] : []
 }
 
+async function reviewProjectStatement(sql: string): Promise<boolean> {
+  const first = sql.replace(/^\s*(?:(?:--[^\n]*|\/\*[\s\S]*?\*\/)\s*)*/, '')
+  if (/^(?:SELECT|WITH)\b/i.test(first) && !/\b(?:INSERT|UPDATE|DELETE|INTO|MERGE|CALL)\b/i.test(first)) return true
+  const object = /^(?:DROP\s+(?:TABLE|VIEW)(?:\s+IF\s+EXISTS)?|TRUNCATE(?:\s+TABLE)?)\s+((?:[\w$]+|`[^`]+`|"[^"]+")(?:\s*\.\s*(?:[\w$]+|`[^`]+`|"[^"]+"))*)/i.exec(first)?.[1]
+  const destructive = /^(?:DROP|TRUNCATE)\b/i.test(first)
+  const parts = object?.match(/`[^`]+`|"[^"]+"|[\w$]+/g)
+  const confirmedName = parts?.[parts.length - 1]?.replace(/^[`"]|[`"]$/g, '')
+  return confirm({ title: 'Run this write statement?', body: sql, action: 'Run statement',
+    danger: destructive, typeText: destructive ? confirmedName ?? connection.value?.database : null })
+}
+
 async function run(mode: 'cursor' | 'selection' | 'all'): Promise<void> {
   const target = connection.value
   if (!target || !editor.value || busy.value || !ready.value) return
@@ -212,8 +224,9 @@ async function run(mode: 'cursor' | 'selection' | 'all'): Promise<void> {
       const item: Result = { key, sql: statement.sql, line: statement.line + (props.tab.queryFirstLine ?? 1) - 1, kind: target.kind, page: 1 }
       job.value = key
       try {
-        const approval = queryPreferences.value.confirmWrites ? await prepare(key, target.id, databaseName, statement.sql) : null
+        const approval = (props.tab.embedded || queryPreferences.value.confirmWrites) ? await prepare(key, target.id, databaseName, statement.sql) : null
         if (approval === false) break
+        if (!approval && props.tab.embedded && !await reviewProjectStatement(statement.sql)) break
         try {
           if (stop.value || disposed) break
           const data = await withWriteLock(target.id, () => {
@@ -271,6 +284,7 @@ function suggestIndex(node: PlanNode): void {
   const candidate = suggestion(node)
   if (!item?.target || !candidate) return
   const mysql = item.kind === 'mysql' || item.kind === 'mariadb'
+  if (props.tab.embedded) return
   openStructure(item.target.id, {
     database: mysql && candidate.schema ? candidate.schema : item.target.database,
     schema: item.kind === 'postgres' ? candidate.schema ?? 'public' : null,
@@ -361,6 +375,7 @@ onMounted(() => {
         if (update.docChanged) {
           text.value = update.state.doc.toString()
           props.tab.queryText = text.value
+          if (props.tab.embedded) emit('draft', text.value)
           db.pending[id] = Number(text.value !== props.tab.querySavedText)
         }
       }),
@@ -419,14 +434,14 @@ onBeforeUnmount(() => {
       <button type="button" class="kd-btn sm" :disabled="!text || tab.queryPartial" @click="formatSql">Format</button>
       <button type="button" class="kd-btn sm" :disabled="busy || !ready || !text" @click="explain">Explain</button>
       <button type="button" class="kd-btn sm" :disabled="busy || !ready || !text" @click="manualPreview">Preview changes</button>
-      <label v-if="connection && kind !== 'sqlite'" class="dq-check"><input v-model="analyze" type="checkbox" :disabled="busy"> Analyze</label>
+      <label v-if="connection && kind !== 'sqlite' && !tab.embedded" class="dq-check"><input v-model="analyze" type="checkbox" :disabled="busy"> Analyze</label>
       <span class="kd-sp"></span>
       <div class="dq-target">
-        <select v-model="tab.connId" class="kd-input" aria-label="Connection" :disabled="busy">
+        <select v-model="tab.connId" class="kd-input" aria-label="Connection" :title="connection?.name" :disabled="busy || tab.embedded">
           <option :value="null">Choose a connection</option>
           <option v-for="c in targets" :key="c.id" :value="c.id">{{ c.name }}</option>
         </select>
-        <select v-model="tab.queryDatabase" class="kd-input" aria-label="Database" :disabled="busy || !databases.length">
+        <select v-model="tab.queryDatabase" class="kd-input" aria-label="Database" :title="database" :disabled="busy || !databases.length || tab.embedded">
           <option v-if="!databases.length" value="">Default database</option>
           <option v-for="name in databases" :key="name">{{ name }}</option>
         </select>
@@ -474,7 +489,7 @@ onBeforeUnmount(() => {
       </div>
       <div v-else-if="result?.plan" class="dq-plan" role="tabpanel" aria-label="Execution plan">
         <div class="dq-summary">{{ result.plan.analyzed ? 'Execution plan with analysis' : 'Estimated execution plan' }} · {{ result.plan.ms }} ms</div>
-        <QueryPlanTree :nodes="result.plan.nodes" :can-suggest="(node) => !!suggestion(node)"
+        <QueryPlanTree :nodes="result.plan.nodes" :can-suggest="(node) => !tab.embedded && !!suggestion(node)"
           @suggest="suggestIndex" />
         <details><summary>Raw output</summary><pre>{{ result.plan.raw }}</pre></details>
       </div>

@@ -348,3 +348,18 @@ async fn sqlite_memvalidasi_impor_csv_dan_memulihkan_dump() {
     drop(s);
     std::fs::remove_dir_all(dir).ok();
 }
+
+#[tokio::test]
+async fn sqlite_explain_project_menggunakan_binding_tanpa_menjalankan_sql() {
+    let (session, dir) = setup().await;
+    let plan = super::commands::project_commands::explain(
+        &session, "UPDATE users SET score = ? WHERE id = ?",
+        vec![serde_json::json!(50.0), serde_json::json!(1)],
+    ).await.unwrap();
+    assert!(!plan.analyzed);
+    assert!(plan.raw.contains("PRIMARY KEY"));
+    let rows = rows_page(&session, &users(), &q(vec![], vec![])).await.unwrap();
+    assert!(rows.rows.iter().any(|row| row.contains(&CellValue::Float(9.5))));
+    drop(session);
+    std::fs::remove_dir_all(dir).ok();
+}

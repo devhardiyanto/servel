@@ -131,7 +131,7 @@ export interface Column {
 /** Nilai sel. Biner dikirim sebagai `{ binary: n }` (jumlah byte); teks panjang dipotong di `truncated`. */
 export type CellValue = null | string | number | boolean | { binary: number } | { truncated: string; length: number }
 
-export type FilterOp = 'eq' | 'ne' | 'lt' | 'gt' | 'le' | 'ge' | 'contains' | 'starts' | 'ends' | 'null' | 'notNull' | 'in'
+export type FilterOp = 'eq' | 'ne' | 'lt' | 'gt' | 'le' | 'ge' | 'contains' | 'notContains' | 'starts' | 'ends' | 'null' | 'notNull' | 'in'
 export interface Filter { column: string; op: FilterOp; value: string | null }
 export interface Sort { column: string; desc: boolean }
 
@@ -323,7 +323,7 @@ export interface ImportReview {
 export type DumpMode = 'structure' | 'data' | 'both'
 export interface DumpResult { tables: number; rows: number }
 
-export const dbDatabaseTables = (target: DatabaseTarget) => invoke<TableRef[]>('db_database_tables', { target })
+export const dbDatabaseTables = (target: DatabaseTarget, includeViews = false) => invoke<TableRef[]>('db_database_tables', { target, includeViews })
 export const dbSchemaDiff = (input: DatabasePair) => invoke<SchemaDifference[]>('db_schema_diff', { input })
 export const dbSchemaSyncPreview = (input: DatabasePair, selected: string[]) => invoke<SqlReview>('db_schema_sync_preview', { input, selected })
 export const dbSchemaSyncApply = (input: DatabasePair, selected: string[], fingerprint: string) =>
@@ -383,3 +383,28 @@ export const dbMongoDropIndex = (id: string, target: MongoCollection, name: stri
   invoke<void>('db_mongo_drop_index', { id, target, name })
 export const dbMongoValidation = (id: string, target: MongoCollection) =>
   invoke<MongoValidation>('db_mongo_validation', { id, target })
+
+export interface ProjectDatabase {
+  connection: Connection | null
+  environment: string
+  stores: ('sql' | 'redis' | 'mongodb')[]
+  sources: { key: string; source: string; value: string | null }[]
+  remote: boolean
+  historyId: string | null
+  guarded: boolean
+}
+export const dbProjectDatabasePrepare = (projectId: string, environment: string | null, storeName: string | null) =>
+  invoke<ProjectDatabase>('db_project_database_prepare', { projectId, environment, storeName })
+export const dbProjectDatabaseUnlock = (id: string, confirmation: string) =>
+  invoke<void>('db_project_database_unlock', { id, confirmation })
+export const dbProjectDatabaseClose = (id: string) =>
+  invoke<void>('db_project_database_close', { id })
+export const dbProjectDatabaseWindow = (id: string) =>
+  invoke<string>('db_project_database_window', { id })
+export const dbProjectDatabaseModel = (projectId: string, table: string) =>
+  invoke<string | null>('db_project_database_model', { projectId, table })
+export const dbProjectDatabaseExplain = (id: string, database: string, sql: string, bindings: unknown[]) =>
+  invoke<QueryPlan>('db_project_database_explain', { id, database, sql, bindings })
+
+export const dbProjectQueryDraft = (projectId: string, environment: string | null, sql: string | null = null) =>
+  invoke<string>('db_project_query_draft', { projectId, environment, sql })

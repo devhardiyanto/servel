@@ -8,6 +8,8 @@ pub mod structure_commands;
 pub mod compare_commands;
 #[path = "nosql_commands.rs"]
 pub mod nosql_commands;
+#[path = "project_commands.rs"]
+pub mod project_commands;
 
 use super::catalog;
 use super::errors::is_dropped;
@@ -23,11 +25,13 @@ use base64::Engine;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Instant;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 
 /// State bersama: sesi aktif, kunci production, rahasia hasil scan impor.
 #[derive(Default)]
 pub struct DbState {
+    project_tabs: std::sync::Mutex<HashMap<String, super::project::Tab>>,
+    project_handoffs: std::sync::Mutex<std::collections::HashSet<String>>,
     sessions: tokio::sync::Mutex<HashMap<String, Arc<Session>>>,
     schema_write: tokio::sync::Mutex<()>,
     pub locks: Locks,
@@ -61,9 +65,43 @@ fn projects(app: &AppHandle) -> Vec<crate::commands::config::Project> {
     crate::commands::config::load_config(app).map(|c| c.projects).unwrap_or_default()
 }
 
-fn project_of(app: &AppHandle, id: &str) -> Option<(Connection, String)> {
+fn project_of(app: &AppHandle, id: &str) -> Option<(Connection, String, bool, Option<String>)> {
+    use super::project;
+    let state = app.state::<DbState>();
+    if id.starts_with(project::TAB_PREFIX) {
+        let tab = state.project_tabs.lock().ok()?.get(id)?.clone();
+        let item = projects(app).into_iter().find(|item| item.id == tab.project)?;
+        let current = project::connection(&item, tab.environment.as_deref(), &tab.store, id.into())?;
+        return (current.0 == tab.connection).then_some(current);
+    }
+    if let Some((project, environment, name)) = project::environment_from_id(id) {
+        let item = projects(app).into_iter().find(|item| item.id == project)?;
+        return super::project::connection(&item, environment.as_deref(), &name, id.into());
+    }
     let pid = id.strip_prefix(store::PROJECT_PREFIX)?;
-    projects(app).iter().find(|p| p.id == pid).and_then(store::project_connection)
+    let item = projects(app).into_iter().find(|item| item.id == pid)?;
+    let environment = item.active_env_entry().map(|entry| entry.name.as_str());
+    let (vars, _) = project::vars(&item, environment);
+    project::connection(&item, environment, project::default_store(&vars), id.into())
+}
+
+fn check_write(app: &AppHandle, state: &DbState, id: &str) -> DbResult<()> {
+    let conn = resolve(app, id)?;
+    if id.starts_with(super::project::TAB_PREFIX) {
+        let tabs = state.project_tabs.lock().map_err(super::query::io)?;
+        let tab = tabs.get(id).ok_or_else(not_found)?;
+        if tab.guarded && !tab.unlocked {
+            return Err(DbError::new(DbErrorKind::Locked, "Allow writes in this project database tab first."));
+        }
+        return Ok(());
+    }
+    state.locks.check_write(id, conn.production)
+}
+
+async fn open_target(app: &AppHandle, conn: Connection, steps: &mut Vec<TestStep>) -> DbResult<Session> {
+    let uri = if conn.source == Source::Project { project_of(app, &conn.id).ok_or_else(not_found)?.3 } else { None };
+    let target = target(app, conn).await?;
+    session::open_with_uri(target, uri.as_deref(), steps).await
 }
 
 fn saved(app: &AppHandle) -> DbResult<Vec<Connection>> {
@@ -72,7 +110,9 @@ fn saved(app: &AppHandle) -> DbResult<Vec<Connection>> {
 
 fn all_connections(app: &AppHandle) -> DbResult<Vec<Connection>> {
     let mut list = saved(app)?;
-    list.extend(projects(app).iter().filter_map(store::project_connection).map(|(c, _)| c));
+    list.extend(projects(app).iter().filter_map(|item| project_of(app, &format!("{}{}", store::PROJECT_PREFIX, item.id))).map(|entry| entry.0));
+    let handoffs = app.state::<DbState>().project_handoffs.lock().map_err(super::query::io)?.clone();
+    list.extend(handoffs.iter().filter_map(|id| project_of(app, id)).map(|entry| entry.0));
     Ok(list)
 }
 
@@ -81,8 +121,8 @@ fn not_found() -> DbError {
 }
 
 fn resolve(app: &AppHandle, id: &str) -> DbResult<Connection> {
-    if id.starts_with(store::PROJECT_PREFIX) {
-        return project_of(app, id).map(|(c, _)| c).ok_or_else(not_found);
+    if id.starts_with("project") && [store::PROJECT_PREFIX, super::project::TAB_PREFIX, super::project::ENV_PREFIX].iter().any(|prefix| id.starts_with(prefix)) {
+        return project_of(app, id).map(|entry| entry.0).ok_or_else(not_found);
     }
     saved(app)?.into_iter().find(|c| c.id == id).ok_or_else(not_found)
 }
@@ -90,7 +130,7 @@ fn resolve(app: &AppHandle, id: &str) -> DbResult<Connection> {
 /// Rahasia koneksi: project dari .env, tersimpan dari keyring.
 async fn target(app: &AppHandle, conn: Connection) -> DbResult<Target> {
     if conn.source == Source::Project {
-        let pw = project_of(app, &conn.id).map(|(_, p)| p).filter(|p| !p.is_empty());
+        let pw = Some(project_of(app, &conn.id).ok_or_else(not_found)?.1).filter(|p| !p.is_empty());
         return Ok(Target { conn, password: pw, tunnel_secret: None });
     }
     let id = conn.id.clone();
@@ -127,11 +167,15 @@ async fn session(app: &AppHandle, state: &DbState, id: &str) -> DbResult<Arc<Ses
         }
     }
     let conn = resolve(app, id)?;
-    let t = target(app, conn).await?;
     let mut steps = Vec::new();
-    let s = Arc::new(session::open(t, &mut steps).await?);
+    let s = Arc::new(open_target(app, conn, &mut steps).await?);
     touch(app, state, id, &s.version);
     let mut m = state.sessions.lock().await;
+    if id.starts_with(super::project::TAB_PREFIX) && !state.project_tabs.lock().map_err(super::query::io)?.contains_key(id) {
+        drop(m);
+        s.close().await;
+        return Err(not_found());
+    }
     if let Some(old) = m.insert(id.to_string(), s.clone()) {
         old.close().await;
     }
@@ -162,9 +206,9 @@ where
     F: FnOnce(Arc<Session>) -> Fut,
     Fut: std::future::Future<Output = DbResult<T>>,
 {
-    let conn = resolve(app, id)?;
-    state.locks.check_write(id, conn.production)?;
+    check_write(app, state, id)?;
     let s = session(app, state, id).await?;
+    check_write(app, state, id)?;
     let r = f(s).await;
     if let Err(e) = &r {
         if is_dropped(e) {
@@ -522,7 +566,7 @@ pub async fn cell_full(s: &Session, table: &TableRef, key: &Key, column: &str) -
     }
     let v = r.rows.into_iter().next().and_then(|row| row.into_iter().next()).flatten();
     Ok(match v {
-        None => CellFull { text: None, base64: None, length: 0 },
+        None | Some(sql::Param::Null) => CellFull { text: None, base64: None, length: 0 },
         Some(sql::Param::Bytes(b)) => CellFull { length: b.len() as u64, base64: Some(base64::engine::general_purpose::STANDARD.encode(&b)), text: None },
         Some(sql::Param::Text(t)) => CellFull { length: t.chars().count() as u64, text: Some(t), base64: None },
         Some(sql::Param::Int(n)) => text_full(n.to_string()),
@@ -610,17 +654,29 @@ pub async fn export(s: &Session, table: &TableRef, o: &ExportOptions) -> DbResul
 #[tauri::command]
 pub async fn db_lock_state(app: AppHandle, state: State<'_, DbState>, id: String) -> DbResult<LockState> {
     let c = resolve(&app, &id)?;
+    if id.starts_with(super::project::TAB_PREFIX) {
+        let tabs = state.project_tabs.lock().map_err(super::query::io)?;
+        let tab = tabs.get(&id).ok_or_else(not_found)?;
+        return Ok(LockState { production: tab.guarded, unlocked_until: tab.unlocked.then_some(253402300799000) });
+    }
     Ok(state.locks.state_at(&id, c.production, super::lock::now_ms()))
 }
 
 #[tauri::command]
 pub async fn db_unlock(app: AppHandle, state: State<'_, DbState>, id: String, minutes: u32) -> DbResult<LockState> {
     let c = resolve(&app, &id)?;
+    if id.starts_with(super::project::TAB_PREFIX) {
+        return Err(DbError::new(DbErrorKind::Locked, "Allow writes in this project database tab first."));
+    }
     Ok(state.locks.unlock_at(&id, c.production, minutes, super::lock::now_ms()))
 }
 
 #[tauri::command]
 pub async fn db_lock(app: AppHandle, state: State<'_, DbState>, id: String) -> DbResult<LockState> {
     let c = resolve(&app, &id)?;
+    if id.starts_with(super::project::TAB_PREFIX) {
+        let mut tabs = state.project_tabs.lock().map_err(super::query::io)?;
+        tabs.get_mut(&id).ok_or_else(not_found)?.unlocked = false;
+    }
     Ok(state.locks.lock(&id, c.production))
 }

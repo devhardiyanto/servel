@@ -42,7 +42,7 @@ import LockChip from './components/LockChip.vue'
 import Icon from './components/Icon.vue'
 import { colorCss, isBrowsable, kindLabel, matchesConnection } from './connections'
 import {
-  activeTab, closeDialog, closeTab, connById, currentConn, db, live, loadConnections, openSearchTab, openQueryTab, openDatabaseTool, openDatabaseSettings, refreshConnection, selectConnection, startClock,
+  activeTab, closeDialog, closeTab, connById, currentConn, db, live, loadConnections, openSearchTab, openQueryTab, openDatabaseTool, openDatabaseSettings, openStructure, refreshConnection, selectConnection, startClock,
   tabCommands, toast, type TabCommands,
 } from './store'
 import { hitWhere, openHit, useObjectSearch } from './useSearch'
@@ -163,6 +163,11 @@ function onKey(e: KeyboardEvent): void {
   const modal = !!document.querySelector('.ke-scrim')
   if (modal && k !== 'Ctrl+S') return
   const bindings = queryPreferences.value.shortcuts
+  if (k === 'Ctrl+D' && tab.value.kind === 'table' && tab.value.table?.kind === 'table' && tab.value.connId) {
+    e.preventDefault()
+    openStructure(tab.value.connId, tab.value.table)
+    return
+  }
   const map: Record<string, () => void> = {
     'Ctrl+N': newConnection,
     'Ctrl+O': () => { void openSqlFile() },

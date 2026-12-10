@@ -11,6 +11,7 @@ import LockChip from './LockChip.vue'
 import Modal from './Modal.vue'
 
 const props = defineProps<{ tab: Tab }>()
+const emit = defineEmits<{ data: [] }>()
 const table = props.tab.table!
 const id = props.tab.connId!
 const base = shallowRef<TableSchema>()
@@ -131,11 +132,11 @@ onMounted(() => {
 <template>
   <div class="bs-shell">
     <div class="dq-toolbar">
-      <button class="kd-btn sm" type="button" @click="openTable(id, table)">Data</button>
+      <button class="kd-btn sm" type="button" @click="tab.embedded ? emit('data') : openTable(id, table)">Data</button>
       <strong>{{ table.name }} · Structure</strong>
       <span class="kd-sp"></span>
       <LockChip v-if="conn?.production" :conn-id="id" compact />
-      <button class="kd-btn sm" type="button" @click="openDiagram(id, table.database, table)">ER diagram</button>
+      <button v-if="!tab.embedded" class="kd-btn sm" type="button" @click="openDiagram(id, table.database, table)">ER diagram</button>
     </div>
     <div class="dq-toolbar">
       <div class="kd-seg" role="group" aria-label="Structure sections">
