@@ -34,3 +34,9 @@ mod schema_diff;
 mod data_move;
 mod tabular;
 mod db_dump;
+
+mod mongo_browser;
+mod redis_browser;
+
+#[cfg(test)]
+mod nosql_tests;

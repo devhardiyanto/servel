@@ -4,13 +4,21 @@
 import { computed } from 'vue'
 import ErrorState from './ErrorState.vue'
 import Icon from './Icon.vue'
-import { address, colorCss, isBrowsable, kindLabel } from '../connections'
-import { connById, connect, db, disconnect, editConnection, live, nodeId, openObjectTab } from '../store'
+import { address, colorCss, kindLabel } from '../connections'
+import { connById, connect, db, disconnect, editConnection, live, loadChildren, nodeId, openObjectTab } from '../store'
 
 const props = defineProps<{ connId: string }>()
 const conn = computed(() => connById(props.connId))
 const st = computed(() => live(props.connId))
 const roots = computed(() => db.nodes[nodeId(props.connId, [])])
+
+function openDatabase(path: string[], name: string): void {
+  if (conn.value?.kind === 'mongodb') {
+    db.expanded[nodeId(props.connId, path)] = true
+    db.selected = nodeId(props.connId, path)
+    void loadChildren(props.connId, path)
+  } else openObjectTab(props.connId, path, name)
+}
 
 const source = computed(() => {
   const c = conn.value
@@ -35,7 +43,7 @@ const source = computed(() => {
       <span v-else class="kd-tag">not connected</span>
       <span class="kd-sp"></span>
       <button v-if="st.status === 'connected'" type="button" class="kd-btn sm" @click="disconnect(conn.id)">Disconnect</button>
-      <button v-else-if="isBrowsable(conn.kind)" type="button" class="kd-btn sm pri" :disabled="st.status === 'connecting'" @click="connect(conn.id)">
+      <button v-else type="button" class="kd-btn sm pri" :disabled="st.status === 'connecting'" @click="connect(conn.id)">
         <span v-if="st.status === 'connecting'" class="kd-spin" aria-hidden="true"></span>Connect
       </button>
       <button type="button" class="kd-btn sm" @click="editConnection(conn.id)">Edit connection</button>
@@ -46,7 +54,6 @@ const source = computed(() => {
       :test="st.test" :testing="st.testing" @retry="connect(conn.id)" @unlocked="connect(conn.id)"
     />
     <p v-else-if="st.status === 'connecting'" class="kd-help kd-row"><span class="kd-spin" aria-hidden="true"></span>Connecting to {{ address(conn) }}{{ conn.tunnel ? ` through ${conn.tunnel.host}` : '' }}…</p>
-    <p v-else-if="!isBrowsable(conn.kind)" class="kd-help">Browsing {{ kindLabel(conn.kind) }} comes in a later version of Kova Database. The connection is kept, so it is ready when that arrives.</p>
 
     <div class="kd-card ct-card">
       <div class="kd-hl-row"><span class="k">Server</span><span class="kd-sp"></span><span class="kd-mono v">{{ st.serverVersion ?? conn.serverVersion ?? kindLabel(conn.kind) }} · {{ address(conn) }}</span></div>
@@ -57,7 +64,7 @@ const source = computed(() => {
         <span class="k">Databases</span><span class="kd-sp"></span>
         <span class="v">
           <template v-for="(n, i) in roots.items" :key="n.name">
-            <button type="button" class="ct-link" @click="openObjectTab(conn.id, n.path, n.name)">{{ n.name }}</button><span v-if="n.name === conn.database" class="kd-faint"> (default)</span><span v-if="i < roots.items.length - 1">, </span>
+            <button type="button" class="ct-link" @click="openDatabase(n.path, n.name)">{{ n.name }}</button><span v-if="n.name === conn.database" class="kd-faint"> (default)</span><span v-if="i < roots.items.length - 1">, </span>
           </template>
           <span v-if="!roots.items.length" class="kd-faint">none visible to {{ conn.user || 'this user' }}</span>
         </span>

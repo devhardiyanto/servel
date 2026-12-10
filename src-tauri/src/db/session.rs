@@ -1,5 +1,5 @@
 //! Sesi koneksi aktif: pool sqlx (MySQL/MariaDB, Postgres, SQLite), klien
-//! Redis/MongoDB (BB: hanya connect), plus tunnel SSH yang hidup selama sesi.
+//! Redis/MongoDB, plus tunnel SSH yang hidup selama sesi.
 
 use super::errors::{from_detail, from_sqlx};
 use super::sql::{Dialect, Param, Stmt, ValueClass};
@@ -31,7 +31,7 @@ pub struct Session {
 impl Session {
     pub fn dialect(&self) -> DbResult<Dialect> {
         Dialect::of(self.conn.kind).ok_or_else(|| {
-            DbError::new(DbErrorKind::Unsupported, "Browsing Redis and MongoDB arrives in a later version; Test and Connect work now.")
+            DbError::new(DbErrorKind::Unsupported, "Choose a SQL connection for this operation.")
         })
     }
 

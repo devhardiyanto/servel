@@ -24,8 +24,8 @@ export const DB_TYPES: DbType[] = [
   { kind: 'postgres', id: 'postgres', label: 'PostgreSQL', initials: 'Pg', category: 'relational', hint: 'Kova service', available: true, defaultPort: 5432 },
   { kind: 'sqlite', id: 'sqlite', label: 'SQLite', initials: 'SL', category: 'relational', hint: 'file .sqlite / .db', available: true, defaultPort: null },
   { kind: null, id: 'sqlserver', label: 'SQL Server', initials: 'MS', category: 'relational', hint: 'later', available: false, defaultPort: 1433 },
-  { kind: 'redis', id: 'redis', label: 'Redis', initials: 'Rd', category: 'keyValue', hint: 'later', available: false, defaultPort: 6379 },
-  { kind: 'mongodb', id: 'mongodb', label: 'MongoDB', initials: 'Mg', category: 'document', hint: 'later', available: false, defaultPort: 27017 },
+  { kind: 'redis', id: 'redis', label: 'Redis', initials: 'Rd', category: 'keyValue', hint: 'host:6379', available: true, defaultPort: 6379 },
+  { kind: 'mongodb', id: 'mongodb', label: 'MongoDB', initials: 'Mg', category: 'document', hint: 'host:27017', available: true, defaultPort: 27017 },
   { kind: null, id: 'duckdb', label: 'DuckDB', initials: 'Dk', category: 'analytical', hint: 'later', available: false, defaultPort: null },
   { kind: null, id: 'clickhouse', label: 'ClickHouse', initials: 'CH', category: 'analytical', hint: 'later', available: false, defaultPort: 8123 },
 ]
@@ -57,6 +57,10 @@ export function kindLabel(kind: DbKind): string {
 /** Tipe yang bisa dijelajahi (tabel dan grid) di milestone ini. */
 export function isBrowsable(kind: DbKind): boolean {
   return kind === 'mysql' || kind === 'mariadb' || kind === 'postgres' || kind === 'sqlite'
+}
+
+export function hasObjectTree(kind: DbKind): boolean {
+  return isBrowsable(kind) || kind === 'mongodb'
 }
 
 export const COLORS = ['green', 'blue', 'violet', 'amber', 'red', 'grey'] as const

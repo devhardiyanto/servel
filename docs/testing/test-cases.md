@@ -39,7 +39,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | V · Peningkatan v3.30 | 12 | 0 | 0 | v3.30.0 |
 | BB · Kova Database 1 | 20 | 0 | 0 | v3.36.0 |
 | BC · Kova Database query | 14 | 0 | 0 | v3.37.0–v3.37.1 |
-| BD · Kova Database 3 | 13 | 0 | 0 | v3.38.0 (Bagian 1–2) |
+| BD · Kova Database 3 | 19 | 0 | 0 | v3.38.0 (Bagian 1–3) |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -635,6 +635,12 @@ Profile request (N-E1 sampai E3). Keputusan spike: xhprof (lihat `docs/testing/p
 | TC-BD11 | Dari **Data transfer**, pilih sumber, tujuan, tabel, dan pemetaan. Lewatkan satu kolom. Mulai transfer pada tabel dengan banyak baris, lalu klik **Stop**. | Kolom yang dilewati disebut di langkah terakhir. Progres per tabel diperbarui. Stop menghentikan batch berikutnya, dan batch yang sudah dikomit tetap tersimpan. | ⬜ | ⬜ | | KD-S4 |
 | TC-BD12 | Dari menu tabel, impor CSV dengan satu baris invalid. Ubah pemetaan di header, pilih separator desimal koma, lalu unduh baris gagal dan aktifkan **Skip those rows**. Ulangi dengan XLSX bersheet ganda dan format tanggal lokal. | Pilihan sheet dan format memperbarui preview. Nomor baris dan alasan muncul. CSV gagal berisi baris yang ditolak. Impor menulis baris valid setelah konfirmasi. | ⬜ | ⬜ | | KD-S5 |
 | TC-BD13 | Dari menu database jalankan **Database export** tiga kali untuk Structure, Data, dan Structure and data. Pulihkan dump gabungan ke SQLite kosong. | Struktur hanya memuat DDL, data hanya memuat DML dan pengaturan sesi, dan dump gabungan memulihkan tabel, view, dan baris. | ⬜ | ⬜ | | KD-S5 |
+| TC-BD14 | Sambungkan Redis uji dengan kunci String, Hash, List, Set, ZSet, dan Stream. Masukkan pola `user:*`, lanjutkan **Load next batch**, lalu pilih tipe dan buka kunci. | Kunci dikelompokkan bertingkat berdasarkan `:`. Batches digabung tanpa duplikat. Penampil membedakan nilai string, pasangan field atau skor, dan entri stream. | ⬜ | ⬜ | | KD-R1 |
+| TC-BD15 | Pada Redis uji bertanda production, pilih kunci, isi TTL, dan tekan **Set**. Batalkan dialog unlock, lalu ulangi dan buka kunci. Pilih **Persist**. | Pembatalan mempertahankan TTL lama. Setelah unlock, TTL aktif. Persist menghapus masa berlaku dan kunci tetap ada. | ⬜ | ⬜ | | KD-R1, KD-X1 |
+| TC-BD16 | Centang dua kunci Redis dan pilih **Delete**. Periksa nama, batalkan, lalu ulangi dan konfirmasi. Di **Console**, coba `TTL`, `SET`, `KEYS`, `FLUSHDB`, `CONFIG`, `SHUTDOWN`, dan `DEBUG`. | Konfirmasi memuat kedua nama. Baca berjalan pada koneksi terkunci. Tulis meminta unlock. Perintah administratif dan `KEYS` ditolak dengan arahan. | ⬜ | ⬜ | | KD-R1, KD-X1 |
+| TC-BD17 | Buka koleksi MongoDB dari pohon. Jalankan filter Extended JSON, sort dua field, dan projection. Atur limit, pindah halaman, lalu ganti tampilan **JSON** ke **Table**. | Pohon menampilkan perkiraan jumlah dokumen bila tersedia. Hasil mengikuti filter, prioritas sort, dan projection. Tombol halaman mengikuti batas hasil. | ⬜ | ⬜ | | KD-R2 |
+| TC-BD18 | Buka dokumen dari hasil projection yang menyertakan `_id`. Hapus koma di area editor, pulihkan, lalu simpan. Coba **Delete** pada dokumen tersebut. | Editor menampilkan dokumen lengkap, termasuk field yang tidak ada di projection. Kesalahan menunjukkan baris dan kolom serta menonaktifkan Save. Konfirmasi penghapusan memuat `_id`. | ⬜ | ⬜ | | KD-R2 |
+| TC-BD19 | Pada koleksi MongoDB bertanda production, buka **Indexes** dan buat index gabungan. Coba hapus setelah unlock, lalu buka **Validation** pada koleksi yang memiliki validator. | Index baru tampil setelah konfirmasi dan unlock. Index bawaan `_id_` dilindungi. Validation menampilkan validator, level, dan action. | ⬜ | ⬜ | | KD-R2, KD-X1 |
 
 ## W · Khusus Windows
 

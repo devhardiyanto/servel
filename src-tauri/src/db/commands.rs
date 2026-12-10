@@ -6,6 +6,8 @@ pub mod query_commands;
 pub mod structure_commands;
 #[path = "compare_commands.rs"]
 pub mod compare_commands;
+#[path = "nosql_commands.rs"]
+pub mod nosql_commands;
 
 use super::catalog;
 use super::errors::is_dropped;
@@ -413,7 +415,10 @@ pub async fn db_import_apply(app: AppHandle, state: State<'_, DbState>, candidat
 pub async fn db_tree(app: AppHandle, state: State<'_, DbState>, id: String, path: Vec<String>) -> DbResult<Vec<TreeNode>> {
     read(&app, &state, &id, |s| {
         let path = path.clone();
-        async move { catalog::tree(&s, &path).await }
+        async move {
+            if s.conn.kind == DbKind::Mongodb { super::mongo_browser::tree(&s, &path).await }
+            else { catalog::tree(&s, &path).await }
+        }
     })
     .await
 }

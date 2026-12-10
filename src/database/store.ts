@@ -5,7 +5,7 @@ import {
   asDbError, dbConnect, dbConnections, dbDisconnect, dbLock, dbLockState, dbSearchObjects, dbTestConnection, dbTree, dbUnlock,
   type Connection, type DatabaseTarget, type DbError, type LockState, type ObjectHit, type TableRef, type TestResult, type TreeNode,
 } from './api'
-import { inputFrom, isBrowsable } from './connections'
+import { hasObjectTree, inputFrom, isBrowsable } from './connections'
 import { isConnectionError } from './errors'
 import { isLocked, remainingMs } from './timing'
 import { invalidateCompletion } from './queryState'
@@ -13,7 +13,7 @@ import { invalidateCompletion } from './queryState'
 export type LiveStatus = 'idle' | 'connecting' | 'connected' | 'error'
 export interface Live { status: LiveStatus; serverVersion: string | null; error: DbError | null; test: TestResult | null; testing: boolean }
 
-export type TabKind = 'welcome' | 'connection' | 'object' | 'table' | 'search' | 'query' | 'structure' | 'diagram' | 'settings' | DatabaseTool
+export type TabKind = 'welcome' | 'connection' | 'object' | 'table' | 'search' | 'query' | 'structure' | 'diagram' | 'settings' | 'redis' | 'mongo' | DatabaseTool
 const databaseTools = {
   schemaDiff: 'Schema diff',
   dataCompare: 'Data compare',
@@ -180,7 +180,7 @@ export async function connect(id: string): Promise<boolean> {
     const info = await dbConnect(id)
     setLive(id, { status: 'connected', serverVersion: info.serverVersion, error: null })
     if (c.production) void refreshLock(id)
-    if (isBrowsable(c.kind)) void loadChildren(id, [], true)
+    if (hasObjectTree(c.kind)) void loadChildren(id, [], true)
     return true
   } catch (e) {
     const err = asDbError(e)
@@ -267,7 +267,11 @@ export function openTab(tab: Tab): void {
 
 export function openConnectionTab(connId: string): void {
   const c = connById(connId)
-  if (c) openTab({ id: `c:${connId}`, kind: 'connection', title: c.name, connId })
+  if (c) openTab({ id: `c:${connId}`, kind: c.kind === 'redis' ? 'redis' : 'connection', title: c.name, connId })
+}
+
+export function openMongoCollection(connId: string, path: string[]): void {
+  openTab({ id: `mongo:${nodeId(connId, path)}`, kind: 'mongo', title: path[1], connId, path })
 }
 
 export function openObjectTab(connId: string, path: string[], title: string): void {

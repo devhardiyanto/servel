@@ -10,10 +10,10 @@ import Icon from './Icon.vue'
 import {
   asDbError, dbDdl, dbDeleteConnection, dbDrop, dbDuplicateConnection, dbTruncate, type Connection, type NodeKind, type TreeNode,
 } from '../api'
-import { colorCss, connectionUrl, groupConnections, isBrowsable, isRemote, kindLabel, matchesConnection } from '../connections'
+import { colorCss, connectionUrl, groupConnections, hasObjectTree, isRemote, kindLabel, matchesConnection } from '../connections'
 import {
   closeTab, confirm, connect, copyText, db, disconnect, editConnection, live, loadChildren, loadConnections, nodeId, openConnectionTab,
-  openDatabaseTool, openDiagram, openObjectTab, openStructure, openTable, refreshConnection, requestUnlock, tableRefFrom, tableTabId, tabCommands, toast, withWriteLock, writesLocked,
+  openDatabaseTool, openDiagram, openMongoCollection, openObjectTab, openStructure, openTable, refreshConnection, requestUnlock, tableRefFrom, tableTabId, tabCommands, toast, withWriteLock, writesLocked,
 } from '../store'
 import { showMain } from '@/editor/api'
 
@@ -63,14 +63,11 @@ const rows = computed<Row[]>(() => {
 function pushConnChildren(out: Row[], c: Connection, filtering: boolean): void {
   const l = live(c.id)
   const k = (s: string) => `${c.id}:${s}`
-  if (!isBrowsable(c.kind)) {
-    out.push({ type: 'note', key: k('later'), level: 2, text: `Browsing ${kindLabel(c.kind)} comes in a later version.`, tone: 'muted', conn: c })
-    return
-  }
+  if (c.kind === 'redis' && l.status === 'connected') return
   if (l.status === 'connecting') { out.push({ type: 'note', key: k('conn'), level: 2, text: 'Connecting…', tone: 'loading', conn: c }); return }
   if (l.status === 'error') { out.push({ type: 'note', key: k('err'), level: 2, text: l.error?.message ?? 'Could not connect.', tone: 'err', conn: c }); return }
   if (l.status !== 'connected') { out.push({ type: 'note', key: k('idle'), level: 2, text: 'Not connected. Press Enter to connect.', tone: 'muted', conn: c }); return }
-  pushChildren(out, c, [], 2, filtering)
+  if (hasObjectTree(c.kind)) pushChildren(out, c, [], 2, filtering)
 }
 
 function pushChildren(out: Row[], c: Connection, path: string[], level: number, filtering: boolean): void {
@@ -99,7 +96,7 @@ const items = computed(() => rows.value.filter((r): r is Extract<Row, { type: 'c
 const focusId = computed(() => (db.selected && items.value.some((r) => r.id === db.selected) ? db.selected : items.value[0]?.id ?? null))
 
 const ICON: Record<NodeKind, string> = {
-  database: 'db', schema: 'schema', group: 'folder', table: 'table', view: 'view', routine: 'func', trigger: 'trigger', column: 'column', index: 'index',
+  database: 'db', schema: 'schema', group: 'folder', table: 'table', collection: 'table', view: 'view', routine: 'func', trigger: 'trigger', column: 'column', index: 'index',
 }
 
 function focusRow(id: string): void {
@@ -112,7 +109,7 @@ async function toggle(r: Extract<Row, { type: 'conn' | 'node' }>, open?: boolean
   db.expanded[r.id] = next
   if (!next) return
   if (r.type === 'conn') {
-    if (live(r.conn.id).status !== 'connected' && isBrowsable(r.conn.kind)) await connect(r.conn.id)
+    if (live(r.conn.id).status !== 'connected') await connect(r.conn.id)
   } else if (r.node.hasChildren) await loadChildren(r.conn.id, r.node.path)
 }
 
@@ -126,12 +123,16 @@ async function activate(r: Extract<Row, { type: 'conn' | 'node' }>, how: 'click'
     return
   }
   const n = r.node
+  if (n.kind === 'collection') {
+    if (how !== 'click') openMongoCollection(r.conn.id, n.path)
+    return
+  }
   if (n.kind === 'table' || n.kind === 'view') {
     if (how !== 'click') openTable(r.conn.id, tableRefFrom(n))
     return
   }
   if (n.kind === 'database' || n.kind === 'schema') {
-    openObjectTab(r.conn.id, n.path, n.name)
+    if (r.conn.kind !== 'mongodb') openObjectTab(r.conn.id, n.path, n.name)
     if (!r.expanded) await toggle(r, true)
     return
   }
@@ -183,7 +184,10 @@ function onContext(e: MouseEvent, r: Extract<Row, { type: 'conn' | 'node' }>): v
 function openMenu(r: Extract<Row, { type: 'conn' | 'node' }>, x: number, y: number): void {
   if (r.type === 'conn') menu.value = { x, y, items: connMenu(r.conn), label: r.conn.name }
   else if (r.node.kind === 'table' || r.node.kind === 'view') menu.value = { x, y, items: tableMenu(r.conn, r.node), label: r.node.name }
-  else if (r.node.kind === 'database') menu.value = { x, y, label: r.node.name, items: [
+  else if (r.node.kind === 'collection') menu.value = { x, y, label: r.node.name, items: [
+    { label: 'Open collection', run: () => openMongoCollection(r.conn.id, r.node.path) },
+  ] }
+  else if (r.node.kind === 'database' && r.conn.kind !== 'mongodb') menu.value = { x, y, label: r.node.name, items: [
     { label: 'ER diagram', run: () => openDiagram(r.conn.id, r.node.path[0]) },
     { label: 'Database export…', run: () => openDatabaseTool('databaseDump', { connectionId: r.conn.id, database: r.node.path[0] }) },
     { label: 'Refresh', keys: 'F5', run: () => loadChildren(r.conn.id, r.node.path, true) },
@@ -200,7 +204,7 @@ function connMenu(c: Connection): MenuItem[] {
   const on = live(c.id).status === 'connected'
   const items: MenuItem[] = [
     on
-      ? { label: 'Refresh', keys: 'F5', run: () => refreshConnection(c.id) }
+      ? { label: 'Refresh', keys: 'F5', run: () => c.kind === 'redis' ? tabCommands.get(`c:${c.id}`)?.refresh?.() : refreshConnection(c.id) }
       : { label: 'Connect', run: () => { db.expanded[nodeId(c.id, [])] = true; openConnectionTab(c.id); void connect(c.id) } },
     { label: 'Disconnect', disabled: !on, run: () => disconnect(c.id) },
     { label: '', sep: true },
