@@ -75,14 +75,20 @@ export function shouldBlockKey(e: KeyLike, editable: boolean): boolean {
   return false
 }
 
-/** Pasang sekali saat aplikasi dimulai. Tidak dipasang di mode pengembangan. */
-export function installContextMenuGuard(): void {
+/** Cegah menu webview tanpa menghalangi handler menu konteks aplikasi. */
+export function installContextMenuGuard(allowSelect = false): void {
   window.addEventListener('contextmenu', (event) => {
-    const target = event.target
-    if (!isEditable(target) && !(target instanceof Element && target.closest('.cm-editor'))) event.preventDefault()
-  })
+    const node = event.target
+    const target = node instanceof Element ? node : node instanceof Node ? node.parentElement : null
+    if (target?.closest('input, textarea, .cm-editor')) return
+    if (allowSelect && target?.closest('select')) return
+    const editable = target?.closest('[contenteditable]')
+    if (editable instanceof HTMLElement && editable.isContentEditable) return
+    event.preventDefault()
+  }, { capture: true })
 }
 
+/** Pasang sekali saat aplikasi dimulai. Tidak dipasang di mode pengembangan. */
 export function installWebviewGuards(): void {
   window.addEventListener(
     'keydown',
@@ -91,7 +97,7 @@ export function installWebviewGuards(): void {
     },
     { capture: true },
   )
-  installContextMenuGuard()
+  installContextMenuGuard(true)
   // Ctrl + roda mouse = zoom.
   window.addEventListener(
     'wheel',

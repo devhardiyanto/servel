@@ -787,7 +787,7 @@ Disepakati 1 Desember 2026 setelah UAT v3.29.0.
 
 ## Status per 24 November 2026
 
-Versi terbaru: **v3.38.0**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
+Versi terbaru: **v3.38.1**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
 
 ### Uji di perangkat (prioritas tinggi)
 
@@ -994,6 +994,11 @@ v3.36.0 (9 Desember 2026). Jendela Kova Database (`src/database/`, `src-tauri/sr
 - [x] **KD-R1, R2** Redis (SCAN, TTL, semua tipe) dan MongoDB (dokumen, filter).
 - [x] **KD-X3** Settings Kova Database, termasuk pintasan keyboard sesuai artboard X3 (disetujui pemilik, 6 Desember 2026).
 - [x] **N-F1–F10** Tab Database di detail project tetap ada sebagai tampilan cepat, dengan tombol Open in Kova Database (keputusan pemilik, 6 Desember 2026).
+
+#### Patch v3.38.1
+
+- [x] Menu bawaan webview dibatasi di Editor dan Database. Menu konteks Kova dan area pengeditan tetap bisa dipakai.
+- [x] Filter, projection, dan sort MongoDB production menolak `$where`, `$function`, dan `$accumulator`.
 
 ### BE · v3.39: Kova Editor KE2, Source Control
 

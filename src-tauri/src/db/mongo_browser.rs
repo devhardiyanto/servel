@@ -73,12 +73,37 @@ pub fn format_document(input: &str) -> DbResult<String> {
     extended(document(input)?)
 }
 
-fn query_document(input: &str) -> DbResult<Document> {
-    if input.trim().is_empty() {
-        Ok(Document::new())
-    } else {
-        document(input)
+fn script_operator(document: &Document) -> Option<&'static str> {
+    fn in_value(value: &Bson) -> Option<&'static str> {
+        match value {
+            Bson::Document(document) => script_operator(document),
+            Bson::Array(values) => values.iter().find_map(in_value),
+            Bson::JavaScriptCodeWithScope(code) => script_operator(&code.scope),
+            _ => None,
+        }
     }
+
+    document.iter().find_map(|(key, value)| match key.as_str() {
+        "$where" => Some("$where"),
+        "$function" => Some("$function"),
+        "$accumulator" => Some("$accumulator"),
+        _ => in_value(value),
+    })
+}
+
+fn query_document(input: &str, field: &str, production: bool) -> DbResult<Document> {
+    if input.trim().is_empty() {
+        return Ok(Document::new());
+    }
+    let document = document(input)?;
+    if production {
+        if let Some(operator) = script_operator(&document) {
+            return Err(unsupported(&format!(
+                "{field} uses {operator}, which is disabled on production connections. Remove the operator and try again."
+            )));
+        }
+    }
+    Ok(document)
 }
 
 // BSON document order is significant for compound sort/index keys and for
@@ -188,9 +213,10 @@ pub async fn find(
     request: MongoFind,
 ) -> DbResult<MongoPage> {
     let collection = collection(session, target)?;
-    let filter = query_document(&request.filter)?;
-    let sort = query_document(&request.sort)?;
-    let projection = query_document(&request.projection)?;
+    let production = session.conn.production;
+    let filter = query_document(&request.filter, "Filter", production)?;
+    let sort = query_document(&request.sort, "Sort", production)?;
+    let projection = query_document(&request.projection, "Projection", production)?;
     let limit = request.limit.clamp(1, 500) as usize;
     let mut action = collection
         .find(filter)
@@ -390,6 +416,29 @@ pub async fn validation(session: &Session, target: &MongoCollection) -> DbResult
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn produksi_menolak_operator_skrip_di_semua_bagian_query() {
+        for field in ["Filter", "Projection", "Sort"] {
+            for operator in ["$where", "$function", "$accumulator"] {
+                let input = format!(r#"{{"{operator}": null}}"#);
+                let error = query_document(&input, field, true).unwrap_err();
+                assert_eq!(error.kind, DbErrorKind::Unsupported);
+                assert!(error.message.starts_with(&format!("{field} uses {operator}")));
+                assert!(query_document(&input, field, false).is_ok());
+            }
+        }
+    }
+
+    #[test]
+    fn produksi_memeriksa_object_dan_array_tanpa_menolak_nilai_teks() {
+        let nested = r#"{"$or":[{"priority":{"$gte":2}},{"$expr":{"\u0024function":null}}]}"#;
+        let error = query_document(nested, "Filter", true).unwrap_err();
+        assert!(error.message.contains("$function"));
+        assert!(query_document(r#"{"status":{"$in":["$where","$function","$accumulator"]}}"#, "Filter", true).is_ok());
+        assert!(query_document(r#"{"created_at":-1}"#, "Sort", true).is_ok());
+        assert!(query_document(" ", "Projection", true).unwrap().is_empty());
+    }
 
     #[test]
     fn json_menyebutkan_baris_dan_kolom_yang_salah() {
