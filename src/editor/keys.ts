@@ -10,6 +10,8 @@ import { installContextMenuGuard, shouldBlockKey } from '@/utils/webviewGuards'
 
 export function installEditorGuards(): void {
   installContextMenuGuard()
+  if (!import.meta.env.PROD) return
+
   window.addEventListener('keydown', (e) => {
     if (!e.defaultPrevented && shouldBlockKey(e, true)) e.preventDefault()
   })

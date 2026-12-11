@@ -40,6 +40,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | BB · Kova Database 1 | 20 | 0 | 0 | v3.36.0 |
 | BC · Kova Database query | 14 | 0 | 0 | v3.37.0–v3.37.1 |
 | BD · Kova Database 3 | 35 | 0 | 0 | v3.38.0 |
+| BDP · Menu konteks dan MongoDB production | 4 | 0 | 0 | v3.38.1 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -657,6 +658,15 @@ Profile request (N-E1 sampai E3). Keputusan spike: xhprof (lihat `docs/testing/p
 | TC-BD33 | Klik SQL di kaki grid, lalu tekan **Copy SQL**. | SQL yang sama terbuka di tab query. Aksi salin memasukkan SQL ke clipboard. | ⬜ | ⬜ | | Audit v3.37.1, 6 |
 | TC-BD34 | Persempit sidebar sampai nama tabel terpotong dan arahkan penunjuk ke namanya. | Tooltip menampilkan nama tabel lengkap. | ⬜ | ⬜ | | Audit v3.37.1, 7 |
 | TC-BD35 | Sambungkan MySQL atau MariaDB yang memperlihatkan database aplikasi dan database sistem. Perluas **System** dari bagian bawah pohon. | Database sistem yang tersedia berada di System. Database aplikasi tetap tampil pada tingkat utama. | ⬜ | ⬜ | | Audit v3.37.1, 8 |
+
+## BDP · Menu konteks dan MongoDB production (v3.38.1)
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-BDP1 | Klik kanan di area kosong Kova Database dan Kova Editor. Ulangi pada input, textarea, area contenteditable, dan editor SQL atau file di CodeMirror. | Area kosong tidak membuka menu bawaan webview. Area pengeditan tetap bisa menggunakan menu teksnya. | ⬜ | ⬜ | | v3.38.1 |
+| TC-BDP2 | Klik kanan tabel di pohon Kova Database, header grid, file di Explorer Kova Editor, dan tab file di Kova Editor. Buka juga menu tabel dengan Shift F10. | Menu Kova yang sesuai tetap tampil dan bisa dipakai dengan keyboard. Menu bawaan webview tidak menimpanya. | ⬜ | ⬜ | | KD-O2, KD-D3 |
+| TC-BDP3 | Pada koneksi MongoDB production, masukkan operator terlarang ke Filter, Projection, dan Sort secara bergantian. Coba operator di dokumen bersarang dan array. Ulangi saat izin tulis terbuka. | Kueri ditolak di setiap bagian. Pesan dalam panel MongoDB menunjukkan bagian kueri dan operator. Unlock tetap menerapkan batasan yang sama. | ⬜ | ⬜ | | KD-R2, KD-X1 |
+| TC-BDP4 | Jalankan kueri MongoDB production dengan filter biasa, projection field, dan sort. Coba nilai teks `"$where"` sebagai data pencarian. Ulangi kueri aman di koneksi non-production. | Kueri biasa tetap berjalan. Nilai teks diperlakukan sebagai data. | ⬜ | ⬜ | | KD-R2 |
 
 ## W · Khusus Windows
 
