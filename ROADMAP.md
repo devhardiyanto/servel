@@ -919,6 +919,7 @@ Keputusan yang mengikat semua milestone di bawah:
 | BB | Kova Database 1: spike, koneksi, data | KD-C, KD-O, KD-D, KD-X1–X2 |
 | BC | Kova Database 2: query | KD-Q |
 | BD | Kova Database 3: schema, Redis, MongoDB, tab project | KD-S, KD-R, KD-X3, N-F |
+| BH | Kova Database 4: koneksi dari env project, cari data | KD-C7–C9, KD-D5, KD-D6 |
 | BE | Kova Editor KE2: Source Control | WS-K3 |
 | BF | Kova Editor KE3–KE4: extensions | WS-K4 |
 | BG | Template, Buka di HP, Sleep idle | N-G |
@@ -1000,16 +1001,25 @@ v3.36.0 (9 Desember 2026). Jendela Kova Database (`src/database/`, `src-tauri/sr
 - [x] Menu bawaan webview dibatasi di Editor dan Database. Menu konteks Kova dan area pengeditan tetap bisa dipakai.
 - [x] Filter, projection, dan sort MongoDB production menolak `$where`, `$function`, dan `$accumulator`.
 
-### BE · v3.39: Kova Editor KE2, Source Control
+### BH · v3.39: Kova Database 4, koneksi dari env project, cari data
+
+Keputusan pemilik 11–12 Desember 2026: koneksi project tidak lagi dibuat otomatis dari `DB_*`. Pengguna memilih sumber env (file `.env*` atau environment Kova), memblok baris yang membentuk satu koneksi, memilih tipe, dan Kova menyimpan nama key (nilai dibaca saat terhubung). Satu project boleh punya banyak koneksi. Cari data mengikuti padanan DbGate (cari di server, sintaks filter) dan DBX (Highlight, Replace, cari di seluruh database), kode ditulis sendiri. Tugas rinci: [docs/tasks/v3.39-BH-kova-database-connections-search.md](docs/tasks/v3.39-BH-kova-database-connections-search.md).
+
+- [ ] **KD-C7, C8** Add connection from env: sumber, blok baris (rahasia tidak dikirim ke UI), tipe dan pemetaan key, Test, Add.
+- [ ] **KD-C9** Koneksi tertaut sebagai entitas biasa; sidebar By project / folder / type; Edit keys, Copy values, Remove; tab Database project memakai koneksi tertaut; migrasi `project:<id>` lama dengan Query history ikut pindah.
+- [ ] **KD-D5** Cari di tabel: Filter rows di server (OR semua kolom, sintaks `^ $ ~ = > NULL TODAY`, spasi = dan, koma = atau), Highlight dengan next/prev, Replace lewat daftar perubahan.
+- [ ] **KD-D6** Cari di seluruh database: tabel bertahap, read-only, batas waktu per tabel, Stop, hasil per tabel dengan Open row / Open all.
+
+### BE · v3.40: Kova Editor KE2, Source Control
 
 - [ ] **K3** Source Control: perubahan, stage/unstage, commit, diff, branch, pull/push lewat git di PATH. Tanpa UI merge conflict lanjutan di versi pertama.
 
-### BF · v3.40: Kova Editor KE3–KE4, extensions
+### BF · v3.41: Kova Editor KE3–KE4, extensions
 
 - [ ] **K4 · KE3** Extensions dari Open VSX yang deklaratif saja (tema, ikon, snippet, grammar), dipasang per pengguna.
 - [ ] **KE4 · Spike extension host.** Bisakah extension berbasis kode berjalan (Node terpisah, API minimum)? Hasil: keputusan lanjut atau berhenti di KE3.
 
-### BG · v3.41: template, Buka di HP, Sleep idle
+### BG · v3.42: template, Buka di HP, Sleep idle
 
 - [ ] **N-G1, G2** Save as template dari project yang ada; muncul di New project.
 - [ ] **N-G3** Buka di HP: alamat LAN + QR, dengan peringatan firewall.
