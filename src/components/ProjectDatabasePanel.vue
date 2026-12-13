@@ -2,6 +2,7 @@
 import '@/database/db.css'
 import '@/database/nosql.css'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { registerDatabaseGuard } from '@/composables/useUnsavedGuard'
 import { openEditor } from '@/editor/api'
 import type { Project } from '@/types/mise'
 import {
@@ -11,7 +12,7 @@ import {
 } from '@/database/api'
 import { address, kindLabel } from '@/database/connections'
 import { errorMessage, tableId, tableName } from '@/database/databaseTools'
-import { closeDialog, connect, db, refreshLock, tabCommands, writesLocked, type Tab } from '@/database/store'
+import { closeDialog, confirm, connect, db, refreshLock, tabCommands, toast, writesLocked, type Tab } from '@/database/store'
 import TableTab from '@/database/components/TableTab.vue'
 import QueryTab from '@/database/components/QueryTab.vue'
 import StructureTab from '@/database/components/StructureTab.vue'
@@ -216,17 +217,26 @@ const queryRevision = ref(0)
 const childKey = computed(() => active.value?.kind === 'query' ? active.value.id + '/' + queryRevision.value : active.value?.id)
 
 async function askSwitch(): Promise<boolean> {
+  if (db.dialog || unlockedDialog.value || closed) return false
   const id = connection.value?.id
   if (!id) return true
   const commands = [...tabCommands].filter(([key]) => key.startsWith(id + '/')).map(([, value]) => value)
-  if (commands.some((value) => value.running?.())) return false
+  if (commands.some((value) => value.running?.())) {
+    toast('Wait for the current operation before leaving the database.')
+    return false
+  }
   if (Object.entries(db.pending).some(([key, n]) => key.startsWith(id + '/') && n > 0)
     || commands.some((value) => (value.pending?.() ?? 0) > 0)) {
-    const { confirm } = await import('@/database/store')
-    return confirm({ title: 'Discard unsaved changes?', body: 'Switching environments closes the current database connection.', action: 'Discard and switch', danger: true })
+    return confirm({
+      title: 'Discard unsaved changes?',
+      body: 'Leaving this connection will discard pending database edits.',
+      action: 'Discard and switch', danger: true,
+    })
   }
   return true
 }
+
+registerDatabaseGuard(askSwitch)
 
 async function switchTarget(nextEnv: string, nextStore: ProjectDatabase['stores'][number] | null): Promise<void> {
   switching.value = true

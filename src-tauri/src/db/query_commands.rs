@@ -15,7 +15,7 @@ pub(super) async fn query_session(app: &AppHandle, state: &DbState, id: &str, da
     let mut conn = resolve(app, id)?;
     if conn.kind == DbKind::Postgres && !database.is_empty() && database != conn.database {
         conn.database = database.into();
-        return Ok(Arc::new(open_target(app, conn, &mut vec![]).await?));
+        return Ok(Arc::new(open_target(app, conn, &mut vec![], None).await?));
     }
     session(app, state, id).await
 }

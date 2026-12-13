@@ -67,8 +67,11 @@ export type DbErrorKind =
   | 'auth' | 'network' | 'timeout' | 'tls' | 'notFound' | 'tunnel'
   | 'keyring' | 'locked' | 'sql' | 'unsupported' | 'other'
 
+export interface SshHost { host: string; port: number; fingerprint: string }
+
 /** Error terstruktur dari semua perintah `db_*` (Tauri mengirimnya sebagai objek). */
 export interface DbError {
+  sshHost?: SshHost
   kind: DbErrorKind
   /** Satu kalimat untuk manusia. */
   message: string
@@ -169,8 +172,8 @@ export const dbConnections = () => invoke<Connection[]>('db_connections')
 export const dbSaveConnection = (input: ConnectionInput, secrets: Secrets) => invoke<Connection>('db_connection_save', { input, secrets })
 export const dbDeleteConnection = (id: string) => invoke<void>('db_connection_delete', { id })
 export const dbDuplicateConnection = (id: string) => invoke<Connection>('db_connection_duplicate', { id })
-export const dbTestConnection = (input: ConnectionInput, secrets: Secrets) => invoke<TestResult>('db_connection_test', { input, secrets })
-export const dbConnect = (id: string) => invoke<{ serverVersion: string }>('db_connect', { id })
+export const dbTestConnection = (input: ConnectionInput, secrets: Secrets, tunnelOnly = false, trust?: SshHost) => invoke<TestResult>('db_connection_test', { input, secrets, tunnelOnly, trust })
+export const dbConnect = (id: string, trust?: SshHost) => invoke<{ serverVersion: string }>('db_connect', { id, trust })
 export const dbDisconnect = (id: string) => invoke<void>('db_disconnect', { id })
 /** Cari file konfigurasi DBeaver/Navicat di lokasi bawaan, atau baca `path`. */
 export const dbImportScan = (source: 'dbeaver' | 'navicat', path: string | null) => invoke<ImportCandidate[]>('db_import_scan', { source, path })

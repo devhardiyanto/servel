@@ -5,7 +5,7 @@ Item kecil yang tertinggal. Boleh dikerjakan dalam PR mana pun yang menyentuh ar
 ## Kova Database (BB, v3.36)
 
 - [ ] Bagian **Advanced** di form koneksi (connect timeout, charset, init SQL); butuh field baru di kontrak `types.rs` ⇄ `api.ts`.
-- [ ] Konfirmasi host SSH baru (tampilkan fingerprint, simpan ke `known_hosts` setelah disetujui) di `src-tauri/src/db/tunnel.rs`; sekarang host baru diterima diam-diam.
+- [x] Konfirmasi fingerprint host SSH baru sebelum disimpan ke `known_hosts` (v3.38.2).
 - [ ] `mongodb+srv` (resolver DNS SRV) dan password Navicat 11 (Blowfish).
 - [ ] Ukur ukuran binary release dengan dan tanpa driver; perbarui `docs/testing/kova-database-spike.md`.
 - [ ] Sembunyikan koneksi project dari sidebar; export "selected rows"; grid virtual untuk halaman besar; gaya merah untuk item berbahaya di `ContextMenu.vue`.

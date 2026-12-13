@@ -3,7 +3,7 @@
 import { reactive } from 'vue'
 import {
   asDbError, dbConnect, dbConnections, dbDisconnect, dbLock, dbLockState, dbSearchObjects, dbTestConnection, dbTree, dbUnlock,
-  type Connection, type DatabaseTarget, type DbError, type LockState, type ObjectHit, type TableRef, type TestResult, type TreeNode,
+  type Connection, type DatabaseTarget, type DbError, type LockState, type SshHost, type ObjectHit, type TableRef, type TestResult, type TreeNode,
 } from './api'
 import { hasObjectTree, inputFrom, isBrowsable } from './connections'
 import { isConnectionError } from './errors'
@@ -96,6 +96,7 @@ export const db = reactive({
   /** Node terpilih di sidebar (id node). */
   selected: null as string | null,
   dialog: null as Dialog | null,
+  sshPrompt: null as { host: SshHost; answer: (ok: boolean) => void } | null,
   toast: null as Toast | null,
   now: Date.now(),
   /** Jumlah perubahan grid yang belum disimpan per tab (titik di tab). */
@@ -173,13 +174,25 @@ export function upsertConnection(c: Connection): void {
   else db.connections.push(c)
 }
 
+// Modal terpisah agar form koneksi dan input rahasianya tetap terpasang.
+export function confirmSshHost(host: SshHost): Promise<boolean> {
+  if (db.sshPrompt) return Promise.resolve(false)
+  return new Promise((resolve) => {
+    db.sshPrompt = { host, answer(ok) { db.sshPrompt = null; resolve(ok) } }
+  })
+}
+
 export async function connect(id: string): Promise<boolean> {
   const c = connById(id)
   if (!c) return false
   if (live(id).status === 'connected') return true
   setLive(id, { status: 'connecting', error: null, test: null })
   try {
-    const info = await dbConnect(id)
+    const info = await dbConnect(id).catch(async (error) => {
+      const host = asDbError(error).sshHost
+      if (!host || !await confirmSshHost(host)) throw error
+      return dbConnect(id, host)
+    })
     setLive(id, { status: 'connected', serverVersion: info.serverVersion, error: null })
     if (c.production) void refreshLock(id)
     if (hasObjectTree(c.kind)) void loadChildren(id, [], true)
@@ -188,7 +201,7 @@ export async function connect(id: string): Promise<boolean> {
     const err = asDbError(e)
     setLive(id, { status: 'error', error: err })
     // Langkah mana yang gagal (SSH, forward, login): jalankan tes untuk rinciannya.
-    if (isConnectionError(err.kind)) void diagnose(id)
+    if (!err.sshHost && isConnectionError(err.kind)) void diagnose(id)
     return false
   }
 }

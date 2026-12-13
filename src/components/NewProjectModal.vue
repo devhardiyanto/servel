@@ -212,7 +212,6 @@ async function create(): Promise<void> {
     })
     created.value = p
     phase.value = 'done'
-    if (p) emit('added', p.id)
   } catch (e) {
     failure.value = String(e)
     phase.value = 'failed'
@@ -240,6 +239,7 @@ function close(): void {
   if (phase.value === 'running') return
   actions.creating.value = false
   if (phase.value === 'done') {
+    if (created.value) emit('added', created.value.id)
     name.value = ''
   }
   phase.value = 'form'

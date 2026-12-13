@@ -41,6 +41,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | BC · Kova Database query | 14 | 0 | 0 | v3.37.0–v3.37.1 |
 | BD · Kova Database 3 | 35 | 0 | 0 | v3.38.0 |
 | BDP · Menu konteks dan MongoDB production | 4 | 0 | 0 | v3.38.1 |
+| BDP2 · SSH, navigasi dan grid | 7 | 0 | 0 | v3.38.2 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -667,6 +668,18 @@ Profile request (N-E1 sampai E3). Keputusan spike: xhprof (lihat `docs/testing/p
 | TC-BDP2 | Klik kanan tabel di pohon Kova Database, header grid, file di Explorer Kova Editor, dan tab file di Kova Editor. Buka juga menu tabel dengan Shift F10. | Menu Kova yang sesuai tetap tampil dan bisa dipakai dengan keyboard. Menu bawaan webview tidak menimpanya. | ⬜ | ⬜ | | KD-O2, KD-D3 |
 | TC-BDP3 | Pada koneksi MongoDB production, masukkan operator terlarang ke Filter, Projection, dan Sort secara bergantian. Coba operator di dokumen bersarang dan array. Ulangi saat izin tulis terbuka. | Kueri ditolak di setiap bagian. Pesan dalam panel MongoDB menunjukkan bagian kueri dan operator. Unlock tetap menerapkan batasan yang sama. | ⬜ | ⬜ | | KD-R2, KD-X1 |
 | TC-BDP4 | Jalankan kueri MongoDB production dengan filter biasa, projection field, dan sort. Coba nilai teks `"$where"` sebagai data pencarian. Ulangi kueri aman di koneksi non-production. | Kueri biasa tetap berjalan. Nilai teks diperlakukan sebagai data. | ⬜ | ⬜ | | KD-R2 |
+
+## BDP2 · SSH, navigasi dan grid (v3.38.2)
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-BDP5 | Uji tunnel ke host SSH baru di lingkungan uji. Batalkan, lalu ulangi dan setujui setelah memeriksa fingerprint. Sambungkan ulang. | Dialog menyebut host, port, dan fingerprint SHA-256. Batal tidak menyimpan kunci. Setelah persetujuan, kunci tersimpan sekali dan koneksi berikutnya mengenali host. | ⬜ | ⬜ | | KD-C4 |
+| TC-BDP6 | Pada profil uji, coba host dengan kunci berbeda dari entri yang sudah tersimpan. Ulangi dengan berkas known_hosts yang tidak dapat dibaca. | Koneksi ditolak dengan alasan yang sesuai. Kova tidak menawarkan penggantian kunci otomatis. | ⬜ | ⬜ | | KD-C4 |
+| TC-BDP7 | Gunakan host SSH valid dengan database tujuan yang berhenti. Uji tunnel lalu uji koneksi lengkap. Ubah host saat pengujian dan sesudah hasil muncul. | Uji tunnel dapat berhasil saat database berhenti. Uji lengkap menunjukkan kegagalan database. Hasil lama tidak muncul untuk konfigurasi baru. | ⬜ | ⬜ | | KD-C3, C4 |
+| TC-BDP8 | Edit grid tanpa menerapkan perubahan. Pilih Open Environment tab, lalu tekan Esc. Ulangi dengan tab lain dan perpindahan project. | Konfirmasi muncul sebelum keluar. Pembatalan menjaga tab dan edit tertunda. Memilih Discard and switch membuang edit lokal tanpa mengubah database. | ⬜ | ⬜ | | N-F2 |
+| TC-BDP9 | Buat perubahan struktur tanpa menerapkannya. Coba tutup panel project dan pindah layar. Batalkan setiap kali. | Rancangan struktur tetap tersedia setelah pembatalan. | ⬜ | ⬜ | | N-F5 |
+| TC-BDP10 | Pilih baris ketiga. Tekan Shift + panah bawah dua kali, lalu Shift + panah atas tiga kali. Ulangi dengan Shift + klik. | Rentang awal mencakup 3–5. Titik awal tetap di baris ketiga saat rentang menyusut dan berbalik menjadi 2–3. | ⬜ | ⬜ | | KD-D1 |
+| TC-BDP11 | Pilih beberapa baris terpisah lewat Ctrl + klik sel. Klik lagi salah satu baris dengan Ctrl. Ulangi memakai Cmd di macOS. | Baris yang diklik berganti status tanpa mengubah pilihan lain. | ⬜ | ⬜ | | KD-D1 |
 
 ## W · Khusus Windows
 

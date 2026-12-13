@@ -581,6 +581,15 @@ async function saveEnv(thenRestart: boolean): Promise<boolean> {
 // Perubahan yang belum disimpan ikut dijaga saat pindah project, menutup
 // panel, pindah layar, atau ganti environment.
 const guard = useUnsavedGuard()
+async function selectTab(next: string): Promise<void> {
+  if (next === tab.value) return
+  if (tab.value === 'database' && !(await guard.confirmDatabaseLeave())) {
+    document.getElementById('pd-tab-database')?.focus()
+    return
+  }
+  tab.value = next as typeof tab.value
+}
+
 const guardSource: UnsavedSource = {
   get label() {
     return activeName.value || 'Default'
@@ -759,7 +768,7 @@ const tabs = computed(() => [
       </div>
     </header>
 
-    <UiTabs v-model="tab" :tabs="tabs" label="Project details" id-base="pd" overflow="menu" />
+    <UiTabs :model-value="tab" @update:model-value="selectTab" :tabs="tabs" label="Project details" id-base="pd" overflow="menu" />
 
     <div v-if="tab === 'overview'" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
       <section v-if="openingNow" class="pd-sopen" aria-live="polite" :aria-label="`Starting ${p.name} before opening`">
@@ -1045,7 +1054,7 @@ const tabs = computed(() => [
     <div v-else-if="tab === 'database' && p.path" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
       <ProjectDatabasePanel :key="p.id" :project="p"
         :default-environment="isActive(state) && info ? info.envName ?? null : p.activeEnv ?? null"
-        @environment="tab = 'env'" @inspector="tab = 'dumps'" />
+        @environment="selectTab('env')" @inspector="selectTab('dumps')" />
     </div>
     <div v-else-if="tab === 'dumps' && dumpsSupported" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
       <DumpsPanel :project="p" :running="up" :profile="profileTab" @status="onDumpsStatus" @profile="profileNext" />
