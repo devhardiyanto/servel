@@ -4,6 +4,7 @@
 
 pub mod catalog;
 pub mod commands;
+mod env_link;
 pub mod errors;
 pub mod export;
 pub mod import;

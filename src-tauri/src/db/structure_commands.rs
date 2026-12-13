@@ -87,6 +87,20 @@ fn layout_path(app: &AppHandle, id: &str, database: &str) -> DbResult<PathBuf> {
 #[tauri::command]
 pub async fn db_diagram_positions(app: AppHandle, id: String, database: String) -> DbResult<Vec<DiagramPosition>> {
     let path=layout_path(&app, &id, &database)?;
+    // The previous filenames hashed both the project and database. Migrate
+    // each database lazily, when its name is first known.
+    if id.starts_with("linked-") && !path.exists() {
+        if let Some(project) = super::saved(&app)?.into_iter()
+            .find(|c| c.id == id).and_then(|c| c.project_id)
+            .filter(|p| crate::db::env_link::migrated_id(p) == id)
+        {
+            let old = layout_path(&app, &format!("project:{project}"), &database)?;
+            if old.exists() {
+                std::fs::rename(old, &path).or_else(|e| if path.exists() { Ok(()) } else { Err(e) })
+                    .map_err(query::io)?;
+            }
+        }
+    }
     blocking(move || match std::fs::File::open(path) {
         Ok(file) => serde_json::from_reader(std::io::BufReader::new(file)).map_err(query::io),
         Err(e) if e.kind()==std::io::ErrorKind::NotFound => Ok(vec![]),

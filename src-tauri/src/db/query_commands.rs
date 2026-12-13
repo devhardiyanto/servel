@@ -139,7 +139,7 @@ pub(super) fn query_data(app: &AppHandle) -> DbResult<std::path::PathBuf> {
 fn record_query(app: &AppHandle, state: &DbState, id: &str, database: &str, sql: &str, time: i64, started: Instant, result: &DbResult<query::StoredResult>) {
     let connection_id = if id.starts_with(super::super::project::TAB_PREFIX) {
         let Some(tab) = state.project_tabs.lock().ok().and_then(|tabs| tabs.get(id).cloned()) else { return };
-        super::super::project::environment_id(&tab.project, tab.environment.as_deref(), &tab.store)
+        tab.linked_id
     } else { id.into() };
     let entry = QueryHistoryEntry {
         connection_id, database: database.into(), sql: sql.into(), time,

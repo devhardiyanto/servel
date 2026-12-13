@@ -21,75 +21,45 @@ pub fn db_project_database_prepare(
     app: AppHandle,
     state: State<'_, DbState>,
     project_id: String,
-    environment: Option<String>,
-    store_name: Option<String>,
+    connection_id: Option<String>,
 ) -> DbResult<project::ProjectDatabase> {
     let item = get_project(&app, &project_id)?;
-    if environment
-        .as_ref()
-        .is_some_and(|name| !item.envs.iter().any(|env| &env.name == name))
-    {
-        return Err(DbError::new(
-            DbErrorKind::NotFound,
-            "This environment no longer exists. Choose another environment.",
-        ));
-    }
-    let (values, sources) = project::vars(&item, environment.as_deref());
-    let stores = project::available(&values, Path::new(&item.path));
-    let store = store_name
-        .filter(|name| stores.contains(name))
-        .unwrap_or_else(|| project::default_store(&values).into());
-    let id = format!("{}{}", project::TAB_PREFIX, store::new_id());
-    let result =
-        project::connection(&item, environment.as_deref(), &store, id.clone()).or_else(|| {
-            stores.first().and_then(|name| {
-                project::connection(&item, environment.as_deref(), name, id.clone())
-            })
+    let selected = super::all_connections(&app)?.into_iter().find(|c| {
+        c.source == Source::Linked && c.project_id.as_ref() == Some(&project_id)
+            && connection_id.as_ref().is_none_or(|id| id == &c.id)
+    });
+    let Some(conn) = selected else {
+        if connection_id.is_some() { return Err(not_found()); }
+        return Ok(project::ProjectDatabase {
+            connection: None, environment: "Default".into(), stores: vec![],
+            sources: vec![], remote: false, history_id: None, guarded: false,
         });
-    let (connection, remote, guarded, history_id) = if let Some((connection, _, remote, _)) = result
-    {
-        let store = match connection.kind {
-            DbKind::Redis => "redis",
-            DbKind::Mongodb => "mongodb",
-            _ => "sql",
-        };
-        let guarded = connection.production;
-        state
-            .project_tabs
-            .lock()
-            .map_err(super::super::query::io)?
-            .insert(
-                id,
-                project::Tab {
-                    project: project_id,
-                    environment: environment.clone(),
-                    store: store.into(),
-                    connection: connection.clone(),
-                    guarded,
-                    unlocked: false,
-                },
-            );
-        (
-            Some(connection),
-            remote,
-            guarded,
-            Some(project::environment_id(
-                &item.id,
-                environment.as_deref(),
-                store,
-            )),
-        )
-    } else {
-        (None, false, false, None)
     };
+    let resolved = crate::db::env_link::resolve(&item, conn)?;
+    let mut connection = resolved.target.conn;
+    let link = connection.link.as_ref().ok_or_else(not_found)?;
+    let environment = link.source.name.clone();
+    let sources = crate::db::env_link::Block::read(&item, &link.source)?
+        .preview(&project_id, &link.source, std::slice::from_ref(&connection))
+        .into_iter()
+        .filter(|line| link.keys.names().any(|k| k == &line.key))
+        .map(|line| project::SourceValue {
+            key: line.key, source: environment.clone(), value: (!line.secret).then_some(line.value),
+        }).collect();
+    let history_id = connection.id.clone();
+    connection.id = format!("{}{}", project::TAB_PREFIX, store::new_id());
+    connection.production |= resolved.remote;
+    let guarded = connection.production;
+    state.project_tabs.lock().map_err(super::super::query::io)?.insert(
+        connection.id.clone(),
+        project::Tab {
+            environment: Some(environment.clone()), linked_id: history_id.clone(),
+            connection: connection.clone(), guarded, unlocked: false,
+        },
+    );
     Ok(project::ProjectDatabase {
-        connection,
-        environment: environment.unwrap_or_else(|| "Default".into()),
-        stores,
-        sources,
-        remote,
-        history_id,
-        guarded,
+        connection: Some(connection), environment, stores: vec![], sources,
+        remote: resolved.remote, history_id: Some(history_id), guarded,
     })
 }
 
@@ -99,6 +69,7 @@ pub async fn db_project_query_draft(
     state: State<'_, DbState>,
     project_id: String,
     environment: Option<String>,
+    connection_id: Option<String>,
     sql: Option<String>,
 ) -> DbResult<String> {
     let item = get_project(&app, &project_id)?;
@@ -108,7 +79,15 @@ pub async fn db_project_query_draft(
     {
         return Err(not_found());
     }
-    let id = project::environment_id(&item.id, environment.as_deref(), "sql");
+    let id = if let Some(id) = connection_id {
+        if !super::saved(&app)?.iter().any(|c| c.id == id && c.source == Source::Linked
+            && c.project_id.as_ref() == Some(&item.id)) {
+            return Err(not_found());
+        }
+        id
+    } else {
+        project::environment_id(&item.id, environment.as_deref(), "sql")
+    };
     let dir = super::query_commands::query_data(&app)?;
     let _guard = state.history_file.lock().map_err(crate::db::query::io)?;
     crate::db::query_history::draft(&dir, &id, sql)
@@ -158,12 +137,7 @@ pub async fn db_project_database_window(
         .get(&id)
         .cloned()
         .ok_or_else(not_found)?;
-    let handoff = project::environment_id(&tab.project, tab.environment.as_deref(), &tab.store);
-    state
-        .project_handoffs
-        .lock()
-        .map_err(super::super::query::io)?
-        .insert(handoff.clone());
+    let handoff = tab.linked_id;
     crate::db::window::db_open_window(app, Some(handoff))
         .await
         .map_err(|error| DbError::new(DbErrorKind::Other, error))
