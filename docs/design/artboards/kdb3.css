@@ -1,0 +1,61 @@
+/* Kova Database: koneksi dari env project dan cari di data. Di atas kova.css + kdb.css. Hanya kelas kd3-. */
+.kd3-dlg{width:940px}
+.kd3-src{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border);font-size:12px;color:var(--muted)}
+.kd3-env{flex:1;min-width:0;overflow:hidden;background:var(--bg);font:12px/22px var(--mono);font-variant-ligatures:none;padding:6px 0}
+.kd3-ln{display:flex;align-items:center;height:22px;padding:0 12px 0 0;white-space:nowrap;position:relative}
+.kd3-ln .no{width:40px;flex:none;text-align:right;padding-right:12px;color:var(--faint);user-select:none}
+.kd3-ln .k{color:var(--text)}.kd3-ln .eq{color:var(--faint)}.kd3-ln .v{color:var(--muted)}
+.kd3-ln .cm{color:var(--faint)}
+.kd3-ln.sel{background:rgba(111,195,234,.16)}
+.kd3-ln.sel .no{color:var(--accent);box-shadow:inset 2px 0 0 var(--accent)}
+.kd3-ln.used{opacity:.55}
+.kd3-ln .tag{margin-left:auto;font:500 11px var(--sans);color:var(--muted);display:inline-flex;align-items:center;gap:5px}
+.kd3-side{width:280px;flex:none;border-left:1px solid var(--border);padding:14px 16px;display:flex;flex-direction:column;gap:12px;font-size:12.5px}
+.kd3-side h4{margin:0;font-size:12px;font-weight:600;color:var(--muted)}
+.kd3-keys{display:flex;flex-wrap:wrap;gap:4px}
+.kd3-key{font:11.5px var(--mono);padding:1px 6px;border-radius:4px;background:var(--surface2);border:1px solid var(--border)}
+.kd3-types{display:flex;flex-wrap:wrap;gap:6px}
+.kd3-type{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:var(--r6);border:1px solid var(--border2);background:var(--bg);font-size:12.5px}
+.kd3-type.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.kd3-type .ini{font:600 10px var(--mono);color:var(--muted)}
+.kd3-map{width:100%;border-collapse:collapse;font-size:12.5px}
+.kd3-map th{text-align:left;font-weight:600;color:var(--muted);font-size:11.5px;padding:6px 8px;border-bottom:1px solid var(--border)}
+.kd3-map td{padding:5px 8px;border-bottom:1px solid var(--border);vertical-align:middle}
+.kd3-map td.v{font-family:var(--mono);color:var(--muted)}
+.kd3-map .k-selw{width:220px}
+.kd3-body{flex:1;min-width:0;padding:16px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.kd3-note{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);padding:10px 12px;border:1px solid var(--border);border-radius:var(--r8);background:var(--bg)}
+.kd3-note .k-i{flex:none;margin-top:2px}
+.kd3-add{color:var(--accent)}
+.kd3-info{padding:20px 24px;display:flex;flex-direction:column;gap:16px;font-size:13px;overflow:hidden}
+.kd3-info dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 16px;margin:0}
+.kd3-info dt{color:var(--muted)}.kd3-info dd{margin:0}
+.kd3-search{display:inline-flex;align-items:center;gap:6px;height:28px;width:250px;padding:0 8px;border-radius:var(--r6);border:1px solid var(--accent);background:var(--bg)}
+.kd3-search input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:12.5px var(--sans);outline:none}
+.kd3-search .cnt{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.kd3-opt{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px;border-radius:var(--r6);border:1px solid var(--border2);background:var(--bg);font-size:12px;color:var(--muted)}
+.kd-g mark{background:rgba(240,198,116,.32);color:inherit;border-radius:2px;padding:0 1px}
+.kd-g mark.cur{background:rgba(240,198,116,.62);box-shadow:0 0 0 1px var(--amber)}
+.kd-g tr.kd3-hitrow td.rn{color:var(--amber)}
+.kd3-tb{gap:8px}
+.kd3-tb + .kd3-tb{border-top:0;padding-top:0}
+.kd3-aa{height:20px;padding:0 5px;border-radius:4px;border:1px solid var(--border2);background:none;color:var(--muted);font:600 11px var(--sans)}
+.kd3-rep{border-color:var(--border2);width:250px}
+.kd3-syn{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;padding:6px 12px;border-bottom:1px solid var(--border);font-size:11.5px;color:var(--muted)}
+.kd3-syn b{color:var(--text);font-weight:600;margin-right:4px}
+.kd3-syn code{font:11px var(--mono);color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:0 5px;margin-left:6px}
+.kd3-find{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:hidden;padding-top:12px}
+.kd3-fq{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:0 16px}
+.kd3-fq .kd3-search{border-color:var(--accent)}
+.kd3-prog{display:flex;align-items:center;gap:10px;padding:0 16px;font-size:12px;color:var(--muted)}
+.kd3-prog .bar{width:180px;height:6px;border-radius:3px;background:var(--surface3);overflow:hidden}
+.kd3-prog .bar span{display:block;height:100%;background:var(--accent)}
+.kd3-res{display:flex;flex-direction:column;gap:10px;padding:0 16px 16px;overflow:hidden}
+.kd3-rg{border:1px solid var(--border);border-radius:var(--r8);background:var(--bg)}
+.kd3-rg.mu{opacity:.6}
+.kd3-rh{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--border);font-size:12.5px}
+.kd3-rg.mu .kd3-rh{border-bottom:0}
+.kd3-rr{display:flex;align-items:center;gap:10px;padding:5px 10px;font-size:12.5px;border-top:1px solid var(--border)}
+.kd3-rh + .kd3-rr{border-top:0}
+.kd3-rr .v{font-family:var(--mono);font-size:12px}
+.kd3-rr mark{background:rgba(240,198,116,.32);color:inherit;border-radius:2px;padding:0 1px}
