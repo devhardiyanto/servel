@@ -671,6 +671,34 @@ mod tests {
     use super::*;
 
     #[tokio::test]
+    async fn redis_tls_memulai_handshake_sebelum_autentikasi() {
+        use tokio::io::AsyncReadExt;
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let input = ConnectionInput {
+            id: None, name: "analytics".into(), kind: DbKind::Redis, host: "localhost".into(),
+            port: Some(listener.local_addr().unwrap().port()), user: String::new(), database: "0".into(),
+            production: true, color: None, group: None, tunnel: None, tls: TlsMode::Require,
+        };
+        let conn = crate::db::store::from_input(&input, "test".into(), Source::Saved, None);
+        let mut steps = Vec::new();
+        let handshake = async {
+            drop(listener.accept().await.unwrap());
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut header = [0; 6];
+            socket.read_exact(&mut header).await.unwrap();
+            assert_eq!(&header[..2], &[0x16, 0x03]);
+            assert_eq!(header[5], 1); // ClientHello
+        };
+        let target = Target { conn, password: Some("fixture".into()), tunnel_secret: None };
+        tokio::time::timeout(Duration::from_secs(5), async {
+            tokio::select! {
+                _ = handshake => (),
+                _ = open(target, &mut steps) => panic!("Redis did not send a TLS ClientHello"),
+            }
+        }).await.unwrap();
+    }
+
+    #[tokio::test]
     async fn postgres_omits_optional_float_parameter_on_the_wire() {
         use tokio::io::AsyncReadExt;
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

@@ -42,6 +42,7 @@ const color = ref<string | null>(null)
 const group = ref('')
 const production = ref(false)
 const tls = ref<Connection['tls']>('prefer')
+const redisTls = ref<'prefer' | 'require'>('prefer')
 const result = ref<TestResult>()
 const sqlServer = computed(() => ['mysql', 'mariadb', 'postgres'].includes(kind.value))
 
@@ -139,6 +140,7 @@ async function chooseType(): Promise<void> {
       kind.value = previous ? props.existing!.kind : guess.kind
       production.value = previous ? props.existing!.production : !!props.existing?.production || guess.production
       tls.value = props.existing?.tls ?? 'prefer'
+      redisTls.value = props.existing?.kind === 'redis' && props.existing.tls === 'require' ? 'require' : 'prefer'
       name.value = props.existing?.name ?? guess.name
       group.value = props.existing?.group ?? ''
       color.value = props.existing?.color ?? 'amber'
@@ -150,13 +152,13 @@ async function chooseType(): Promise<void> {
   finally { busy.value = null }
 }
 
-watch([kind, keys, production, tls, name, color, group], () => { result.value = undefined; success.value = ''; error.value = '' }, { deep: true })
+watch([kind, keys, production, tls, redisTls, name, color, group], () => { result.value = undefined; success.value = ''; error.value = '' }, { deep: true })
 
 async function submit(test: boolean): Promise<void> {
   if (!source.value || busy.value) return
   const link: EnvLink = { projectId: projectId.value, source: source.value, lines: range.value, keys: mappedKeys(keys.value, selected.value) }
   const input: ConnectionInput = { ...blankInput(kind.value), id: props.existing?.id ?? null, name: name.value.trim(), color: color.value,
-    group: group.value.trim() || null, production: production.value, tls: sqlServer.value ? tls.value : 'prefer' }
+    group: group.value.trim() || null, production: production.value, tls: sqlServer.value ? tls.value : kind.value === 'redis' ? redisTls.value : 'prefer' }
   error.value = ''
   success.value = ''
   result.value = undefined
@@ -210,7 +212,7 @@ async function submit(test: boolean): Promise<void> {
         </div>
         <aside class="selection">
           <b>Selected</b>
-          <span v-if="anchor">{{ range[1] - range[0] + 1 }} lines, {{ range[0] }} to {{ range[1] }} · {{ selected.length }} keys</span>
+          <span v-if="anchor">{{ range[0] === range[1] ? 'Line ' + range[0] : 'Lines ' + range[0] + ' to ' + range[1] }} · {{ selected.length }} {{ selected.length === 1 ? 'key' : 'keys' }}</span>
           <div class="kd-row chips"><code v-for="row in selected" :key="row.line">{{ row.key }}</code></div>
           <p v-if="used.length" class="warning">Some lines are already used by {{ used.join(', ') }}. You can link them again.</p>
           <span class="kd-help">Drag across lines, or click one and Shift-click another. Each block becomes one connection.</span>
@@ -253,6 +255,15 @@ async function submit(test: boolean): Promise<void> {
         </label>
         <span class="kd-help">Require encrypts the connection. A URL that requires TLS takes priority.</span>
       </div>
+      <div v-else-if="kind === 'redis'" class="kd-row chips">
+        <label>SSL/TLS
+          <select v-model="redisTls" class="kd-input">
+            <option value="prefer">Auto</option>
+            <option value="require">Require</option>
+          </select>
+        </label>
+        <span class="kd-help">Auto uses TLS for Azure Cache on port 6380, rediss:// URLs and REDIS_SCHEME=tls.</span>
+      </div>
       <div class="kd-row"><button type="button" class="kd-tog danger" role="switch" aria-label="Production connection" :aria-checked="production" @click="production = !production"></button>
         Production connection <span class="kd-help">Enabled by default for remote hosts.</span>
       </div>
@@ -279,9 +290,10 @@ async function submit(test: boolean): Promise<void> {
 </template>
 
 <style scoped>
-.sources { flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--border); overflow: auto; max-height: 130px; }
+.sources { flex: none; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--border); overflow: auto; max-height: 130px; }
 .sources select { width: min(180px, 100%); }
-.env-block { display: flex; min-height: 0; }
+.sources .kd-seg { flex-wrap: wrap; max-width: 100%; }
+.env-block { display: flex; flex: 1 1 auto; min-height: 0; overflow: hidden; }
 .env-list { flex: 1; min-width: 0; overflow: auto; background: var(--bg); user-select: none; font: 12px/22px var(--font-mono); padding: 6px 0; }
 .env-line { display: flex; width: max-content; min-width: 100%; padding-right: 12px; white-space: pre; cursor: pointer; }
 .env-line:focus-visible, .swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

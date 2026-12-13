@@ -43,7 +43,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | BDP · Menu konteks dan MongoDB production | 4 | 0 | 0 | v3.38.1 |
 | BDP2 · SSH, navigasi dan grid | 7 | 0 | 0 | v3.38.2 |
 | BH · Koneksi dari env dan pencarian data | 12 | 0 | 0 | v3.39.0 |
-| BHP · PostgreSQL dan pengujian koneksi | 6 | 0 | 0 | v3.39.1 |
+| BHP · PostgreSQL, Redis dan koneksi dari env | 10 | 0 | 0 | v3.39.1 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -703,7 +703,7 @@ Gunakan data uji, termasuk saat menandai koneksi sebagai production.
 | TC-BH12 | Dari menu database production pilih Find data. Batalkan, lalu setujui dan uji Stop serta tabel lambat. | Konfirmasi menyebut jumlah tabel. Batal tidak memindai. Stop mempertahankan hasil yang diterima. Tabel yang melewati batas waktu ditandai. Tidak ada data berubah. | ⬜ | ⬜ | | |
 
 
-## BHP · PostgreSQL dan pengujian koneksi (v3.39.1)
+## BHP · PostgreSQL, Redis dan koneksi dari env (v3.39.1)
 
 Gunakan server uji yang diizinkan dan kredensial khusus pengujian. Jangan lampirkan data akses pada bukti.
 
@@ -715,6 +715,10 @@ Gunakan server uji yang diizinkan dan kredensial khusus pengujian. Jangan lampir
 | TC-BHP4 | Pada tautan baru ubah Host dari localhost ke host jauh. Pilih SSL/TLS Require, simpan, buka Edit keys. Uji pula URL yang mewajibkan TLS. | Production aktif untuk host jauh. Require tersimpan. Koneksi ditolak bila server tidak mendukung TLS yang diwajibkan. | ⬜ | ⬜ | | |
 | TC-BHP5 | Uji nama host `db.invalid`, port lokal tertutup, dan akun uji yang ditolak server. | Kegagalan DNS, TCP dan login terlihat pada tahap masing-masing beserta waktu. Tahap berikutnya belum dicoba. Mengubah pengaturan menghapus hasil lama. | ⬜ | ⬜ | | |
 | TC-BHP6 | Buka tautan dari v3.39.0 melalui tab Database project yang tipenya salah. Ganti ke PostgreSQL lewat Edit keys di Kova Database, tes, simpan, dan buka kembali di project. | Tautan yang sama memakai tipe baru. Riwayat tetap ada. File env tidak berubah. | ⬜ | ⬜ | | |
+| TC-BHP7 | Buka Add connection from env dari project dan Kova Database dengan 195 baris dan tiga sumber. Gulir ke akhir di 1102×752 dan 1920×1010. Pilih satu baris lalu perluas dengan Shift. | Source terlihat utuh, bisa diganti dan tidak tertutup daftar. Ringkasan seleksi serta tombol bawah tetap terlihat. | ⬜ | ⬜ | | |
+| TC-BHP8 | Petakan host Azure Cache for Redis, port 6380 dan password tanpa user atau database. Uji Auto, simpan dan sambungkan kembali. Ulangi pada tautan lama serta tanpa key port. | Kova memakai TLS terverifikasi di port 6380 dengan database 0. Sertifikat tidak valid ditolak tanpa mencoba ulang lewat koneksi polos. | ⬜ | ⬜ | | |
+| TC-BHP9 | Uji Redis lokal 6379 dengan Auto. Di server TLS uji port khusus dengan Require, URL `rediss://` dan `REDIS_HOST` bersama `REDIS_SCHEME=tls` secara bergantian. | Redis lokal tetap tersambung. Ketiga konfigurasi TLS membuka sesi terenkripsi. Mengganti pilihan menghapus hasil tes sebelumnya. | ⬜ | ⬜ | | |
+| TC-BHP10 | Tambah `REDIS_PASSWD`, `DB_PASSWD_REPORTING` dan komentar berisi `PASSWD` dengan nilai dummy. Periksa pratinjau dan pemetaan setiap blok. | Nilai tidak muncul dalam respons pratinjau maupun UI. Key aktif dipetakan ke Password. | ⬜ | ⬜ | | |
 
 ## W · Khusus Windows
 

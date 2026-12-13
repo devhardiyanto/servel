@@ -118,7 +118,7 @@ impl Block {
                 "PORT" => &mut keys.port,
                 "DATABASE" | "DB" | "NAME" => &mut keys.database,
                 "USER" | "USERNAME" => &mut keys.user,
-                "PASS" | "PASSWORD" => &mut keys.password,
+                "PASS" | "PASSWD" | "PASSWORD" => &mut keys.password,
                 "URI" | "URL" | "DSN" => {
                     kind = value.split_once(':').and_then(|(scheme, _)| driver(scheme)).or(kind);
                     &mut keys.url
@@ -149,7 +149,7 @@ impl Block {
 fn field_parts(key: &str) -> Option<(&str, &str)> {
     if let Some((field, group)) = key.strip_prefix("DB_").and_then(|rest| rest.split_once('_')) {
         if !group.is_empty() && matches!(field, "HOST" | "PORT" | "DATABASE" | "DB" | "NAME" |
-            "USER" | "USERNAME" | "PASS" | "PASSWORD" | "URI" | "URL" | "DSN" | "CONNECTION") {
+            "USER" | "USERNAME" | "PASS" | "PASSWD" | "PASSWORD" | "URI" | "URL" | "DSN" | "CONNECTION") {
             return Some((group, field));
         }
     }
@@ -160,6 +160,7 @@ fn azure_driver(host: &str) -> Option<DbKind> {
     let host = host.trim().trim_end_matches('.').to_ascii_lowercase();
     if host.ends_with(".postgres.database.azure.com") { Some(DbKind::Postgres) }
     else if host.ends_with(".mysql.database.azure.com") { Some(DbKind::Mysql) }
+    else if project::azure_redis(&host) { Some(DbKind::Redis) }
     else { None }
 }
 
@@ -172,7 +173,7 @@ impl EnvKeys {
 
 fn secret_name(key: &str) -> bool {
     let upper = key.to_ascii_uppercase();
-    ["PASSWORD", "SECRET", "TOKEN", "KEY"].iter().any(|s| upper.contains(s))
+    ["PASSWORD", "PASSWD", "SECRET", "TOKEN", "KEY"].iter().any(|s| upper.contains(s))
         || upper.split('_').any(|part| part == "PASS")
 }
 
@@ -280,7 +281,14 @@ fn assemble(kind: DbKind, keys: &EnvKeys, values: &Values, root: &Path, source: 
         }
     } else {
         if input.host.is_empty() { return Err(invalid("Select a host or URL key.")); }
-        input.port = input.port.or(store::default_port(kind));
+        if kind == DbKind::Redis {
+            project::redis_transport(&mut input);
+            if keys.host.as_deref() == Some("REDIS_HOST") && values.get("REDIS_SCHEME").is_some_and(|s| s.eq_ignore_ascii_case("tls")) {
+                input.tls = TlsMode::Require;
+            }
+        } else {
+            input.port = input.port.or(store::default_port(kind));
+        }
     }
     if kind == DbKind::Redis {
         if password == "null" { password.clear(); }
@@ -312,10 +320,12 @@ pub fn resolve(project: &Project, mut conn: Connection) -> DbResult<Resolved> {
     conn.port = input.port;
     conn.user = input.user;
     conn.database = input.database;
-    // Pertahankan pilihan TLS untuk SQL. URL yang mewajibkan TLS tidak boleh diturunkan.
-    if !matches!(conn.kind, DbKind::Mysql | DbKind::Mariadb | DbKind::Postgres) || input.tls == TlsMode::Require {
-        conn.tls = input.tls;
-    }
+    // Redis Auto mengikuti sumber. Jangan teruskan Prefer SQL sebagai TLS tanpa verifikasi.
+    conn.tls = match conn.kind {
+        DbKind::Redis if conn.tls == TlsMode::Require => TlsMode::Require,
+        DbKind::Mysql | DbKind::Mariadb | DbKind::Postgres if input.tls != TlsMode::Require => conn.tls,
+        _ => input.tls,
+    };
     conn.has_password = !password.is_empty();
     conn.project_name = Some(project.name.clone());
     Ok(Resolved {
@@ -417,6 +427,34 @@ mod tests {
         let (input, pw, _) = assemble(guess.kind, &guess.keys, &values, dir.path(), ".env").unwrap();
         assert_eq!(input.database, "3");
         assert!(pw.is_empty());
+    }
+
+    #[test]
+    fn redis_azure_memakai_tls_dan_menyamarkan_passwd() {
+        let dir = tempfile::tempdir().unwrap();
+        let project = fixture(dir.path(), "REDIS_HOST=cache.redis.cache.windows.net\nREDIS_PORT=6380\nREDIS_PASSWD=fixture1\n# REDIS_PASSWD=fixture2\n");
+        let source = EnvSource { kind: EnvSourceKind::File, name: ".env".into() };
+        let block = Block::read(&project, &source).unwrap();
+        let guess = block.guess(&project, [1, 3]).unwrap();
+        assert_eq!(guess.keys.password.as_deref(), Some("REDIS_PASSWD"));
+        let preview = block.preview(&project.id, &source, &[]);
+        assert!(preview[2..].iter().all(|row| row.secret && !row.value.contains("fixture")));
+        let (mut input, _, _) = assemble(guess.kind, &guess.keys, &block.values(), dir.path(), ".env").unwrap();
+        assert_eq!(input.tls, TlsMode::Require);
+        input.tls = TlsMode::Off;
+        let mut conn = store::from_input(&input, "test".into(), Source::Linked, None);
+        conn.link = Some(EnvLink { project_id: project.id.clone(), source, keys: guess.keys, lines: [1, 3] });
+        let target = resolve(&project, conn.clone()).unwrap().target;
+        assert_eq!(target.conn.tls, TlsMode::Require);
+        assert_eq!(target.conn.database, "0");
+        assert!(target.conn.user.is_empty());
+        assert_eq!(target.password.as_deref(), Some("fixture1"));
+        std::fs::write(dir.path().join(".env"), "REDIS_HOST=localhost\nREDIS_PORT=6379\nREDIS_PASSWD=null\n").unwrap();
+        conn.tls = TlsMode::Prefer;
+        assert_eq!(resolve(&project, conn.clone()).unwrap().target.conn.tls, TlsMode::Off);
+        conn.tls = TlsMode::Require;
+        assert_eq!(resolve(&project, conn).unwrap().target.conn.tls, TlsMode::Require);
+        assert!(!project::azure_redis("cache.redis.cache.windows.net.example.test"));
     }
 
     #[test]
