@@ -365,12 +365,14 @@ pub fn select_rows(d: Dialect, t: &TableRef, cols: &[ColumnMeta], q: &RowsQuery,
     let mut b = SqlBuf::new(d);
     b.raw(&format!("SELECT {} FROM {} AS t", list.join(", "), d.table(t)));
     push_where(&mut b, d, cols, &q.filters, "t.")?;
+    super::search_filter::push(&mut b, d, cols, q, "t.")?;
     push_order(&mut b, d, cols, &q.sort, "t.")?;
     b.raw(&format!(" LIMIT {} OFFSET {}", limit, offset));
 
     let mut disp = SqlBuf::new(d);
     disp.raw(&format!("SELECT * FROM {}", d.table(t)));
     push_where(&mut disp, d, cols, &q.filters, "")?;
+    super::search_filter::push(&mut disp, d, cols, q, "")?;
     push_order(&mut disp, d, cols, &q.sort, "")?;
     disp.raw(&format!(" LIMIT {} OFFSET {}", limit, offset));
     Ok((b.finish(), disp.finish().display))
@@ -380,10 +382,11 @@ pub fn select_rows(d: Dialect, t: &TableRef, cols: &[ColumnMeta], q: &RowsQuery,
 pub const COUNT_CAP: u64 = 1_000_000;
 
 /// COUNT(*) dengan batas, supaya tabel raksasa tidak dipindai penuh.
-pub fn count_rows_capped(d: Dialect, t: &TableRef, cols: &[ColumnMeta], filters: &[Filter]) -> DbResult<Stmt> {
+pub fn count_rows_capped(d: Dialect, t: &TableRef, cols: &[ColumnMeta], q: &RowsQuery) -> DbResult<Stmt> {
     let mut b = SqlBuf::new(d);
     b.raw(&format!("SELECT COUNT(*) FROM (SELECT 1 FROM {} AS t", d.table(t)));
-    push_where(&mut b, d, cols, filters, "t.")?;
+    push_where(&mut b, d, cols, &q.filters, "t.")?;
+    super::search_filter::push(&mut b, d, cols, q, "t.")?;
     b.raw(&format!(" LIMIT {}) AS c", COUNT_CAP + 1));
     Ok(b.finish())
 }
@@ -559,6 +562,7 @@ pub mod tests {
         let d = Dialect::Mysql;
         let cols = vec![col(d, "id", "int", true), col(d, "email", "varchar", false), col(d, "created_at", "datetime", false)];
         let q = RowsQuery {
+            search: None,
             offset: 100,
             limit: 50,
             sort: vec![Sort { column: "created_at".into(), desc: true }, Sort { column: "id".into(), desc: false }],
@@ -580,6 +584,7 @@ pub mod tests {
         created.full_type = "timestamp without time zone".into();
         let cols = vec![col(d, "id", "int8", true), col(d, "name", "text", false), created];
         let q = RowsQuery {
+            search: None,
             offset: 0,
             limit: 10,
             sort: vec![],
@@ -603,16 +608,16 @@ pub mod tests {
     fn rows_query_sqlite_and_unknown_column() {
         let d = Dialect::Sqlite;
         let cols = vec![col(d, "id", "INTEGER", true), col(d, "note", "TEXT", false)];
-        let q = RowsQuery { offset: 0, limit: 20, sort: vec![], filters: vec![f("note", FilterOp::Ends, Some("x")), f("note", FilterOp::Null, None)] };
+        let q = RowsQuery { search: None, offset: 0, limit: 20, sort: vec![], filters: vec![f("note", FilterOp::Ends, Some("x")), f("note", FilterOp::Null, None)] };
         let (s, _) = select_rows(d, &tref("main", None, "notes"), &cols, &q, 20, 0).unwrap();
         assert_eq!(s.sql, "SELECT t.\"id\", t.\"note\" FROM \"notes\" AS t WHERE t.\"note\" LIKE ? ESCAPE '\\' AND t.\"note\" IS NULL ORDER BY t.\"id\" ASC LIMIT 20 OFFSET 0");
-        let bad = RowsQuery { offset: 0, limit: 20, sort: vec![Sort { column: "id; DROP TABLE x".into(), desc: false }], filters: vec![] };
+        let bad = RowsQuery { search: None, offset: 0, limit: 20, sort: vec![Sort { column: "id; DROP TABLE x".into(), desc: false }], filters: vec![] };
         assert!(select_rows(d, &tref("main", None, "notes"), &cols, &bad, 20, 0).is_err());
-        let empty_in = RowsQuery { offset: 0, limit: 20, sort: vec![], filters: vec![f("id", FilterOp::In, Some("[]"))] };
-        let commas = RowsQuery { offset: 0, limit: 20, sort: vec![], filters: vec![f("note", FilterOp::In, Some("a, b"))] };
+        let empty_in = RowsQuery { search: None, offset: 0, limit: 20, sort: vec![], filters: vec![f("id", FilterOp::In, Some("[]"))] };
+        let commas = RowsQuery { search: None, offset: 0, limit: 20, sort: vec![], filters: vec![f("note", FilterOp::In, Some("a, b"))] };
         let (s, _) = select_rows(d, &tref("main", None, "notes"), &cols, &commas, 20, 0).unwrap();
         assert_eq!(s.params, vec![Param::Text("a".into()), Param::Text("b".into())]);
-        let c = count_rows_capped(d, &tref("main", None, "notes"), &cols, &empty_in.filters).unwrap();
+        let c = count_rows_capped(d, &tref("main", None, "notes"), &cols, &empty_in).unwrap();
         assert_eq!(c.sql, "SELECT COUNT(*) FROM (SELECT 1 FROM \"notes\" AS t WHERE 1 = 0 LIMIT 1000001) AS c");
     }
 

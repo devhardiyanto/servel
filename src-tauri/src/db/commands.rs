@@ -199,11 +199,20 @@ where
     F: Fn(Arc<Session>) -> Fut,
     Fut: std::future::Future<Output = DbResult<T>>,
 {
-    let s = session(app, state, id).await?;
+    read_in(app, state, id, "", f).await
+}
+
+// Find data bisa membuka tabel di database PostgreSQL selain bawaan koneksi.
+async fn read_in<T, F, Fut>(app: &AppHandle, state: &DbState, id: &str, database: &str, f: F) -> DbResult<T>
+where
+    F: Fn(Arc<Session>) -> Fut,
+    Fut: std::future::Future<Output = DbResult<T>>,
+{
+    let s = query_commands::query_session(app, state, id, database).await?;
     match f(s).await {
         Err(e) if is_dropped(&e) => {
             state.evict(id).await;
-            let s = session(app, state, id).await?;
+            let s = query_commands::query_session(app, state, id, database).await?;
             f(s).await
         }
         r => r,
@@ -212,13 +221,13 @@ where
 
 /// Operasi tulis: cek kunci production; koneksi putus → sesi dibuang supaya
 /// perintah berikutnya menyambung ulang (tulis tidak diulang otomatis).
-async fn write<T, F, Fut>(app: &AppHandle, state: &DbState, id: &str, f: F) -> DbResult<T>
+async fn write<T, F, Fut>(app: &AppHandle, state: &DbState, id: &str, database: String, f: F) -> DbResult<T>
 where
     F: FnOnce(Arc<Session>) -> Fut,
     Fut: std::future::Future<Output = DbResult<T>>,
 {
     check_write(app, state, id)?;
-    let s = session(app, state, id).await?;
+    let s = query_commands::query_session(app, state, id, &database).await?;
     check_write(app, state, id)?;
     let r = f(s).await;
     if let Err(e) = &r {
@@ -514,7 +523,7 @@ pub async fn db_search_objects(app: AppHandle, state: State<'_, DbState>, id: St
 
 #[tauri::command]
 pub async fn db_ddl(app: AppHandle, state: State<'_, DbState>, id: String, table: TableRef) -> DbResult<String> {
-    read(&app, &state, &id, |s| {
+    read_in(&app, &state, &id, &table.database, |s| {
         let t = table.clone();
         async move { catalog::ddl(&s, &t).await }
     })
@@ -523,7 +532,7 @@ pub async fn db_ddl(app: AppHandle, state: State<'_, DbState>, id: String, table
 
 #[tauri::command]
 pub async fn db_truncate(app: AppHandle, state: State<'_, DbState>, id: String, table: TableRef) -> DbResult<()> {
-    write(&app, &state, &id, |s| async move {
+    write(&app, &state, &id, table.database.clone(), |s| async move {
         let d = s.dialect()?;
         if table.kind == "view" {
             return Err(DbError::new(DbErrorKind::Sql, "A view cannot be emptied."));
@@ -539,7 +548,7 @@ pub async fn db_truncate(app: AppHandle, state: State<'_, DbState>, id: String, 
 
 #[tauri::command]
 pub async fn db_drop(app: AppHandle, state: State<'_, DbState>, id: String, table: TableRef) -> DbResult<()> {
-    write(&app, &state, &id, |s| async move {
+    write(&app, &state, &id, table.database.clone(), |s| async move {
         let d = s.dialect()?;
         let kw = if table.kind == "view" { "VIEW" } else { "TABLE" };
         s.execute_raw(&format!("DROP {} {}", kw, d.table(&table))).await
@@ -551,7 +560,14 @@ pub async fn db_drop(app: AppHandle, state: State<'_, DbState>, id: String, tabl
 
 #[tauri::command]
 pub async fn db_rows(app: AppHandle, state: State<'_, DbState>, id: String, table: TableRef, query: RowsQuery) -> DbResult<RowsPage> {
-    read(&app, &state, &id, |s| {
+    if let Some(search) = &query.search {
+        super::search_filter::parse(&search.text)?;
+        let job = search.key.as_deref().map(|key| query_commands::QueryJob::start(&state, key)).transpose()?;
+        let stop = job.as_ref().map(|job| job.stop.clone()).unwrap_or_default();
+        let s = query_commands::query_session(&app, &state, &id, &table.database).await?;
+        return page_with_stop(&s, &table, &query, stop).await;
+    }
+    read_in(&app, &state, &id, &table.database, |s| {
         let (table, query) = (table.clone(), query.clone());
         async move { rows_page(&s, &table, &query).await }
     })
@@ -559,15 +575,28 @@ pub async fn db_rows(app: AppHandle, state: State<'_, DbState>, id: String, tabl
 }
 
 pub async fn rows_page(s: &Session, table: &TableRef, query: &RowsQuery) -> DbResult<RowsPage> {
+    page_with_stop(s, table, query, Arc::default()).await
+}
+
+async fn page_with_stop(s: &Session, table: &TableRef, query: &RowsQuery, stop: Arc<super::query::Stop>) -> DbResult<RowsPage> {
     let t0 = Instant::now();
     let d = s.dialect()?;
     let cols = table_columns(s, table).await?;
     let limit = query.limit.clamp(1, sql::MAX_LIMIT);
     let (stmt, display) = sql::select_rows(d, table, &cols, query, limit, query.offset)?;
     let classes: Vec<ValueClass> = cols.iter().map(|c| c.class).collect();
-    let rows = s.query(&stmt, Some(&classes)).await?;
-    let count = s.query_text(&sql::count_rows_capped(d, table, &cols, &query.filters)?).await?;
-    let total = count.first().and_then(|r| r[0].as_deref()).and_then(|v| v.parse::<u64>().ok()).filter(|n| *n <= sql::COUNT_CAP);
+    let count = sql::count_rows_capped(d, table, &cols, query)?;
+    let (rows, count) = if query.search.is_some() {
+        let rows = s.search_read(&stmt, &classes, stop.clone(), None).await?;
+        (rows, s.search_read(&count, &[], stop, None).await?)
+    } else {
+        (s.query(&stmt, Some(&classes)).await?, s.query(&count, None).await?)
+    };
+    let total = count.rows.first().and_then(|r| match r.first()?.as_ref()? {
+        sql::Param::Int(n) => u64::try_from(*n).ok(),
+        sql::Param::Text(n) => n.parse().ok(),
+        _ => None,
+    }).filter(|n| *n <= sql::COUNT_CAP);
     let ro = read_only_reason(table, &cols);
     Ok(RowsPage {
         columns: cols.iter().map(|c| c.to_column(ro.is_none())).collect(),
@@ -581,7 +610,7 @@ pub async fn rows_page(s: &Session, table: &TableRef, query: &RowsQuery) -> DbRe
 
 #[tauri::command]
 pub async fn db_cell(app: AppHandle, state: State<'_, DbState>, id: String, table: TableRef, key: Key, column: String) -> DbResult<CellFull> {
-    read(&app, &state, &id, |s| {
+    read_in(&app, &state, &id, &table.database, |s| {
         let (table, key, column) = (table.clone(), key.clone(), column.clone());
         async move { cell_full(&s, &table, &key, &column).await }
     })
@@ -623,7 +652,7 @@ async fn change_stmts(s: &Session, table: &TableRef, changes: &[Change]) -> DbRe
 
 #[tauri::command]
 pub async fn db_preview_changes(app: AppHandle, state: State<'_, DbState>, id: String, table: TableRef, changes: Vec<Change>) -> DbResult<Vec<String>> {
-    read(&app, &state, &id, |s| {
+    read_in(&app, &state, &id, &table.database, |s| {
         let (table, changes) = (table.clone(), changes.clone());
         async move { Ok(change_stmts(&s, &table, &changes).await?.into_iter().map(|x| x.display + ";").collect()) }
     })
@@ -632,7 +661,7 @@ pub async fn db_preview_changes(app: AppHandle, state: State<'_, DbState>, id: S
 
 #[tauri::command]
 pub async fn db_apply_changes(app: AppHandle, state: State<'_, DbState>, id: String, table: TableRef, changes: Vec<Change>) -> DbResult<ApplyResult> {
-    write(&app, &state, &id, |s| async move { apply_changes(&s, &table, &changes).await }).await
+    write(&app, &state, &id, table.database.clone(), |s| async move { apply_changes(&s, &table, &changes).await }).await
 }
 
 pub async fn apply_changes(s: &Session, table: &TableRef, changes: &[Change]) -> DbResult<ApplyResult> {
@@ -645,7 +674,7 @@ pub async fn apply_changes(s: &Session, table: &TableRef, changes: &[Change]) ->
 
 #[tauri::command]
 pub async fn db_export(app: AppHandle, state: State<'_, DbState>, id: String, table: TableRef, options: ExportOptions) -> DbResult<ExportResult> {
-    read(&app, &state, &id, |s| {
+    read_in(&app, &state, &id, &table.database, |s| {
         let (table, options) = (table.clone(), options.clone());
         async move { export(&s, &table, &options).await }
     })

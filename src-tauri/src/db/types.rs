@@ -211,7 +211,7 @@ pub struct TreeNode {
     pub has_children: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub struct TableRef {
     pub database: String,
@@ -290,7 +290,17 @@ pub struct Sort {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct RowSearch {
+    pub text: String,
+    pub columns: Vec<String>,
+    pub key: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RowsQuery {
+    #[serde(default)]
+    pub search: Option<RowSearch>,
     pub offset: u64,
     pub limit: u64,
     #[serde(default)]

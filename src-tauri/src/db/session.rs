@@ -465,6 +465,84 @@ impl Session {
         })
     }
 
+    /// Gunakan koneksi khusus agar Stop tidak membatalkan pekerjaan lain di pool.
+    pub async fn search_read(
+        &self, stmt: &Stmt, classes: &[ValueClass], stop: std::sync::Arc<super::query::Stop>, timeout: Option<Duration>,
+    ) -> DbResult<Rows> {
+        use super::query::{self, QueryConnection};
+        use sqlx::ConnectOptions;
+        let expired = || DbError::new(DbErrorKind::Timeout, "Table search timed out.");
+        let deadline = timeout.map(|duration| Instant::now() + duration);
+        let interrupted = async {
+            if let Some(end) = deadline {
+                tokio::select! {
+                    _ = stop.clone().wait() => query::canceled(),
+                    _ = tokio::time::sleep_until(end.into()) => expired(),
+                }
+            } else {
+                stop.clone().wait().await;
+                query::canceled()
+            }
+        };
+        tokio::pin!(interrupted);
+        let mut conn = tokio::select! {
+            biased;
+            reason = &mut interrupted => return Err(reason),
+            connection = self.query_connection("") => connection?,
+        };
+        macro_rules! fetch {
+            ($conn:expr, $decode:ident) => {{
+                let rows = bind_params!(sqlx::query(&stmt.sql), &stmt.params)
+                    .fetch_all(&mut **$conn).await.map_err(|e| from_sqlx(&e))?;
+                Ok::<Rows, DbError>(Rows { rows: rows.iter().map(|r| {
+                    (0..r.len()).map(|i| $decode(r, i, classes.get(i).copied())).collect()
+                }).collect() })
+            }};
+        }
+        macro_rules! network {
+            ($conn:expr, $pool:expr, $pid:expr, $begin:literal, $decode:ident, $kill:ident) => {{
+                let work = async {
+                    sqlx::query($begin).execute(&mut **$conn).await.map_err(|e| from_sqlx(&e))?;
+                    let rows = fetch!($conn, $decode)?;
+                    sqlx::query("ROLLBACK").execute(&mut **$conn).await.map_err(|e| from_sqlx(&e))?;
+                    Ok(rows)
+                };
+                tokio::select! {
+                    result = work => result,
+                    reason = &mut interrupted => {
+                        let cancel = async {
+                            let mut other = $pool.connect_options().connect().await.map_err(|e| from_sqlx(&e))?;
+                            query::$kill(&mut other, *$pid).await
+                        };
+                        // Koneksi ditutup saat drop, juga bila pembatalan di server gagal.
+                        let _ = tokio::time::timeout(Duration::from_secs(2), cancel).await;
+                        Err(reason)
+                    }
+                }
+            }};
+        }
+        match &mut conn {
+            QueryConnection::My(c, pool, pid) => network!(c, pool, pid, "START TRANSACTION READ ONLY", my_value, kill_mysql),
+            QueryConnection::Pg(c, pool, pid) => network!(c, pool, pid, "BEGIN READ ONLY", pg_value, kill_postgres),
+            QueryConnection::Lite(c) => {
+                let signal = stop.clone();
+                c.lock_handle().await.map_err(|e| from_sqlx(&e))?.set_progress_handler(500, move || {
+                    !signal.stopped() && deadline.is_none_or(|end| Instant::now() < end)
+                });
+                let result = async {
+                    sqlx::query("PRAGMA query_only = ON").execute(&mut **c).await.map_err(|e| from_sqlx(&e))?;
+                    sqlx::query("BEGIN").execute(&mut **c).await.map_err(|e| from_sqlx(&e))?;
+                    fetch!(c, lite_value)
+                }.await;
+                c.lock_handle().await.map_err(|e| from_sqlx(&e))?.remove_progress_handler();
+                conn.clean_up().await;
+                if stop.stopped() { return Err(query::canceled()); }
+                if deadline.is_some_and(|end| Instant::now() >= end) { return Err(expired()); }
+                result
+            }
+        }
+    }
+
     /// Stream result rows so copies and exports never need the whole table.
     pub async fn scan<F, Fut>(&self, stmt: &Stmt, classes: &[ValueClass], mut consume: F) -> DbResult<()>
     where

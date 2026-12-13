@@ -12,6 +12,8 @@ pub mod lock;
 pub mod secret;
 pub mod session;
 pub mod sql;
+mod search_filter;
+pub mod find_data;
 pub mod store;
 pub mod tunnel;
 pub mod types;

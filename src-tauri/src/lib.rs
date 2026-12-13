@@ -177,6 +177,7 @@ pub fn run() {
             db::commands::db_truncate,
             db::commands::db_drop,
             db::commands::db_rows,
+            db::find_data::db_find_data,
             db::commands::db_cell,
             db::commands::db_preview_changes,
             db::commands::db_apply_changes,
