@@ -40,7 +40,7 @@ export function errorDetails(e: DbError, context: string): string {
   return lines.join('\n')
 }
 
-export const STEP_ORDER: TestStep['step'][] = ['tunnel', 'connect', 'auth', 'query']
+export const STEP_ORDER: TestStep['step'][] = ['tunnel', 'dns', 'connect', 'auth', 'query']
 
 export interface StepRow { step: TestStep['step']; label: string; state: 'ok' | 'err' | 'no'; note: string }
 
@@ -51,20 +51,22 @@ export interface StepLabels { tunnel: string; connect: string; auth: string; que
  * dicoba. Langkah tunnel hanya muncul bila koneksi memakai SSH.
  */
 export function stepRows(result: TestResult, labels: StepLabels, withTunnel: boolean): StepRow[] {
+  const names = { dns: 'Resolve host name (DNS)', ...labels }
   const done = new Map(result.steps.map((s) => [s.step, s]))
   const failed = result.error?.step ?? result.steps.find((s) => !s.ok)?.step ?? null
   const rows: StepRow[] = []
   let stop = false
   for (const step of STEP_ORDER) {
     if (step === 'tunnel' && !withTunnel && !done.has('tunnel')) continue
+    if (step === 'dns' && !done.has('dns') && failed !== 'dns') continue
     const s = done.get(step)
-    if (stop) { rows.push({ step, label: labels[step], state: 'no', note: 'not tried' }); continue }
-    if (s?.ok) rows.push({ step, label: labels[step], state: 'ok', note: `${s.ms} ms` })
+    if (stop) { rows.push({ step, label: names[step], state: 'no', note: 'not tried' }); continue }
+    if (s?.ok) rows.push({ step, label: names[step], state: 'ok', note: `${s.ms} ms` })
     else if (s || failed === step) {
-      rows.push({ step, label: labels[step], state: 'err', note: result.error?.message ?? 'failed' })
+      rows.push({ step, label: names[step], state: 'err', note: result.error?.message ?? 'failed' })
       stop = true
     } else if (!result.ok) {
-      rows.push({ step, label: labels[step], state: 'no', note: 'not tried' })
+      rows.push({ step, label: names[step], state: 'no', note: 'not tried' })
       stop = true
     }
   }

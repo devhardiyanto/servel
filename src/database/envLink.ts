@@ -19,3 +19,18 @@ export function previewValue(key: string | null | undefined, selected: EnvLine[]
   if (!row) return ''
   return row.secret ? 'hidden' : row.value
 }
+
+/** Hitung ulang hanya saat pemetaan berubah. URL rahasia tidak perlu dibuka oleh UI. */
+export function remoteMapping(keys: EnvKeys, selected: EnvLine[]): boolean {
+  let host = selected.find(row => row.key === keys.host)?.value.trim()
+  if (!host && keys.url) {
+    const row = selected.find(line => line.key === keys.url)
+    if (!row || row.secret) return true
+    try {
+      const url = new URL(row.value)
+      if (url.protocol === 'mongodb+srv:') return true
+      host = url.hostname
+    } catch { return true }
+  }
+  return !host || !/^(?:localhost|127(?:\.\d{1,3}){3}|::1|\[::1\])$/i.test(host)
+}

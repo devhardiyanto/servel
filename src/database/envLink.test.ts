@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { lineRange, mappedKeys, previewValue, selectedLines } from './envLink'
+import { lineRange, mappedKeys, previewValue, remoteMapping, selectedLines } from './envLink'
 
 const lines = ['DB_HOST', '', 'DB_PASSWORD', 'REDIS_HOST'].map((key, i) => ({
   key, line: i + 1, secret: i === 2, comment: !key, usedBy: i ? null : 'main', value: '••••••••',
@@ -16,4 +16,17 @@ it('hanya memetakan nama key di dalam blok dan menyembunyikan nilai rahasia', ()
     .toEqual({ host: 'DB_HOST', password: 'DB_PASSWORD' })
   expect(previewValue('DB_PASSWORD', selected)).toBe('hidden')
   expect(previewValue('REDIS_HOST', selected)).toBe('')
+})
+
+it('pemetaan ulang host mengaktifkan production untuk server jauh dan URL tersamarkan', () => {
+  const hosts = [
+    { ...lines[0], key: 'DB_HOST_APP', value: 'db.example.test' },
+    { ...lines[0], key: 'LOCAL_HOST', value: '127.0.0.1' },
+    { ...lines[0], key: 'LOCAL_URL', value: 'postgres://localhost:5432/analytics' },
+    { ...lines[2], key: 'DB_URL_APP' },
+  ]
+  expect(remoteMapping({ host: 'DB_HOST_APP' }, hosts)).toBe(true)
+  expect(remoteMapping({ host: 'LOCAL_HOST' }, hosts)).toBe(false)
+  expect(remoteMapping({ url: 'LOCAL_URL' }, hosts)).toBe(false)
+  expect(remoteMapping({ url: 'DB_URL_APP' }, hosts)).toBe(true)
 })

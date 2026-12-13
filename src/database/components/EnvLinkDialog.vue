@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { asDbError, dbEnvGuess, dbEnvPreview, dbEnvProjects, dbEnvSave, dbEnvSources, dbEnvTest,
-  type Connection, type DbKind, type EnvField, type EnvKeys, type EnvLine, type EnvLink, type EnvProject, type EnvSource } from '../api'
+  type Connection, type ConnectionInput, type TestResult, type DbKind, type EnvField, type EnvKeys, type EnvLine, type EnvLink, type EnvProject, type EnvSource } from '../api'
 import { blankInput, COLORS, colorCss, DB_TYPES, groupNames } from '../connections'
-import { lineRange, mappedKeys, previewValue, selectedLines } from '../envLink'
+import { lineRange, mappedKeys, previewValue, remoteMapping, selectedLines } from '../envLink'
 import { db } from '../store'
+import TestSteps from './TestSteps.vue'
 import Modal from './Modal.vue'
 
 const props = defineProps<{ projectId?: string; existing?: Connection }>()
@@ -40,6 +41,14 @@ const name = ref('')
 const color = ref<string | null>(null)
 const group = ref('')
 const production = ref(false)
+const tls = ref<Connection['tls']>('prefer')
+const result = ref<TestResult>()
+const sqlServer = computed(() => ['mysql', 'mariadb', 'postgres'].includes(kind.value))
+
+function remap(field: EnvField) {
+  if (field !== 'host' && field !== 'url') return
+  if (kind.value !== 'sqlite') production.value = !!props.existing?.production || remoteMapping(keys.value, selected.value)
+}
 const title = computed(() => props.existing ? 'Edit keys for ' + props.existing.name : project.value ? 'Add connection from ' + project.value.name + ' env' : 'Add connection from env')
 let revision = 0
 let initialized = false
@@ -129,6 +138,7 @@ async function chooseType(): Promise<void> {
       keys.value = mappedKeys(previous ? existing.keys : guess.keys, selected.value)
       kind.value = previous ? props.existing!.kind : guess.kind
       production.value = previous ? props.existing!.production : !!props.existing?.production || guess.production
+      tls.value = props.existing?.tls ?? 'prefer'
       name.value = props.existing?.name ?? guess.name
       group.value = props.existing?.group ?? ''
       color.value = props.existing?.color ?? 'amber'
@@ -140,23 +150,26 @@ async function chooseType(): Promise<void> {
   finally { busy.value = null }
 }
 
-watch([kind, keys, production, name, color, group], () => { success.value = ''; error.value = '' }, { deep: true })
+watch([kind, keys, production, tls, name, color, group], () => { result.value = undefined; success.value = ''; error.value = '' }, { deep: true })
 
 async function submit(test: boolean): Promise<void> {
   if (!source.value || busy.value) return
   const link: EnvLink = { projectId: projectId.value, source: source.value, lines: range.value, keys: mappedKeys(keys.value, selected.value) }
-  const input = { ...blankInput(kind.value), id: props.existing?.id ?? null, name: name.value.trim(), color: color.value,
-    group: group.value.trim() || null, production: production.value }
+  const input: ConnectionInput = { ...blankInput(kind.value), id: props.existing?.id ?? null, name: name.value.trim(), color: color.value,
+    group: group.value.trim() || null, production: production.value, tls: sqlServer.value ? tls.value : 'prefer' }
   error.value = ''
   success.value = ''
+  result.value = undefined
   if (!input.name) { error.value = 'Give this connection a name.'; return }
   if (!Object.keys(link.keys).length) { error.value = 'Choose at least one key.'; return }
   busy.value = test ? 'test' : 'save'
   try {
     if (test) {
-      const result = await dbEnvTest(input, link)
-      if (!result.ok) error.value = result.error?.message ?? 'Connection failed.'
-      else success.value = 'Connected · ' + (result.serverVersion ?? name.value) + ' · ' + result.steps.reduce((sum, s) => sum + s.ms, 0) + ' ms'
+      const testResult = await dbEnvTest(input, link)
+      result.value = testResult
+      void nextTick(() => mapping.value?.querySelector('.test-result')?.scrollIntoView({ block: 'nearest' }))
+      if (!testResult.ok) error.value = testResult.error?.message ?? 'Connection failed.'
+      else success.value = 'Connected · ' + (testResult.serverVersion ?? name.value) + ' · ' + testResult.steps.reduce((sum, s) => sum + s.ms, 0) + ' ms'
     } else emit('saved', await dbEnvSave(input, link))
   } catch (e) { error.value = asDbError(e).message }
   finally { busy.value = null }
@@ -215,7 +228,7 @@ async function submit(test: boolean): Promise<void> {
         <thead><tr><th>Field</th><th>Key from the selected lines</th><th>Value now</th></tr></thead>
         <tbody><tr v-for="(label, field) in fields" :key="field">
           <td>{{ label }}</td>
-          <td><select v-model="keys[field]" class="kd-input mono" :aria-label="'Key for ' + label">
+          <td><select v-model="keys[field]" @change="remap(field)" class="kd-input mono" :aria-label="'Key for ' + label">
             <option :value="undefined">None</option>
             <option v-for="row in selected" :key="row.line" :value="row.key">{{ row.key }}</option>
           </select></td>
@@ -230,9 +243,20 @@ async function submit(test: boolean): Promise<void> {
           <button v-for="item in COLORS" :key="item" type="button" class="swatch" :aria-label="'Color ' + item" :aria-pressed="color === item" :style="{ background: colorCss(item, '') }" @click="color = item"></button>
         </div></div>
       </div>
+      <div v-if="sqlServer" class="kd-row chips">
+        <label>SSL/TLS
+          <select v-model="tls" class="kd-input">
+            <option value="prefer">Prefer</option>
+            <option value="require">Require</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+        <span class="kd-help">Require encrypts the connection. A URL that requires TLS takes priority.</span>
+      </div>
       <div class="kd-row"><button type="button" class="kd-tog danger" role="switch" aria-label="Production connection" :aria-checked="production" @click="production = !production"></button>
         Production connection <span class="kd-help">Enabled by default for remote hosts.</span>
       </div>
+      <TestSteps v-if="result" class="test-result" :result="result" :tunnel="null" host="" user="" />
     </div>
     <div v-if="error" role="alert" class="err">{{ error }}</div>
     <template #foot>
@@ -247,7 +271,7 @@ async function submit(test: boolean): Promise<void> {
         <span v-if="busy" role="status">Working…</span>
         <span v-else-if="success" class="kd-res ok" role="status">{{ success }}</span>
         <span class="kd-sp"></span>
-        <button type="button" class="kd-btn quiet" :disabled="!!busy" @click="step = 1; error = ''">Back</button>
+        <button type="button" class="kd-btn quiet" :disabled="!!busy" @click="step = 1; result = undefined; error = ''">Back</button>
         <button type="button" class="kd-btn pri" :disabled="!!busy" @click="submit(false)">{{ existing ? 'Save changes' : 'Add connection' }}</button>
       </template>
     </template>

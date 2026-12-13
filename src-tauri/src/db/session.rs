@@ -123,17 +123,36 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
         tunnel = Some(tun);
     }
 
-    // Connect: TCP terjangkau (SQLite: file ada)
-    let t0 = Instant::now();
+    // Pisahkan resolusi nama dari uji TCP agar kegagalan DNS di VPN terlihat.
+    let mut t0 = Instant::now();
     let r: DbResult<()> = if c.kind == DbKind::Sqlite {
         if c.database == ":memory:" || std::path::Path::new(&c.database).is_file() {
             Ok(())
         } else {
             Err(DbError::new(DbErrorKind::NotFound, "The SQLite file was not found.").with_detail(c.database.clone()))
         }
+    } else if mongo_uri.is_some() {
+        Ok(())
     } else {
-        if mongo_uri.is_some() { Ok(()) } else { timed("connect", async {
-            tokio::net::TcpStream::connect((host.as_str(), port)).await.map(|_| ()).map_err(|e| {
+        let addresses = if let Ok(ip) = host.parse::<std::net::IpAddr>() {
+            vec![std::net::SocketAddr::new(ip, port)]
+        } else {
+            let lookup = timed("dns", async {
+                let failed = || DbError::new(DbErrorKind::Network, "Could not resolve the database host. Check the host name, DNS and VPN.");
+                let addresses: Vec<_> = tokio::net::lookup_host((host.as_str(), port)).await
+                    .map_err(|_| failed())?.collect();
+                if addresses.is_empty() { return Err(failed()); }
+                Ok(addresses)
+            }).await;
+            steps.push(TestStep { step: "dns".into(), ok: lookup.is_ok(), ms: ms(t0) });
+            t0 = Instant::now();
+            lookup.map_err(|mut e| {
+                if e.kind == DbErrorKind::Timeout { e.message = "DNS lookup timed out. Check DNS and VPN connectivity.".into(); }
+                e
+            })?
+        };
+        timed("connect", async {
+            tokio::net::TcpStream::connect(addresses.as_slice()).await.map(|_| ()).map_err(|e| {
                 let mut err = from_detail(e.to_string());
                 if err.kind == DbErrorKind::Other {
                     err.kind = DbErrorKind::Network;
@@ -141,8 +160,7 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
                 }
                 err
             })
-        })
-        .await }
+        }).await
     };
     steps.push(TestStep { step: "connect".into(), ok: r.is_ok(), ms: ms(t0) });
     r.map_err(|e| if e.step.is_none() { e.at_step("connect") } else { e })?;
@@ -180,6 +198,8 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
             DbKind::Postgres => {
                 let db = if c.database.trim().is_empty() { "postgres" } else { c.database.trim() };
                 let o = PgConnectOptions::new()
+                    // PgBouncer dapat menolak parameter startup opsional ini, termasuk pada port kustom.
+                    .extra_float_digits(None)
                     .host(&host)
                     .port(port)
                     .username(&c.user)
@@ -649,6 +669,41 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn postgres_omits_optional_float_parameter_on_the_wire() {
+        use tokio::io::AsyncReadExt;
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let input = ConnectionInput {
+            id: None, name: "analytics".into(), kind: DbKind::Postgres, host: "localhost".into(),
+            port: Some(listener.local_addr().unwrap().port()), user: "reader".into(), database: "analytics".into(),
+            production: true, color: None, group: None, tunnel: None, tls: TlsMode::Off,
+        };
+        let conn = crate::db::store::from_input(&input, "test".into(), Source::Saved, None);
+        let mut steps = Vec::new();
+        let startup = async {
+            // Sambungan pertama hanya menguji TCP. Yang kedua membawa StartupMessage SQLx.
+            drop(listener.accept().await.unwrap());
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let length = socket.read_u32().await.unwrap();
+            assert!((8..4096).contains(&length));
+            assert_eq!(socket.read_u32().await.unwrap(), 196608);
+            let mut fields = vec![0; length as usize - 8];
+            socket.read_exact(&mut fields).await.unwrap();
+            let fields = String::from_utf8(fields).unwrap();
+            assert!(fields.contains("application_name\0Kova\0"));
+            assert!(fields.contains("database\0analytics\0"));
+            assert!(!fields.split('\0').any(|f| f == "extra_float_digits"));
+        };
+        let target = Target { conn, password: None, tunnel_secret: None };
+        tokio::time::timeout(Duration::from_secs(5), async {
+            tokio::select! {
+                _ = startup => (),
+                _ = open(target, &mut steps) => panic!("PostgreSQL did not send a startup message"),
+            }
+        }).await.unwrap();
+        assert_eq!(steps.iter().map(|s| s.step.as_str()).collect::<Vec<_>>(), ["dns", "connect"]);
+    }
 
     #[test]
     fn version_labels() {
