@@ -7,6 +7,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import type { CellValue, Column, Sort } from '../api'
 import { alignRight, cellKind, cellText, editText, needsViewer, parseInput } from '../cells'
+import { selectGridRow } from '../gridSelection'
 import { isDeleted, pendingValue, type EditBuffer } from '../editBuffer'
 
 export type RowRef = { kind: 'row'; index: number } | { kind: 'insert'; id: number }
@@ -36,6 +37,7 @@ const selected = defineModel<number[]>('selected', { required: true })
 const active = defineModel<CellPos | null>('active', { required: true })
 const editing = ref<{ pos: CellPos; text: string } | null>(null)
 const root = ref<HTMLElement | null>(null)
+let rowAnchor: number | null = null
 
 const originalColumns = computed(() => props.columns.length - (props.preview?.updated.length ?? 0))
 const cols = computed(() => props.columns.slice(0, originalColumns.value).map((c, i) => ({ c, i })).filter((x) => !props.hidden.includes(x.c.name)))
@@ -130,24 +132,22 @@ function cancelEdit(): void {
 }
 
 function selectRow(row: number, e: MouseEvent | KeyboardEvent): void {
-  if (e.shiftKey && selected.value.length) {
-    const from = selected.value[selected.value.length - 1]
-    const [a, b] = from < row ? [from, row] : [row, from]
-    selected.value = Array.from({ length: b - a + 1 }, (_, k) => a + k)
-  } else if (e.ctrlKey || e.metaKey) {
-    selected.value = selected.value.includes(row) ? selected.value.filter((x) => x !== row) : [...selected.value, row]
-  } else selected.value = [row]
+  const next = selectGridRow({ anchor: rowAnchor, rows: selected.value }, row, e)
+  rowAnchor = next.anchor
+  selected.value = next.rows
 }
 
 function cellClick(row: number, col: number, e: MouseEvent): void {
-  if (editing.value && (editing.value.pos.row !== row || editing.value.pos.col !== col)) commit()
-  active.value = { row, col }
-  if (!e.shiftKey && !e.ctrlKey) selected.value = [row]
-  else selectRow(row, e)
+  if (editing.value) {
+    if (editing.value.pos.row === row && editing.value.pos.col === col) return
+    commit()
+  }
+  selectRow(row, e)
+  focusCell({ row, col })
 }
 
 function onKey(e: KeyboardEvent): void {
-  if (editing.value) return
+  if (editing.value || e.defaultPrevented) return
   const a = active.value
   if (!a) return
   const maxR = view.value.length - 1
@@ -156,9 +156,14 @@ function onKey(e: KeyboardEvent): void {
   let handled = true
   const move = (r: number, c: number) => {
     const pos = { row: Math.max(0, Math.min(maxR, r)), col: Math.max(0, Math.min(maxC, c)) }
+    if (e.shiftKey) {
+      rowAnchor ??= a.row
+      selectRow(pos.row, e)
+    } else if (!ctrl || !e.key.startsWith('Arrow')) {
+      rowAnchor = pos.row
+      selected.value = [pos.row]
+    }
     focusCell(pos)
-    if (e.shiftKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) selectRow(pos.row, e)
-    else selected.value = [pos.row]
   }
   if (e.key === 'ArrowDown') move(a.row + 1, a.col)
   else if (e.key === 'ArrowUp') move(a.row - 1, a.col)
@@ -169,6 +174,7 @@ function onKey(e: KeyboardEvent): void {
   else if (e.key === 'PageDown') move(a.row + 20, a.col)
   else if (e.key === 'PageUp') move(a.row - 20, a.col)
   else if (e.key === 'Enter' || e.key === 'F2') startEdit(a)
+  else if (ctrl && e.key === ' ') selectRow(a.row, e)
   else if (e.key === ' ') {
     const vr = view.value[a.row]
     const ci = cols.value[a.col]?.i
@@ -181,8 +187,10 @@ function onKey(e: KeyboardEvent): void {
       const v = cellState(vr, ci).value
       void navigator.clipboard.writeText(v === null ? '' : typeof v === 'object' ? editText(v) : String(v)).catch(() => {})
     }
-  } else if (ctrl && e.key.toLowerCase() === 'a') selected.value = view.value.map((_, i) => i)
-  else if (!ctrl && !e.altKey && e.key.length === 1) startEdit(a, e.key)
+  } else if (ctrl && e.key.toLowerCase() === 'a') {
+    rowAnchor = a.row
+    selected.value = view.value.map((_, i) => i)
+  } else if (!ctrl && !e.altKey && e.key.length === 1) startEdit(a, e.key)
   else handled = false
   if (handled) { e.preventDefault(); e.stopPropagation() }
 }
@@ -207,7 +215,13 @@ function headerKey(e: KeyboardEvent, name: string): void {
     e.preventDefault()
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
     emit('headerMenu', name, r.left, r.bottom)
-  } else if (e.key === 'ArrowDown') { e.preventDefault(); const c = cols.value.findIndex((x) => x.c.name === name); if (view.value.length) focusCell({ row: 0, col: Math.max(0, c) }) }
+  } else if (e.key === 'ArrowDown' && view.value.length) {
+    e.preventDefault()
+    const col = cols.value.findIndex((x) => x.c.name === name)
+    rowAnchor = 0
+    selected.value = [0]
+    focusCell({ row: 0, col })
+  }
 }
 
 /** Tab dibuka dari hasil cari kolom: sorot dan fokus kolom itu. */
@@ -221,6 +235,7 @@ watch(() => [props.focusColumn, props.columns.length] as const, ([fc]) => {
 }, { immediate: true })
 
 watch(() => props.rows, () => { editing.value = null })
+watch([() => props.rows, () => props.buffer.inserts.length], () => { rowAnchor = null })
 
 defineExpose({
   cellValue: (row: number, col: number) => view.value[row] ? cellState(view.value[row], col).value : undefined,
@@ -232,7 +247,7 @@ defineExpose({
 
 <template>
   <div ref="root" class="dg-wrap">
-    <table class="dg" role="grid" :aria-rowcount="view.length + 1" :aria-colcount="cols.length + 1" :aria-readonly="readOnly" @keydown="onKey">
+    <table class="dg" role="grid" aria-multiselectable="true" :aria-rowcount="view.length + 1" :aria-colcount="cols.length + 1" :aria-readonly="readOnly" @keydown="onKey">
       <thead>
         <tr role="row">
           <th class="rn" role="columnheader" scope="col"><span class="sr-only">Row number</span>#</th>
@@ -255,7 +270,7 @@ defineExpose({
           v-for="(vr, ri) in view" :key="vr.ref.kind === 'insert' ? `n${vr.ref.id}` : `r${vr.ref.index}`" role="row" :aria-rowindex="ri + 2"
           :aria-selected="selected.includes(ri)" :class="{ sel: selected.includes(ri), new: vr.isNew, del: vr.deleted }"
         >
-          <td class="rn" role="rowheader" @click="selectRow(ri, $event)">{{ vr.label }}<span v-if="vr.deleted" class="sr-only"> (marked for delete)</span><span v-if="vr.isNew" class="sr-only"> (new row)</span></td>
+          <td class="rn" role="rowheader" @click="cellClick(ri, active?.col ?? 0, $event)">{{ vr.label }}<span v-if="vr.deleted" class="sr-only"> (marked for delete)</span><span v-if="vr.isNew" class="sr-only"> (new row)</span></td>
           <td
             v-for="(x, ci) in cols" :key="x.c.name" role="gridcell" :data-cell="`${ri}:${ci}`"
             :tabindex="active && active.row === ri && active.col === ci ? 0 : -1"

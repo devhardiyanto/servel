@@ -91,11 +91,12 @@ fn version_label(kind: DbKind, raw: &str) -> String {
 }
 
 /// Buka sesi dengan catatan langkah (tunnel, connect, auth, query).
+#[cfg(test)]
 pub async fn open(target: Target, steps: &mut Vec<TestStep>) -> DbResult<Session> {
-    open_with_uri(target, None, steps).await
+    open_with_uri(target, None, steps, None).await
 }
 
-pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut Vec<TestStep>) -> DbResult<Session> {
+pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut Vec<TestStep>, trust: Option<SshHost>) -> DbResult<Session> {
     let c = &target.conn;
     let mut host = c.host.trim().to_string();
     if host.is_empty() {
@@ -107,7 +108,7 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
     let mut tunnel = None;
     if let Some(t) = c.tunnel.as_ref().filter(|_| c.kind != DbKind::Sqlite) {
         let t0 = Instant::now();
-        let r = timed("tunnel", super::tunnel::open(t, target.tunnel_secret.clone(), &host, port)).await;
+        let r = timed("tunnel", super::tunnel::open(t, target.tunnel_secret.clone(), &host, port, trust)).await;
         let r = r.map_err(|mut e| {
             if e.kind == DbErrorKind::Timeout {
                 e.kind = DbErrorKind::Tunnel;

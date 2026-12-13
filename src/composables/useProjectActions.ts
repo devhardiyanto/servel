@@ -4,6 +4,7 @@
 import { inject, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { openUrl } from '@tauri-apps/plugin-opener'
+import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 import { useConfig } from '@/composables/useConfig'
 import { isActive, useProjectRuntime, type SiteState } from '@/composables/useProjectRuntime'
 import { useLogFocus } from '@/composables/useLogFocus'
@@ -283,6 +284,7 @@ export function useProjectActions() {
       } else if (id === 'settings') {
         editingId.value = p.id
       } else if (id === 'remove') {
+        if (p.id === selectedProjectId.value && !(await useUnsavedGuard().confirmDatabaseLeave())) return
         removingId.value = p.id
       } else if (id === 'up' || id === 'down') {
         await shift(p, id === 'up' ? -1 : 1)

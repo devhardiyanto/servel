@@ -1,8 +1,19 @@
-// Penjaga perubahan yang belum disimpan. Satu sumber saja yang bisa
-// "kotor" pada satu waktu (Environment project yang sedang terbuka). Siapa pun
-// yang akan membuang sumber itu (pindah project, tutup panel, pindah layar,
-// ganti environment) memanggil `confirmLeave()` lebih dulu.
-import { ref } from 'vue'
+// Environment dapat menyimpan draf saat tab Database terbuka. Periksa
+// keduanya sebelum meninggalkan project, dan hanya Database saat menutup tab.
+import { onBeforeUnmount, ref, shallowRef } from 'vue'
+
+let databaseGuard: (() => Promise<boolean>) | null = null
+
+export function registerDatabaseGuard(check: () => Promise<boolean>): void {
+  databaseGuard = check
+  onBeforeUnmount(() => {
+    if (databaseGuard === check) databaseGuard = null
+  })
+}
+
+async function confirmDatabaseLeave(): Promise<boolean> {
+  return databaseGuard ? databaseGuard() : true
+}
 
 export interface UnsavedSource {
   /** Nama yang ditampilkan, mis. "Default" atau "staging". */
@@ -14,7 +25,7 @@ export interface UnsavedSource {
   discard: () => void
 }
 
-const source = ref<UnsavedSource | null>(null)
+const source = shallowRef<UnsavedSource | null>(null)
 const asking = ref<{ resolve: (leave: boolean) => void } | null>(null)
 const saving = ref(false)
 
@@ -25,9 +36,10 @@ function setSource(s: UnsavedSource | null): void {
 }
 
 /** `true` = boleh lanjut (tidak ada perubahan, dibuang, atau tersimpan). */
-function confirmLeave(): Promise<boolean> {
-  if (!source.value) return Promise.resolve(true)
-  if (asking.value) return Promise.resolve(false)
+async function confirmLeave(): Promise<boolean> {
+  if (databaseGuard && !(await databaseGuard())) return false
+  if (!source.value) return true
+  if (asking.value) return false
   return new Promise((resolve) => {
     asking.value = { resolve }
   })
@@ -60,5 +72,5 @@ async function choose(choice: 'discard' | 'stay' | 'save'): Promise<void> {
 }
 
 export function useUnsavedGuard() {
-  return { source, asking, saving, setSource, confirmLeave, choose }
+  return { source, asking, saving, setSource, confirmDatabaseLeave, confirmLeave, choose }
 }

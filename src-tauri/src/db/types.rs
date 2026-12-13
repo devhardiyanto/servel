@@ -112,7 +112,17 @@ pub enum DbErrorKind {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct SshHost {
+    pub host: String,
+    pub port: u16,
+    pub fingerprint: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DbError {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ssh_host: Option<Box<SshHost>>,
     pub kind: DbErrorKind,
     pub message: String,
     pub detail: Option<String>,
@@ -121,7 +131,7 @@ pub struct DbError {
 
 impl DbError {
     pub fn new(kind: DbErrorKind, message: impl Into<String>) -> Self {
-        Self { kind, message: message.into(), detail: None, step: None }
+        Self { kind, message: message.into(), detail: None, step: None, ssh_host: None }
     }
     pub fn with_detail(mut self, detail: impl Into<String>) -> Self {
         self.detail = Some(detail.into());

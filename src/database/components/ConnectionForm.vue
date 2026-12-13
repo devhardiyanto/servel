@@ -2,7 +2,7 @@
 // New/Edit connection langkah 2 (KD-C3, C4): General, SSL, Tunnel / Proxy.
 // Test connection mencoba seluruh rute dan menampilkan hasil per langkah.
 // Password tidak pernah dibaca kembali dari keyring; kosong = tetap.
-import { computed, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { open as openDialog } from '@tauri-apps/plugin-dialog'
 import Modal from './Modal.vue'
 import Icon from './Icon.vue'
@@ -11,7 +11,7 @@ import {
   asDbError, dbSaveConnection, dbTestConnection, type Connection, type ConnectionInput, type DbError, type Secrets, type TestResult, type Tunnel,
 } from '../api'
 import { COLORS, colorCss, groupNames, parseConnectionUrl, typeFor, validateInput } from '../connections'
-import { db, type FormSection } from '../store'
+import { confirmSshHost, db, type FormSection } from '../store'
 
 const props = defineProps<{ initial: ConnectionInput; existing: Connection | null; section: FormSection; isNew: boolean }>()
 const emit = defineEmits<{ back: []; close: []; saved: [conn: Connection, connect: boolean] }>()
@@ -92,16 +92,35 @@ function cleanInput(): ConnectionInput {
   return { ...form, name: form.name.trim(), host: form.host.trim(), group: form.group?.trim() || null }
 }
 
+let testRevision = 0
+function invalidateTest(): void {
+  testRevision++
+  result.value = null
+  testing.value = null
+  saveError.value = null
+}
+watch([form, password, pwTouched, sshSecret, sshTouched, portText], invalidateTest, { deep: true, flush: 'sync' })
+onBeforeUnmount(invalidateTest)
+
 async function test(which: 'all' | 'tunnel'): Promise<void> {
+  invalidateTest()
+  const revision = testRevision
   testing.value = which
   resultFor.value = which
-  result.value = null
   try {
-    result.value = await dbTestConnection(cleanInput(), secrets())
+    const input = cleanInput()
+    const credentials = secrets()
+    let response = await dbTestConnection(input, credentials, which === 'tunnel')
+    if (revision !== testRevision) return
+    const host = response.error?.sshHost
+    if (host && await confirmSshHost(host) && revision === testRevision) {
+      response = await dbTestConnection(input, credentials, which === 'tunnel', host)
+    }
+    if (revision === testRevision) result.value = response
   } catch (e) {
-    result.value = { ok: false, serverVersion: null, steps: [], error: asDbError(e) }
+    if (revision === testRevision) result.value = { ok: false, serverVersion: null, steps: [], error: asDbError(e) }
   } finally {
-    testing.value = null
+    if (revision === testRevision) testing.value = null
   }
 }
 

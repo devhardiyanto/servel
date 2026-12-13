@@ -205,8 +205,8 @@ watch(selectedId, () => (actions.detailTab.value = 'overview'))
       </button>
     </template>
     <ProjectDialogs />
-    <AddProjectModal @added="selectedId = $event" />
-    <NewProjectModal @added="selectedId = $event" />
+    <AddProjectModal @added="actions.selectRequest.value = $event" />
+    <NewProjectModal @added="actions.selectRequest.value = $event" />
     <WorkspacePreviewModal />
   </div>
 </template>

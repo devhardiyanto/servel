@@ -98,10 +98,10 @@ fn check_write(app: &AppHandle, state: &DbState, id: &str) -> DbResult<()> {
     state.locks.check_write(id, conn.production)
 }
 
-async fn open_target(app: &AppHandle, conn: Connection, steps: &mut Vec<TestStep>) -> DbResult<Session> {
+async fn open_target(app: &AppHandle, conn: Connection, steps: &mut Vec<TestStep>, trust: Option<SshHost>) -> DbResult<Session> {
     let uri = if conn.source == Source::Project { project_of(app, &conn.id).ok_or_else(not_found)?.3 } else { None };
     let target = target(app, conn).await?;
-    session::open_with_uri(target, uri.as_deref(), steps).await
+    session::open_with_uri(target, uri.as_deref(), steps, trust).await
 }
 
 fn saved(app: &AppHandle) -> DbResult<Vec<Connection>> {
@@ -157,6 +157,10 @@ fn touch(app: &AppHandle, state: &DbState, id: &str, version: &str) {
 }
 
 async fn session(app: &AppHandle, state: &DbState, id: &str) -> DbResult<Arc<Session>> {
+    session_with_trust(app, state, id, None).await
+}
+
+async fn session_with_trust(app: &AppHandle, state: &DbState, id: &str, trust: Option<SshHost>) -> DbResult<Arc<Session>> {
     {
         let mut m = state.sessions.lock().await;
         if let Some(s) = m.get(id) {
@@ -168,7 +172,7 @@ async fn session(app: &AppHandle, state: &DbState, id: &str) -> DbResult<Arc<Ses
     }
     let conn = resolve(app, id)?;
     let mut steps = Vec::new();
-    let s = Arc::new(open_target(app, conn, &mut steps).await?);
+    let s = Arc::new(open_target(app, conn, &mut steps, trust).await?);
     touch(app, state, id, &s.version);
     let mut m = state.sessions.lock().await;
     if id.starts_with(super::project::TAB_PREFIX) && !state.project_tabs.lock().map_err(super::query::io)?.contains_key(id) {
@@ -346,7 +350,7 @@ pub async fn db_connection_duplicate(app: AppHandle, state: State<'_, DbState>, 
 }
 
 #[tauri::command]
-pub async fn db_connection_test(app: AppHandle, input: ConnectionInput, secrets: Secrets) -> DbResult<TestResult> {
+pub async fn db_connection_test(app: AppHandle, input: ConnectionInput, secrets: Secrets, trust: Option<SshHost>, tunnel_only: Option<bool>) -> DbResult<TestResult> {
     let id = input.id.clone().unwrap_or_else(|| "test".into());
     let existing = input.id.as_ref().and_then(|i| resolve(&app, i).ok());
     let mut conn = store::from_input(&input, id, Source::Saved, existing.as_ref());
@@ -368,7 +372,16 @@ pub async fn db_connection_test(app: AppHandle, input: ConnectionInput, secrets:
     };
     let t = Target { conn, password: pick(secrets.password, stored.password), tunnel_secret: pick(secrets.tunnel_secret, stored.tunnel_secret) };
     let mut steps = Vec::new();
-    Ok(match session::open(t, &mut steps).await {
+    if tunnel_only == Some(true) {
+        let ssh = t.conn.tunnel.as_ref().ok_or_else(|| DbError::new(DbErrorKind::Tunnel, "Enable the SSH tunnel first."))?;
+        let start = Instant::now();
+        let port = t.conn.port.or(store::default_port(t.conn.kind)).unwrap_or_default();
+        let result = tokio::time::timeout(session::STEP_TIMEOUT, super::tunnel::open(ssh, t.tunnel_secret, &t.conn.host, port, trust))
+            .await.map_err(|_| DbError::new(DbErrorKind::Tunnel, "The SSH server did not answer in time.").at_step("tunnel"))?;
+        steps.push(TestStep { step: "tunnel".into(), ok: result.is_ok(), ms: start.elapsed().as_millis() as u64 });
+        return Ok(TestResult { ok: result.is_ok(), server_version: None, steps, error: result.err() });
+    }
+    Ok(match session::open_with_uri(t, None, &mut steps, trust).await {
         Ok(s) => {
             let v = s.version.clone();
             s.close().await;
@@ -379,9 +392,9 @@ pub async fn db_connection_test(app: AppHandle, input: ConnectionInput, secrets:
 }
 
 #[tauri::command]
-pub async fn db_connect(app: AppHandle, state: State<'_, DbState>, id: String) -> DbResult<ConnectInfo> {
+pub async fn db_connect(app: AppHandle, state: State<'_, DbState>, id: String, trust: Option<SshHost>) -> DbResult<ConnectInfo> {
     state.evict(&id).await;
-    let s = session(&app, &state, &id).await?;
+    let s = session_with_trust(&app, &state, &id, trust).await?;
     Ok(ConnectInfo { server_version: s.version.clone() })
 }
 
