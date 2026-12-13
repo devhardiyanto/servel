@@ -5,7 +5,14 @@ import { Channel, invoke } from '@tauri-apps/api/core'
 
 export type DbKind = 'mysql' | 'mariadb' | 'postgres' | 'sqlite' | 'redis' | 'mongodb'
 
-/** Koneksi tersimpan, atau dibuat otomatis dari .env project Kova (`source: 'project'`). */
+export interface EnvSource { kind: 'file' | 'environment'; name: string }
+export interface EnvProject { id: string; name: string }
+export interface EnvLine { line: number; key: string; value: string; secret: boolean; comment: boolean; usedBy: string | null }
+export type EnvField = 'host' | 'port' | 'database' | 'user' | 'password' | 'url'
+export type EnvKeys = Partial<Record<EnvField, string | null>>
+export interface EnvLink { projectId: string; source: EnvSource; keys: EnvKeys; lines: [number, number] }
+export interface EnvGuess { kind: DbKind; keys: EnvKeys; name: string; production: boolean }
+
 export interface Connection {
   id: string
   name: string
@@ -23,8 +30,8 @@ export interface Connection {
   group: string | null
   tunnel: Tunnel | null
   tls: 'off' | 'prefer' | 'require'
-  source: 'saved' | 'project' | 'import'
-  /** Untuk `source: 'project'`: id dan nama project Kova, serta env yang dipakai (`.env`, `.env.staging`). */
+  source: 'saved' | 'linked' | 'import'
+  link?: EnvLink | null
   projectId: string | null
   projectName: string | null
   envFile: string | null
@@ -138,7 +145,7 @@ export type FilterOp = 'eq' | 'ne' | 'lt' | 'gt' | 'le' | 'ge' | 'contains' | 'n
 export interface Filter { column: string; op: FilterOp; value: string | null }
 export interface Sort { column: string; desc: boolean }
 
-export interface RowsQuery { offset: number; limit: number; sort: Sort[]; filters: Filter[] }
+export interface RowsQuery { offset: number; limit: number; sort: Sort[]; filters: Filter[]; search?: { text: string; columns: string[]; key?: string } }
 
 export interface RowsPage {
   columns: Column[]
@@ -166,6 +173,16 @@ export interface ExportResult { rows: number; bytes: number; path: string }
 
 /** Kunci production (KD-X1): tulis ke koneksi production butuh izin berbatas waktu. */
 export interface LockState { production: boolean; unlockedUntil: number | null }
+
+// Koneksi tertaut (KD-C7–C9). Pemetaan hanya membawa nama key.
+export const dbEnvProjects = () => invoke<EnvProject[]>('db_env_projects')
+export const dbEnvSources = (projectId: string) => invoke<EnvSource[]>('db_env_sources', { projectId })
+export const dbEnvPreview = (projectId: string, source: EnvSource) => invoke<EnvLine[]>('db_env_preview', { projectId, source })
+export const dbEnvGuess = (projectId: string, source: EnvSource, lines: [number, number]) =>
+  invoke<EnvGuess>('db_env_guess', { projectId, source, lines })
+export const dbEnvTest = (input: ConnectionInput, link: EnvLink) => invoke<TestResult>('db_env_test', { input, link })
+export const dbEnvSave = (input: ConnectionInput, link: EnvLink) => invoke<Connection>('db_env_save', { input, link })
+export const dbEnvMigrate = () => invoke<number>('db_env_migrate')
 
 // Koneksi (KD-C1–C6)
 export const dbConnections = () => invoke<Connection[]>('db_connections')
@@ -396,8 +413,8 @@ export interface ProjectDatabase {
   historyId: string | null
   guarded: boolean
 }
-export const dbProjectDatabasePrepare = (projectId: string, environment: string | null, storeName: string | null) =>
-  invoke<ProjectDatabase>('db_project_database_prepare', { projectId, environment, storeName })
+export const dbProjectDatabasePrepare = (projectId: string, connectionId: string | null) =>
+  invoke<ProjectDatabase>('db_project_database_prepare', { projectId, connectionId })
 export const dbProjectDatabaseUnlock = (id: string, confirmation: string) =>
   invoke<void>('db_project_database_unlock', { id, confirmation })
 export const dbProjectDatabaseClose = (id: string) =>
@@ -409,5 +426,5 @@ export const dbProjectDatabaseModel = (projectId: string, table: string) =>
 export const dbProjectDatabaseExplain = (id: string, database: string, sql: string, bindings: unknown[]) =>
   invoke<QueryPlan>('db_project_database_explain', { id, database, sql, bindings })
 
-export const dbProjectQueryDraft = (projectId: string, environment: string | null, sql: string | null = null) =>
-  invoke<string>('db_project_query_draft', { projectId, environment, sql })
+export const dbProjectQueryDraft = (projectId: string, connectionId: string, sql: string | null = null) =>
+  invoke<string>('db_project_query_draft', { projectId, environment: null, connectionId, sql })

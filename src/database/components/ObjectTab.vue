@@ -64,7 +64,7 @@ onActivated(() => tabCommands.set(props.tabId, { refresh: () => void load(true) 
     </div>
     <div v-else-if="empty" class="kd-empty">
       <h3>{{ title }} has no tables yet</h3>
-      <p v-if="conn?.source === 'project'">This database belongs to {{ conn.projectName }}. Run its migrations from Kova or a terminal, then press F5.</p>
+      <p v-if="conn?.source === 'linked'">This database belongs to {{ conn.projectName }}. Run its migrations from Kova or a terminal, then press F5.</p>
       <p v-else>Create tables with your migrations or another tool, then press F5.</p>
     </div>
     <template v-else>

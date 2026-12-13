@@ -6,13 +6,15 @@ import { registerDatabaseGuard } from '@/composables/useUnsavedGuard'
 import { openEditor } from '@/editor/api'
 import type { Project } from '@/types/mise'
 import {
-  asDbError, dbDatabaseTables, dbLock, dbProjectDatabaseClose, dbProjectDatabaseExplain, dbProjectDatabaseModel,
+  dbConnections, type Connection, asDbError, dbDatabaseTables, dbLock, dbProjectDatabaseClose, dbProjectDatabaseExplain, dbProjectDatabaseModel,
   dbProjectDatabasePrepare, dbProjectDatabaseUnlock, dbProjectDatabaseWindow, dbProjectQueryDraft, dbQueryHistory, dbTree,
   type PlanNode, type ProjectDatabase, type QueryHistoryEntry, type QueryPlan, type TableRef, type TreeNode,
 } from '@/database/api'
 import { address, kindLabel } from '@/database/connections'
 import { errorMessage, tableId, tableName } from '@/database/databaseTools'
 import { closeDialog, confirm, connect, db, refreshLock, tabCommands, toast, writesLocked, type Tab } from '@/database/store'
+import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+import EnvLinkDialog from '@/database/components/EnvLinkDialog.vue'
 import TableTab from '@/database/components/TableTab.vue'
 import QueryTab from '@/database/components/QueryTab.vue'
 import StructureTab from '@/database/components/StructureTab.vue'
@@ -27,10 +29,21 @@ import { loadQueryPreferences, queryPreferences } from '@/database/queryState'
 import { indexCandidate } from '@/database/queryIndex'
 import { projectExplain } from '@/database/projectExplain'
 
-const props = defineProps<{ project: Project; defaultEnvironment: string | null }>()
+const props = defineProps<{ project: Project }>()
 const emit = defineEmits<{ environment: []; inspector: [] }>()
-const environment = ref(props.defaultEnvironment ?? '')
-const storeName = ref<ProjectDatabase['stores'][number] | null>(null)
+const links = shallowRef<Connection[]>([])
+const connectionId = ref('')
+const adding = ref(false)
+let stopLinks: UnlistenFn | undefined
+async function listLinks() {
+  const projectId = props.project.id
+  const all = await dbConnections()
+  if (projectId === props.project.id && !closed) links.value = all.filter(c => c.link?.projectId === projectId)
+}
+async function linked(c: Connection) {
+  adding.value = false
+  await switchTarget(c.id)
+}
 const profile = shallowRef<ProjectDatabase | null>(null)
 const connection = computed(() => profile.value?.connection)
 const database = computed(() => connection.value?.kind === 'sqlite' ? 'main' : connection.value?.database ?? '')
@@ -45,20 +58,20 @@ const loading = ref(false)
 const awaitingConnection = ref(false)
 const history = ref<QueryHistoryEntry[] | null>(null)
 let draftTimer: ReturnType<typeof setTimeout> | undefined
-let draftPending: { projectId: string; environment: string | null; sql: string } | undefined
+let draftPending: { projectId: string; connectionId: string; sql: string } | undefined
 let draftWrite: Promise<unknown> = Promise.resolve()
 
 function flushDraft(): Promise<unknown> {
   if (draftTimer) clearTimeout(draftTimer)
   const pending = draftPending
   draftPending = undefined
-  if (pending) draftWrite = draftWrite.catch(() => {}).then(() => dbProjectQueryDraft(pending.projectId, pending.environment, pending.sql)).catch((cause) => {
+  if (pending) draftWrite = draftWrite.catch(() => {}).then(() => dbProjectQueryDraft(pending.projectId, pending.connectionId, pending.sql)).catch((cause) => {
     if (!closed) unlockError.value = asDbError(cause).message
   })
   return draftWrite
 }
 function saveDraft(sql: string): void {
-  draftPending = { projectId: props.project.id, environment: environment.value || null, sql }
+  draftPending = { projectId: props.project.id, connectionId: connectionId.value, sql }
   if (draftTimer) clearTimeout(draftTimer)
   draftTimer = setTimeout(() => { void flushDraft() }, 300)
 }
@@ -142,7 +155,7 @@ async function connectTarget(): Promise<void> {
   if (!db.connections.some((item) => item.id === conn.id)) db.connections = [...db.connections, conn]
   try {
     if (!(await connect(conn.id))) {
-      if (token === generation) error.value = db.live[conn.id]?.error?.message ?? 'Could not connect to this environment.'
+      if (token === generation) error.value = db.live[conn.id]?.error?.message ?? 'Could not open this connection.'
       return
     }
     if (closed || token !== generation) { dispose(conn.id); return }
@@ -153,7 +166,7 @@ async function connectTarget(): Promise<void> {
     } else if (conn.kind !== 'redis') {
       const [entries, draft] = await Promise.all([
         dbDatabaseTables({ connectionId: conn.id, database: database.value }, true),
-        flushDraft().then(() => dbProjectQueryDraft(props.project.id, environment.value || null)).catch(() => ''),
+        flushDraft().then(() => dbProjectQueryDraft(props.project.id, connectionId.value)).catch(() => ''),
       ])
       if (token === generation) {
         tables.value = entries
@@ -177,7 +190,11 @@ async function prepare(review = false): Promise<void> {
   error.value = ''
   loading.value = true
   try {
-    const result = await dbProjectDatabasePrepare(props.project.id, environment.value || null, storeName.value)
+    await listLinks()
+    if (token !== generation || closed) return
+    if (!links.value.some(c => c.id === connectionId.value)) connectionId.value = links.value[0]?.id ?? ''
+    if (!connectionId.value) return
+    const result = await dbProjectDatabasePrepare(props.project.id, connectionId.value)
     if (token !== generation || closed) { if (result.connection) dispose(result.connection.id); return }
     profile.value = result
     if (!result.connection) return
@@ -217,7 +234,7 @@ const queryRevision = ref(0)
 const childKey = computed(() => active.value?.kind === 'query' ? active.value.id + '/' + queryRevision.value : active.value?.id)
 
 async function askSwitch(): Promise<boolean> {
-  if (db.dialog || unlockedDialog.value || closed) return false
+  if (adding.value || db.dialog || unlockedDialog.value || closed) return false
   const id = connection.value?.id
   if (!id) return true
   const commands = [...tabCommands].filter(([key]) => key.startsWith(id + '/')).map(([, value]) => value)
@@ -238,13 +255,12 @@ async function askSwitch(): Promise<boolean> {
 
 registerDatabaseGuard(askSwitch)
 
-async function switchTarget(nextEnv: string, nextStore: ProjectDatabase['stores'][number] | null): Promise<void> {
+async function switchTarget(nextId: string): Promise<void> {
   switching.value = true
   try {
     if (!(await askSwitch())) return
     void flushDraft()
-    environment.value = nextEnv
-    storeName.value = nextStore
+    connectionId.value = nextId
     section.value = 'data'
     await prepare(true)
   } finally { switching.value = false }
@@ -299,7 +315,7 @@ async function runExplain(): Promise<void> {
 }
 
 function shortcuts(event: KeyboardEvent): void {
-  if (unlockedDialog.value || db.dialog) return
+  if (adding.value || unlockedDialog.value || db.dialog) return
   const current = active.value
   const commands = current && tabCommands.get(current.id)
   if (!commands) return
@@ -323,12 +339,23 @@ watch(table, async (item, _, onCleanup) => {
   if (current) model.value = found
 })
 watch(() => props.project.id, () => {
-  environment.value = props.defaultEnvironment ?? ''
-  storeName.value = null
+  adding.value = false
+  connectionId.value = ''
+  links.value = []
   section.value = 'data'
   void prepare()
 }, { immediate: true })
+void listen<string>('kova-db-links-changed', async ({ payload }) => {
+  try {
+    await listLinks()
+    if (closed || adding.value || switching.value || loading.value) return
+    if (payload === connectionId.value || (!connectionId.value && links.value.length)) {
+      await switchTarget(connectionId.value)
+    }
+  } catch (cause) { toast(asDbError(cause).message) }
+}).then(stop => { if (closed) stop(); else stopLinks = stop }).catch(() => {})
 onBeforeUnmount(() => {
+  stopLinks?.()
   closed = true
   if (explainRequest.value) projectExplain.value = null
   invalidate()
@@ -338,20 +365,15 @@ void loadQueryPreferences()
 
 <template>
   <section class="kova-db project-db" aria-label="Project database" @keydown="shortcuts">
+    <EnvLinkDialog v-if="adding" :project-id="project.id" @saved="linked" @close="adding = false" />
     <header class="dq-toolbar">
-      <label>Environment
-        <select class="kd-input" :value="environment" :disabled="switching || loading"
-          @change="(event) => { const select = event.target as HTMLSelectElement; const name = select.value; select.value = environment; void switchTarget(name, storeName) }">
-          <option value="">Default</option>
-          <option v-for="entry in project.envs" :key="entry.name">{{ entry.name }}</option>
+      <label v-if="links.length">Connection
+        <select class="kd-input" :title="connection?.name" :value="connectionId" :disabled="switching || loading"
+          @change="(event) => { const select = event.target as HTMLSelectElement; const id = select.value; select.value = connectionId; void switchTarget(id) }">
+          <option v-for="entry in links" :key="entry.id" :value="entry.id">{{ entry.name }}</option>
         </select>
       </label>
-      <label v-if="profile?.stores.length">Store
-        <select class="kd-input" :value="loadedStore" :disabled="switching || loading"
-          @change="(event) => { const select = event.target as HTMLSelectElement; const name = select.value as ProjectDatabase['stores'][number]; select.value = loadedStore; void switchTarget(environment, name) }">
-          <option v-for="name in profile.stores" :key="name" :value="name">{{ { sql: 'SQL', redis: 'Redis', mongodb: 'MongoDB' }[name] }}</option>
-        </select>
-      </label>
+      <button type="button" class="kd-btn sm" :disabled="switching || loading" @click="adding = true">Add connection from env…</button>
       <span v-if="connection" class="kd-help" :title="address(connection)">{{ kindLabel(connection.kind) }} · {{ address(connection) }}</span>
       <span v-if="profile?.remote" class="kd-tag warn">Remote</span>
       <span v-if="profile?.guarded" class="kd-tag" :class="{ err: locked }">{{ locked ? 'Read-only' : 'Writes allowed for this tab' }}</span>
@@ -371,12 +393,11 @@ void loadQueryPreferences()
       <button type="button" class="kd-btn sm pri" @click="connectTarget">Connect to {{ profile?.environment }}</button>
       <span v-if="profile?.remote" class="kd-help">This host is outside Kova.</span>
     </div>
-    <p v-else-if="loading" class="dq-summary" role="status">Connecting to {{ environment || 'Default' }}…</p>
+    <p v-else-if="loading" class="dq-summary" role="status">Loading connection…</p>
     <div v-else-if="error" class="dq-notice" role="alert">
       <p>{{ error }}</p><button type="button" class="kd-btn sm" @click="connection ? connectTarget() : prepare()">Try again</button>
-      <button v-if="environment" type="button" class="kd-btn sm quiet" @click="switchTarget('', null)">Back to Default</button>
     </div>
-    <p v-else-if="!connection" class="dq-summary">No supported database is configured. Open Environment to add connection settings.</p>
+    <p v-else-if="!connection" class="dq-summary">No database linked to this project</p>
     <template v-else>
       <div v-if="loadedStore === 'sql'" class="dq-toolbar">
         <button v-for="view in ['data', 'query', 'structure'] as const" :key="view" type="button" class="kd-btn sm"
@@ -420,7 +441,7 @@ void loadQueryPreferences()
     <p v-if="db.toast" class="dq-summary" role="status">{{ db.toast.text }}</p>
     <Modal v-if="history" title="Project query history" @close="history = null">
       <div class="kd-dbody">
-        <p v-if="!history.length">No queries for this environment.</p>
+        <p v-if="!history.length">No queries for this connection.</p>
         <div v-for="(entry, index) in history.slice(0, 100)" :key="index" class="dq-toolbar">
           <code>{{ entry.sql }}</code><button type="button" class="kd-btn sm" @click="useSql(entry.sql); history = null">Open query</button>
         </div>
@@ -431,7 +452,7 @@ void loadQueryPreferences()
         <label class="kd-f">Type {{ profile?.environment }} to continue
           <input v-model="confirmation" class="kd-input" data-autofocus autocomplete="off" />
         </label>
-        <p class="kd-help">Permission ends when this tab closes or you switch environments.</p>
+        <p class="kd-help">Permission ends when this tab closes or you switch connections.</p>
         <p v-if="unlockError" role="alert">{{ unlockError }}</p>
         <button type="submit" class="kd-btn sm danger" :disabled="confirmation !== profile?.environment">Allow writes</button>
       </form>

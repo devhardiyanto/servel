@@ -102,44 +102,40 @@ export function address(c: Pick<Connection, 'kind' | 'host' | 'port' | 'database
   return c.port ? `${c.host}:${c.port}` : c.host
 }
 
-export interface ConnGroup { id: string; label: string; hint: string; items: Connection[] }
+export interface ConnGroup { projectId?: string; id: string; label: string; hint: string; items: Connection[] }
 
 const byName = (a: Connection, b: Connection) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true })
 
-/** Urutan env project: `.env` (Default) dulu, lalu nama env. */
-function envRank(c: Connection): string {
-  const f = c.envFile ?? '.env'
-  return f === '.env' ? '' : f
-}
+export type GroupMode = 'project' | 'folder' | 'type'
 
-/**
- * Kelompok sidebar: `Kova projects` (dari .env) dulu, lalu grup bernama,
- * lalu `Saved`, lalu `Imported`. Grup kosong tidak ditampilkan.
- */
-export function groupConnections(list: Connection[]): ConnGroup[] {
-  const projects = list.filter((c) => c.source === 'project').sort((a, b) =>
-    (a.projectName ?? a.name).localeCompare(b.projectName ?? b.name, undefined, { sensitivity: 'base' }) || envRank(a).localeCompare(envRank(b)) || byName(a, b))
-  const named = new Map<string, Connection[]>()
-  const saved: Connection[] = []
-  const imported: Connection[] = []
+export function groupConnections(list: Connection[], mode: GroupMode = 'project'): ConnGroup[] {
+  const groups = new Map<string, ConnGroup>()
   for (const c of list) {
-    if (c.source === 'project') continue
-    const g = c.group?.trim()
-    if (g && g !== 'Saved' && g !== 'Imported' && g !== 'Kova projects') {
-      if (!named.has(g)) named.set(g, [])
-      named.get(g)!.push(c)
-    } else if (g === 'Imported' || (!g && c.source === 'import')) imported.push(c)
-    else saved.push(c)
+    const projectId = mode === 'project' ? c.link?.projectId ?? c.projectId ?? undefined : undefined
+    const folder = mode === 'folder' ? c.group?.trim() : ''
+    const imported = folder === 'Imported' || (!folder && c.source === 'import')
+    let label = imported ? 'Imported' : 'Saved'
+    let id = label.toLowerCase()
+    if (mode === 'type') {
+      label = kindLabel(c.kind)
+      id = 'type:' + c.kind
+    } else if (projectId) {
+      label = c.projectName || 'Missing project'
+      id = 'project:' + projectId
+    } else if (folder && folder !== 'Saved' && folder !== 'Imported') {
+      label = folder
+      id = 'folder:' + folder
+    }
+    if (!groups.has(id)) groups.set(id, { id, label, items: [], hint: '', projectId })
+    groups.get(id)!.items.push(c)
   }
-  const out: ConnGroup[] = []
-  if (projects.length) out.push({ id: 'projects', label: 'Kova projects', hint: 'from .env', items: projects })
-  for (const g of [...named.keys()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))) {
-    const items = named.get(g)!.sort(byName)
-    out.push({ id: `g:${g}`, label: g, hint: String(items.length), items })
+  const rank = (g: ConnGroup) => g.id === 'saved' ? 1 : g.id === 'imported' ? 2 : 0
+  const result = [...groups.values()].sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label))
+  for (const g of result) {
+    g.items.sort(byName)
+    g.hint = g.projectId ? 'project' : String(g.items.length)
   }
-  if (saved.length) out.push({ id: 'saved', label: 'Saved', hint: String(saved.length), items: saved.sort(byName) })
-  if (imported.length) out.push({ id: 'imported', label: 'Imported', hint: String(imported.length), items: imported.sort(byName) })
-  return out
+  return result
 }
 
 /** Koneksi yang terakhir dipakai, terbaru dulu (kartu Recent di Welcome). */
@@ -153,10 +149,10 @@ export function matchesConnection(c: Connection, query: string): boolean {
   return [c.name, c.host, c.database, c.projectName ?? '', c.user].some((s) => s.toLowerCase().includes(q))
 }
 
-/** Grup yang bisa dipilih di form (selain Kova projects yang otomatis). */
+/** Grup yang bisa dipilih di form. */
 export function groupNames(list: Connection[]): string[] {
   const set = new Set<string>(['Saved'])
-  for (const c of list) if (c.source !== 'project' && c.group?.trim()) set.add(c.group.trim())
+  for (const c of list) if (c.group?.trim()) set.add(c.group.trim())
   return [...set].sort((a, b) => (a === 'Saved' ? -1 : b === 'Saved' ? 1 : a.localeCompare(b)))
 }
 

@@ -7,6 +7,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import type { CellValue, Column, Sort } from '../api'
 import { alignRight, cellKind, cellText, editText, needsViewer, parseInput } from '../cells'
+import type { MarkedCells, SearchCell } from '../tableSearch'
 import { selectGridRow } from '../gridSelection'
 import { isDeleted, pendingValue, type EditBuffer } from '../editBuffer'
 
@@ -21,6 +22,7 @@ const props = defineProps<{
   readOnly: boolean
   offset: number
   hidden: string[]
+  marks?: MarkedCells
   focusColumn?: string
   preview?: { deleted: boolean; updated: string[] }
 }>()
@@ -237,7 +239,34 @@ watch(() => [props.focusColumn, props.columns.length] as const, ([fc]) => {
 watch(() => props.rows, () => { editing.value = null })
 watch([() => props.rows, () => props.buffer.inserts.length], () => { rowAnchor = null })
 
+function searchCells(names: string[]): SearchCell[] {
+  const cells: SearchCell[] = []
+  const included = new Set(names)
+  view.value.forEach((vr, row) => {
+    if (vr.deleted) return
+    cols.value.forEach(({ c, i }, col) => {
+      if (!included.has(c.name)) return
+      const { value } = cellState(vr, i)
+      if (value === null || (typeof value === 'object' && 'binary' in value)) return
+      cells.push({ row, col, name: c.name, text: cellText(value), editable: canEdit(vr, i) && !needsViewer(value) })
+    })
+  })
+  return cells
+}
+
+function replaceCells(cells: SearchCell[]) {
+  for (const cell of cells) {
+    const vr = view.value[cell.row]
+    const column = cols.value[cell.col]
+    if (vr && column && column.c.name === cell.name && canEdit(vr, column.i)) {
+      emit('edit', vr.ref, cell.name, parseInput(cell.text, column.c))
+    }
+  }
+}
+
 defineExpose({
+  searchCells, replaceCells,
+  revealMatch: () => root.value?.querySelector('mark.current')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }),
   cellValue: (row: number, col: number) => view.value[row] ? cellState(view.value[row], col).value : undefined,
   focus: () => focusCell(active.value ?? { row: 0, col: 0 }),
   editAt: (pos: CellPos) => { focusCell(pos); startEdit(pos) },
@@ -285,6 +314,9 @@ defineExpose({
               <template v-for="s in [cellState(vr, x.i)]" :key="0">
                 <span v-if="s.changed" class="old">{{ cellText(s.old) }}</span>
                 <span v-if="s.unset" class="def">{{ x.c.autoIncrement ? 'auto' : x.c.default !== null ? 'default' : 'NULL' }}</span>
+                <span v-else-if="marks?.has(ri + ':' + ci)" :class="cellKind(s.value)">
+                  <template v-for="(part, i) in marks.get(ri + ':' + ci)" :key="i"><mark v-if="part.hit" :class="{ current: part.current }">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
+                </span>
                 <span v-else :class="cellKind(s.value)">{{ cellText(s.value) }}</span>
                 <span v-if="s.changed" class="sr-only"> (changed)</span>
               </template>
@@ -297,6 +329,8 @@ defineExpose({
 </template>
 
 <style scoped>
+mark { color: var(--text); background: color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 2px; }
+mark.current { outline: 2px solid var(--accent); outline-offset: 1px; }
 .dg-wrap { flex: 1; min-height: 0; overflow: auto; }
 .dg { border-collapse: separate; border-spacing: 0; font: 12px var(--font-mono); min-width: 100%; }
 .dg th { position: sticky; top: 0; z-index: 2; text-align: left; font: 600 12px var(--font-sans); color: var(--text); padding: 5px 10px 4px; border-bottom: 1px solid var(--border-strong); border-right: 1px solid var(--border); white-space: nowrap; background: var(--surface); cursor: pointer; user-select: none; }

@@ -2,7 +2,7 @@
 // tab, kunci production, dialog, dan toast. Satu jendela = satu modul.
 import { reactive } from 'vue'
 import {
-  asDbError, dbConnect, dbConnections, dbDisconnect, dbLock, dbLockState, dbSearchObjects, dbTestConnection, dbTree, dbUnlock,
+  type Filter, dbEnvTest, dbDeleteConnection, dbDuplicateConnection, asDbError, dbConnect, dbConnections, dbDisconnect, dbLock, dbLockState, dbSearchObjects, dbTestConnection, dbTree, dbUnlock,
   type Connection, type DatabaseTarget, type DbError, type LockState, type SshHost, type ObjectHit, type TableRef, type TestResult, type TreeNode,
 } from './api'
 import { hasObjectTree, inputFrom, isBrowsable } from './connections'
@@ -14,7 +14,7 @@ import { invalidateCompletion } from './queryState'
 export type LiveStatus = 'idle' | 'connecting' | 'connected' | 'error'
 export interface Live { status: LiveStatus; serverVersion: string | null; error: DbError | null; test: TestResult | null; testing: boolean }
 
-export type TabKind = 'welcome' | 'connection' | 'object' | 'table' | 'search' | 'query' | 'structure' | 'diagram' | 'settings' | 'redis' | 'mongo' | DatabaseTool
+export type TabKind = 'findData' | 'welcome' | 'connection' | 'object' | 'table' | 'search' | 'query' | 'structure' | 'diagram' | 'settings' | 'redis' | 'mongo' | DatabaseTool
 const databaseTools = {
   schemaDiff: 'Schema diff',
   dataCompare: 'Data compare',
@@ -31,6 +31,8 @@ export interface Tab {
   /** Tab `object`: path node di pohon (database, schema, grup). */
   path?: string[]
   table?: TableRef
+  foundText?: string
+  foundFilters?: Filter[]
   embedded?: boolean
   toolSource?: DatabaseTarget
   toolTarget?: DatabaseTarget
@@ -53,6 +55,7 @@ export interface NodeState { loading: boolean; items: TreeNode[] | null; error: 
 export type FormSection = 'general' | 'ssl' | 'tunnel' | 'advanced'
 export type Dialog =
   | { kind: 'new' }
+  | { kind: 'env'; projectId?: string; existing?: Connection }
   | { kind: 'edit'; connId: string; section: FormSection }
   | { kind: 'import' }
   | { kind: 'unlock'; connId: string; resolve: (ok: boolean) => void }
@@ -211,7 +214,7 @@ export async function diagnose(id: string): Promise<void> {
   if (!c) return
   setLive(id, { testing: true })
   try {
-    const test = await dbTestConnection(inputFrom(c), { password: null, tunnelSecret: null })
+    const test = c.link ? await dbEnvTest(inputFrom(c), c.link) : await dbTestConnection(inputFrom(c), { password: null, tunnelSecret: null })
     setLive(id, { test })
   } catch {
     // Tes gagal dijalankan: pesan error sambung tetap tampil.
@@ -234,6 +237,15 @@ export async function disconnect(id: string): Promise<void> {
 /** Pilih koneksi dari luar (event `kova-db-select`, `?conn=`): buka dan sambungkan. */
 export async function selectConnection(id: string): Promise<void> {
   if (!connById(id)) await loadConnections()
+  if (id.startsWith('project:')) {
+    const projectId = id.slice('project:'.length)
+    const linked = db.connections.find(c => c.link?.projectId === projectId)
+    if (!linked) {
+      db.dialog = { kind: 'env', projectId }
+      return
+    }
+    id = linked.id
+  }
   if (!connById(id)) {
     toast('That connection is no longer in Kova Database. Refresh the list.')
     return
@@ -311,6 +323,14 @@ export function openStructure(connId: string, table: TableRef, suggestedIndex?: 
 }
 
 let toolNumber = 0
+export function openFoundRows(connId: string, table: TableRef, foundText: string, foundFilters: Filter[]): void {
+  openTab({ id: 'found:' + ++toolNumber, kind: 'table', title: table.name, connId, table, foundText, foundFilters })
+}
+
+export function openFindData(connId = currentConn()?.id ?? null, database = ''): void {
+  openTab({ id: 'find:' + ++toolNumber, kind: 'findData', title: 'Find data', connId, path: database ? [database] : [] })
+}
+
 export function openDatabaseTool(kind: DatabaseTool, source?: DatabaseTarget | null, target?: DatabaseTarget | null, table?: TableRef): void {
   openTab({ id: `db-tool:${++toolNumber}`, kind, title: databaseTools[kind], connId: null,
     toolSource: source ?? undefined, toolTarget: target ?? undefined, table })
@@ -375,8 +395,46 @@ export function closeDialog(): void {
   if (d && (d.kind === 'confirm' || d.kind === 'unlock')) d.resolve(false)
 }
 
+function connectionBusy(id: string): boolean {
+  const busy = db.tabs.some(t => t.connId === id && (db.pending[t.id] || tabCommands.get(t.id)?.pending?.() || tabCommands.get(t.id)?.running?.()))
+  if (busy) toast('Finish running operations and save or discard your changes first.')
+  return busy
+}
+
+export async function duplicate(c: Connection): Promise<void> {
+  try {
+    const copy = await dbDuplicateConnection(c.id)
+    db.connections.push(copy)
+    db.selected = nodeId(copy.id, [])
+    editConnection(copy.id)
+  } catch (e) {
+    toast(`Couldn't duplicate ${c.name}: ${asDbError(e).message}`)
+  }
+}
+
+export async function remove(c: Connection): Promise<void> {
+  if (connectionBusy(c.id)) return
+  const ok = await confirm({
+    title: `Remove ${c.name}?`,
+    body: c.link ? 'This removes the link from Kova. The env source and the database stay unchanged.' : 'The connection and its saved password are removed from Kova Database. The database itself is not touched.',
+    action: 'Remove connection', danger: true,
+  })
+  if (!ok) return
+  try {
+    await dbDeleteConnection(c.id)
+    for (const t of db.tabs.filter((t) => t.connId === c.id)) await closeTab(t.id)
+    await loadConnections()
+    toast(`Removed ${c.name}.`)
+  } catch (e) {
+    toast(`Couldn't remove ${c.name}: ${asDbError(e).message}`)
+  }
+}
+
 export function editConnection(connId: string, section: FormSection = 'general'): void {
-  db.dialog = { kind: 'edit', connId, section }
+  const existing = connById(connId)
+  if (existing?.link) {
+    if (!connectionBusy(connId)) db.dialog = { kind: 'env', projectId: existing.link.projectId, existing }
+  } else db.dialog = { kind: 'edit', connId, section }
 }
 
 // --- kunci production ---------------------------------------------------------
