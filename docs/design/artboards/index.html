@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <link rel="icon" href="data:," />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Kova · Artboard Review</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #101216;
+        color: #e9edf4;
+        font:
+          14px Inter,
+          system-ui,
+          sans-serif;
+        display: flex;
+        height: 100dvh;
+      }
+      button,
+      input,
+      a {
+        color: inherit;
+        font: inherit;
+      }
+      button,
+      a {
+        background: none;
+        border: 0;
+        cursor: pointer;
+        border-radius: 6px;
+        text-decoration: none;
+        padding: 7px 10px;
+      }
+      button:hover,
+      a:hover {
+        background: #2b313d;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      aside {
+        width: 270px;
+        background: #191c22;
+        border-right: 1px solid #323741;
+        display: flex;
+        flex-direction: column;
+        flex: none;
+      }
+      header,
+      nav,
+      footer,
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .brand,
+      header {
+        height: 62px;
+        flex: none;
+        padding: 0 16px;
+        border-bottom: 1px solid #30353d;
+      }
+      .brand {
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .brand svg {
+        width: 28px;
+      }
+      .brand small {
+        font-size: 13px;
+        font-weight: 400;
+        color: #abb5c4;
+      }
+      input {
+        margin: 16px 14px 6px;
+        background: #101318;
+        border: 1px solid #373e49;
+        border-radius: 7px;
+        padding: 10px;
+      }
+      #list {
+        overflow: auto;
+        padding: 0 10px 18px;
+        scrollbar-width: thin;
+      }
+      h3 {
+        color: #9caaba;
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        margin: 22px 8px 7px;
+      }
+      #list button {
+        display: flex;
+        gap: 9px;
+        text-align: left;
+        width: 100%;
+        padding: 9px 8px;
+        line-height: 1.4;
+      }
+      code {
+        color: #8bc9ef;
+        min-width: 50px;
+        font: 13px/1.55 monospace;
+      }
+      button.active {
+        background: #253b4c;
+        color: #b8e7ff;
+      }
+      main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      header,
+      footer {
+        background: #191c22;
+      }
+      header b {
+        white-space: nowrap;
+      }
+      nav {
+        background: #0f1116;
+        padding: 3px;
+        gap: 2px;
+        margin: auto;
+      }
+      footer {
+        padding: 8px 16px;
+        justify-content: space-between;
+        border-top: 1px solid #313640;
+        flex-wrap: wrap;
+        color: #bbc6d4;
+      }
+      #stage {
+        overflow: auto;
+        flex: 1;
+        padding: 18px;
+        background: radial-gradient(#292e36 1px, transparent 1px) 0 0/18px 18px;
+      }
+      #sheet {
+        margin: auto;
+        overflow: hidden;
+        box-shadow: 0 4px 20px #0006;
+        outline: 1px solid #343b46;
+      }
+      #sheet > div {
+        display: block;
+        border: 0;
+        transform-origin: 0 0;
+      }
+      #guide {
+        color: #bcd9e9;
+        line-height: 1.5;
+        padding: 10px 18px;
+        background: #172732;
+      }
+      #guide a {
+        color: #83d3ff;
+        text-decoration: underline;
+      }
+      #zoom {
+        min-width: 56px;
+      }
+      body.fold aside,
+      [hidden] {
+        display: none !important;
+      }
+      #menu {
+        font-size: 19px;
+      }
+      #pos {
+        font-variant-numeric: tabular-nums;
+      }
+      #prev,
+      #next {
+        font-size: 20px;
+      }
+      footer span {
+        display: flex;
+        align-items: center;
+      }
+      #stage[aria-busy='true']::before {
+        content: 'Memuat artboard…';
+        color: #bbc6d4;
+      }
+      #notice {
+        position: fixed;
+        bottom: 60px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #c7eaff;
+        color: #102638;
+        border-radius: 7px;
+        padding: 10px 18px;
+      }
+      @media (max-width: 800px) {
+        aside {
+          position: absolute;
+          z-index: 2;
+          height: 100%;
+          width: min(82%, 300px);
+          box-shadow: 6px 0 20px #0009;
+        }
+        header {
+          padding: 0 5px;
+          gap: 3px;
+        }
+        header a,
+        .wide {
+          display: none;
+        }
+        #stage {
+          padding: 5px;
+        }
+        footer {
+          padding: 4px;
+        }
+        button {
+          padding: 7px;
+        }
+        #guide {
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <aside id="sidebar">
+      <div class="brand">
+        <svg viewBox="0 0 28 28">
+          <rect width="28" height="28" rx="6" fill="#313845" />
+          <path d="M9 6v16M9 15l10-9" stroke="white" stroke-width="2.4" />
+          <path d="M13 12l7 10" stroke="#76cefa" stroke-width="2.4" /></svg
+        >Kova <small>Artboard Review</small>
+      </div>
+      <input id="search" type="search" placeholder="Cari layar atau ID…" aria-label="Cari artboard" />
+      <div id="list"></div>
+    </aside>
+    <main>
+      <header>
+        <button id="menu" aria-controls="sidebar" aria-label="Daftar artboard">☰</button><b id="id"></b>
+        <nav aria-label="Mode tampilan">
+          <button id="original">Artboard</button><button id="demo">Simulasi</button>
+        </nav>
+        <a id="source" target="_blank">GitHub</a><button id="minus" aria-label="Perkecil">−</button
+        ><button id="zoom" title="Sesuaikan lebar"></button><button id="plus" aria-label="Perbesar">+</button>
+      </header>
+      <div id="guide"></div>
+      <section id="stage">
+        <div id="sheet"></div>
+        <p id="error" role="alert" hidden></p>
+      </section>
+      <footer>
+        <span
+          ><button id="prev" aria-label="Sebelumnya">‹</button><span id="pos"></span
+          ><button id="next" aria-label="Berikutnya">›</button></span
+        ><span id="mode"></span
+        ><a class="wide" target="_blank" href="https://github.com/devhardiyanto/servel/tree/main/docs/design"
+          >main</a
+        >
+      </footer>
+    </main>
+    <div id="notice" role="status" hidden></div>
+    <!-- offline bundle -->
+    <script src="review/catalog.js"></script>
+    <script src="review/viewer.js"></script>
+    <script src="review/demo.js"></script>
+  </body>
+</html>
