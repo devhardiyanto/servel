@@ -9,8 +9,8 @@ Salinan statis artboard dari canvas desain Kova, untuk rujukan saat mengerjakan 
 | No. | ID | Interaksi dengan data contoh |
 |---|---|---|
 | 1 | [KD-C7](artboards/KD-C7.html) | Pilih sumber env dan blok baris dengan seret, Shift + klik atau Shift + panah. |
-| 2 | [KD-C8](artboards/KD-C8.html) | Cocokkan key, pilih tipe, beri nama dan coba Test connection. |
-| 3 | [KD-C9](artboards/KD-C9.html) | Tinjau tautan project, buka Edit keys atau lanjut ke tabel lewat Connect. |
+| 2 | [KD-C8](artboards/KD-C8.html) | Coba Override, Change source, SSL, Tunnel / Proxy dan Save and connect. |
+| 3 | [KD-C9](artboards/KD-C9.html) | Tinjau tautan project, buka Edit connection langsung ke KD-C8 atau lanjut ke tabel lewat Connect. |
 | 4 | [KD-D5](artboards/KD-D5.html) | Cari `INV-004`, telusuri hasil dengan F3, lalu coba Replace dan Review changes. |
 | 5 | [KD-D6](artboards/KD-D6.html) | Cari `Credit` di beberapa tabel, coba Stop dan buka hasil invoices. |
 

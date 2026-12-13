@@ -9,6 +9,8 @@ import { duplicate, remove, connById, connect, db, disconnect, editConnection, l
 
 const props = defineProps<{ connId: string }>()
 const conn = computed(() => connById(props.connId))
+const overrides = computed(() => Object.entries(conn.value?.link?.overrides ?? {})
+  .filter(([, value]) => value != null && value !== false).map(([name]) => name).join(', '))
 const st = computed(() => live(props.connId))
 const roots = computed(() => db.nodes[nodeId(props.connId, [])])
 
@@ -65,7 +67,8 @@ const source = computed(() => {
         <div class="kd-hl-row ct-keys"><span class="k">Keys</span><span class="kd-sp"></span>
           <code v-for="(key, index) in Object.values(conn.link.keys).filter(Boolean)" :key="index" class="kd-tag">{{ key }}</code>
         </div>
-        <div class="kd-hl-row"><span class="k">Values</span><span class="kd-sp"></span>Read from the source every time you connect.</div>
+        <div v-if="overrides" class="kd-hl-row"><span class="k">Local overrides</span><span class="kd-sp"></span>{{ overrides }}</div>
+        <div v-else class="kd-hl-row"><span class="k">Values</span><span class="kd-sp"></span>Read from the source every time you connect.</div>
         <div class="kd-hl-row"><span class="k">Production</span><span class="kd-sp"></span>{{ conn.production ? 'Yes · writes locked by default' : 'No' }}</div>
       </template>
       <div v-else class="kd-hl-row"><span class="k">Source</span><span class="kd-sp"></span><span class="v">{{ source }}</span></div>
@@ -80,7 +83,7 @@ const source = computed(() => {
       </div>
     </div>
     <div v-if="conn.link" class="kd-row ct-keys">
-      <button type="button" class="kd-btn sm" @click="editConnection(conn.id)">Edit keys…</button>
+      <button type="button" class="kd-btn sm" @click="editConnection(conn.id)">Edit connection…</button>
       <button type="button" class="kd-btn sm" @click="duplicate(conn)">Copy values to a saved connection</button>
       <button type="button" class="kd-btn sm danger" @click="remove(conn)">Remove from {{ conn.projectName || 'project' }}…</button>
     </div>

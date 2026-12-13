@@ -39,13 +39,27 @@ pub fn db_project_database_prepare(
     let mut connection = resolved.target.conn;
     let link = connection.link.as_ref().ok_or_else(not_found)?;
     let environment = link.source.name.clone();
-    let sources = crate::db::env_link::Block::read(&item, &link.source)?
+    let mut sources: Vec<_> = crate::db::env_link::Block::read(&item, &link.source)?
         .preview(&project_id, &link.source, std::slice::from_ref(&connection))
         .into_iter()
         .filter(|line| link.keys.names().any(|k| k == &line.key))
         .map(|line| project::SourceValue {
             key: line.key, source: environment.clone(), value: (!line.secret).then_some(line.value),
         }).collect();
+    let local = &link.overrides;
+    for (field, key, active) in [
+        ("Host", &link.keys.host, local.host.is_some()),
+        ("Port", &link.keys.port, local.port.is_some()),
+        ("Database", &link.keys.database, local.database.is_some()),
+        ("User", &link.keys.user, local.user.is_some()),
+        ("Password", &link.keys.password, local.password),
+    ] {
+        if !active { continue; }
+        sources.retain(|s| Some(&s.key) != key.as_ref());
+        sources.push(project::SourceValue {
+            key: field.into(), source: "Local override".into(), value: None,
+        });
+    }
     let history_id = connection.id.clone();
     connection.id = format!("{}{}", project::TAB_PREFIX, store::new_id());
     connection.production |= resolved.remote;

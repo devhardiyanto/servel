@@ -831,9 +831,22 @@ pub struct EnvKeys {
     pub url: Option<String>,
 }
 
+/// Nilai lokal yang dipilih pengguna. Password hanya berupa penanda keyring.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct EnvOverrides {
+    pub host: Option<String>,
+    pub port: Option<u16>,
+    pub database: Option<String>,
+    pub user: Option<String>,
+    pub password: bool,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EnvLink {
+    #[serde(default)]
+    pub overrides: EnvOverrides,
     pub project_id: String,
     pub source: EnvSource,
     pub keys: EnvKeys,

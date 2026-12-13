@@ -86,7 +86,8 @@ async fn open_target(app: &AppHandle, conn: Connection, steps: &mut Vec<TestStep
         if conn.kind == DbKind::Postgres {
             linked.target.conn.database = conn.database;
         }
-        return session::open_with_uri(linked.target, linked.mongo_uri.as_deref(), steps, None)
+        env_commands::credentials(app, &mut linked.target, Secrets::default()).await?;
+        return session::open_with_uri(linked.target, linked.mongo_uri.as_deref(), steps, trust)
             .await.map_err(|mut e| { e.detail = None; e });
     }
     let target = target(app, conn).await?;
@@ -138,7 +139,9 @@ fn resolve(app: &AppHandle, id: &str) -> DbResult<Connection> {
 /// Rahasia koneksi: project dari .env, tersimpan dari keyring.
 async fn target(app: &AppHandle, conn: Connection) -> DbResult<Target> {
     if conn.source == Source::Linked {
-        return Ok(env_commands::linked(&projects(app), conn)?.target);
+        let mut target = env_commands::linked(&projects(app), conn)?.target;
+        env_commands::credentials(app, &mut target, Secrets::default()).await?;
+        return Ok(target);
     }
     let id = conn.id.clone();
     let want_pw = conn.has_password;
@@ -275,7 +278,7 @@ pub async fn db_connection_save(app: AppHandle, state: State<'_, DbState>, input
     let list = store::load(&path)?;
     let prev = input.id.as_ref().and_then(|id| list.iter().find(|c| &c.id == id)).cloned();
     if prev.as_ref().is_some_and(|c| c.source == Source::Linked) {
-        return Err(DbError::new(DbErrorKind::Unsupported, "Use Edit keys to edit a linked connection."));
+        return Err(DbError::new(DbErrorKind::Unsupported, "Use Edit connection for linked settings."));
     }
     let id = prev.as_ref().map(|p| p.id.clone()).unwrap_or_else(store::new_id);
     let mut c = store::from_input(&input, id.clone(), Source::Saved, prev.as_ref());
@@ -321,10 +324,14 @@ pub async fn db_connection_delete(app: AppHandle, state: State<'_, DbState>, id:
     }
     let path = store::path(&app)?;
     let linked;
+    let has_local_secrets;
     {
         let _g = state.file.lock().unwrap_or_else(|e| e.into_inner());
         let mut list = store::load(&path)?;
-        linked = list.iter().any(|c| c.id == id && c.source == Source::Linked);
+        let previous = list.iter().find(|c| c.id == id).ok_or_else(not_found)?;
+        linked = previous.source == Source::Linked;
+        has_local_secrets = previous.link.as_ref().is_some_and(|l| l.overrides.password)
+            || previous.tunnel.as_ref().is_some_and(|t| t.has_secret);
         list.retain(|c| c.id != id);
         store::save(&path, &list)?;
     }
@@ -333,7 +340,7 @@ pub async fn db_connection_delete(app: AppHandle, state: State<'_, DbState>, id:
     if linked {
         use tauri::Emitter;
         let _ = app.emit("kova-db-links-changed", &id);
-        return Ok(());
+        if !has_local_secrets { return Ok(()); }
     }
     let kid = id.clone();
     blocking(move || {
@@ -380,7 +387,7 @@ pub async fn db_connection_test(app: AppHandle, input: ConnectionInput, secrets:
     let id = input.id.clone().unwrap_or_else(|| "test".into());
     let existing = input.id.as_ref().map(|i| resolve(&app, i)).transpose()?;
     if let Some(link) = existing.as_ref().and_then(|c| c.link.clone()) {
-        return env_commands::db_env_test(app, input, link).await;
+        return env_commands::db_env_test(app, input, link, Some(secrets), trust, tunnel_only).await;
     }
     let mut conn = store::from_input(&input, id, Source::Saved, existing.as_ref());
     if let Some(e) = &existing {
@@ -400,6 +407,10 @@ pub async fn db_connection_test(app: AppHandle, input: ConnectionInput, secrets:
         None => stored,
     };
     let t = Target { conn, password: pick(secrets.password, stored.password), tunnel_secret: pick(secrets.tunnel_secret, stored.tunnel_secret) };
+    test_target(t, None, tunnel_only, trust).await
+}
+
+async fn test_target(t: Target, uri: Option<&str>, tunnel_only: Option<bool>, trust: Option<SshHost>) -> DbResult<TestResult> {
     let mut steps = Vec::new();
     if tunnel_only == Some(true) {
         let ssh = t.conn.tunnel.as_ref().ok_or_else(|| DbError::new(DbErrorKind::Tunnel, "Enable the SSH tunnel first."))?;
@@ -410,7 +421,7 @@ pub async fn db_connection_test(app: AppHandle, input: ConnectionInput, secrets:
         steps.push(TestStep { step: "tunnel".into(), ok: result.is_ok(), ms: start.elapsed().as_millis() as u64 });
         return Ok(TestResult { ok: result.is_ok(), server_version: None, steps, error: result.err() });
     }
-    Ok(match session::open_with_uri(t, None, &mut steps, trust).await {
+    Ok(match session::open_with_uri(t, uri, &mut steps, trust).await {
         Ok(s) => {
             let v = s.version.clone();
             s.close().await;

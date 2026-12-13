@@ -230,7 +230,7 @@ function connMenu(c: Connection): MenuItem[] {
       : { label: 'Connect', run: () => { db.expanded[nodeId(c.id, [])] = true; openConnectionTab(c.id); void connect(c.id) } },
     { label: 'Disconnect', disabled: !on, run: () => disconnect(c.id) },
     { label: '', sep: true },
-    { label: c.link ? 'Edit keys…' : 'Edit connection…', run: () => editConnection(c.id) },
+    { label: 'Edit connection…', run: () => editConnection(c.id) },
     { label: c.link ? 'Copy values to a saved connection' : 'Duplicate', run: () => duplicate(c) },
     { label: 'Copy as URL', run: () => copyText(connectionUrl(c), 'Connection URL copied. It does not include the password.') },
   ]

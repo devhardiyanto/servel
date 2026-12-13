@@ -4,24 +4,38 @@
 // Password tidak pernah dibaca kembali dari keyring; kosong = tetap.
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { open as openDialog } from '@tauri-apps/plugin-dialog'
+import EnvMapping from './EnvMapping.vue'
 import Modal from './Modal.vue'
 import Icon from './Icon.vue'
 import TestSteps from './TestSteps.vue'
 import {
-  asDbError, dbSaveConnection, dbTestConnection, type Connection, type ConnectionInput, type DbError, type Secrets, type TestResult, type Tunnel,
+  asDbError, dbEnvSave, dbEnvTest, type EnvLink, type EnvLine, type SshHost, dbSaveConnection, dbTestConnection, type Connection, type ConnectionInput, type DbError, type Secrets, type TestResult, type Tunnel,
 } from '../api'
 import { COLORS, colorCss, groupNames, parseConnectionUrl, typeFor, validateInput } from '../connections'
 import { confirmSshHost, db, type FormSection } from '../store'
 
-const props = defineProps<{ initial: ConnectionInput; existing: Connection | null; section: FormSection; isNew: boolean }>()
-const emit = defineEmits<{ back: []; close: []; saved: [conn: Connection, connect: boolean] }>()
+const props = defineProps<{ initial: ConnectionInput; existing: Connection | null; section: FormSection; isNew: boolean; env?: { link: EnvLink; rows: EnvLine[]; pending?: Secrets } }>()
+const emit = defineEmits<{ back: []; changeSource: [input: ConnectionInput, link: EnvLink, pending: Secrets]; close: []; saved: [conn: Connection, connect: boolean] }>()
 
 const form = reactive<ConnectionInput>(JSON.parse(JSON.stringify(props.initial)) as ConnectionInput)
+const link = ref<EnvLink | undefined>(props.env && JSON.parse(JSON.stringify(props.env.link)))
+const autoTls = computed(() => !!link.value && ['redis', 'mongodb'].includes(form.kind))
+watch(() => form.kind, kind => {
+  if (kind === 'sqlite') {
+    form.tunnel = null
+    if (link.value) {
+      const { database, url } = link.value.keys
+      link.value.keys = { database, url }
+      link.value.overrides = { database: link.value.overrides?.database }
+    }
+  }
+  if (autoTls.value && form.tls === 'off') form.tls = 'prefer'
+}, { immediate: true })
 const tab = ref<FormSection>(props.section)
-const password = ref('')
+const password = ref(props.env?.pending?.password ?? '')
 const pwTouched = ref(false)
-const sshSecret = ref('')
-const sshTouched = ref(false)
+const sshSecret = ref(props.env?.pending?.tunnelSecret ?? '')
+const sshTouched = ref(props.env?.pending?.tunnelSecret != null)
 const url = ref('')
 const urlError = ref('')
 const newGroup = ref(false)
@@ -37,7 +51,17 @@ const showErrors = ref(false)
 const type = computed(() => typeFor(form.kind))
 const isFile = computed(() => form.kind === 'sqlite')
 const groups = computed(() => groupNames(db.connections))
-const invalid = computed(() => validateInput(form))
+const invalid = computed(() => {
+  if (!link.value) return validateInput(form)
+  const { overrides, keys } = link.value
+  if (form.kind === 'mongodb' && keys.url && (form.tunnel || Object.values(overrides ?? {}).some(v => v != null && v !== false))) {
+    return 'Map individual MongoDB fields before using SSH or overrides.'
+  }
+  if (!Object.values(keys).some(Boolean)) return 'Choose at least one environment key.'
+  if (overrides?.password && !password.value && !props.existing?.link?.overrides?.password) return 'Enter a password override.'
+  if (overrides?.port != null && (!Number.isInteger(overrides.port) || overrides.port < 1 || overrides.port > 65535)) return 'Port must be a number from 1 to 65535.'
+  return validateInput({ ...form, host: overrides?.host ?? 'env', database: overrides?.database ?? 'env', port: null })
+})
 const title = computed(() => (props.isNew ? `New ${type.value.label} connection` : `Edit ${props.existing?.name ?? form.name}`))
 
 const SECTIONS: { id: FormSection; label: string }[] = [
@@ -85,7 +109,8 @@ async function browseFile(): Promise<void> {
 }
 
 function secrets(): Secrets {
-  return { password: pwTouched.value ? password.value : null, tunnelSecret: sshTouched.value ? sshSecret.value : null }
+  const local = link.value?.overrides?.password ? password.value || null : null
+  return { password: link.value ? local : pwTouched.value ? password.value : null, tunnelSecret: sshTouched.value ? sshSecret.value : null }
 }
 
 function cleanInput(): ConnectionInput {
@@ -99,7 +124,7 @@ function invalidateTest(): void {
   testing.value = null
   saveError.value = null
 }
-watch([form, password, pwTouched, sshSecret, sshTouched, portText], invalidateTest, { deep: true, flush: 'sync' })
+watch([form, link, password, pwTouched, sshSecret, sshTouched, portText], invalidateTest, { deep: true, flush: 'sync' })
 onBeforeUnmount(invalidateTest)
 
 async function test(which: 'all' | 'tunnel'): Promise<void> {
@@ -110,11 +135,15 @@ async function test(which: 'all' | 'tunnel'): Promise<void> {
   try {
     const input = cleanInput()
     const credentials = secrets()
-    let response = await dbTestConnection(input, credentials, which === 'tunnel')
+    if (link.value && invalid.value) { showErrors.value = true; return }
+    const run = (trust?: SshHost) => link.value
+      ? dbEnvTest(input, link.value, credentials, which === 'tunnel', trust)
+      : dbTestConnection(input, credentials, which === 'tunnel', trust)
+    let response = await run()
     if (revision !== testRevision) return
     const host = response.error?.sshHost
     if (host && await confirmSshHost(host) && revision === testRevision) {
-      response = await dbTestConnection(input, credentials, which === 'tunnel', host)
+      response = await run(host)
     }
     if (revision === testRevision) result.value = response
   } catch (e) {
@@ -133,13 +162,19 @@ async function save(andConnect: boolean): Promise<void> {
   saving.value = true
   saveError.value = null
   try {
-    const c = await dbSaveConnection(cleanInput(), secrets())
+    const c = link.value ? await dbEnvSave(cleanInput(), link.value, secrets())
+      : await dbSaveConnection(cleanInput(), secrets())
     emit('saved', c, andConnect)
   } catch (e) {
     saveError.value = asDbError(e)
   } finally {
     saving.value = false
   }
+}
+
+function changeSource() {
+  if (!link.value || !props.env) return
+  emit('changeSource', cleanInput(), link.value, secrets())
 }
 
 const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
@@ -151,18 +186,20 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
 </script>
 
 <template>
-  <Modal :title="title" @close="emit('close')">
+  <Modal :title="title" :width="env ? '940px' : '760px'" @close="!saving && emit('close')">
     <template #lead>
-      <button v-if="isNew" type="button" class="kd-ib" aria-label="Back to types" title="Back to types" @click="emit('back')"><Icon name="back" /></button>
+      <button v-if="isNew && !env" type="button" class="kd-ib" aria-label="Back to types" title="Back to types" @click="emit('back')"><Icon name="back" /></button>
       <span class="cf-ini" aria-hidden="true">{{ type.initials }}</span>
     </template>
-    <template #head><span v-if="isNew" class="kd-help">Step 2 of 2</span></template>
+    <template #head>
+      <span class="kd-help">{{ env ? 'Environment · ' + env.link.source.name : 'Manual' }}{{ isNew ? ' · Step 2 of 2' : '' }}</span>
+    </template>
 
-    <div class="cf">
+    <div class="cf" :inert="saving">
       <nav class="cf-tabs" aria-label="Sections" role="tablist" aria-orientation="vertical">
         <button
           v-for="s in SECTIONS" :key="s.id" type="button" role="tab" :aria-selected="tab === s.id" :class="{ on: tab === s.id }"
-          :disabled="s.id === 'tunnel' && isFile" :title="s.id === 'tunnel' && isFile ? 'SQLite opens a local file, so it has no tunnel' : undefined" @click="tab = s.id"
+          :disabled="s.id !== 'general' && isFile" :title="s.id === 'tunnel' && isFile ? 'SQLite opens a local file, so it has no tunnel' : undefined" @click="tab = s.id"
         >{{ s.label }}<span v-if="s.id === 'tunnel' && form.tunnel" class="kd-tag ok">on</span></button>
       </nav>
 
@@ -182,7 +219,10 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
             </div>
           </div>
 
-          <template v-if="isFile">
+          <EnvMapping v-if="env && link" v-model:link="link" v-model:kind="form.kind" v-model:password="password"
+            :rows="env.rows" :saved-password="!!existing?.link?.overrides?.password"
+            @remote="form.production = !!existing?.production || $event" @back="changeSource" />
+          <template v-else-if="isFile">
             <div class="kd-f c6">
               <label for="cf-file">Database file</label>
               <div class="kd-row">
@@ -238,7 +278,7 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
             </span>
           </div>
 
-          <div v-if="!isFile" class="kd-f c6">
+          <div v-if="!isFile && !env" class="kd-f c6">
             <label for="cf-url">Or paste a URL</label>
             <input
               id="cf-url" v-model="url" class="kd-input mono" type="text" spellcheck="false" :placeholder="`${form.kind === 'postgres' ? 'postgres' : form.kind}://user@host:${type.defaultPort}/db`"
@@ -252,11 +292,12 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
           <div class="kd-f c6">
             <span class="lb" id="cf-tls">SSL</span>
             <div class="kd-seg" role="radiogroup" aria-labelledby="cf-tls">
-              <button v-for="o in (['off', 'prefer', 'require'] as const)" :key="o" type="button" role="radio" :aria-checked="form.tls === o" @click="form.tls = o">
-                {{ o === 'off' ? 'Off' : o === 'prefer' ? 'Prefer' : 'Require' }}
+              <button v-for="o in (autoTls ? ['prefer', 'require'] as const : ['off', 'prefer', 'require'] as const)" :key="o" type="button" role="radio" :aria-checked="form.tls === o" @click="form.tls = o">
+                {{ o === 'off' ? 'Off' : o === 'prefer' ? (autoTls ? 'Auto' : 'Prefer') : 'Require' }}
               </button>
             </div>
-            <span class="kd-help">
+            <span v-if="autoTls" class="kd-help">Auto follows the environment, including Azure Cache on port 6380 and secure URLs. Require always uses TLS.</span>
+            <span v-else class="kd-help">
               {{ form.tls === 'off' ? 'Data travels unencrypted. Fine for a database on this computer.'
                 : form.tls === 'prefer' ? 'Encrypt when the server supports it, otherwise connect without SSL.'
                   : 'Refuse to connect unless the server accepts SSL.' }}
@@ -317,8 +358,8 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
           <p v-else class="kd-help c6">Turn this on when the database is only reachable through a bastion host, for example a server in a private network.</p>
         </template>
 
-        <div v-if="result && resultFor === 'all' && !result.ok" class="c6 cf-steps">
-          <TestSteps :result="result" :tunnel="form.tunnel" :host="isFile ? form.database : `${form.host}${form.port ? ':' + form.port : ''}`" :user="form.user" />
+        <div v-if="result && resultFor === 'all' && (!result.ok || env)" class="c6 cf-steps">
+          <TestSteps :result="result" :tunnel="form.tunnel" :host="env ? '' : isFile ? form.database : `${form.host}${form.port ? ':' + form.port : ''}`" :user="env ? '' : form.user" />
           <p v-if="result.error?.detail" class="kd-help kd-mono cf-detail">{{ result.error.detail }}</p>
         </div>
         <button type="submit" hidden></button>
@@ -326,10 +367,10 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
     </div>
 
     <template #foot>
-      <button type="button" class="kd-btn" :disabled="!!testing" @click="test('all')">
+      <button type="button" class="kd-btn" :disabled="!!testing || saving" @click="test('all')">
         <span v-if="testing === 'all'" class="kd-spin" aria-hidden="true"></span>Test connection
       </button>
-      <span class="cf-out" role="status" aria-live="polite">
+      <span class="cf-out" :class="{ linked: env }" role="status" aria-live="polite">
         <span v-if="testing === 'all'" class="kd-help">Testing…</span>
         <span v-else-if="saveError" class="kd-res err">{{ saveError.kind === 'keyring' ? `Couldn't save the password in the system keyring: ${saveError.message}` : saveError.message }}</span>
         <span v-else-if="showErrors && invalid" class="kd-res err">{{ invalid }}</span>
@@ -338,9 +379,9 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
         </span>
       </span>
       <span class="kd-sp"></span>
-      <button type="button" class="kd-btn quiet" @click="emit('close')">Cancel</button>
-      <button type="button" class="kd-btn" :disabled="saving" @click="save(false)">Save</button>
-      <button type="button" class="kd-btn pri" :disabled="saving" @click="save(true)">Save and connect</button>
+      <button type="button" class="kd-btn quiet" :disabled="saving" @click="emit('close')">Cancel</button>
+      <button type="button" class="kd-btn" :disabled="saving || !!testing" @click="save(false)">{{ env ? (existing ? 'Save changes' : 'Add connection') : 'Save' }}</button>
+      <button type="button" class="kd-btn pri" :disabled="saving || !!testing" @click="save(true)">Save and connect</button>
     </template>
   </Modal>
 </template>
@@ -366,6 +407,7 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
 .cf-steps { border: 1px solid rgba(241, 154, 154, .35); border-radius: var(--radius-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .cf-detail { margin: 0; word-break: break-word; user-select: text; }
 .cf-out { min-width: 0; flex: 1 1 200px; overflow: hidden; }
+.cf-out.linked .kd-res { white-space: normal; overflow-wrap: anywhere; }
 .cf-out .kd-res { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 @media (max-width: 720px) { .cf-tabs { width: 112px; } .c1, .c2, .c3, .c4 { grid-column: span 6; } }
 </style>

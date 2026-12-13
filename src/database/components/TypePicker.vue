@@ -2,6 +2,7 @@
 // New connection langkah 1 (KD-C2): kategori di kiri, cari lintas kategori,
 // kartu per tipe. Panah memindah pilihan, Enter lanjut, Esc menutup.
 import { computed, nextTick, ref, watch } from 'vue'
+import { db } from '../store'
 import Modal from './Modal.vue'
 import Icon from './Icon.vue'
 import { CATEGORIES, DB_TYPES, filterTypes, type DbType, type TypeCategory } from '../connections'
@@ -51,7 +52,8 @@ function go(): void {
 
 <template>
   <Modal title="New connection" @close="emit('close')">
-    <template #head><span class="kd-help">Step 1 of 2 · type</span></template>
+    <template #head><span class="kd-help">Step 1 of 2 · Manual</span>
+      <button class="kd-btn sm" type="button" @click="db.dialog = { kind: 'env' }">Add connection from env…</button></template>
     <div class="tp">
       <nav class="tp-cat" aria-label="Categories">
         <button

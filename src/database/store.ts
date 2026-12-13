@@ -214,7 +214,8 @@ export async function diagnose(id: string): Promise<void> {
   if (!c) return
   setLive(id, { testing: true })
   try {
-    const test = c.link ? await dbEnvTest(inputFrom(c), c.link) : await dbTestConnection(inputFrom(c), { password: null, tunnelSecret: null })
+    const credentials = { password: null, tunnelSecret: null }
+    const test = c.link ? await dbEnvTest(inputFrom(c), c.link, credentials) : await dbTestConnection(inputFrom(c), credentials)
     setLive(id, { test })
   } catch {
     // Tes gagal dijalankan: pesan error sambung tetap tampil.

@@ -59,3 +59,11 @@
 .kd3-rh + .kd3-rr{border-top:0}
 .kd3-rr .v{font-family:var(--mono);font-size:12px}
 .kd3-rr mark{background:rgba(240,198,116,.32);color:inherit;border-radius:2px;padding:0 1px}
+
+.env-tabs{display:flex;flex-direction:column;gap:6px;padding:14px 8px;border-right:1px solid var(--border)}
+.env-tabs .k-btn[aria-pressed=true]{background:var(--surface2);color:var(--text)}
+.env-settings[hidden]{display:none}
+.env-settings{overflow:auto;gap:10px}
+.env-settings .kd3-types{flex-wrap:wrap}
+.env-settings .kd3-map .k-selw{width:190px}
+.env-settings .v .k-input{width:154px}
