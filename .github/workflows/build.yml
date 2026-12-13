@@ -50,6 +50,27 @@ jobs:
             echo "### Ready to release v$V after merge (Actions › release › Run workflow on main)." >> "$GITHUB_STEP_SUMMARY"
           fi
 
+  source-lines:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+      - name: Check source file lengths
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          node --test scripts/check-lines.test.mjs
+          if [[ -n "$BASE_SHA" && ! "$BASE_SHA" =~ ^0+$ ]]; then
+            npm run check:lines -- --base "$BASE_SHA"
+          else
+            npm run check:lines
+          fi
+
   # Unit test Rust (deteksi project, parser php.ini, PECL, kanal kontrol, dst).
   # Satu runner Linux sudah cukup: logika yang diuji tidak bergantung OS,
   # dan test khusus Windows ditandai cfg(windows).

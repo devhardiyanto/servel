@@ -897,6 +897,13 @@ Dikerjakan di sela fitur, per nomor yang disetujui pemilik.
 - [x] M12 · Hook `KOVA_LSPDEBUG` di `editor/lsp.rs` dipertahankan dan didokumentasikan (docs/testing/kova-editor-spike.md, bagian Language server).
 
 
+## Prioritas sesudah v3.39.2
+
+- [ ] **P0 · Batas 400 baris per file untuk seluruh repo.** [Inventaris, urutan migrasi dan skenario regresi](docs/tasks/refactor-400.md). Pisahkan perubahan struktur dari perubahan UX. Jalur pengguna, status, kontrak IPC dan data tersimpan harus tetap kompatibel.
+- [ ] **Kova utama · target v3.39.3**. UX-01 sampai UX-07 mencakup hasil operasi project dan service, onboarding, cakupan aksi kelompok dan navigasi log.
+- [ ] **Kova utama · target v3.39.4**. UX-08 sampai UX-12 mencakup pemulihan, progres New project, tray dan log Laravel.
+- [ ] Lanjutkan milestone berikutnya setelah pekerjaan di atas diverifikasi. Nomor patch disesuaikan dengan urutan rilis aktual.
+
 ## Rencana v3.31+ · desain 4–5 Desember 2026
 
 > **Mulai v3.37 dikerjakan oleh agent coding (Codex) per file tugas**, dengan review sebelum merge. Aturan kerja: [AGENTS.md](AGENTS.md). Tugas per versi dan backlog: [docs/tasks/](docs/tasks/README.md). Desain yang dirujuk diekspor ke [docs/design/artboards/](docs/design/README.md).

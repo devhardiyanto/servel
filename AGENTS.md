@@ -22,6 +22,8 @@ Kova (dulu Servel) adalah aplikasi desktop **Tauri 2 (Rust) + Vue 3 + TypeScript
 
 ```bash
 npm ci                                   # sekali
+node --test scripts/check-lines.test.mjs
+npm run check:lines -- --base origin/main # selama migrasi, sesuaikan dengan basis PR
 npx vue-tsc --noEmit                     # type check
 npm run build                            # vue-tsc + vite build
 npm run test:unit                        # Vitest (src/**/*.test.ts)
@@ -48,6 +50,10 @@ Linux butuh `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf li
 5. Deskripsi PR: ringkasan per item tugas, perintah uji yang dijalankan dengan hasilnya, apa yang belum diuji (mis. butuh Windows/macOS sungguhan atau server MySQL), dan perubahan kontrak/API bila ada.
 
 ## Aturan kode
+
+- Batas seluruh kode adalah **400 baris fisik per file** termasuk komentar, baris kosong, template dan style Vue. Berlaku juga untuk tes, skrip dan CLI. Jangan memadatkan kode, menonaktifkan pemeriksaan, atau memecah file secara mekanis demi angka.
+- Selama [migrasi](docs/tasks/refactor-400.md), file lama di atas batas tidak boleh bertambah. File baru maksimal 400. Jalankan `npm run check:lines -- --report` untuk daftar sisa dan `npm run check:lines` untuk memeriksa target akhir tanpa pengecualian.
+- Vue memakai komponen anak untuk bagian UI, composable untuk state reaktif dan efek yang memiliki satu tanggung jawab, serta fungsi murni untuk transformasi. Pertahankan lingkup state, urutan efek dan cleanup. Rust memakai modul domain dengan antarmuka eksplisit. Pisahkan refaktor dari perubahan perilaku.
 
 - **Jangan jalankan `cargo fmt`** dan jangan memformat ulang file yang tidak diubah. Ikuti gaya kode di sekitarnya.
 - Komentar kode boleh bahasa Indonesia seperti kode yang ada. **Teks UI dalam bahasa Inggris**: kalimat biasa dan spesifik, tanpa em dash (—), tanpa emoji, tanpa kata pemasaran ("seamless", "powerful", "revolutionary"), tanpa tombol yang tidak berfungsi. Fitur yang belum ada: sembunyikan, atau nonaktif dengan tooltip "Coming in a later version".
