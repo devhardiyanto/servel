@@ -64,7 +64,7 @@ async function run() {
   const token = ++sequence
   if (connById(input.target.connectionId)?.production) {
     input.confirmed = await confirm({
-      title: 'Find data', body: 'This scans up to ' + input.tables.length + ' tables on a production server.',
+      title: 'Find data', body: 'This scans up to ' + input.tables.length + (input.tables.length === 1 ? ' table' : ' tables') + ' on a production server.',
       action: 'Scan tables',
     })
     if (!input.confirmed || sequence !== token) return
@@ -130,7 +130,7 @@ function open(group: FindGroup, row?: FindGroup['rows'][number]) {
       <div v-if="error" role="alert" class="dq-notice">{{ error }} <button v-if="!tables.length" class="kd-btn sm" @click="load">Retry</button></div>
       <div v-if="request" role="status" class="line">
         <progress :max="request.tables.length" :value="groups.length" aria-label="Tables checked" />
-        {{ stopped ? 'Stopped · ' : '' }}{{ groups.length }} of {{ request.tables.length }} tables · {{ hits.length }} with matches · {{ rows }} {{ rows === 1 ? 'row' : 'rows' }}
+        {{ stopped ? 'Stopped · ' : '' }}{{ groups.length }} of {{ request.tables.length }} {{ request.tables.length === 1 ? 'table' : 'tables' }} · {{ hits.length }} with matches · {{ rows }} {{ rows === 1 ? 'row' : 'rows' }}
       </div>
       <p v-else role="status">{{ loading ? 'Loading tables…' : !target ? 'Choose a database.' : !tables.length ? 'No accessible tables.' : 'Enter a value and press Enter to search.' }}</p>
       <p class="kd-help">Numbers match exactly when the search is a number. Binary and geometry columns are skipped. Runs read-only with a 5 s timeout per table.</p>

@@ -200,7 +200,7 @@ async function submit(test: boolean): Promise<void> {
           <span v-if="anchor">{{ range[1] - range[0] + 1 }} lines, {{ range[0] }} to {{ range[1] }} · {{ selected.length }} keys</span>
           <div class="kd-row chips"><code v-for="row in selected" :key="row.line">{{ row.key }}</code></div>
           <p v-if="used.length" class="warning">Some lines are already used by {{ used.join(', ') }}. You can link them again.</p>
-          <span class="kd-help">Drag across lines, or click one and Shift click another. Each block becomes one connection.</span>
+          <span class="kd-help">Drag across lines, or click one and Shift-click another. Each block becomes one connection.</span>
         </aside>
       </div>
     </template>
@@ -231,7 +231,7 @@ async function submit(test: boolean): Promise<void> {
         </div></div>
       </div>
       <div class="kd-row"><button type="button" class="kd-tog danger" role="switch" aria-label="Production connection" :aria-checked="production" @click="production = !production"></button>
-        Production connection <span class="kd-help">Remote hosts start on.</span>
+        Production connection <span class="kd-help">Enabled by default for remote hosts.</span>
       </div>
     </div>
     <div v-if="error" role="alert" class="err">{{ error }}</div>
