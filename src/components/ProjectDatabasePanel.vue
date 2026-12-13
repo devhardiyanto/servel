@@ -14,6 +14,7 @@ import { address, kindLabel } from '@/database/connections'
 import { errorMessage, tableId, tableName } from '@/database/databaseTools'
 import { closeDialog, confirm, connect, db, refreshLock, tabCommands, toast, writesLocked, type Tab } from '@/database/store'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+import SshPrompt from '@/database/components/SshPrompt.vue'
 import EnvLinkDialog from '@/database/components/EnvLinkDialog.vue'
 import TableTab from '@/database/components/TableTab.vue'
 import QueryTab from '@/database/components/QueryTab.vue'
@@ -40,9 +41,12 @@ async function listLinks() {
   const all = await dbConnections()
   if (projectId === props.project.id && !closed) links.value = all.filter(c => c.link?.projectId === projectId)
 }
-async function linked(c: Connection) {
+const editing = ref<Connection>()
+const selectedLink = computed(() => links.value.find(entry => entry.id === connectionId.value))
+async function linked(c: Connection, andConnect: boolean) {
   adding.value = false
-  await switchTarget(c.id)
+  editing.value = undefined
+  await switchTarget(c.id, andConnect)
 }
 const profile = shallowRef<ProjectDatabase | null>(null)
 const connection = computed(() => profile.value?.connection)
@@ -255,7 +259,7 @@ async function askSwitch(): Promise<boolean> {
 
 registerDatabaseGuard(askSwitch)
 
-async function switchTarget(nextId: string): Promise<void> {
+async function switchTarget(nextId: string, andConnect = false): Promise<void> {
   switching.value = true
   try {
     if (!(await askSwitch())) return
@@ -263,6 +267,7 @@ async function switchTarget(nextId: string): Promise<void> {
     connectionId.value = nextId
     section.value = 'data'
     await prepare(true)
+    if (andConnect && awaitingConnection.value && connection.value) await connectTarget()
   } finally { switching.value = false }
 }
 
@@ -365,7 +370,8 @@ void loadQueryPreferences()
 
 <template>
   <section class="kova-db project-db" aria-label="Project database" @keydown="shortcuts">
-    <EnvLinkDialog v-if="adding" :project-id="project.id" @saved="linked" @close="adding = false" />
+    <EnvLinkDialog v-if="adding" :existing="editing" :project-id="project.id" @saved="linked" @close="adding = false; editing = undefined" />
+    <SshPrompt />
     <header class="dq-toolbar">
       <label v-if="links.length">Connection
         <select class="kd-input" :title="connection?.name" :value="connectionId" :disabled="switching || loading"
@@ -373,6 +379,8 @@ void loadQueryPreferences()
           <option v-for="entry in links" :key="entry.id" :value="entry.id">{{ entry.name }}</option>
         </select>
       </label>
+      <button v-if="selectedLink" type="button" class="kd-btn sm" :disabled="switching || loading"
+        @click="editing = selectedLink; adding = true">Edit connection…</button>
       <button type="button" class="kd-btn sm" :disabled="switching || loading" @click="adding = true">Add connection from env…</button>
       <span v-if="connection" class="kd-help" :title="address(connection)">{{ kindLabel(connection.kind) }} · {{ address(connection) }}</span>
       <span v-if="profile?.remote" class="kd-tag warn">Remote</span>

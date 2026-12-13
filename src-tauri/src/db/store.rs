@@ -57,7 +57,6 @@ pub fn write_file(path: &Path, mut file: StoreFile) -> DbResult<()> {
             c.database.clear();
             c.user.clear();
             c.has_password = false;
-            c.tunnel = None;
         }
     }
     let io = |e: std::io::Error| DbError::new(DbErrorKind::Other, "Could not save the connection list.").with_detail(e.to_string());

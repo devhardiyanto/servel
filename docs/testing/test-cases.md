@@ -44,6 +44,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | BDP2 · SSH, navigasi dan grid | 7 | 0 | 0 | v3.38.2 |
 | BH · Koneksi dari env dan pencarian data | 12 | 0 | 0 | v3.39.0 |
 | BHP · PostgreSQL, Redis dan koneksi dari env | 10 | 0 | 0 | v3.39.1 |
+| BHU · Pengaturan koneksi | 8 | 0 | 0 | v3.39.2 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -719,6 +720,21 @@ Gunakan server uji yang diizinkan dan kredensial khusus pengujian. Jangan lampir
 | TC-BHP8 | Petakan host Azure Cache for Redis, port 6380 dan password tanpa user atau database. Uji Auto, simpan dan sambungkan kembali. Ulangi pada tautan lama serta tanpa key port. | Kova memakai TLS terverifikasi di port 6380 dengan database 0. Sertifikat tidak valid ditolak tanpa mencoba ulang lewat koneksi polos. | ⬜ | ⬜ | | |
 | TC-BHP9 | Uji Redis lokal 6379 dengan Auto. Di server TLS uji port khusus dengan Require, URL `rediss://` dan `REDIS_HOST` bersama `REDIS_SCHEME=tls` secara bergantian. | Redis lokal tetap tersambung. Ketiga konfigurasi TLS membuka sesi terenkripsi. Mengganti pilihan menghapus hasil tes sebelumnya. | ⬜ | ⬜ | | |
 | TC-BHP10 | Tambah `REDIS_PASSWD`, `DB_PASSWD_REPORTING` dan komentar berisi `PASSWD` dengan nilai dummy. Periksa pratinjau dan pemetaan setiap blok. | Nilai tidak muncul dalam respons pratinjau maupun UI. Key aktif dipetakan ke Password. | ⬜ | ⬜ | | |
+
+## BHU · Pengaturan koneksi (v3.39.2)
+
+Gunakan project dan server uji. Pakai kredensial khusus pengujian tanpa menyertakan nilainya dalam bukti.
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-BHU1 | Di Database project, pilih koneksi kedua. Klik Edit connection, ganti nama lalu Save changes. | Pemetaan langsung terbuka. Hanya koneksi terpilih berubah dan tidak muncul duplikat. | ⬜ | ⬜ | | |
+| TC-BHU2 | Sisipkan baris sebelum blok env. Pilih Edit connection di pohon dan tab detail. Coba Change source lalu Cancel. | Nama key lama tetap ditemukan. Pembatalan tidak mengubah koneksi atau env. | ⬜ | ⬜ | | |
+| TC-BHU3 | Aktifkan Override pada Host, Port, User dan Database. Simpan, ubah env, sambungkan kembali lalu nonaktifkan override. | Nilai lokal didahulukan sampai dinonaktifkan. Nilai asli dibaca lagi dari env. Port di luar rentang ditolak. | ⬜ | ⬜ | | |
+| TC-BHU4 | Atur override Password dan rahasia SSH. Buka kembali lalu kembalikan ke env dan matikan tunnel. | Rahasia tidak tampil di UI atau JSON. Keyring menyimpan lalu menghapus nilai lokal. File env tetap utuh. | ⬜ | ⬜ | | |
+| TC-BHU5 | Di kedua jendela, uji SSH. Tolak sidik jari dahulu. Ulangi dengan host yang sudah diverifikasi. | Penolakan menghentikan koneksi. Setelah persetujuan, Test SSH tunnel dan Test connection memakai tunnel yang sama. | ⬜ | ⬜ | | |
+| TC-BHU6 | Uji Add connection, Save changes dan Save and connect di kedua jendela. Gunakan koneksi production. | Hanya Save and connect langsung menyambung. Sesi baru tetap terkunci untuk penulisan. | ⬜ | ⬜ | | |
+| TC-BHU7 | Dari New connection buat koneksi manual. Uji SSL, simpan, lalu edit tanpa menyentuh password. | Sumber Manual terlihat. Password di keyring tetap berlaku. Jalur Add connection from env tersedia saat memilih tipe. | ⬜ | ⬜ | | |
+| TC-BHU8 | Gunakan file SQLite sementara dan ubah lokasi melalui override. Coba juga MongoDB memakai URL bersama SSH. | SQLite membuka file yang dipilih tanpa opsi jaringan. Kombinasi URI MongoDB dan SSH meminta pemetaan terpisah. | ⬜ | ⬜ | | |
 
 ## W · Khusus Windows
 

@@ -34,3 +34,10 @@ export function remoteMapping(keys: EnvKeys, selected: EnvLine[]): boolean {
   }
   return !host || !/^(?:localhost|127(?:\.\d{1,3}){3}|::1|\[::1\])$/i.test(host)
 }
+
+/** Pertahankan nama key saat posisi baris bergeser, termasuk key yang hilang. */
+export function editLines(lines: EnvLine[], range: [number, number], keys: EnvKeys): EnvLine[] {
+  const names = new Set(Object.values(keys))
+  return lines.filter(row => row.key && !row.comment &&
+    (names.has(row.key) || (row.line >= range[0] && row.line <= range[1])))
+}

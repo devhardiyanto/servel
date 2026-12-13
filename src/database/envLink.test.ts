@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { lineRange, mappedKeys, previewValue, remoteMapping, selectedLines } from './envLink'
+import { editLines, lineRange, mappedKeys, previewValue, remoteMapping, selectedLines } from './envLink'
 
 const lines = ['DB_HOST', '', 'DB_PASSWORD', 'REDIS_HOST'].map((key, i) => ({
   key, line: i + 1, secret: i === 2, comment: !key, usedBy: i ? null : 'main', value: '••••••••',
@@ -29,4 +29,9 @@ it('pemetaan ulang host mengaktifkan production untuk server jauh dan URL tersam
   expect(remoteMapping({ host: 'LOCAL_HOST' }, hosts)).toBe(false)
   expect(remoteMapping({ url: 'LOCAL_URL' }, hosts)).toBe(false)
   expect(remoteMapping({ url: 'DB_URL_APP' }, hosts)).toBe(true)
+})
+
+it('edit tetap menemukan key yang bergeser keluar dari blok lama', () => {
+  expect(editLines(lines, [1, 2], { host: 'REDIS_HOST', password: 'DB_PASSWORD' }))
+    .toEqual([lines[0], lines[2], lines[3]])
 })

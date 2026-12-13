@@ -242,6 +242,27 @@ fn parse_url(input: &mut ConnectionInput, value: &str) -> DbResult<String> {
 
 fn assemble(kind: DbKind, keys: &EnvKeys, values: &Values, root: &Path, source: &str)
     -> DbResult<(ConnectionInput, String, Option<String>)> {
+    assemble_with(kind, keys, values, root, source, &EnvOverrides::default())
+}
+
+fn assemble_with(kind: DbKind, keys: &EnvKeys, values: &Values, root: &Path, source: &str, local: &EnvOverrides)
+    -> DbResult<(ConnectionInput, String, Option<String>)> {
+    if kind == DbKind::Mongodb && keys.url.is_some() && local != &EnvOverrides::default() {
+        return Err(invalid("Map individual MongoDB fields before setting overrides."));
+    }
+    if kind == DbKind::Sqlite && (local.host.is_some() || local.port.is_some() || local.user.is_some() || local.password) {
+        return Err(invalid("SQLite only supports a database file override."));
+    }
+    let mut keys = keys.clone();
+    if local.host.is_some() { keys.host = None; }
+    if local.port.is_some() { keys.port = None; }
+    if local.user.is_some() { keys.user = None; }
+    if local.database.is_some() { keys.database = None; }
+    if local.password { keys.password = None; }
+    for value in [&local.host, &local.user, &local.database].into_iter().flatten() {
+        if value.contains("://") { return Err(invalid("Map URLs using the URL field.")); }
+    }
+    if local.port == Some(0) { return Err(invalid("Enter a port from 1 to 65535.")); }
     for key in keys.names() {
         if !values.contains_key(key) {
             return Err(DbError::new(DbErrorKind::NotFound, format!("{key} is missing from {source}. Edit the connection keys.")));
@@ -274,6 +295,11 @@ fn assemble(kind: DbKind, keys: &EnvKeys, values: &Values, root: &Path, source: 
     if let Some(value) = get(&keys.user) { input.user = value; }
     if let Some(value) = get(&keys.database) { input.database = value; }
     if let Some(value) = get(&keys.password) { password = value; }
+    if let Some(host) = &local.host { input.host = host.trim().into(); }
+    if let Some(port) = local.port { input.port = Some(port); }
+    if let Some(user) = &local.user { input.user.clone_from(user); }
+    if let Some(database) = &local.database { input.database.clone_from(database); }
+    if local.password { password.clear(); }
     if kind == DbKind::Sqlite {
         if input.database.is_empty() { return Err(invalid("Select the SQLite database path key.")); }
         if input.database != ":memory:" {
@@ -314,19 +340,22 @@ pub fn resolve(project: &Project, mut conn: Connection) -> DbResult<Resolved> {
         keys.database = Some("DB_DATABASE".into());
         values.entry("DB_DATABASE".into()).or_insert_with(|| "database/database.sqlite".into());
     }
-    let (input, password, mongo_uri) = assemble(conn.kind, &keys, &values, Path::new(&project.path), &link.source.name)?;
-    let remote = project::is_remote(&input, mongo_uri.as_deref());
+    let (input, password, mongo_uri) = assemble_with(conn.kind, &keys, &values, Path::new(&project.path), &link.source.name, &link.overrides)?;
+    if conn.tunnel.is_some() && (mongo_uri.is_some() || conn.kind == DbKind::Sqlite) {
+        return Err(invalid("SSH requires a network database. For MongoDB, map individual fields instead of a URL."));
+    }
+    let remote = project::is_remote(&input, mongo_uri.as_deref()) || conn.tunnel.is_some();
     conn.host = input.host;
     conn.port = input.port;
     conn.user = input.user;
     conn.database = input.database;
     // Redis Auto mengikuti sumber. Jangan teruskan Prefer SQL sebagai TLS tanpa verifikasi.
     conn.tls = match conn.kind {
-        DbKind::Redis if conn.tls == TlsMode::Require => TlsMode::Require,
+        DbKind::Redis | DbKind::Mongodb if conn.tls == TlsMode::Require => TlsMode::Require,
         DbKind::Mysql | DbKind::Mariadb | DbKind::Postgres if input.tls != TlsMode::Require => conn.tls,
         _ => input.tls,
     };
-    conn.has_password = !password.is_empty();
+    conn.has_password = link.overrides.password || !password.is_empty();
     conn.project_name = Some(project.name.clone());
     Ok(Resolved {
         target: Target { conn, password: Some(password).filter(|pw| !pw.is_empty()), tunnel_secret: None },
@@ -377,7 +406,7 @@ pub fn legacy(project: &Project) -> DbResult<Option<Connection>> {
     }).map(|(i, _)| i + 1);
     let first = lines.next().unwrap_or(1);
     let last = lines.next_back().unwrap_or(first);
-    conn.link = Some(EnvLink { project_id: project.id.clone(), source, keys, lines: [first, last] });
+    conn.link = Some(EnvLink { overrides: EnvOverrides::default(), project_id: project.id.clone(), source, keys, lines: [first, last] });
     conn.project_id = Some(project.id.clone());
     conn.project_name = Some(project.name.clone());
     conn.env_file = Some(".env".into());
@@ -430,6 +459,25 @@ mod tests {
     }
 
     #[test]
+    fn override_lokal_tidak_mengganti_env_dan_bisa_dilepas() {
+        let values = store::parse_dotenv("DB_HOST=localhost\nDB_PORT=5432\nDB_PASSWORD=fixture");
+        let keys = EnvKeys { host: Some("DB_HOST".into()), port: Some("DB_PORT".into()),
+            password: Some("DB_PASSWORD".into()), ..Default::default() };
+        let local = EnvOverrides { host: Some("db.example.test".into()), port: Some(6432),
+            database: Some("analytics".into()), user: Some("reader".into()), password: true };
+        let (input, pw, _) = assemble_with(DbKind::Postgres, &keys, &values, Path::new("."), ".env", &local).unwrap();
+        assert_eq!(input.host, "db.example.test");
+        assert_eq!(input.port, Some(6432));
+        assert_eq!(input.database, "analytics");
+        assert_eq!(input.user, "reader");
+        assert!(pw.is_empty());
+        let (original, pw, _) = assemble(DbKind::Postgres, &keys, &values, Path::new("."), ".env").unwrap();
+        assert_eq!(original.host, "localhost");
+        assert_eq!(original.port, Some(5432));
+        assert_eq!(pw, "fixture");
+    }
+
+    #[test]
     fn redis_azure_memakai_tls_dan_menyamarkan_passwd() {
         let dir = tempfile::tempdir().unwrap();
         let project = fixture(dir.path(), "REDIS_HOST=cache.redis.cache.windows.net\nREDIS_PORT=6380\nREDIS_PASSWD=fixture1\n# REDIS_PASSWD=fixture2\n");
@@ -443,7 +491,7 @@ mod tests {
         assert_eq!(input.tls, TlsMode::Require);
         input.tls = TlsMode::Off;
         let mut conn = store::from_input(&input, "test".into(), Source::Linked, None);
-        conn.link = Some(EnvLink { project_id: project.id.clone(), source, keys: guess.keys, lines: [1, 3] });
+        conn.link = Some(EnvLink { overrides: EnvOverrides::default(), project_id: project.id.clone(), source, keys: guess.keys, lines: [1, 3] });
         let target = resolve(&project, conn.clone()).unwrap().target;
         assert_eq!(target.conn.tls, TlsMode::Require);
         assert_eq!(target.conn.database, "0");
@@ -475,7 +523,7 @@ mod tests {
         assert_eq!(pw, "example");
         input.tls = TlsMode::Require;
         let mut conn = store::from_input(&input, "test".into(), Source::Linked, None);
-        conn.link = Some(EnvLink { project_id: project.id.clone(), source, keys: guess.keys, lines: [1, 5] });
+        conn.link = Some(EnvLink { overrides: EnvOverrides::default(), project_id: project.id.clone(), source, keys: guess.keys, lines: [1, 5] });
         assert_eq!(resolve(&project, conn).unwrap().target.conn.tls, TlsMode::Require);
         assert_eq!(azure_driver("SHOP.POSTGRES.DATABASE.AZURE.COM."), Some(DbKind::Postgres));
         assert_eq!(azure_driver("shop.postgres.database.azure.com.example.test"), None);

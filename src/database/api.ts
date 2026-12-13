@@ -10,7 +10,14 @@ export interface EnvProject { id: string; name: string }
 export interface EnvLine { line: number; key: string; value: string; secret: boolean; comment: boolean; usedBy: string | null }
 export type EnvField = 'host' | 'port' | 'database' | 'user' | 'password' | 'url'
 export type EnvKeys = Partial<Record<EnvField, string | null>>
-export interface EnvLink { projectId: string; source: EnvSource; keys: EnvKeys; lines: [number, number] }
+export interface EnvOverrides {
+  host?: string | null
+  port?: number | null
+  database?: string | null
+  user?: string | null
+  password?: boolean
+}
+export interface EnvLink { overrides?: EnvOverrides; projectId: string; source: EnvSource; keys: EnvKeys; lines: [number, number] }
 export interface EnvGuess { kind: DbKind; keys: EnvKeys; name: string; production: boolean }
 
 export interface Connection {
@@ -180,8 +187,8 @@ export const dbEnvSources = (projectId: string) => invoke<EnvSource[]>('db_env_s
 export const dbEnvPreview = (projectId: string, source: EnvSource) => invoke<EnvLine[]>('db_env_preview', { projectId, source })
 export const dbEnvGuess = (projectId: string, source: EnvSource, lines: [number, number]) =>
   invoke<EnvGuess>('db_env_guess', { projectId, source, lines })
-export const dbEnvTest = (input: ConnectionInput, link: EnvLink) => invoke<TestResult>('db_env_test', { input, link })
-export const dbEnvSave = (input: ConnectionInput, link: EnvLink) => invoke<Connection>('db_env_save', { input, link })
+export const dbEnvTest = (input: ConnectionInput, link: EnvLink, secrets: Secrets, tunnelOnly = false, trust?: SshHost) => invoke<TestResult>('db_env_test', { input, link, secrets, tunnelOnly, trust })
+export const dbEnvSave = (input: ConnectionInput, link: EnvLink, secrets: Secrets) => invoke<Connection>('db_env_save', { input, link, secrets })
 export const dbEnvMigrate = () => invoke<number>('db_env_migrate')
 
 // Koneksi (KD-C1–C6)

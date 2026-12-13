@@ -5,6 +5,7 @@ const connection = {
   name: 'acme-shop · logs',
   type: 'MySQL',
   production: false,
+  local: {},
   keys: {
     Host: 'DB_LOG_HOST',
     Port: 'DB_LOG_PORT',
@@ -23,6 +24,7 @@ const connection = {
 let invoiceSearch = ''
 let draft
 let removed = false
+let editExisting = false
 function simulateBoard(doc, id) {
   const one = (s) => doc.querySelector(s)
   const all = (s) => Array.from(doc.querySelectorAll(s))
@@ -50,7 +52,7 @@ function simulateBoard(doc, id) {
   }
   all('.kd3-add').forEach((b) => (b.onclick = () => jump('C7')))
   const editing = id === 'KD-C7' || id === 'KD-C8'
-  if (!editing) draft = null
+  if (!editing) { draft = null; editExisting = false }
   if (editing && !draft) draft = structuredClone(connection)
   const c = editing ? draft : connection
   const cancel = () => {
@@ -136,6 +138,18 @@ function simulateBoard(doc, id) {
       jump('C8')
     }
   } else if (id === 'KD-C8') {
+    const tabs = all('.env-tabs button')
+    const panels = all('.env-settings')
+    tabs.forEach((button, index) => {
+      button.onclick = () => {
+        panels.forEach((panel, i) => { panel.hidden = i !== index })
+        tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === index)))
+      }
+    })
+    if (editExisting) {
+      set('#d7', 'Edit ' + c.name)
+      set('.kd-df .add', 'Save changes')
+    }
     const types = all('.kd3-type')
     const result = one('.kd-res')
     result.hidden = true
@@ -157,9 +171,33 @@ function simulateBoard(doc, id) {
         row.cells[2].textContent = c.values[input.value] || 'None'
         result.hidden = true
       }
-      input.onchange()
+      const local = row.querySelector('.local')
+      function render() {
+        const active = field in c.local
+        input.disabled = active
+        local.classList.toggle('on', active)
+        local.setAttribute('aria-checked', String(active))
+        if (!active) return input.onchange()
+        const value = document.createElement('input')
+        value.className = 'k-input'
+        value.setAttribute('aria-label', 'Local ' + field)
+        value.value = c.local[field]
+        value.oninput = () => { c.local[field] = value.value; result.hidden = true }
+        if (field === 'Password') {
+          value.value = 'Example only'
+          value.readOnly = true
+        }
+        row.cells[2].replaceChildren(value)
+      }
+      local.onclick = () => {
+        if (field in c.local) delete c.local[field]
+        else c.local[field] = field === 'Password' ? 'hidden' : c.values[input.value] || ''
+        result.hidden = true
+        render()
+      }
+      render()
     })
-    const toggle = one('.k-tog')
+    const toggle = one('.k-tog:not(.local)')
     function sync() {
       toggle.setAttribute('aria-checked', String(c.production))
       toggle.classList.toggle('on', c.production)
@@ -187,21 +225,24 @@ function simulateBoard(doc, id) {
         c.keys.Host || c.type === 'SQLite' ? 'Simulation · ' + c.type + ' ready' : 'Choose a host key.'
     }
     one('.kd-df .quiet').onclick = () => jump('C7')
+    one('.kd-df .cancel').onclick = cancel
     one('.kd-dh button').onclick = cancel
-    one('.kd-df .pri').onclick = () => {
+    one('.kd-df .add').onclick = () => save(false)
+    one('.kd-df .pri').onclick = () => save(true)
+    function save(connect) {
       if (!one('#c8n').value.trim()) return one('#c8n').focus()
       if (!c.keys.Host && c.type !== 'SQLite') return toast('Pilih key Host terlebih dahulu.')
       c.name = one('#c8n').value.trim()
       Object.assign(connection, structuredClone(c))
       removed = false
-      jump('C9')
+      jump(connect ? 'D5' : 'C9')
     }
   } else if (id === 'KD-C9') {
     set('.kd3-info b', c.name)
     if (c.color) one('.kd3-info .kd-sw').style.background = c.color
     set(
       '.kd3-info .k-faint',
-      c.type + ' · ' + [c.values[c.keys.Host], c.values[c.keys.Port]].filter(Boolean).join(':'),
+      c.type + ' · ' + [c.local.Host ?? c.values[c.keys.Host], c.local.Port ?? c.values[c.keys.Port]].filter(Boolean).join(':'),
     )
     const fields = all('.kd3-info dd')
     fields[1].textContent = c.source + ', lines ' + c.start + ' to ' + c.end
@@ -213,7 +254,7 @@ function simulateBoard(doc, id) {
     }
     const [connect, edit, copy, remove] = all('.kd3-info button')
     connect.onclick = () => jump('D5')
-    edit.onclick = () => jump('C7')
+    edit.onclick = () => { editExisting = true; jump('C8') }
     copy.onclick = () => {
       const row = one('.kd-n.sel').cloneNode(true)
       row.classList.remove('sel')

@@ -15,6 +15,7 @@ import ConnectionTree from './components/ConnectionTree.vue'
 import WelcomeTab from './components/WelcomeTab.vue'
 import ConnectionTab from './components/ConnectionTab.vue'
 import ObjectTab from './components/ObjectTab.vue'
+import SshPrompt from './components/SshPrompt.vue'
 import EnvLinkDialog from './components/EnvLinkDialog.vue'
 import FindDataTab from './components/FindDataTab.vue'
 import { asDbError, dbEnvMigrate, type Connection } from './api'
@@ -216,11 +217,12 @@ const curLive = computed(() => (cur.value ? live(cur.value.id) : null))
 const curDb = computed(() => tab.value.queryDatabase || (tab.value.table?.database ?? tab.value.path?.[0] ?? cur.value?.database ?? ''))
 
 let stopClock: (() => void) | null = null
-async function linkSaved(c: Connection) {
+async function linkSaved(c: Connection, andConnect: boolean) {
   closeDialog()
   if (db.live[c.id]) await disconnect(c.id)
   delete db.locks[c.id]
   upsertConnection(c)
+  if (andConnect) return selectConnection(c.id)
   db.selected = c.id
   openConnectionTab(c.id)
 }
@@ -381,19 +383,7 @@ function unlockDone(ok: boolean): void {
       @pick="pickQuick" @close="quickOpen = false"
     />
 
-    <Modal v-if="db.sshPrompt" title="Trust this SSH host?" role="alertdialog" width="520px"
-      describedby="ssh-host-prompt" @close="db.sshPrompt.answer(false)">
-      <div id="ssh-host-prompt" class="kd-dbody">
-        <span>Verify the fingerprint with the server administrator before saving it to ~/.ssh/known_hosts.</span>
-        <code class="kd-mono ssh-key">{{ db.sshPrompt.host.host }} (port {{ db.sshPrompt.host.port }})</code>
-        <code class="kd-mono ssh-key">{{ db.sshPrompt.host.fingerprint }}</code>
-      </div>
-      <template #foot>
-        <span class="kd-sp"></span>
-        <button type="button" class="kd-btn quiet" data-autofocus @click="db.sshPrompt?.answer(false)">Cancel</button>
-        <button type="button" class="kd-btn pri" @click="db.sshPrompt?.answer(true)">Trust and save</button>
-      </template>
-    </Modal>
+    <SshPrompt />
 
     <div class="da-toast-wrap" role="status" aria-live="polite">
       <div v-if="db.toast" class="da-toast">
@@ -406,7 +396,7 @@ function unlockDone(ok: boolean): void {
 </template>
 
 <style scoped>
-.ssh-key { user-select: text; overflow-wrap: anywhere; }
+
 .da { height: 100%; display: grid; grid-template-columns: 44px 268px minmax(0, 1fr); grid-template-rows: 34px minmax(0, 1fr) 24px; color: var(--text); font: 400 13px/1.45 var(--font-sans); background: var(--bg); }
 .da-top { grid-column: 1 / 4; display: flex; align-items: center; gap: 8px; padding: 0 10px; min-width: 0; border-bottom: 1px solid var(--border); background: var(--surface); }
 .da-logo { flex: none; }
