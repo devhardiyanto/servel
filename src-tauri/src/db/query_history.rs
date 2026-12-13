@@ -107,6 +107,35 @@ pub fn append(dir: &Path, mut entry: QueryHistoryEntry) -> DbResult<()> {
     save(&path, &entries)
 }
 
+fn draft_path(dir: &Path, id: &str) -> PathBuf {
+    use sha2::{Digest, Sha256};
+    dir.join(format!("{}.draft.json", hex::encode(Sha256::digest(id.as_bytes()))))
+}
+
+pub fn move_project_data(dir: &Path, project: &str, new: &str) -> DbResult<()> {
+    let old = format!("{}{}", super::store::PROJECT_PREFIX, project);
+    let default = super::project::environment_id(project, None, "sql");
+    let paths = [old.as_str(), default.as_str()];
+    let mut entries = Vec::<QueryHistoryEntry>::new();
+    for id in paths {
+        let old_history: Vec<QueryHistoryEntry> = load(&history(dir, id))?;
+        entries.extend(old_history);
+    }
+    if !entries.is_empty() {
+        entries.sort_by_key(|entry| std::cmp::Reverse(entry.time));
+        for entry in &mut entries { entry.connection_id = new.to_owned(); }
+        save(&history(dir, new), &entries)?;
+    }
+    for id in paths {
+        let path = draft_path(dir, id);
+        if path.try_exists().map_err(query::io)? {
+            std::fs::rename(path, draft_path(dir, new)).map_err(query::io)?;
+            break;
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -134,8 +163,7 @@ mod tests {
 }
 
 pub fn draft(dir: &Path, id: &str, sql: Option<String>) -> DbResult<String> {
-    use sha2::{Digest, Sha256};
-    let path = dir.join(format!("{}.draft.json", hex::encode(Sha256::digest(id.as_bytes()))));
+    let path = draft_path(dir, id);
     let Some(sql) = sql else { return load(&path); };
     if sql.len() > super::query_script::MAX_STATEMENT {
         return Err(DbError::new(DbErrorKind::Sql, "The saved query draft is too large."));

@@ -42,6 +42,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | BD · Kova Database 3 | 35 | 0 | 0 | v3.38.0 |
 | BDP · Menu konteks dan MongoDB production | 4 | 0 | 0 | v3.38.1 |
 | BDP2 · SSH, navigasi dan grid | 7 | 0 | 0 | v3.38.2 |
+| BH · Koneksi dari env dan pencarian data | 12 | 0 | 0 | v3.39.0 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -680,6 +681,26 @@ Profile request (N-E1 sampai E3). Keputusan spike: xhprof (lihat `docs/testing/p
 | TC-BDP9 | Buat perubahan struktur tanpa menerapkannya. Coba tutup panel project dan pindah layar. Batalkan setiap kali. | Rancangan struktur tetap tersedia setelah pembatalan. | ⬜ | ⬜ | | N-F5 |
 | TC-BDP10 | Pilih baris ketiga. Tekan Shift + panah bawah dua kali, lalu Shift + panah atas tiga kali. Ulangi dengan Shift + klik. | Rentang awal mencakup 3–5. Titik awal tetap di baris ketiga saat rentang menyusut dan berbalik menjadi 2–3. | ⬜ | ⬜ | | KD-D1 |
 | TC-BDP11 | Pilih beberapa baris terpisah lewat Ctrl + klik sel. Klik lagi salah satu baris dengan Ctrl. Ulangi memakai Cmd di macOS. | Baris yang diklik berganti status tanpa mengubah pilihan lain. | ⬜ | ⬜ | | KD-D1 |
+
+## BH · Koneksi dari env dan pencarian data (v3.39.0)
+
+Gunakan data uji, termasuk saat menandai koneksi sebagai production.
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-BH1 | Tambahkan project baru dengan dua database di `.env` (DB dan DB_LOG). Buka tab Database dan Add connection from env. | Belum ada koneksi otomatis. Daftar sumber memuat file env tanpa `.env.example`. Password, token dan URL berkredensial tersamarkan. | ⬜ | ⬜ | | |
+| TC-BH2 | Pilih blok DB dengan seret, Shift klik dan Shift panah. Tekan Esc, buka lagi dan lanjutkan ke pemetaan. | Esc membatalkan tanpa menyimpan. Jumlah dan daftar key mengikuti pilihan. Tipe dan field terisi sesuai blok dan bisa diubah. | ⬜ | ⬜ | | |
+| TC-BH3 | Test lalu Add dua blok sebagai koneksi terpisah. Coba pilih ulang key terpakai. Ganti By project ke By type dan By folder lalu buka ulang. | Kedua koneksi bisa dipilih di tab project. Key terpakai menampilkan nama dan peringatan. Pengelompokan terakhir bertahan. | ⬜ | ⬜ | | |
+| TC-BH4 | Pilih environment Kova staging dengan nilai berbeda di file, Default dan staging. Ubah nilai staging lalu sambungkan ulang. | Staging mengalahkan Default dan file. Nilai baru dipakai. Periksa bahwa file koneksi tertaut tidak menyimpan nilai env. | ⬜ | ⬜ | | |
+| TC-BH5 | Hapus DB_LOG_HOST, sambungkan ulang, pilih Edit keys, perbaiki pemetaan. Salin ke Saved lalu hapus tautan. | Pesan menyebut key dan sumber. Blok lama terbuka. Salinan berdiri sendiri, password di keyring. Penghapusan perlu konfirmasi dan tidak mengubah env. | ⬜ | ⬜ | | |
+| TC-BH6 | Dari v3.38 dengan riwayat query dan diagram yang sudah diatur, perbarui lalu buka Kova Database dua kali. Buka juga lewat palet project. | Satu koneksi utama tertaut, notifikasi sekali, riwayat dan posisi tetap ada. Palet membuka koneksi pertama atau pemilih blok bila kosong. | ⬜ | ⬜ | | |
+| TC-BH7 | Di tabel, pasang WHERE lalu Ctrl F. Pilih kolom teks, angka dan tanggal. Coba `^acme >=5, "shop web"`, `NULL`, `THIS WEEK`, persen dan garis bawah. | Jumlah sesuai gabungan dengan WHERE. SQL di footer bisa dibuka. Persen dan garis bawah dicari secara harfiah. Esc menghapus pencarian. | ⬜ | ⬜ | | |
+| TC-BH8 | Ketik kutip tak tertutup. Sembunyikan Syntax lalu buka ulang. Cari di tabel besar tanpa indeks teks lalu Stop. | Posisi kesalahan terlihat, kueri salah tidak dijalankan. Preferensi Syntax bertahan. Peringatan muncul sebelum pemindaian dan Stop menghentikannya. | ⬜ | ⬜ | | |
+| TC-BH9 | Pilih Highlight, ubah Aa dan lompat dengan F3, Shift F3 serta panah sampai melewati area terlihat. | Tidak ada kueri baru. Sel aktif terlihat dan dibingkai. Jumlah dan navigasi mengikuti kapitalisasi. | ⬜ | ⬜ | | |
+| TC-BH10 | Di koneksi production, coba Replace dan Replace all pada seleksi dan kolom. Tinjau SQL, buka kunci dan Apply. Ulangi di view. | Tidak ada penulisan saat terkunci. Setelah dibuka perubahan diterapkan dalam satu transaksi. View dan tabel tanpa primary key tidak menawarkan Replace. | ⬜ | ⬜ | | |
+| TC-BH11 | Ctrl Shift F lalu pilih tiga tabel termasuk satu tanpa primary key. Coba Contains, Exact, Starts with, Views dan batas satu baris. Buka hasil. | Progres, sorotan, konteks dan tabel kosong terlihat. Open row memakai semua bagian primary key. Open all dan Open table membuka Search yang sesuai. | ⬜ | ⬜ | | |
+| TC-BH12 | Dari menu database production pilih Find data. Batalkan, lalu setujui dan uji Stop serta tabel lambat. | Konfirmasi menyebut jumlah tabel. Batal tidak memindai. Stop mempertahankan hasil yang diterima. Tabel yang melewati batas waktu ditandai. Tidak ada data berubah. | ⬜ | ⬜ | | |
+
 
 ## W · Khusus Windows
 

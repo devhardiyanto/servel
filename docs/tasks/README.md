@@ -9,7 +9,7 @@ Aturan kerja (perintah uji, alur PR, versi, larangan): [AGENTS.md](../../AGENTS.
 | v3.36.0 | BB · Kova Database 1: koneksi dan data | (sudah dikerjakan, lihat ROADMAP) | selesai | - |
 | v3.37.x | BC · Kova Database 2: query | [v3.37-BC-kova-database-query.md](v3.37-BC-kova-database-query.md) | selesai | - |
 | v3.38.x | BD · Kova Database 3: schema, Redis, MongoDB, tab project | [v3.38-BD-kova-database-schema.md](v3.38-BD-kova-database-schema.md) | selesai | - |
-| v3.39.0 | BH · Kova Database 4: koneksi dari env project, cari data | [v3.39-BH-kova-database-connections-search.md](v3.39-BH-kova-database-connections-search.md) | **berikutnya** | v3.38.1 |
+| v3.39.0 | BH · Kova Database 4: koneksi dari env project, cari data | [v3.39-BH-kova-database-connections-search.md](v3.39-BH-kova-database-connections-search.md) | selesai | v3.38.1 |
 | v3.40.0 | BE · Kova Editor: Source Control | [v3.40-BE-source-control.md](v3.40-BE-source-control.md) | siap (paralel) | - |
 | v3.41.0 | BF · Kova Editor: extensions | [v3.41-BF-extensions.md](v3.41-BF-extensions.md) | menunggu | BE |
 | v3.42.0 | BG · Template, Open on phone, Sleep idle | [v3.42-BG-templates-phone-sleep.md](v3.42-BG-templates-phone-sleep.md) | siap (paralel) | - |

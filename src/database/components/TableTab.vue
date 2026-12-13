@@ -4,6 +4,8 @@
 // panel sel, export. Production terkunci menonaktifkan aksi tulis.
 import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import ContextMenu, { type MenuItem } from '@/editor/ContextMenu.vue'
+import TableSearch from './TableSearch.vue'
+import { searchType } from '../tableSearch'
 import DataGrid, { type CellPos, type RowRef } from './DataGrid.vue'
 import CellViewer from './CellViewer.vue'
 import ChangesPreview from './ChangesPreview.vue'
@@ -11,13 +13,13 @@ import ExportModal from './ExportModal.vue'
 import ErrorState from './ErrorState.vue'
 import Icon from './Icon.vue'
 import Modal from './Modal.vue'
-import { asDbError, dbRows, type ApplyResult, type CellValue, type DbError, type RowsPage, type RowsQuery, type Sort, type TableRef, type Filter } from '../api'
+import { asDbError, dbQueryCancel, dbStructure, dbRows, type ApplyResult, type CellValue, type DbError, type RowsPage, type RowsQuery, type Sort, type TableRef, type Filter } from '../api'
 import { editText } from '../cells'
 import {
   addInsert, emptyBuffer, isDeleted, keyId, markDeleted, removeInsert, rowKey, setCell, setInsertCell, summarize, summaryText, toChanges, toggleDelete, changesLabel,
 } from '../editBuffer'
 import { formatOrderBy, formatWhere, parseOrderBy, parseWhere, quoteValue, toggleSort, withFilter } from '../filterText'
-import { connById, copyText, db, openDatabaseTool, openQueryTab, openStructure, requestUnlock, tabCommands, toast, writesLocked, type Tab } from '../store'
+import { confirm, connById, copyText, db, openDatabaseTool, openQueryTab, openStructure, requestUnlock, tabCommands, toast, writesLocked, type Tab } from '../store'
 import { MAX_RETRIES, retryDelay } from '../timing'
 
 const props = defineProps<{ tab: Tab }>()
@@ -29,7 +31,7 @@ const conn = computed(() => connById(connId))
 const limit = ref(200)
 const offset = ref(0)
 const sorts = ref<Sort[]>([])
-const filters = ref<Filter[]>([])
+const filters = ref<Filter[]>(props.tab.foundFilters ?? [])
 const chosenFilter = ref<{ column: string; op: Filter['op']; value: string } | null>(null)
 function applyFilter(): void {
   if (chosenFilter.value) setFilters(withFilter(filters.value, { ...chosenFilter.value, value: chosenFilter.value.op === 'null' || chosenFilter.value.op === 'notNull' ? null : chosenFilter.value.value }))
@@ -39,7 +41,7 @@ function showQuery(sql: string): void {
   if (props.tab.embedded) emit('query', sql)
   else openQueryTab(sql, connId, table.database)
 }
-const whereText = ref('')
+const whereText = ref(formatWhere(filters.value))
 const orderText = ref('')
 const whereError = ref('')
 const orderError = ref('')
@@ -65,7 +67,13 @@ const readOnly = computed(() => !!readOnlyReason.value || locked.value || table.
 const summary = computed(() => summarize(buffer))
 const columns = computed(() => page.value?.columns ?? [])
 const rows = computed(() => page.value?.rows ?? [])
-const query = computed<RowsQuery>(() => ({ offset: offset.value, limit: limit.value, sort: sorts.value, filters: filters.value }))
+type Search = NonNullable<RowsQuery['search']>
+const search = ref<Search>()
+const searchBar = ref<InstanceType<typeof TableSearch> | null>(null)
+const searchError = ref('')
+const runningKey = ref('')
+let largestCount = 0
+const query = computed<RowsQuery>(() => ({ offset: offset.value, limit: limit.value, sort: sorts.value, filters: filters.value, search: search.value }))
 const total = computed(() => page.value?.total ?? null)
 const hasNext = computed(() => (total.value !== null ? offset.value + limit.value < total.value : rows.value.length === limit.value))
 const reconnectIn = computed(() => (lost.value ? Math.max(0, Math.ceil((lost.value.at - db.now) / 1000)) : 0))
@@ -73,12 +81,47 @@ const reconnectIn = computed(() => (lost.value ? Math.max(0, Math.ceil((lost.val
 let retryTimer: ReturnType<typeof setTimeout> | null = null
 let seq = 0
 
+function stopSearch() {
+  if (!runningKey.value) return
+  seq++
+  void dbQueryCancel(runningKey.value).catch(cause => toast(asDbError(cause).message))
+  runningKey.value = ''
+  loading.value = false
+}
+
+async function applySearch(next?: Search) {
+  if (next && largestCount >= 100000) {
+    const schema = await dbStructure(connId, table).catch(() => null)
+    const included = columns.value.filter(c => searchType(c.type) === 'text' && (!next.columns.length || next.columns.includes(c.name)))
+    if (included.some(c => !c.primaryKey && !schema?.indexes.some(idx => idx.columns[0] === c.name))) {
+      const ok = await confirm({
+        title: 'Search a large table?',
+        body: 'Some text columns may have no index. Scanning this table can be slow. You can stop the search while it runs.',
+        action: 'Search',
+      })
+      if (!ok) return
+    }
+  }
+  await fetchPage({ ...query.value, offset: 0, search: next })
+}
+
 async function load(): Promise<void> {
+  await fetchPage(query.value)
+}
+
+async function fetchPage(request: RowsQuery): Promise<void> {
+  stopSearch()
   const s = ++seq
   loading.value = true
+  searchError.value = ''
+  if (request.search) runningKey.value = 'rows:' + crypto.randomUUID()
   try {
-    const p = await dbRows(connId, table, query.value)
+    const p = await dbRows(connId, table, request.search
+      ? { ...request, search: { ...request.search, key: runningKey.value } } : request)
     if (s !== seq) return
+    largestCount = Math.max(largestCount, p.total ?? Number.POSITIVE_INFINITY)
+    search.value = request.search
+    offset.value = request.offset
     page.value = p
     error.value = null
     lost.value = null
@@ -88,11 +131,15 @@ async function load(): Promise<void> {
   } catch (e) {
     if (s !== seq) return
     const err = asDbError(e)
+    if (err.message.startsWith('Search at character ')) {
+      searchError.value = err.message
+      return
+    }
     // Koneksi putus saat data sudah tampil: coba lagi otomatis, edit tetap.
     if (page.value && (err.kind === 'network' || err.kind === 'timeout')) scheduleRetry(err)
     else error.value = err
   } finally {
-    if (s === seq) loading.value = false
+    if (s === seq) { loading.value = false; runningKey.value = '' }
   }
 }
 
@@ -296,12 +343,19 @@ function register(): void {
     deleteRows,
     exportData: () => { if (page.value) exporting.value = true },
     pending: () => summary.value.total,
+    dispose: stopSearch,
   })
 }
 
 onMounted(async () => {
   register()
   await load()
+  const text = props.tab.foundText
+  if (text && page.value) {
+    const numeric = Number.isFinite(Number(text))
+    const names = numeric ? columns.value.filter(c => ['text', 'number'].includes(searchType(c.type))).map(c => c.name) : []
+    await applySearch({ text, columns: names })
+  }
   if (props.tab.openExport && page.value) { exporting.value = true; props.tab.openExport = false }
 })
 onActivated(() => {
@@ -309,7 +363,7 @@ onActivated(() => {
   if (props.tab.openExport && page.value) { exporting.value = true; props.tab.openExport = false }
 })
 watch(() => summary.value.total, (n) => { db.pending[props.tab.id] = n }, { immediate: true })
-onBeforeUnmount(() => { if (retryTimer) clearTimeout(retryTimer) })
+onBeforeUnmount(() => { stopSearch(); if (retryTimer) clearTimeout(retryTimer) })
 
 function onEsc(e: KeyboardEvent): void {
   if (viewer.value && e.key === 'Escape') { e.stopPropagation(); viewer.value = null; grid.value?.focus() }
@@ -366,6 +420,12 @@ function onEsc(e: KeyboardEvent): void {
     <p v-if="readOnlyReason" class="tt-note"><Icon name="lock" :size="12" />Read-only: {{ readOnlyReason }}</p>
     <p v-else-if="table.kind === 'view'" class="tt-note"><Icon name="lock" :size="12" />Read-only: {{ table.name }} is a view.</p>
 
+    <TableSearch
+      ref="searchBar" :grid="grid" :columns="columns" :selected="selected" :active-column="active?.col" :applied="search" :initial="tab.foundText ?? ''"
+      :total="total" :rows="rows.length" :busy="loading" :running="!!runningKey" :error="searchError"
+      :read-only="readOnly || !columns.some(c => c.primaryKey)" :modal="!!(db.dialog || preview || exporting || chosenFilter || menu)"
+      @apply="applySearch" @stop="stopSearch" @dismiss="searchError = ''"
+    />
     <div class="tt-body">
       <div v-if="error && !page" class="kd-empty">
         <ErrorState :error="error" :subject="table.name" :context="`Load rows of ${table.name} on ${conn?.name}`" :conn="conn" :busy="loading" @retry="load" @unlocked="load" />
@@ -380,7 +440,11 @@ function onEsc(e: KeyboardEvent): void {
             <button type="button" class="kd-btn sm" @click="load">{{ gave ? 'Reconnect' : 'Retry' }}</button>
           </div>
           <div v-if="!rows.length && !buffer.inserts.length" class="kd-empty">
-            <template v-if="filters.length">
+            <template v-if="search">
+              <h3>No rows match this search</h3>
+              <button type="button" class="kd-btn sm" @click="applySearch()">Remove search filter</button>
+            </template>
+            <template v-else-if="filters.length">
               <h3>No rows match this filter</h3>
               <p class="kd-mono">{{ formatWhere(filters) }}</p>
               <button type="button" class="kd-btn sm" @click="clearFilters">Clear filter</button>
@@ -395,7 +459,7 @@ function onEsc(e: KeyboardEvent): void {
             </template>
           </div>
           <DataGrid
-            v-else ref="grid" v-model:selected="selected" v-model:active="active" :columns="columns" :rows="rows" :buffer="buffer" :sorts="sorts"
+            v-else ref="grid" :marks="searchBar?.marks" v-model:selected="selected" v-model:active="active" :columns="columns" :rows="rows" :buffer="buffer" :sorts="sorts"
             :read-only="readOnly" :offset="offset" :hidden="hidden" :focus-column="tab.focusColumn"
             @edit="onEdit" @sort="(c, m) => setSorts(toggleSort(sorts, c, m))" @header-menu="headerMenu" @open-cell="openCell" @delete-rows="deleteRows"
           />

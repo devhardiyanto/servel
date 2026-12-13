@@ -54,7 +54,7 @@ fn users() -> TableRef {
 }
 
 fn q(filters: Vec<Filter>, sort: Vec<Sort>) -> RowsQuery {
-    RowsQuery { offset: 0, limit: 50, sort, filters }
+    RowsQuery { search: None, offset: 0, limit: 50, sort, filters }
 }
 
 fn key(id: i64) -> Key {
@@ -362,4 +362,65 @@ async fn sqlite_explain_project_menggunakan_binding_tanpa_menjalankan_sql() {
     assert!(rows.rows.iter().any(|row| row.contains(&CellValue::Float(9.5))));
     drop(session);
     std::fs::remove_dir_all(dir).ok();
+}
+
+#[tokio::test]
+async fn sqlite_grid_and_database_search() {
+    use super::{find_data::{scan, FindRequest, MatchMode}, query::Stop};
+    use std::sync::Arc;
+    let (mut s, dir) = setup().await;
+    let mut query = q(vec![Filter { column: "score".into(), op: FilterOp::Ge, value: Some("7".into()) }], vec![]);
+    query.search = Some(RowSearch {
+        text: "^a $test, =3, >=7 ^c".into(), columns: vec!["email".into(), "score".into()], key: None,
+    });
+    let page = rows_page(&s, &users(), &query).await.unwrap();
+    assert_eq!(page.total, Some(2));
+    assert!(page.sql.contains("LIKE") && page.sql.contains(" AND "));
+    let changes: Vec<_> = page.rows.iter().map(|row| {
+        let (CellValue::Int(id), CellValue::Text(email)) = (&row[0], &row[1]) else { panic!() };
+        let mut values = Key::new();
+        values.insert("email".into(), CellValue::Text(email.replace("acme", "shop")));
+        Change::Update { key: key(*id), values }
+    }).collect();
+    let done = apply_changes(&s, &users(), &changes).await.unwrap();
+    assert_eq!((done.affected, done.statements), (2, 2));
+    s.execute_raw("CREATE TABLE events (created DATE, title TEXT)").await.unwrap();
+    s.execute_raw("INSERT INTO events VALUES ('2026-12-05', 'shop')").await.unwrap();
+    let events = TableRef { name: "events".into(), ..users() };
+    let mut date = q(vec![], vec![]);
+    date.search = Some(RowSearch { text: ">=2026-12-01 <2027".into(), columns: vec!["created".into()], key: None });
+    assert_eq!(rows_page(&s, &events, &date).await.unwrap().total, Some(1));
+    let mut request = FindRequest {
+        target: DatabaseTarget { connection_id: "it".into(), database: "main".into() },
+        text: "shop".into(), mode: MatchMode::Contains, limit: 1, confirmed: false,
+        tables: vec![users(), events, TableRef { name: "logs".into(), ..users() }],
+    };
+    s.conn.production = true;
+    assert_eq!(scan(&s, &request, Arc::default(), |_| Ok(())).await.unwrap_err().kind, DbErrorKind::Locked);
+    request.confirmed = true;
+    let mut groups = Vec::new();
+    scan(&s, &request, Arc::default(), |g| { groups.push(g); Ok(()) }).await.unwrap();
+    assert_eq!(groups.len(), 3);
+    assert!(groups.iter().all(|g| g.error.is_none()));
+    assert!(groups[0].more);
+    assert_eq!(groups[0].rows[0].matches[0].column, "email");
+    assert_eq!(groups[0].rows[0].key[0].column, "id");
+    assert!(groups[1].rows[0].key.is_empty());
+    assert!(groups[2].rows.is_empty());
+    let stop = Arc::new(Stop::default());
+    let mut received = 0;
+    let err = scan(&s, &request, stop.clone(), |_| { received += 1; stop.request(); Ok(()) }).await.unwrap_err();
+    assert_eq!(received, 1);
+    assert_eq!(err.message, "Query canceled.");
+    let stmt = super::sql::Stmt { sql: "WITH RECURSIVE t(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM t WHERE n<100000000) SELECT sum(n) FROM t".into(), ..Default::default() };
+    let timeout = s.search_read(&stmt, &[], Arc::default(), Some(std::time::Duration::from_millis(20))).await;
+    assert_eq!(timeout.err().unwrap().kind, DbErrorKind::Timeout);
+    let signal = Arc::new(Stop::default());
+    let (result, _) = tokio::join!(s.search_read(&stmt, &[], signal.clone(), None), async {
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        signal.request();
+    });
+    assert_eq!(result.err().unwrap().message, "Query canceled.");
+    drop(s);
+    let _ = std::fs::remove_dir_all(dir);
 }

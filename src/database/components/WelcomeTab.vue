@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Tab Welcome (KD-C1): koneksi dari .env project sudah ada; Recent untuk
+// Tab Welcome (KD-C1): Recent untuk
 // membuka lagi yang terakhir dipakai.
 import { computed } from 'vue'
 import Icon from './Icon.vue'
@@ -8,17 +8,17 @@ import { db, selectConnection } from '../store'
 
 const emit = defineEmits<{ newConnection: []; importConnections: [] }>()
 
-const fromProjects = computed(() => db.connections.filter((c) => c.source === 'project').length)
+const fromProjects = computed(() => db.connections.filter((c) => c.source === 'linked').length)
 const recent = computed(() => {
   const r = recentConnections(db.connections)
-  return r.length ? r : db.connections.filter((c) => c.source === 'project').slice(0, 3)
+  return r.length ? r : db.connections.filter((c) => c.source === 'linked').slice(0, 3)
 })
 const text = computed(() => {
   if (db.loading) return 'Loading your connections…'
   const n = fromProjects.value
-  if (n) return `Kova already found ${n} connection${n === 1 ? '' : 's'} from your projects' .env files. Open one, or add a database Kova does not run.`
+  if (n) return `You linked ${n} connection${n === 1 ? '' : 's'} to your projects. Open one, or add another database.`
   if (db.connections.length) return 'Open a connection from the sidebar, or add another database.'
-  return 'Add a database to browse its tables and edit rows. Kova also adds the databases of your projects from their .env files.'
+  return 'Add a database to browse its tables and edit rows. You can also link a connection to a project’s env keys.'
 })
 </script>
 
@@ -29,6 +29,7 @@ const text = computed(() => {
     <p>{{ text }}</p>
     <div class="kd-row">
       <button type="button" class="kd-btn pri" @click="emit('newConnection')"><Icon name="plus" />New connection</button>
+      <button type="button" class="kd-btn" @click="db.dialog = { kind: 'env' }">Add connection from env…</button>
       <button type="button" class="kd-btn" @click="emit('importConnections')"><Icon name="import" />Import from DBeaver or Navicat</button>
     </div>
     <div v-if="recent.length" class="kd-card wl-recent">

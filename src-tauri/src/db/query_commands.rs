@@ -11,9 +11,10 @@ fn dialect(kind: DbKind) -> DbResult<Dialect> {
     Dialect::of(kind).ok_or_else(|| DbError::new(DbErrorKind::Unsupported, "Choose a SQL connection."))
 }
 
-pub(super) async fn query_session(app: &AppHandle, state: &DbState, id: &str, database: &str) -> DbResult<Arc<Session>> {
+pub(in crate::db) async fn query_session(app: &AppHandle, state: &DbState, id: &str, database: &str) -> DbResult<Arc<Session>> {
+    if database.is_empty() { return session(app, state, id).await; }
     let mut conn = resolve(app, id)?;
-    if conn.kind == DbKind::Postgres && !database.is_empty() && database != conn.database {
+    if conn.kind == DbKind::Postgres && database != conn.database {
         conn.database = database.into();
         return Ok(Arc::new(open_target(app, conn, &mut vec![], None).await?));
     }
@@ -31,14 +32,14 @@ pub async fn db_schema_completion(app: AppHandle, state: State<'_, DbState>, id:
     catalog::completion(&s, &database).await
 }
 
-pub(super) struct QueryJob<'a> {
+pub(in crate::db) struct QueryJob<'a> {
     state: &'a DbState,
     key: &'a str,
-    pub(super) stop: Arc<query::Stop>,
+    pub(in crate::db) stop: Arc<query::Stop>,
 }
 
 impl<'a> QueryJob<'a> {
-    pub(super) fn start(state: &'a DbState, key: &'a str) -> DbResult<Self> {
+    pub(in crate::db) fn start(state: &'a DbState, key: &'a str) -> DbResult<Self> {
         let mut jobs = state.query_jobs.lock().map_err(query::io)?;
         if jobs.contains_key(key) {
             return Err(DbError::new(DbErrorKind::Other, "This query is already running."));
@@ -139,7 +140,7 @@ pub(super) fn query_data(app: &AppHandle) -> DbResult<std::path::PathBuf> {
 fn record_query(app: &AppHandle, state: &DbState, id: &str, database: &str, sql: &str, time: i64, started: Instant, result: &DbResult<query::StoredResult>) {
     let connection_id = if id.starts_with(super::super::project::TAB_PREFIX) {
         let Some(tab) = state.project_tabs.lock().ok().and_then(|tabs| tabs.get(id).cloned()) else { return };
-        super::super::project::environment_id(&tab.project, tab.environment.as_deref(), &tab.store)
+        tab.linked_id
     } else { id.into() };
     let entry = QueryHistoryEntry {
         connection_id, database: database.into(), sql: sql.into(), time,

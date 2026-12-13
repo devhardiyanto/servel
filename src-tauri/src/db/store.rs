@@ -1,5 +1,5 @@
 //! Koneksi tersimpan (`db-connections.json` di folder config app, tanpa
-//! rahasia) dan koneksi otomatis dari `.env` project Kova.
+//! rahasia) dan koneksi tertaut dari `.env` project Kova.
 
 use super::types::*;
 use serde::{Deserialize, Serialize};
@@ -10,11 +10,15 @@ pub const FILE: &str = "db-connections.json";
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct StoreFile {
+pub struct StoreFile {
     #[serde(default)]
-    version: u32,
+    pub version: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub legacy_projects: Option<Vec<String>>,
     #[serde(default)]
-    connections: Vec<Connection>,
+    pub linked_notice: usize,
+    #[serde(default)]
+    pub connections: Vec<Connection>,
 }
 
 pub fn path(app: &tauri::AppHandle) -> DbResult<PathBuf> {
@@ -25,21 +29,42 @@ pub fn path(app: &tauri::AppHandle) -> DbResult<PathBuf> {
         .map_err(|e| DbError::new(DbErrorKind::Other, "Could not find the app config folder.").with_detail(e.to_string()))
 }
 
-pub fn load(path: &Path) -> Vec<Connection> {
-    std::fs::read_to_string(path)
-        .ok()
-        .and_then(|s| serde_json::from_str::<StoreFile>(&s).ok())
-        .map(|f| f.connections)
-        .unwrap_or_default()
+pub fn read_file(path: &Path) -> DbResult<StoreFile> {
+    match std::fs::read(path) {
+        Ok(bytes) => serde_json::from_slice(&bytes)
+            .map_err(|_| DbError::new(DbErrorKind::Other, "Could not read the connection list. Check db-connections.json.")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(StoreFile::default()),
+        Err(e) => Err(super::query::io(e)),
+    }
 }
 
-/// Tulis atomik (tmp lalu rename). Tidak pernah berisi password.
+pub fn load(path: &Path) -> DbResult<Vec<Connection>> {
+    Ok(read_file(path)?.connections)
+}
+
 pub fn save(path: &Path, list: &[Connection]) -> DbResult<()> {
+    let mut file = read_file(path)?;
+    file.connections = list.to_vec();
+    write_file(path, file)
+}
+
+/// Tulis atomik, tanpa nilai env atau kredensial.
+pub fn write_file(path: &Path, mut file: StoreFile) -> DbResult<()> {
+    for c in &mut file.connections {
+        if c.source == Source::Linked {
+            c.host.clear();
+            c.port = None;
+            c.database.clear();
+            c.user.clear();
+            c.has_password = false;
+            c.tunnel = None;
+        }
+    }
     let io = |e: std::io::Error| DbError::new(DbErrorKind::Other, "Could not save the connection list.").with_detail(e.to_string());
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(io)?;
     }
-    let body = serde_json::to_string_pretty(&StoreFile { version: 1, connections: list.to_vec() }).unwrap_or_default();
+    let body = serde_json::to_string_pretty(&file).map_err(super::query::io)?;
     let tmp = path.with_extension("json.tmp");
     std::fs::write(&tmp, body).map_err(io)?;
     std::fs::rename(&tmp, path).map_err(io)?;
@@ -69,6 +94,7 @@ pub fn from_input(input: &ConnectionInput, id: String, source: Source, prev: Opt
         tunnel: input.tunnel.clone(),
         tls: input.tls,
         source: prev.map(|p| p.source).unwrap_or(source),
+        link: None,
         project_id: None,
         project_name: None,
         env_file: None,
@@ -259,7 +285,7 @@ mod tests {
         save(&p, &[c.clone()]).unwrap();
         let raw = std::fs::read_to_string(&p).unwrap();
         assert!(!raw.to_lowercase().contains("\"password\""));
-        let back = load(&p);
+        let back = load(&p).unwrap();
         assert_eq!(back.len(), 1);
         assert_eq!(back[0].id, c.id);
         assert_eq!(back[0].group, None);

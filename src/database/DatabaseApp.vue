@@ -15,6 +15,9 @@ import ConnectionTree from './components/ConnectionTree.vue'
 import WelcomeTab from './components/WelcomeTab.vue'
 import ConnectionTab from './components/ConnectionTab.vue'
 import ObjectTab from './components/ObjectTab.vue'
+import EnvLinkDialog from './components/EnvLinkDialog.vue'
+import FindDataTab from './components/FindDataTab.vue'
+import { asDbError, dbEnvMigrate, type Connection } from './api'
 import SearchTab from './components/SearchTab.vue'
 import QuerySidebar from './components/QuerySidebar.vue'
 import QueryFileRunner from './components/QueryFileRunner.vue'
@@ -42,7 +45,7 @@ import LockChip from './components/LockChip.vue'
 import Icon from './components/Icon.vue'
 import { colorCss, isBrowsable, kindLabel, matchesConnection } from './connections'
 import {
-  activeTab, closeDialog, closeTab, connById, currentConn, db, live, loadConnections, openSearchTab, openQueryTab, openDatabaseTool, openDatabaseSettings, openStructure, refreshConnection, selectConnection, startClock,
+  openFindData, openConnectionTab, disconnect, upsertConnection, activeTab, closeDialog, closeTab, connById, currentConn, db, live, loadConnections, openSearchTab, openQueryTab, openDatabaseTool, openDatabaseSettings, openStructure, refreshConnection, selectConnection, startClock,
   tabCommands, toast, type TabCommands,
 } from './store'
 import { hitWhere, openHit, useObjectSearch } from './useSearch'
@@ -96,6 +99,8 @@ function needTable(fn: Exclude<keyof TabCommands, 'pending'>): void {
 const baseCommands: ShellCmd[] = [
   { label: 'File: Database settings', run: openDatabaseSettings },
   { label: 'File: Open SQL file…', keys: 'Ctrl O', run: () => openSqlFile() },
+  { label: 'Tools: Find data…', keys: 'Ctrl Shift F', run: () => openFindData(cur.value?.id, curDb.value) },
+  { label: 'File: Add connection from env…', run: () => { db.dialog = { kind: 'env' } } },
   { label: 'Tools: Run SQL file…', run: () => { runner.value = true; inspectingSql.value = false } },
   { label: 'Tools: Schema diff', run: () => openDatabaseTool('schemaDiff') },
   { label: 'Tools: Data compare', run: () => openDatabaseTool('dataCompare') },
@@ -138,14 +143,15 @@ const commands = computed(() => {
   return items.map((item) => menuShortcuts[item.label] ? { ...item, keys: displayShortcut(menuShortcuts[item.label]) } : item)
 })
 const MENUS: MenuDef[] = [
-  { id: 'file', label: 'File', mnemonic: 'f', items: ['File: New query', 'File: Open SQL file…', 'File: Save SQL file', 'File: Database settings', 'File: New Connection…', 'File: Import Connections…', '-', 'File: Export Table…', '-', 'File: Close Tab', '-', 'File: Show Kova Main Window'] },
+  { id: 'file', label: 'File', mnemonic: 'f', items: ['File: New query', 'File: Open SQL file…', 'File: Save SQL file', 'File: Database settings', 'File: New Connection…', 'File: Add connection from env…', 'File: Import Connections…', '-', 'File: Export Table…', '-', 'File: Close Tab', '-', 'File: Show Kova Main Window'] },
   { id: 'edit', label: 'Edit', mnemonic: 'e', items: ['Edit: Save Changes', 'Edit: Discard Changes', '-', 'Edit: Add Row', 'Edit: Delete Selected Rows'] },
   { id: 'view', label: 'View', mnemonic: 'v', items: ['View: Search Objects…', 'View: Search Tab', 'View: Connections', 'View: Filter Sidebar', '-', 'View: Refresh'] },
   { id: 'query', label: 'Query', mnemonic: 'q', items: ['Query: Run', 'Query: Run selection', 'Query: Run all', '-', 'Query: Format SQL', 'Query: Explain', 'Query: Preview changes'] },
-  { id: 'tools', label: 'Tools', mnemonic: 't', items: ['Tools: Run SQL file…', 'Tools: Schema diff', 'Tools: Data compare', 'Tools: Data transfer', 'Tools: Database export'] },
+  { id: 'tools', label: 'Tools', mnemonic: 't', items: ['Tools: Find data…', 'Tools: Run SQL file…', 'Tools: Schema diff', 'Tools: Data compare', 'Tools: Data transfer', 'Tools: Database export'] },
   { id: 'help', label: 'Help', mnemonic: 'h', items: ['Help: Keyboard Shortcuts', 'Help: Show Kova Main Window'] },
 ]
 const fixedShortcuts: [string, string][] = [
+  ['Ctrl Shift F', 'Find data'], ['Ctrl F', 'Search table rows'], ['F3 / Shift F3', 'Next / previous match'],
   ['Ctrl O', 'Open SQL file'], ['Ctrl N', 'New connection'], ['F5', 'Refresh the tab or the connection'],
   ['Ctrl S', 'Save the SQL file or preview grid edits'], ['Ctrl W', 'Close tab'], ['Esc', 'Close a dialog or panel'],
   ['Enter, F2', 'Edit the cell'], ['Space', 'Open the cell panel'], ['Delete', 'Mark selected rows for delete'],
@@ -169,6 +175,7 @@ function onKey(e: KeyboardEvent): void {
     return
   }
   const map: Record<string, () => void> = {
+    'Ctrl+Shift+F': () => openFindData(cur.value?.id, curDb.value),
     'Ctrl+N': newConnection,
     'Ctrl+O': () => { void openSqlFile() },
     [shortcutKey('selection', bindings)]: () => cmds()?.runSelection?.(),
@@ -200,7 +207,7 @@ function tabKey(e: KeyboardEvent, i: number): void {
 }
 
 function tabIcon(kind: string): string {
-  return kind === 'table' ? 'table' : kind === 'search' ? 'search' : kind === 'object' ? 'schema' : 'db'
+  return kind === 'table' ? 'table' : kind === 'search' || kind === 'findData' ? 'search' : kind === 'object' ? 'schema' : 'db'
 }
 
 // --- status bar ------------------------------------------------------------------
@@ -209,15 +216,29 @@ const curLive = computed(() => (cur.value ? live(cur.value.id) : null))
 const curDb = computed(() => tab.value.queryDatabase || (tab.value.table?.database ?? tab.value.path?.[0] ?? cur.value?.database ?? ''))
 
 let stopClock: (() => void) | null = null
+async function linkSaved(c: Connection) {
+  closeDialog()
+  if (db.live[c.id]) await disconnect(c.id)
+  delete db.locks[c.id]
+  upsertConnection(c)
+  db.selected = c.id
+  openConnectionTab(c.id)
+}
+let offLinks: UnlistenFn | null = null
 let offSelect: UnlistenFn | null = null
 onMounted(async () => {
   window.addEventListener('keydown', onKey)
   stopClock = startClock()
   void loadQueryPreferences().catch((e) => toast(String(e)))
+  try {
+    const count = await dbEnvMigrate()
+    if (count > 0) toast(`Project connections now come from the env lines you choose. Kova linked ${count} existing ones.`)
+  } catch (cause) { toast(asDbError(cause).message) }
   await loadConnections()
   const initial = new URLSearchParams(location.search).get('conn')
   if (initial) void selectConnection(initial)
   try {
+    offLinks = await listen('kova-db-links-changed', () => void loadConnections())
     offSelect = await listen<string>('kova-db-select', (e) => void selectConnection(e.payload))
   } catch {
     // Di luar Tauri (pratinjau): tanpa event.
@@ -227,6 +248,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   stopClock?.()
   offSelect?.()
+  offLinks?.()
 })
 
 function confirmDone(ok: boolean): void {
@@ -297,6 +319,7 @@ function unlockDone(ok: boolean): void {
           <WelcomeTab v-if="tab.kind === 'welcome'" key="welcome" @new-connection="newConnection" @import-connections="importConnections" />
           <ConnectionTab v-else-if="tab.kind === 'connection'" :key="tab.id" :conn-id="tab.connId!" />
           <ObjectTab v-else-if="tab.kind === 'object'" :key="tab.id" :tab-id="tab.id" :conn-id="tab.connId!" :path="tab.path!" :title="tab.title" />
+          <FindDataTab v-else-if="tab.kind === 'findData'" :key="tab.id" :tab="tab" />
           <SearchTab v-else-if="tab.kind === 'search'" key="search" />
           <QueryTab v-else-if="tab.kind === 'query'" :key="tab.id" :tab="tab" />
           <DatabaseSettings v-else-if="tab.kind === 'settings'" key="db-settings" />
@@ -331,6 +354,7 @@ function unlockDone(ok: boolean): void {
       <span class="it">Kova Database</span>
     </footer>
 
+    <EnvLinkDialog v-if="db.dialog?.kind === 'env'" :project-id="db.dialog.projectId" :existing="db.dialog.existing" @saved="linkSaved" @close="closeDialog" />
     <ConnectionDialog
       v-if="db.dialog?.kind === 'new' || db.dialog?.kind === 'edit'" :edit-id="db.dialog.kind === 'edit' ? db.dialog.connId : null"
       :section="db.dialog.kind === 'edit' ? db.dialog.section : 'general'" @close="closeDialog"

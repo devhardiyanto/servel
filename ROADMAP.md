@@ -787,7 +787,7 @@ Disepakati 1 Desember 2026 setelah UAT v3.29.0.
 
 ## Status per 24 November 2026
 
-Versi terbaru: **v3.38.2**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
+Versi terbaru: **v3.39.0**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
 
 ### Uji di perangkat (prioritas tinggi)
 
@@ -1011,10 +1011,10 @@ v3.36.0 (9 Desember 2026). Jendela Kova Database (`src/database/`, `src-tauri/sr
 
 Keputusan pemilik 11–12 Desember 2026: koneksi project tidak lagi dibuat otomatis dari `DB_*`. Pengguna memilih sumber env (file `.env*` atau environment Kova), memblok baris yang membentuk satu koneksi, memilih tipe, dan Kova menyimpan nama key (nilai dibaca saat terhubung). Satu project boleh punya banyak koneksi. Cari data mengikuti padanan DbGate (cari di server, sintaks filter) dan DBX (Highlight, Replace, cari di seluruh database), kode ditulis sendiri. Tugas rinci: [docs/tasks/v3.39-BH-kova-database-connections-search.md](docs/tasks/v3.39-BH-kova-database-connections-search.md).
 
-- [ ] **KD-C7, C8** Add connection from env: sumber, blok baris (rahasia tidak dikirim ke UI), tipe dan pemetaan key, Test, Add.
-- [ ] **KD-C9** Koneksi tertaut sebagai entitas biasa; sidebar By project / folder / type; Edit keys, Copy values, Remove; tab Database project memakai koneksi tertaut; migrasi `project:<id>` lama dengan Query history ikut pindah.
-- [ ] **KD-D5** Cari di tabel: Filter rows di server (OR semua kolom, sintaks `^ $ ~ = > NULL TODAY`, spasi = dan, koma = atau), Highlight dengan next/prev, Replace lewat daftar perubahan.
-- [ ] **KD-D6** Cari di seluruh database: tabel bertahap, read-only, batas waktu per tabel, Stop, hasil per tabel dengan Open row / Open all.
+- [x] **KD-C7, C8** Add connection from env: sumber, blok baris (rahasia tidak dikirim ke UI), tipe dan pemetaan key, Test, Add.
+- [x] **KD-C9** Koneksi tertaut sebagai entitas biasa; sidebar By project / folder / type; Edit keys, Copy values, Remove; tab Database project memakai koneksi tertaut; migrasi `project:<id>` lama dengan Query history ikut pindah.
+- [x] **KD-D5** Cari di tabel: Filter rows di server (OR semua kolom, sintaks `^ $ ~ = > NULL TODAY`, spasi = dan, koma = atau), Highlight dengan next/prev, Replace lewat daftar perubahan.
+- [x] **KD-D6** Cari di seluruh database: tabel bertahap, read-only, batas waktu per tabel, Stop, hasil per tabel dengan Open row / Open all.
 
 ### BE · v3.40: Kova Editor KE2, Source Control
 

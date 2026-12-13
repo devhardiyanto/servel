@@ -25,19 +25,22 @@ const col = (name: string, type = 'varchar(20)', pk = false): Column =>
 describe('groupConnections', () => {
   const list = [
     conn({ id: 'a', name: 'logs' }),
-    conn({ id: 'b', name: 'acme-shop · staging', source: 'project', projectName: 'acme-shop', envFile: '.env.staging' }),
-    conn({ id: 'c', name: 'acme-shop · Default', source: 'project', projectName: 'acme-shop', envFile: '.env' }),
-    conn({ id: 'd', name: 'acme-api', source: 'project', projectName: 'acme-api', envFile: '.env' }),
+    conn({ id: 'b', name: 'acme-shop · staging', source: 'linked', projectId: 'shop', projectName: 'acme-shop', envFile: '.env.staging' }),
+    conn({ id: 'c', name: 'acme-shop · Default', source: 'linked', projectId: 'shop', projectName: 'acme-shop', envFile: '.env' }),
+    conn({ id: 'd', name: 'acme-api', source: 'linked', projectId: 'api', projectName: 'acme-api', envFile: '.env' }),
     conn({ id: 'e', name: 'Analytics', group: 'Saved' }),
     conn({ id: 'f', name: 'reporting', source: 'import' }),
     conn({ id: 'g', name: 'cache', group: 'Ops' }),
   ]
   it('puts project connections first, Default env before others', () => {
     const g = groupConnections(list)
-    expect(g.map((x) => x.label)).toEqual(['Kova projects', 'Ops', 'Saved', 'Imported'])
-    expect(g[0].items.map((c) => c.id)).toEqual(['d', 'c', 'b'])
-    expect(g[2].items.map((c) => c.name)).toEqual(['Analytics', 'logs'])
-    expect(g[2].hint).toBe('2')
+    expect(g.map((x) => x.label)).toEqual(['acme-api', 'acme-shop', 'Saved', 'Imported'])
+    expect(g[0].items.map((c) => c.id)).toEqual(['d'])
+    expect(g[1].items.map((c) => c.id)).toEqual(['c', 'b'])
+    expect(g[2].items.map((c) => c.name)).toEqual(['Analytics', 'cache', 'logs'])
+    expect(g[2].hint).toBe('3')
+    expect(groupConnections(list, 'folder').map(g => g.label)).toEqual(['Ops', 'Saved', 'Imported'])
+    expect(groupConnections(list, 'type').map(g => g.label)).toEqual(['MySQL'])
   })
   it('skips empty groups', () => {
     expect(groupConnections([list[0]]).map((x) => x.id)).toEqual(['saved'])

@@ -155,6 +155,13 @@ pub fn run() {
         .manage(db::commands::DbState::default())
         .invoke_handler(tauri::generate_handler![
             db::window::db_open_window,
+            db::commands::env_commands::db_env_projects,
+            db::commands::env_commands::db_env_sources,
+            db::commands::env_commands::db_env_preview,
+            db::commands::env_commands::db_env_guess,
+            db::commands::env_commands::db_env_test,
+            db::commands::env_commands::db_env_save,
+            db::commands::env_commands::db_env_migrate,
             db::commands::db_connections,
             db::commands::db_connection_save,
             db::commands::db_connection_delete,
@@ -170,6 +177,7 @@ pub fn run() {
             db::commands::db_truncate,
             db::commands::db_drop,
             db::commands::db_rows,
+            db::find_data::db_find_data,
             db::commands::db_cell,
             db::commands::db_preview_changes,
             db::commands::db_apply_changes,
@@ -459,6 +467,9 @@ pub fn run() {
                 Err(e) => eprintln!("[tray] init failed, skipping tray: {}", e),
             }
 
+            if db::commands::env_commands::prepare_upgrade(app.handle()).is_err() {
+                eprintln!("[database] could not prepare connection migration");
+            }
             runtime::init(app.handle());
             mise::init(app.handle());
             sites::autostart(app.handle());

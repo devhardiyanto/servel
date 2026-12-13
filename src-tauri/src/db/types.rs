@@ -27,7 +27,7 @@ pub enum TlsMode {
 #[serde(rename_all = "lowercase")]
 pub enum Source {
     Saved,
-    Project,
+    Linked,
     Import,
 }
 
@@ -62,6 +62,8 @@ pub struct Connection {
     pub tunnel: Option<Tunnel>,
     pub tls: TlsMode,
     pub source: Source,
+    #[serde(default)]
+    pub link: Option<EnvLink>,
     pub project_id: Option<String>,
     pub project_name: Option<String>,
     pub env_file: Option<String>,
@@ -209,7 +211,7 @@ pub struct TreeNode {
     pub has_children: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
 #[serde(rename_all = "camelCase")]
 pub struct TableRef {
     pub database: String,
@@ -288,7 +290,17 @@ pub struct Sort {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct RowSearch {
+    pub text: String,
+    pub columns: Vec<String>,
+    pub key: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RowsQuery {
+    #[serde(default)]
+    pub search: Option<RowSearch>,
     pub offset: u64,
     pub limit: u64,
     #[serde(default)]
@@ -792,3 +804,63 @@ pub struct MongoValidation { pub validator: String, pub level: String, pub actio
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MongoIndexInput { pub keys: String, pub name: String, pub unique: bool }
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum EnvSourceKind { File, Environment }
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct EnvSource {
+    pub kind: EnvSourceKind,
+    pub name: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct EnvKeys {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub host: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub port: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub database: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub password: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EnvLink {
+    pub project_id: String,
+    pub source: EnvSource,
+    pub keys: EnvKeys,
+    pub lines: [usize; 2],
+}
+
+#[derive(Serialize)]
+pub struct EnvProject {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EnvLine {
+    pub line: usize,
+    pub key: String,
+    pub value: String,
+    pub secret: bool,
+    pub comment: bool,
+    pub used_by: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct EnvGuess {
+    pub kind: DbKind,
+    pub keys: EnvKeys,
+    pub name: String,
+    pub production: bool,
+}

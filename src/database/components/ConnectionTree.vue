@@ -1,32 +1,44 @@
 <script setup lang="ts">
-// Sidebar (KD-C1, C6, O1, O2): koneksi bergrup (Kova projects, Saved, ...)
+// Sidebar (KD-C9, O1, O2): koneksi menurut project, folder, atau tipe
 // dan pohon objek yang dimuat saat dibuka. Satu daftar datar dengan
 // role tree; panah atas/bawah pindah, kanan/kiri buka/lipat, Enter membuka,
 // Shift F10 atau tombol menu membuka menu klik kanan.
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { emit as emitEvent } from '@tauri-apps/api/event'
 import ContextMenu, { type MenuItem } from '@/editor/ContextMenu.vue'
 import Icon from './Icon.vue'
 import { isSystemDatabase, selectTableSql, systemPath } from '../mysqlTree'
 import {
-  asDbError, dbDdl, dbDeleteConnection, dbDrop, dbDuplicateConnection, dbTruncate, type Connection, type NodeKind, type TreeNode,
+  asDbError, dbDdl, dbDrop, dbTruncate, type Connection, type NodeKind, type TreeNode,
 } from '../api'
-import { colorCss, connectionUrl, groupConnections, hasObjectTree, isRemote, kindLabel, matchesConnection } from '../connections'
+import { type GroupMode, colorCss, connectionUrl, groupConnections, hasObjectTree, isRemote, kindLabel, matchesConnection } from '../connections'
 import {
   closeTab, confirm, connect, copyText, db, disconnect, editConnection, live, loadChildren, loadConnections, nodeId, openConnectionTab,
-  openDatabaseTool, openDiagram, openMongoCollection, openObjectTab, openQueryTab, openStructure, openTable, refreshConnection, requestUnlock, tableRefFrom, tableTabId, tabCommands, toast, withWriteLock, writesLocked,
+  duplicate, remove, openTab, openFindData, openDatabaseTool, openDiagram, openMongoCollection, openObjectTab, openQueryTab, openStructure, openTable, refreshConnection, requestUnlock, tableRefFrom, tableTabId, tabCommands, toast, withWriteLock, writesLocked,
 } from '../store'
 import { showMain } from '@/editor/api'
 
 const emit = defineEmits<{ newConnection: []; importConnections: [] }>()
 
+const groupKey = 'kova.db.group'
+const savedGroup = localStorage.getItem(groupKey)
+const mode = ref<GroupMode>(savedGroup === 'folder' || savedGroup === 'type' ? savedGroup : 'project')
+watch(mode, value => localStorage.setItem(groupKey, value))
+function addLink(projectId?: string) { db.dialog = { kind: 'env', projectId } }
+function projectMenu(event: MouseEvent | KeyboardEvent, projectId?: string) {
+  if (!projectId) return
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  menu.value = { x: event instanceof MouseEvent ? event.clientX : rect.left, y: event instanceof MouseEvent ? event.clientY : rect.bottom,
+    label: 'Project', items: [{ label: 'Add connection from env…', run: () => addLink(projectId) }] }
+}
 const filter = ref('')
 const listEl = ref<HTMLElement | null>(null)
 const filterEl = ref<HTMLInputElement | null>(null)
 const menu = ref<{ x: number; y: number; items: MenuItem[]; label: string } | null>(null)
 
 type Row =
-  | { type: 'group'; key: string; label: string; hint: string }
+  | { type: 'group'; key: string; label: string; hint: string; projectId?: string }
+  | { type: 'add'; key: string; projectId: string }
   | { type: 'conn'; key: string; id: string; level: 1; conn: Connection; expanded: boolean }
   | { type: 'node'; key: string; id: string; level: number; conn: Connection; node: TreeNode; expanded: boolean }
   | { type: 'note'; key: string; level: number; text: string; tone: 'muted' | 'err' | 'loading'; conn: Connection; retryPath?: string[] }
@@ -42,14 +54,14 @@ function subtreeMatches(connId: string, path: string[]): boolean {
 
 const groups = computed(() => {
   const list = q.value ? db.connections.filter((c) => matchesConnection(c, q.value) || subtreeMatches(c.id, [])) : db.connections
-  return groupConnections(list)
+  return groupConnections(list, mode.value)
 })
 
 const rows = computed<Row[]>(() => {
   const out: Row[] = []
   const filtering = !!q.value
   for (const g of groups.value) {
-    out.push({ type: 'group', key: `g:${g.id}`, label: g.label, hint: g.hint })
+    out.push({ type: 'group', key: `g:${g.id}`, label: g.label, hint: g.hint, projectId: g.projectId })
     for (const c of g.items) {
       const id = nodeId(c.id, [])
       const nameHit = matchesConnection(c, q.value)
@@ -57,6 +69,7 @@ const rows = computed<Row[]>(() => {
       out.push({ type: 'conn', key: id, id, level: 1, conn: c, expanded })
       if (expanded) pushConnChildren(out, c, filtering && !nameHit)
     }
+    if (g.projectId) out.push({ type: 'add', key: 'add:' + g.id, projectId: g.projectId })
   }
   return out
 })
@@ -190,11 +203,17 @@ function openMenu(r: Extract<Row, { type: 'conn' | 'node' }>, x: number, y: numb
   else if (r.node.kind === 'collection') menu.value = { x, y, label: r.node.name, items: [
     { label: 'Open collection', run: () => openMongoCollection(r.conn.id, r.node.path) },
   ] }
-  else if (r.node.kind === 'database' && r.conn.kind !== 'mongodb') menu.value = { x, y, label: r.node.name, items: [
-    { label: 'ER diagram', run: () => openDiagram(r.conn.id, r.node.path[0]) },
-    { label: 'Database export…', run: () => openDatabaseTool('databaseDump', { connectionId: r.conn.id, database: r.node.path[0] }) },
-    { label: 'Refresh', keys: 'F5', run: () => loadChildren(r.conn.id, r.node.path, true) },
-  ] }
+  else if (r.node.kind === 'database') {
+    const items: MenuItem[] = [
+      { label: 'Find data…', keys: 'Ctrl Shift F', run: () => openFindData(r.conn.id, r.node.path[0]) },
+    ]
+    if (r.conn.kind !== 'mongodb') items.push(
+      { label: 'ER diagram', run: () => openDiagram(r.conn.id, r.node.path[0]) },
+      { label: 'Database export…', run: () => openDatabaseTool('databaseDump', { connectionId: r.conn.id, database: r.node.path[0] }) },
+    )
+    items.push({ label: 'Refresh', keys: 'F5', run: () => loadChildren(r.conn.id, r.node.path, true) })
+    menu.value = { x, y, label: r.node.name, items }
+  }
   else if (r.node.hasChildren) menu.value = { x, y, label: r.node.name, items: [{ label: 'Refresh', keys: 'F5', run: () => loadChildren(r.conn.id, r.node.path, true) }] }
 }
 
@@ -211,12 +230,13 @@ function connMenu(c: Connection): MenuItem[] {
       : { label: 'Connect', run: () => { db.expanded[nodeId(c.id, [])] = true; openConnectionTab(c.id); void connect(c.id) } },
     { label: 'Disconnect', disabled: !on, run: () => disconnect(c.id) },
     { label: '', sep: true },
-    { label: 'Edit connection…', run: () => editConnection(c.id) },
-    { label: 'Duplicate', run: () => duplicate(c) },
+    { label: c.link ? 'Edit keys…' : 'Edit connection…', run: () => editConnection(c.id) },
+    { label: c.link ? 'Copy values to a saved connection' : 'Duplicate', run: () => duplicate(c) },
     { label: 'Copy as URL', run: () => copyText(connectionUrl(c), 'Connection URL copied. It does not include the password.') },
   ]
-  if (c.source === 'project' && c.projectId) items.push({ label: 'Open project in Kova', run: () => openProject(c) })
-  if (c.source !== 'project') items.push({ label: '', sep: true }, { label: 'Remove connection…', run: () => remove(c) })
+  if (c.source === 'linked' && c.projectId) items.push({ label: 'Open project in Kova', run: () => openProject(c) })
+  if (c.kind === 'redis' && c.link) items.push({ label: 'Connection details', run: () => openTab({ id: 'details:' + c.id, title: c.name, kind: 'connection', connId: c.id }) })
+  items.push({ label: '', sep: true }, { label: 'Remove connection…', run: () => remove(c) })
   return items
 }
 
@@ -226,34 +246,6 @@ async function openProject(c: Connection): Promise<void> {
     await showMain()
   } catch (e) {
     toast(asDbError(e).message)
-  }
-}
-
-async function duplicate(c: Connection): Promise<void> {
-  try {
-    const copy = await dbDuplicateConnection(c.id)
-    db.connections.push(copy)
-    db.selected = nodeId(copy.id, [])
-    editConnection(copy.id)
-  } catch (e) {
-    toast(`Couldn't duplicate ${c.name}: ${asDbError(e).message}`)
-  }
-}
-
-async function remove(c: Connection): Promise<void> {
-  const ok = await confirm({
-    title: `Remove ${c.name}?`,
-    body: 'The connection and its saved password are removed from Kova Database. The database itself is not touched.',
-    action: 'Remove connection', danger: true,
-  })
-  if (!ok) return
-  try {
-    await dbDeleteConnection(c.id)
-    for (const t of db.tabs.filter((t) => t.connId === c.id)) await closeTab(t.id)
-    await loadConnections()
-    toast(`Removed ${c.name}.`)
-  } catch (e) {
-    toast(`Couldn't remove ${c.name}: ${asDbError(e).message}`)
   }
 }
 
@@ -354,6 +346,9 @@ defineExpose({
   <aside class="kdt" aria-label="Connections">
     <div class="kdt-h">
       <span>Connections</span>
+      <select v-model="mode" aria-label="Group connections">
+        <option value="project">By project</option><option value="folder">By folder</option><option value="type">By type</option>
+      </select>
       <span class="kd-sp"></span>
       <button type="button" class="kd-ib" aria-label="New connection" title="New connection (Ctrl N)" @click="emit('newConnection')"><Icon name="plus" /></button>
       <button type="button" class="kd-ib" aria-label="Import connections" title="Import from DBeaver or Navicat" @click="emit('importConnections')"><Icon name="import" /></button>
@@ -375,7 +370,7 @@ defineExpose({
     </div>
     <div v-else-if="!db.connections.length" class="kdt-msg">
       <p>No connections yet.</p>
-      <p class="kd-help">Kova adds the databases of your projects from their .env files. Add any other database here.</p>
+      <button type="button" class="kdt-add" @click="addLink()">Add connection from env…</button>
       <button type="button" class="kd-btn sm pri" @click="emit('newConnection')">New connection</button>
     </div>
     <div v-else-if="!rows.length" class="kdt-msg">
@@ -385,19 +380,20 @@ defineExpose({
 
     <div v-else ref="listEl" class="kdt-list" role="tree" aria-label="Connections and objects" @focusin="onTreeFocus">
       <template v-for="r in rows" :key="r.key">
-        <div v-if="r.type === 'group'" class="kdt-grp" role="presentation">{{ r.label }}<span class="kd-help">{{ r.hint }}</span></div>
+        <div v-if="r.type === 'group'" class="kdt-grp" :tabindex="r.projectId ? 0 : undefined" @contextmenu.prevent="projectMenu($event, r.projectId)" @keydown.shift.f10.prevent="projectMenu($event, r.projectId)">{{ r.label }}<span class="kd-help">{{ r.hint }}</span></div>
+        <button v-else-if="r.type === 'add'" type="button" class="kdt-add" @click="addLink(r.projectId)"><Icon name="plus" />Add connection from env…</button>
 
         <div
           v-else-if="r.type === 'conn'" class="kdt-n" role="treeitem" :data-id="r.id" :aria-level="1" :aria-expanded="r.expanded"
           :aria-selected="db.selected === r.id" :tabindex="focusId === r.id ? 0 : -1" :class="{ sel: db.selected === r.id }"
-          :style="{ paddingLeft: '8px' }" :title="`${kindLabel(r.conn.kind)} · ${r.conn.host || r.conn.database}`"
+          :style="{ paddingLeft: '8px' }" :title="`${r.conn.name} · ${kindLabel(r.conn.kind)} · ${r.conn.host || r.conn.database}`"
           @click="activate(r, 'click')" @keydown="onKey($event, r)" @contextmenu="onContext($event, r)"
         >
           <span class="tw" :class="{ open: r.expanded }" @click.stop="toggle(r)"><Icon name="chev" /></span>
           <span class="kd-sw" :style="{ background: colorCss(r.conn.color, r.conn.id) }" aria-hidden="true"></span>
           <span class="t">{{ r.conn.name }}</span>
           <span v-if="r.conn.production" class="kd-tag err">production</span>
-          <span v-else-if="r.conn.source === 'project' && isRemote(r.conn)" class="kd-tag warn">remote</span>
+          <span v-else-if="r.conn.source === 'linked' && isRemote(r.conn)" class="kd-tag warn">remote</span>
           <span v-if="live(r.conn.id).status === 'connecting'" class="kd-spin st" aria-hidden="true"></span>
           <span v-else-if="live(r.conn.id).status === 'connected'" class="on st" aria-hidden="true"></span>
           <span v-else-if="live(r.conn.id).status === 'error'" class="bad st" aria-hidden="true"><Icon name="warn" :size="12" /></span>
@@ -432,6 +428,9 @@ defineExpose({
 
 <style scoped>
 .kdt { grid-row: 2; border-right: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
+.kdt-add { display: flex; gap: 5px; align-items: center; padding: 6px 14px; color: var(--accent); border: 0; background: transparent; font: inherit; }
+.kdt-add:hover { text-decoration: underline; }
+.kdt-h select { min-width: 0; font-size: 11px; color: inherit; background: transparent; border: 0; }
 .kdt-h { height: 34px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 6px 0 14px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .kdt-filter { display: flex; align-items: center; gap: 6px; margin: 0 10px 6px; height: 28px; padding: 0 8px; border-radius: var(--radius-xs); border: 1px solid var(--border-strong); background: var(--bg); color: var(--muted); flex: none; }
 .kdt-filter:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }

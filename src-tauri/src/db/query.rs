@@ -37,7 +37,7 @@ impl Stop {
 
     pub fn stopped(&self) -> bool { self.stopped.load(std::sync::atomic::Ordering::Acquire) }
 
-    async fn wait(self: Arc<Self>) {
+    pub(super) async fn wait(self: Arc<Self>) {
         let notified = self.notify.clone().notified_owned();
         if !self.stopped() { notified.await; }
     }
@@ -390,14 +390,14 @@ impl QueryConnection {
     }
 }
 
-async fn kill_mysql(conn: &mut sqlx::MySqlConnection, pid: u64) -> DbResult<()> {
+pub(super) async fn kill_mysql(conn: &mut sqlx::MySqlConnection, pid: u64) -> DbResult<()> {
     // KILL requires an integer token in the MySQL protocol grammar.
     let statement = format!("KILL QUERY {pid}");
     conn.execute(sqlx::raw_sql(&statement)).await.map_err(db)?;
     Ok(())
 }
 
-async fn kill_postgres(conn: &mut sqlx::PgConnection, pid: i32) -> DbResult<()> {
+pub(super) async fn kill_postgres(conn: &mut sqlx::PgConnection, pid: i32) -> DbResult<()> {
     let sent: bool = sqlx::query_scalar("SELECT pg_cancel_backend($1)").bind(pid).fetch_one(conn).await.map_err(db)?;
     if !sent { return Err(DbError::new(DbErrorKind::Other, "PostgreSQL could not cancel this query.")); }
     Ok(())
