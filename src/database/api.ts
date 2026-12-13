@@ -93,7 +93,7 @@ export function asDbError(e: unknown): DbError {
   return { kind: 'other', message: String(e), detail: null, step: null }
 }
 
-export interface TestStep { step: 'tunnel' | 'connect' | 'auth' | 'query'; ok: boolean; ms: number }
+export interface TestStep { step: 'tunnel' | 'dns' | 'connect' | 'auth' | 'query'; ok: boolean; ms: number }
 export interface TestResult { ok: boolean; serverVersion: string | null; steps: TestStep[]; error: DbError | null }
 
 export interface ImportCandidate {

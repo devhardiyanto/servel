@@ -97,6 +97,18 @@ pub fn is_remote(input: &ConnectionInput, mongo_uri: Option<&str>) -> bool {
     !loopback(&input.host)
 }
 
+pub(super) fn azure_redis(host: &str) -> bool {
+    host.trim().trim_end_matches('.').to_ascii_lowercase().ends_with(".redis.cache.windows.net")
+}
+
+pub(super) fn redis_transport(input: &mut ConnectionInput) {
+    let azure = azure_redis(&input.host);
+    let port = input.port.get_or_insert(if azure { 6380 } else { 6379 });
+    if azure && *port == 6380 {
+        input.tls = TlsMode::Require;
+    }
+}
+
 pub fn input(
     values: &BTreeMap<String, String>,
     path: &Path,
@@ -134,12 +146,10 @@ pub fn input(
                 .or_else(|| explicit("redis").then(|| get("DB_HOST")).flatten())
                 .unwrap_or("127.0.0.1")
                 .into();
-            input.port = Some(
-                get("REDIS_PORT")
-                    .or_else(|| explicit("redis").then(|| get("DB_PORT")).flatten())
-                    .and_then(|port| port.parse().ok())
-                    .unwrap_or(6379),
-            );
+            input.port = get("REDIS_PORT")
+                .or_else(|| explicit("redis").then(|| get("DB_PORT")).flatten())
+                .and_then(|port| port.parse().ok());
+            redis_transport(&mut input);
             input.user = get("REDIS_USERNAME").unwrap_or("").into();
             input.database = get("REDIS_DB")
                 .or_else(|| explicit("redis").then(|| get("DB_DATABASE")).flatten())

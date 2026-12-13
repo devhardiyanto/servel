@@ -43,6 +43,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | BDP · Menu konteks dan MongoDB production | 4 | 0 | 0 | v3.38.1 |
 | BDP2 · SSH, navigasi dan grid | 7 | 0 | 0 | v3.38.2 |
 | BH · Koneksi dari env dan pencarian data | 12 | 0 | 0 | v3.39.0 |
+| BHP · PostgreSQL, Redis dan koneksi dari env | 10 | 0 | 0 | v3.39.1 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -701,6 +702,23 @@ Gunakan data uji, termasuk saat menandai koneksi sebagai production.
 | TC-BH11 | Ctrl Shift F lalu pilih tiga tabel termasuk satu tanpa primary key. Coba Contains, Exact, Starts with, Views dan batas satu baris. Buka hasil. | Progres, sorotan, konteks dan tabel kosong terlihat. Open row memakai semua bagian primary key. Open all dan Open table membuka Search yang sesuai. | ⬜ | ⬜ | | |
 | TC-BH12 | Dari menu database production pilih Find data. Batalkan, lalu setujui dan uji Stop serta tabel lambat. | Konfirmasi menyebut jumlah tabel. Batal tidak memindai. Stop mempertahankan hasil yang diterima. Tabel yang melewati batas waktu ditandai. Tidak ada data berubah. | ⬜ | ⬜ | | |
 
+
+## BHP · PostgreSQL, Redis dan koneksi dari env (v3.39.1)
+
+Gunakan server uji yang diizinkan dan kredensial khusus pengujian. Jangan lampirkan data akses pada bukti.
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-BHP1 | Jalankan Test connection untuk PostgreSQL melalui PgBouncer yang menolak `extra_float_digits` pada port 6432. Sambungkan dan jalankan `SELECT 1`. | Sesi terbuka tanpa penolakan parameter startup. Hasil kueri adalah 1. | ⬜ | ⬜ | | |
+| TC-BHP2 | Ulangi melalui PostgreSQL langsung pada port 5432 dan koneksi tersimpan. Putuskan lalu sambungkan kembali. | Koneksi dan kueri berhasil. Tipe dan port tersimpan tetap sama. | ⬜ | ⬜ | | |
+| TC-BHP3 | Pilih blok `DB_HOST_REPORTING_APP`, `DB_PORT_REPORTING_APP`, `DB_DATABASE_REPORTING_APP`, `DB_USERNAME_REPORTING_APP`, `DB_PASS_REPORTING_APP` dengan contoh host `shop.postgres.database.azure.com` dan port 6432. | Tipe PostgreSQL dan kelima field terpilih. Password tersembunyi dan Production aktif. | ⬜ | ⬜ | | |
+| TC-BHP4 | Pada tautan baru ubah Host dari localhost ke host jauh. Pilih SSL/TLS Require, simpan, buka Edit keys. Uji pula URL yang mewajibkan TLS. | Production aktif untuk host jauh. Require tersimpan. Koneksi ditolak bila server tidak mendukung TLS yang diwajibkan. | ⬜ | ⬜ | | |
+| TC-BHP5 | Uji nama host `db.invalid`, port lokal tertutup, dan akun uji yang ditolak server. | Kegagalan DNS, TCP dan login terlihat pada tahap masing-masing beserta waktu. Tahap berikutnya belum dicoba. Mengubah pengaturan menghapus hasil lama. | ⬜ | ⬜ | | |
+| TC-BHP6 | Buka tautan dari v3.39.0 melalui tab Database project yang tipenya salah. Ganti ke PostgreSQL lewat Edit keys di Kova Database, tes, simpan, dan buka kembali di project. | Tautan yang sama memakai tipe baru. Riwayat tetap ada. File env tidak berubah. | ⬜ | ⬜ | | |
+| TC-BHP7 | Buka Add connection from env dari project dan Kova Database dengan 195 baris dan tiga sumber. Gulir ke akhir di 1102×752 dan 1920×1010. Pilih satu baris lalu perluas dengan Shift. | Source terlihat utuh, bisa diganti dan tidak tertutup daftar. Ringkasan seleksi serta tombol bawah tetap terlihat. | ⬜ | ⬜ | | |
+| TC-BHP8 | Petakan host Azure Cache for Redis, port 6380 dan password tanpa user atau database. Uji Auto, simpan dan sambungkan kembali. Ulangi pada tautan lama serta tanpa key port. | Kova memakai TLS terverifikasi di port 6380 dengan database 0. Sertifikat tidak valid ditolak tanpa mencoba ulang lewat koneksi polos. | ⬜ | ⬜ | | |
+| TC-BHP9 | Uji Redis lokal 6379 dengan Auto. Di server TLS uji port khusus dengan Require, URL `rediss://` dan `REDIS_HOST` bersama `REDIS_SCHEME=tls` secara bergantian. | Redis lokal tetap tersambung. Ketiga konfigurasi TLS membuka sesi terenkripsi. Mengganti pilihan menghapus hasil tes sebelumnya. | ⬜ | ⬜ | | |
+| TC-BHP10 | Tambah `REDIS_PASSWD`, `DB_PASSWD_REPORTING` dan komentar berisi `PASSWD` dengan nilai dummy. Periksa pratinjau dan pemetaan setiap blok. | Nilai tidak muncul dalam respons pratinjau maupun UI. Key aktif dipetakan ke Password. | ⬜ | ⬜ | | |
 
 ## W · Khusus Windows
 

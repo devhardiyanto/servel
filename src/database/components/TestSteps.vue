@@ -7,10 +7,11 @@ import { stepRows } from '../errors'
 
 const props = defineProps<{ result: TestResult; tunnel: Tunnel | null; host: string; user: string }>()
 
+const failedStep = computed(() => props.result.steps.find(s => !s.ok))
 const rows = computed(() => stepRows(props.result, {
   tunnel: props.tunnel ? `SSH to ${props.tunnel.user ? props.tunnel.user + '@' : ''}${props.tunnel.host}:${props.tunnel.port}` : 'SSH tunnel',
-  connect: props.tunnel ? `Forward to ${props.host}` : `Connect to ${props.host}`,
-  auth: props.user ? `Log in as ${props.user}` : 'Log in',
+  connect: props.host ? `${props.tunnel ? 'Forward' : 'Connect'} to ${props.host}` : 'Connect to server',
+  auth: props.result.error?.kind === 'tls' ? 'Set up TLS' : props.user ? `Log in as ${props.user}` : 'Handshake and login',
   query: 'Run a test query',
 }, !!props.tunnel))
 </script>
@@ -24,7 +25,7 @@ const rows = computed(() => stepRows(props.result, {
         <Icon v-else name="dot" />
       </span>
       <span class="lb">{{ r.label }}<span class="sr-only">: {{ r.state === 'ok' ? 'passed' : r.state === 'err' ? 'failed' : 'not tried' }}</span></span>
-      <span class="r">{{ r.note }}</span>
+      <span class="r" :title="r.note"><template v-if="r.state === 'err' && failedStep">{{ failedStep.ms }} ms · </template>{{ r.note }}</span>
     </li>
   </ul>
 </template>

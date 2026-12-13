@@ -273,6 +273,15 @@ describe('timing', () => {
 
 describe('errors', () => {
   const labels = { tunnel: 'SSH', connect: 'Connect', auth: 'Log in', query: 'Query' }
+  it('kegagalan DNS menghentikan tes sebelum TCP dan login', () => {
+    const result: TestResult = {
+      ok: false, serverVersion: null, steps: [{ step: 'dns', ok: false, ms: 45 }],
+      error: { kind: 'network', step: 'dns', message: 'Host not found', detail: null },
+    }
+    expect(stepRows(result, labels, false).map(s => [s.step, s.state])).toEqual([
+      ['dns', 'err'], ['connect', 'no'], ['auth', 'no'], ['query', 'no'],
+    ])
+  })
   it('marks failed and untried steps', () => {
     const r: TestResult = {
       ok: false, serverVersion: null,
