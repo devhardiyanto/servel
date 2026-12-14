@@ -6,7 +6,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import { openUrl } from '@tauri-apps/plugin-opener'
+import { openLocalhost } from '@/composables/openLocalhost'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiModal from '@/components/ui/UiModal.vue'
@@ -16,8 +16,9 @@ import { useToast } from '@/composables/useToast'
 import { projectExplain } from '@/database/projectExplain'
 import { useProjectActions } from '@/composables/useProjectActions'
 import type { Project } from '@/types/mise'
+import { useInspectorPreferences } from '@/composables/useInspectorPreferences'
 import {
-  SLOW_DEFAULT_MS, batchMarks, curlCommand, eagerLoadHint, formatBinding, markQueries, queryMark, summarize, timeline, timelineNote,
+  batchMarks, curlCommand, eagerLoadHint, formatBinding, markQueries, queryMark, summarize, timeline, timelineNote,
   type InspectBatch, type InspectEvent, type QueryMarks,
 } from '@/utils/inspector'
 
@@ -39,20 +40,9 @@ const openId = ref<string | null>(null)
 type Tab = 'queries' | 'views' | 'timeline' | 'request'
 const tab = ref<Tab>('queries')
 
-// Ambang lambat dan Only slow per project: kenyamanan di browser storage.
-const KEY = () => `kova.inspector.${props.project.id}`
-function readPrefs(): { slowMs: number; onlySlow: boolean } {
-  try {
-    const v = JSON.parse(localStorage.getItem(KEY()) ?? '{}') as { slowMs?: number; onlySlow?: boolean }
-    return { slowMs: typeof v.slowMs === 'number' && v.slowMs > 0 ? v.slowMs : SLOW_DEFAULT_MS, onlySlow: !!v.onlySlow }
-  } catch {
-    return { slowMs: SLOW_DEFAULT_MS, onlySlow: false }
-  }
-}
-const prefs = ref(readPrefs())
-watch(prefs, (p) => {
-  try { localStorage.setItem(KEY(), JSON.stringify(p)) } catch { /* tanpa storage: hanya sesi ini */ }
-}, { deep: true })
+const {
+  prefs, readPrefs,
+} = useInspectorPreferences(() => props.project.id)
 
 async function load(): Promise<void> {
   batches.value = await invoke<InspectBatch[]>('dumps_inspect_list', { projectId: props.project.id }).catch(() => [])
@@ -165,7 +155,9 @@ async function startAndReplay(): Promise<void> {
 }
 
 async function openSite(): Promise<void> {
-  await openUrl(`http://localhost:${props.project.port}`).catch(() => undefined)
+  const { id, port } = props.project
+  const message = await openLocalhost(port, () => props.running && id === props.project.id && port === props.project.port)
+  if (message) toast.error(message)
 }
 
 const segColor: Record<string, string> = {

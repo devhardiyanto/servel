@@ -2,192 +2,47 @@
 // Tab data tabel (KD-D1–D4, X1, X2): WHERE dan ORDER BY, grid berhalaman,
 // edit yang ditampung lalu disimpan lewat preview SQL dalam satu transaksi,
 // panel sel, export. Production terkunci menonaktifkan aksi tulis.
-import { computed, nextTick, onActivated, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onActivated, onMounted, ref, watch } from 'vue'
 import ContextMenu, { type MenuItem } from '@/editor/ContextMenu.vue'
 import TableSearch from './TableSearch.vue'
 import { searchType } from '../tableSearch'
-import DataGrid, { type CellPos, type RowRef } from './DataGrid.vue'
+import DataGrid, { type RowRef } from './DataGrid.vue'
 import CellViewer from './CellViewer.vue'
 import ChangesPreview from './ChangesPreview.vue'
 import ExportModal from './ExportModal.vue'
 import ErrorState from './ErrorState.vue'
 import Icon from './Icon.vue'
 import Modal from './Modal.vue'
-import { asDbError, dbQueryCancel, dbStructure, dbRows, type ApplyResult, type CellValue, type DbError, type RowsPage, type RowsQuery, type Sort, type TableRef, type Filter } from '../api'
+import { type ApplyResult, type CellValue, type Filter } from '../api'
 import { editText } from '../cells'
 import {
-  addInsert, emptyBuffer, isDeleted, keyId, markDeleted, removeInsert, rowKey, setCell, setInsertCell, summarize, summaryText, toChanges, toggleDelete, changesLabel,
+  addInsert, emptyBuffer, isDeleted, keyId, markDeleted, removeInsert, rowKey, setCell, setInsertCell, summaryText, toChanges, toggleDelete, changesLabel,
 } from '../editBuffer'
-import { formatOrderBy, formatWhere, parseOrderBy, parseWhere, quoteValue, toggleSort, withFilter } from '../filterText'
-import { confirm, connById, copyText, db, openDatabaseTool, openQueryTab, openStructure, requestUnlock, tabCommands, toast, writesLocked, type Tab } from '../store'
-import { MAX_RETRIES, retryDelay } from '../timing'
+import { formatWhere, quoteValue, toggleSort, withFilter } from '../filterText'
+import { copyText, db, openDatabaseTool, openQueryTab, openStructure, requestUnlock, tabCommands, toast, type Tab } from '../store'
+import { MAX_RETRIES } from '../timing'
+import { useTableRows } from './useTableRows'
 
 const props = defineProps<{ tab: Tab }>()
 const emit = defineEmits<{ structure: []; query: [sql: string] }>()
-const connId = props.tab.connId!
-const table = props.tab.table as TableRef
-const conn = computed(() => connById(connId))
-
-const limit = ref(200)
-const offset = ref(0)
-const sorts = ref<Sort[]>([])
-const filters = ref<Filter[]>(props.tab.foundFilters ?? [])
-const chosenFilter = ref<{ column: string; op: Filter['op']; value: string } | null>(null)
-function applyFilter(): void {
-  if (chosenFilter.value) setFilters(withFilter(filters.value, { ...chosenFilter.value, value: chosenFilter.value.op === 'null' || chosenFilter.value.op === 'notNull' ? null : chosenFilter.value.value }))
-  chosenFilter.value = null
-}
+const {
+  connId, table, conn, limit, offset, sorts, filters, chosenFilter, applyFilter, whereText,
+  orderText, whereError, orderError, page, loading, error, buffer, selected, active, lost, gave,
+  locked, readOnlyReason, readOnly, summary, columns, rows, search, searchError, runningKey, query,
+  total, hasNext, reconnectIn, stopSearch, applySearch, load, stopRetry, applyWhere, setSorts,
+  setFilters, clearFilters, go,
+} = useTableRows(props)
 function showQuery(sql: string): void {
   if (props.tab.embedded) emit('query', sql)
   else openQueryTab(sql, connId, table.database)
 }
-const whereText = ref(formatWhere(filters.value))
-const orderText = ref('')
-const whereError = ref('')
-const orderError = ref('')
-
-const page = ref<RowsPage | null>(null)
-const loading = ref(false)
-const error = ref<DbError | null>(null)
-const buffer = reactive(emptyBuffer())
-const selected = ref<number[]>([])
-const active = ref<CellPos | null>(null)
 const hidden = ref<string[]>([])
 const viewer = ref<{ ref: RowRef; column: string } | null>(null)
 const preview = ref<'save' | 'sql' | null>(null)
 const exporting = ref(false)
 const menu = ref<{ x: number; y: number; items: MenuItem[]; label: string } | null>(null)
-const lost = ref<{ attempt: number; at: number } | null>(null)
-const gave = ref(false)
 const grid = ref<InstanceType<typeof DataGrid> | null>(null)
-
-const locked = computed(() => writesLocked(connId))
-const readOnlyReason = computed(() => page.value?.readOnlyReason ?? null)
-const readOnly = computed(() => !!readOnlyReason.value || locked.value || table.kind === 'view')
-const summary = computed(() => summarize(buffer))
-const columns = computed(() => page.value?.columns ?? [])
-const rows = computed(() => page.value?.rows ?? [])
-type Search = NonNullable<RowsQuery['search']>
-const search = ref<Search>()
 const searchBar = ref<InstanceType<typeof TableSearch> | null>(null)
-const searchError = ref('')
-const runningKey = ref('')
-let largestCount = 0
-const query = computed<RowsQuery>(() => ({ offset: offset.value, limit: limit.value, sort: sorts.value, filters: filters.value, search: search.value }))
-const total = computed(() => page.value?.total ?? null)
-const hasNext = computed(() => (total.value !== null ? offset.value + limit.value < total.value : rows.value.length === limit.value))
-const reconnectIn = computed(() => (lost.value ? Math.max(0, Math.ceil((lost.value.at - db.now) / 1000)) : 0))
-
-let retryTimer: ReturnType<typeof setTimeout> | null = null
-let seq = 0
-
-function stopSearch() {
-  if (!runningKey.value) return
-  seq++
-  void dbQueryCancel(runningKey.value).catch(cause => toast(asDbError(cause).message))
-  runningKey.value = ''
-  loading.value = false
-}
-
-async function applySearch(next?: Search) {
-  if (next && largestCount >= 100000) {
-    const schema = await dbStructure(connId, table).catch(() => null)
-    const included = columns.value.filter(c => searchType(c.type) === 'text' && (!next.columns.length || next.columns.includes(c.name)))
-    if (included.some(c => !c.primaryKey && !schema?.indexes.some(idx => idx.columns[0] === c.name))) {
-      const ok = await confirm({
-        title: 'Search a large table?',
-        body: 'Some text columns may have no index. Scanning this table can be slow. You can stop the search while it runs.',
-        action: 'Search',
-      })
-      if (!ok) return
-    }
-  }
-  await fetchPage({ ...query.value, offset: 0, search: next })
-}
-
-async function load(): Promise<void> {
-  await fetchPage(query.value)
-}
-
-async function fetchPage(request: RowsQuery): Promise<void> {
-  stopSearch()
-  const s = ++seq
-  loading.value = true
-  searchError.value = ''
-  if (request.search) runningKey.value = 'rows:' + crypto.randomUUID()
-  try {
-    const p = await dbRows(connId, table, request.search
-      ? { ...request, search: { ...request.search, key: runningKey.value } } : request)
-    if (s !== seq) return
-    largestCount = Math.max(largestCount, p.total ?? Number.POSITIVE_INFINITY)
-    search.value = request.search
-    offset.value = request.offset
-    page.value = p
-    error.value = null
-    lost.value = null
-    gave.value = false
-    if (active.value && active.value.row >= p.rows.length + buffer.inserts.length) active.value = null
-    selected.value = selected.value.filter((i) => i < p.rows.length + buffer.inserts.length)
-  } catch (e) {
-    if (s !== seq) return
-    const err = asDbError(e)
-    if (err.message.startsWith('Search at character ')) {
-      searchError.value = err.message
-      return
-    }
-    // Koneksi putus saat data sudah tampil: coba lagi otomatis, edit tetap.
-    if (page.value && (err.kind === 'network' || err.kind === 'timeout')) scheduleRetry(err)
-    else error.value = err
-  } finally {
-    if (s === seq) { loading.value = false; runningKey.value = '' }
-  }
-}
-
-function scheduleRetry(err: DbError): void {
-  const attempt = (lost.value?.attempt ?? 0) + 1
-  if (attempt > MAX_RETRIES) { lost.value = null; gave.value = true; error.value = err; return }
-  lost.value = { attempt, at: Date.now() + retryDelay(attempt) }
-  if (retryTimer) clearTimeout(retryTimer)
-  retryTimer = setTimeout(() => void load(), retryDelay(attempt))
-}
-function stopRetry(): void {
-  if (retryTimer) clearTimeout(retryTimer)
-  lost.value = null
-  gave.value = true
-}
-
-function applyWhere(): void {
-  const w = parseWhere(whereText.value)
-  const o = parseOrderBy(orderText.value)
-  whereError.value = w.ok ? '' : w.error
-  orderError.value = o.ok ? '' : o.error
-  if (!w.ok || !o.ok) return
-  filters.value = w.value
-  sorts.value = o.value
-  offset.value = 0
-  void load()
-}
-
-function setSorts(s: Sort[]): void {
-  sorts.value = s
-  orderText.value = formatOrderBy(s)
-  orderError.value = ''
-  offset.value = 0
-  void load()
-}
-function setFilters(f: Filter[]): void {
-  filters.value = f
-  whereText.value = formatWhere(f)
-  whereError.value = ''
-  offset.value = 0
-  void load()
-}
-function clearFilters(): void { setFilters([]) }
-
-function go(delta: number): void {
-  offset.value = Math.max(0, offset.value + delta * limit.value)
-  void load()
-}
 
 // --- edit -------------------------------------------------------------------
 
@@ -363,7 +218,6 @@ onActivated(() => {
   if (props.tab.openExport && page.value) { exporting.value = true; props.tab.openExport = false }
 })
 watch(() => summary.value.total, (n) => { db.pending[props.tab.id] = n }, { immediate: true })
-onBeforeUnmount(() => { stopSearch(); if (retryTimer) clearTimeout(retryTimer) })
 
 function onEsc(e: KeyboardEvent): void {
   if (viewer.value && e.key === 'Escape') { e.stopPropagation(); viewer.value = null; grid.value?.focus() }
@@ -524,27 +378,4 @@ function onEsc(e: KeyboardEvent): void {
     <ContextMenu v-if="menu" :items="menu.items" :x="menu.x" :y="menu.y" :label="menu.label" @close="closeMenu" />
   </div>
 </template>
-
-<style scoped>
-.tt { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.tt-tb { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-.tt-cl { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px 0 8px; border-radius: var(--radius-xs); border: 1px solid var(--border-strong); background: var(--bg); flex: 1 1 260px; min-width: 180px; max-width: 520px; }
-.tt-cl.ob { flex: 0 1 220px; min-width: 150px; }
-.tt-cl:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
-.tt-cl.bad { border-color: var(--red); }
-.tt-cl b { font: 600 11px var(--font-sans); color: var(--muted); white-space: nowrap; }
-.tt-cl input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 12px var(--font-mono); height: 26px; padding: 0 4px; outline: none; }
-.tt-cl .kd-ib { width: 20px; height: 20px; }
-.tt-err { margin: 0; padding: 6px 12px; font-size: 12px; color: var(--red); border-bottom: 1px solid var(--border); }
-.tt-note { margin: 0; padding: 6px 12px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 6px; }
-.tt-body { flex: 1; min-height: 0; display: flex; }
-.tt-gridcol { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.tt-skel { flex: 1; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
-.tt-skel .kd-skel { gap: 14px; }
-.tt-pend { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid rgba(240, 198, 116, .4); background: rgba(240, 198, 116, .06); flex-wrap: wrap; }
-.tt-foot { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
-.tt-sql { font: 12px var(--font-mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 0; background: none; padding: 0; text-align: left; min-width: 0; flex: 0 1 auto; }
-.tt-sql:hover { color: var(--text); text-decoration: underline; }
-.tt-sql:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.tt-lim { width: auto; height: 26px; font-size: 12px; }
-</style>
+<style scoped src="./tableTab.css"></style>

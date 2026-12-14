@@ -6,7 +6,7 @@ import { onMounted, computed, inject, ref } from 'vue'
 import { useLogs } from '@/composables/useLogs'
 import { useServices } from '@/composables/useServices'
 import { useConfig } from '@/composables/useConfig'
-import { useEngineStatus } from '@/composables/useEngineStatus'
+import { useEngineRecovery } from '@/composables/useEngineRecovery'
 import { SetViewKey } from '@/types/navigation'
 import LogTail from '@/components/LogTail.vue'
 import ServiceRow from '@/components/ServiceRow.vue'
@@ -20,9 +20,7 @@ import UiModal from '@/components/ui/UiModal.vue'
 import UiMenu, { type MenuItem } from '@/components/ui/UiMenu.vue'
 import AddServiceModal from '@/components/AddServiceModal.vue'
 import ServicePortModal from '@/components/ServicePortModal.vue'
-import { invoke } from '@tauri-apps/api/core'
-import { useToast } from '@/composables/useToast'
-import type { ServiceDef } from '@/types/service'
+import { useServiceMenu } from '@/composables/useServiceMenu'
 
 const SKELETON_ROW_COUNT = 9
 
@@ -40,37 +38,9 @@ const connectDef = computed(() => definitions.value.find((d) => d.id === connect
 
 const { lines: logLines } = useLogs()
 const {
-  engineStatus,
-  engine,
-  engineLabel,
-  wslcAvailable,
-  lastError: engineLastError,
-  refresh: refreshEngine,
-} = useEngineStatus()
-
-const refreshingEngine = ref(false)
-async function handleEngineRefresh(): Promise<void> {
-  if (refreshingEngine.value) return
-  refreshingEngine.value = true
-  try {
-    await refreshEngine()
-  } finally {
-    refreshingEngine.value = false
-  }
-}
-
-// Docker mati tapi WSLC tersedia → tawarkan pindah engine satu klik.
-const canSwitchToWslc = computed(() => engine.value === 'docker' && wslcAvailable.value)
-async function switchToWslc(): Promise<void> {
-  if (refreshingEngine.value) return
-  refreshingEngine.value = true
-  try {
-    await useConfig().setContainerRuntime('wslc')
-    await refreshEngine()
-  } finally {
-    refreshingEngine.value = false
-  }
-}
+  engineStatus, engine, engineLabel, engineLastError, refreshingEngine,
+  handleEngineRefresh, canSwitchToWslc, switchToWslc,
+} = useEngineRecovery()
 
 const {
   uiState,
@@ -140,81 +110,10 @@ function startOne(id: string): void {
   void start([id])
 }
 
-// Menu ⋯ per service dan custom service (Flow J)
-const toast = useToast()
-const services = useServices()
-const addOpen = ref(false)
-const editDef = ref<ServiceDef | null>(null)
-const portDef = ref<ServiceDef | null>(null)
-const deleteDef = ref<ServiceDef | null>(null)
-const removeDef = ref<ServiceDef | null>(null)
-const backupFirst = ref(true)
-const removeData = ref(false)
-const working = ref(false)
-const detailTab = ref<{ id: string; tab: 'connect' | 'data' | 'logs'; n: number } | null>(null)
-const canBackup = (d: ServiceDef | null) => d?.id === 'mysql' || d?.id === 'postgres'
-
-async function onServiceMenu(id: string, action: string): Promise<void> {
-  const def = definitions.value.find((d) => d.id === id)
-  if (!def) return
-  try {
-    if (action === 'restart') await services.restart(id)
-    else if (action === 'shell') await invoke('service_shell', { id })
-    else if (action === 'port') portDef.value = def
-    else if (action === 'logs') {
-      connectId.value = id
-      detailTab.value = { id, tab: 'logs', n: Date.now() }
-    } else if (action === 'edit') {
-      editDef.value = def
-      addOpen.value = true
-    } else if (action === 'delete-data') {
-      backupFirst.value = canBackup(def)
-      deleteDef.value = def
-    } else if (action === 'remove') {
-      removeData.value = false
-      removeDef.value = def
-    }
-  } catch (err) {
-    toast.error(String(err))
-  }
-}
-
-async function confirmDeleteData(): Promise<void> {
-  const def = deleteDef.value
-  if (!def) return
-  working.value = true
-  try {
-    const saved = await invoke<string | null>('service_delete_data', { id: def.id, backupFirst: backupFirst.value && canBackup(def) })
-    deleteDef.value = null
-    toast.show(saved ? `${def.name} data deleted. Backup: ${saved}` : `${def.name} data deleted. It starts empty.`, { timed: true })
-  } catch (err) {
-    toast.error(`Could not delete ${def.name} data: ${String(err)}`)
-  } finally {
-    working.value = false
-  }
-}
-
-async function confirmRemove(): Promise<void> {
-  const def = removeDef.value
-  if (!def) return
-  working.value = true
-  try {
-    await invoke('service_remove', { id: def.id, deleteData: removeData.value })
-    if (connectId.value === def.id) connectId.value = null
-    await useConfig().removeCustomService(def.id)
-    await services.reloadDefinitions()
-    removeDef.value = null
-    toast.show(`Removed ${def.name}${removeData.value ? ' and its data' : ''}`)
-  } catch (err) {
-    toast.error(`Could not remove ${def.name}: ${String(err)}`)
-  } finally {
-    working.value = false
-  }
-}
-
-function onCustomSaved(id: string): void {
-  connectId.value = id
-}
+const {
+  addOpen, editDef, portDef, deleteDef, removeDef, backupFirst, removeData, working,
+  detailTab, canBackup, onServiceMenu, confirmDeleteData, confirmRemove, onCustomSaved,
+} = useServiceMenu(connectId)
 
 // Banner error service: Retry menyalakan lagi service yang gagal.
 const runningRamMb = computed(() =>
@@ -490,191 +389,4 @@ function focusFirstSwitch(): void {
   </div>
 </template>
 
-<style scoped>
-.sw-confirm { margin: 0 0 var(--space-3); color: var(--muted); font-size: var(--text-sm); }
-.sw-mono { font-family: var(--font-mono); font-size: var(--text-xs); padding-left: var(--space-4); }
-.sw-check { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
-
-.view-dashboard {
-  display: flex;
-  flex-direction: row;
-  height: 100%;
-  overflow: hidden;
-  background: var(--bg);
-  color: var(--text);
-}
-
-.dashboard-content {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 20px 28px;
-  gap: var(--space-4);
-  min-height: 0;
-  overflow: hidden;
-}
-
-.services-wrap {
-  margin: 0;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
-/* Judul layar di luar kartu tabel. */
-.sw-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  padding: 0 0 var(--space-1);
-  flex-shrink: 0;
-}
-
-.sw-title {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: var(--text-xl);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  color: var(--text);
-}
-
-.sw-counter {
-  font: 500 var(--text-sm) var(--font-mono);
-  color: var(--muted);
-}
-
-.sw-start-count {
-  margin-left: 6px;
-  padding: 0 6px;
-  border-radius: var(--radius-xs);
-  background: color-mix(in srgb, var(--bg) 22%, transparent);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-}
-
-.sw-profile {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-right: auto;
-  margin-left: var(--space-3);
-}
-
-.sw-profile__label {
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  color: var(--muted);
-}
-
-.sw-summary {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-5);
-  border-top: 1px solid var(--border);
-  font-size: var(--text-xs);
-  color: var(--muted);
-}
-.sw-sp { flex: 1; }
-
-.sw-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-left: auto;
-}
-
-.services-table {
-  container-type: inline-size;
-  padding: var(--space-2) 0;
-  flex: 1;
-  overflow-y: auto;
-  min-height: 0;
-}
-
-.svc-group-label {
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--muted);
-  padding: var(--space-2) var(--space-4) var(--space-1);
-}
-
-.svc-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  min-height: 60px;
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  color: var(--faint);
-}
-
-/* Kolom sama dengan .svc-row (ServiceRow.vue) supaya isi asli tidak bergeser saat muncul. */
-.svc-row-skeleton {
-  display: grid;
-  grid-template-columns: 36px 24px 1fr 100px 68px 84px 76px 32px;
-  align-items: center;
-  gap: var(--space-3);
-  padding: 5px var(--space-4);
-}
-
-.svc-row-skeleton__id {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.log-wrap {
-  margin: 0;
-  height: 184px;
-  flex-shrink: 0;
-}
-
-.log-wrap__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--space-2) 4px;
-}
-
-.log-wrap__label {
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.svc-detail {
-  flex-shrink: 0;
-  max-width: 55%;
-  overflow-y: auto;
-  padding: var(--space-5);
-  background: var(--bg-sunken);
-  border-left: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-@media (max-width: 1000px) {
-  .svc-detail { max-width: 45%; padding: var(--space-4); }
-  .dashboard-content { padding: 16px 20px; }
-}
-.svc-detail__head { display: flex; align-items: center; justify-content: space-between; }
-.svc-detail__name { font-size: var(--text-lg); font-weight: 600; color: var(--text); }
-.svc-detail__meta { font-size: var(--text-xs); color: var(--muted); font-family: var(--font-mono); }
-.sw-empty { margin: var(--space-3) var(--space-4) 0; }
-.svc-loading { margin: 0; padding: var(--space-3) var(--space-4) 0; font-size: var(--text-xs); color: var(--faint); }
-</style>
+<style scoped src="./Dashboard.css"></style>

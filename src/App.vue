@@ -188,6 +188,7 @@ onMounted(() => {
   })
   registerAutoRestartToasts((e) => {
     if (e.kind === 'project') useLogFocus().focusProject(e.name)
+    else useLogFocus().focusService(e.id)
     void setView('logs')
   })
   void runAutoStartOnce()
@@ -233,9 +234,9 @@ function onOpenFolderKey(e: KeyboardEvent): void {
     <StatusBar class="shell-status" />
     <CommandPalette ref="palette" :view="currentView" @go="setView" />
     <ArtisanModal />
-    <ToastHost />
     <UnsavedChangesModal />
   </div>
+  <ToastHost />
 </template>
 
 <style scoped>

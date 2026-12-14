@@ -45,6 +45,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | BH · Koneksi dari env dan pencarian data | 12 | 0 | 0 | v3.39.0 |
 | BHP · PostgreSQL, Redis dan koneksi dari env | 10 | 0 | 0 | v3.39.1 |
 | BHU · Pengaturan koneksi | 8 | 0 | 0 | v3.39.2 |
+| UX · Kova utama dan regresi | 10 | 0 | 0 | v3.39.3 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -735,6 +736,23 @@ Gunakan project dan server uji. Pakai kredensial khusus pengujian tanpa menyerta
 | TC-BHU6 | Uji Add connection, Save changes dan Save and connect di kedua jendela. Gunakan koneksi production. | Hanya Save and connect langsung menyambung. Sesi baru tetap terkunci untuk penulisan. | ⬜ | ⬜ | | |
 | TC-BHU7 | Dari New connection buat koneksi manual. Uji SSL, simpan, lalu edit tanpa menyentuh password. | Sumber Manual terlihat. Password di keyring tetap berlaku. Jalur Add connection from env tersedia saat memilih tipe. | ⬜ | ⬜ | | |
 | TC-BHU8 | Gunakan file SQLite sementara dan ubah lokasi melalui override. Coba juga MongoDB memakai URL bersama SSH. | SQLite membuka file yang dipilih tanpa opsi jaringan. Kombinasi URI MongoDB dan SSH meminta pemetaan terpisah. | ⬜ | ⬜ | | |
+
+## UX · Kova utama dan regresi (v3.39.3)
+
+Gunakan profil uji dan project sementara. Untuk kegagalan tulis, gunakan simulasi IPC atau direktori konfigurasi uji tanpa izin tulis. Pulihkan izin sebelum mencoba ulang.
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-UX1 | Tambahkan acme-shop dengan perintah yang gagal. Pilih Save & start. Ulangi dengan kegagalan simpan. | Saat start gagal, project tetap tersimpan satu kali dan kegagalan terlihat. Saat simpan gagal, start tidak dipanggil. | ⬜ | ⬜ | | |
+| TC-UX2 | Gagalkan penulisan saat menyelesaikan setup lewat Skip dan setelah menambahkan project pertama. Pulihkan izin, klik Retry dan buka ulang Kova. | Setup tetap terbuka hingga simpan berhasil. Project pertama tidak ditambahkan atau dijalankan dua kali. Setelah sukses Kova membuka Projects. | ⬜ | ⬜ | | |
+| TC-UX3 | Jalankan proses yang tidak menjawab di port project. Coba Open localhost. Ulangi ketika port yang benar sudah menjawab dan ketika server baru berhenti. | Browser hanya terbuka saat port menjawab. Bila log menunjukkan port lain, periksa saran port di detail project. | ⬜ | ⬜ | | |
+| TC-UX4 | Ubah port service aktif. Simulasikan kegagalan simpan, stop, port terpakai dan start secara terpisah. Perbaiki penyebab dan klik Retry restart. | Gagal simpan tidak memicu restart. Jika port tersimpan tetapi restart gagal, dialog tetap terbuka dan menjelaskan hasilnya. Retry memakai port tersimpan. | ⬜ | ⬜ | | |
+| TC-UX5 | Dalam satu kelompok buat tiga project yang siap dijalankan. Cari satu nama, periksa Start all lalu jalankan. Periksa Stop all dan hapus pencarian. | Sebelum tindakan, label menunjukkan tiga target termasuk dua yang tersembunyi. Hitungan mengikuti project yang memenuhi syarat. Label biasa kembali setelah pencarian dihapus. | ⬜ | ⬜ | | |
+| TC-UX6 | Pada setup pilih instalasi mise secara manual. Klik Copy dengan izin clipboard aktif lalu ditolak. | Konfirmasi terlihat dan dibacakan. Saat ditolak, pesan menjelaskan cara menyalin sendiri. | ⬜ | ⬜ | | |
+| TC-UX7 | Pilih log lain lalu klik View log dari pemberitahuan restart Redis. Ulangi saat Logs sudah terbuka dan dari pemberitahuan project. | Logs memilih Redis untuk service dan keluaran project terkait untuk project. Filter sebelumnya tidak menyembunyikan sumber tujuan. | ⬜ | ⬜ | | |
+| TC-UX8 | Ubah pengaturan, beralih tab, batalkan perubahan Environment, buka kembali Settings dan coba CLI terpasang di Windows. | Preferensi bertahan, perlindungan draf tetap aktif dan CLI memuat modul service serta WSL dari paket. | ⬜ | ⬜ | | |
+| TC-UX9 | Di Editor buka dua grup, edit, undo, ganti nama file, tutup lalu buka kembali. | Fokus dan isi dokumen sesuai sesi. Satu aksi tidak memicu event ganda. | ⬜ | ⬜ | | |
+| TC-UX10 | Buka SQLite sementara dari panel Database project. Jalankan SELECT, ubah filter, buka tab kedua dan batalkan transaksi uji. | Grid dan tab mempertahankan status masing-masing. Rollback mengembalikan data awal. | ⬜ | ⬜ | | |
 
 ## W · Khusus Windows
 

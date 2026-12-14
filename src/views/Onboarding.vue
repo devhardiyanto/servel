@@ -3,254 +3,34 @@
 // project. Langkah Engine menampilkan WSL containers dan Docker berdampingan
 // dengan hasil pemeriksaannya, plus pilihan engine (WSL containers / Docker /
 // Auto). Langkah Runtimes memasang mise dengan log dan state gagalnya sendiri.
-import { openExternal } from '@/utils/openExternal'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiBanner from '@/components/ui/UiBanner.vue'
 import UiChip from '@/components/ui/UiChip.vue'
 import UiSegmented from '@/components/ui/UiSegmented.vue'
-import { inject, computed, ref, onMounted, watch, nextTick } from 'vue'
-import { invoke } from '@tauri-apps/api/core'
-import { listen } from '@tauri-apps/api/event'
+import { inject, computed, ref } from 'vue'
+import { useSetupMise } from '@/composables/useSetupMise'
 import { SetViewKey } from '../types/navigation'
-import { usePrereq } from '@/composables/usePrereq'
-import { useTauri } from '@/composables/useTauri'
 import { useConfig } from '@/composables/useConfig'
-import { useToast } from '@/composables/useToast'
-import type { EnginePreference } from '@/types/prereq'
 import KovaMark from '@/components/shell/KovaMark.vue'
 import AddProjectForm from '@/components/AddProjectForm.vue'
 import { open as openFolderDialog } from '@tauri-apps/plugin-dialog'
+import { useSetupEngine } from '@/composables/useSetupEngine'
 
 const setView = inject(SetViewKey)!
-const toast = useToast()
-
-// Platform dipakai untuk menampilkan instruksi prasyarat yang sesuai OS.
-// Default "windows" (target utama) sampai command resolve.
-const { call } = useTauri()
-const platform = ref<string>('windows')
-onMounted(async () => {
-  const p = await call<string>('get_platform')
-  if (p) platform.value = p
-})
-const isLinux = computed<boolean>(() => platform.value === 'linux')
-const isWindows = computed<boolean>(() => platform.value === 'windows')
+const { config: cfg, markOnboarded } = useConfig()
+const engine = useSetupEngine()
+const {
+  status, checking, startingEngine, startEngineError, canContinue, engineInstalledButNotRunning,
+  check, startEngine, isWslc, isWindows, isLinux, switching, useEngine, openUrl, copy,
+  WSL_RELEASES_URL, ENGINE_OPTIONS, enginePref, onEnginePref, engineRows, wslTooOld, wslTooOldTitle,
+  dockerProblem, DOCKER_GROUP_CMD, COMPOSE_CMD, COMPOSE_DOCS_URL, dockerMissing, dockerInstallUrl,
+  showElevatedWarning,
+} = engine
 
 const {
-  status,
-  checking,
-  startingEngine,
-  startEngineError,
-  canContinue,
-  engineInstalledButNotRunning,
-  check,
-  startEngine,
-} = usePrereq()
-
-const isWslc = computed<boolean>(() => status.value?.engine === 'wslc')
-
-const { config: cfg, markOnboarded, setContainerRuntime } = useConfig()
-const switching = ref(false)
-async function useEngine(kind: EnginePreference): Promise<void> {
-  switching.value = true
-  try {
-    await setContainerRuntime(kind)
-    await check()
-  } finally {
-    switching.value = false
-  }
-}
-
-function openUrl(url: string): void {
-  void openExternal(url)
-}
-
-async function copy(text: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text)
-    toast.show(`Copied ${text}`)
-  } catch {
-    /* clipboard ditolak: teks tetap terlihat dan bisa dipilih */
-  }
-}
-
-const DOCKER_DESKTOP_URL = 'https://www.docker.com/products/docker-desktop/'
-const WSL_RELEASES_URL = 'https://github.com/microsoft/WSL/releases'
-
-// Langkah 1: engine
-const ENGINE_OPTIONS = [
-  { value: 'wslc', label: 'WSL containers' },
-  { value: 'docker', label: 'Docker' },
-  { value: 'auto', label: 'Auto' },
-]
-const enginePref = computed<EnginePreference>(() => cfg.value.containerRuntime)
-function onEnginePref(v: string): void {
-  if (v !== enginePref.value) void useEngine(v as EnginePreference)
-}
-
-type RowState = 'checking' | 'ok' | 'warn' | 'off'
-interface EngineRow {
-  id: 'wslc' | 'docker'
-  name: string
-  state: RowState
-  text: string
-  recommended: boolean
-  inUse: boolean
-}
-
-/** Satu baris per engine, dengan hasil pemeriksaannya. */
-const engineRows = computed<EngineRow[]>(() => {
-  const s = status.value
-  const rows: EngineRow[] = []
-  if (isWindows.value) {
-    let state: RowState = 'checking'
-    let text = 'Checking wsl --version…'
-    if (s) {
-      if (s.wslc_available) {
-        const quiet = s.engine === 'wslc' && !s.engine_running
-        state = quiet ? 'warn' : 'ok'
-        text = quiet ? 'Installed, but not responding' : `Ready${s.wsl_version ? ` · WSL ${s.wsl_version}` : ''}`
-      } else if (s.wsl_version) {
-        state = 'warn'
-        text = `WSL ${s.wsl_version} is too old · needs 3.0.1 or newer`
-      } else {
-        state = 'off'
-        text = 'Not found'
-      }
-    }
-    rows.push({ id: 'wslc', name: 'WSL containers', state, text, recommended: true, inUse: !!s && s.engine === 'wslc' })
-  }
-  let state: RowState = 'checking'
-  let text = 'Checking…'
-  if (s) {
-    const active = s.engine === 'docker'
-    if (active && s.engine_problem === 'permission') {
-      state = 'warn'
-      text = 'Installed · permission denied on the Docker socket'
-    } else if (active && s.engine_running && s.engine_problem === 'compose') {
-      state = 'warn'
-      text = `Running${s.engine_version ? ` · v${s.engine_version}` : ''} · Compose v2 missing`
-    } else if (active && s.engine_running) {
-      state = 'ok'
-      text = `Running${s.engine_version ? ` · v${s.engine_version}` : ''}`
-    } else if (s.docker_available || (active && s.engine_installed)) {
-      state = active ? 'warn' : 'ok'
-      text = active ? 'Installed, but not running' : 'Installed'
-    } else {
-      state = 'off'
-      text = isWindows.value && s.wslc_available ? 'Not found · not needed on Windows' : 'Not found'
-    }
-  }
-  rows.push({ id: 'docker', name: 'Docker', state, text, recommended: false, inUse: !!s && s.engine === 'docker' })
-  return rows
-})
-
-/** WSL terlalu lama / belum ada, sementara engine yang dipakai WSL containers. */
-const wslTooOld = computed<boolean>(
-  () => isWindows.value && !!status.value && isWslc.value && !status.value.engine_installed,
-)
-const wslTooOldTitle = computed<string>(() => {
-  const v = status.value?.wsl_version
-  return v ? `WSL ${v} is too old for WSL containers` : 'WSL containers need WSL 3.0.1 or newer'
-})
-
-/** Docker terpasang tetapi user belum di grup `docker` / Compose v2 tidak ada. */
-const dockerProblem = computed(() => (status.value?.engine === 'docker' ? status.value.engine_problem ?? null : null))
-const DOCKER_GROUP_CMD = 'sudo usermod -aG docker $USER'
-const COMPOSE_CMD = 'sudo apt install docker-compose-plugin'
-const COMPOSE_DOCS_URL = 'https://docs.docker.com/compose/install/linux/'
-
-/** Docker dipakai tapi belum terpasang. */
-const dockerMissing = computed<boolean>(
-  () => !!status.value && status.value.engine === 'docker' && !status.value.engine_installed,
-)
-const dockerInstallUrl = computed<string>(() =>
-  isLinux.value ? 'https://docs.docker.com/engine/install/' : DOCKER_DESKTOP_URL,
-)
-
-const showElevatedWarning = computed<boolean>(
-  () => isWindows.value && isWslc.value && !!status.value?.elevated,
-)
-
-// Langkah 2: mise
-// mise satu-satunya pengelola versi PHP/Node.
-const usesMise = computed<boolean>(() => !!status.value?.mise_installed)
-
-// mise belum ada: Windows dipasang satu klik lewat winget; macOS/Linux
-// diberi perintah resminya.
-const installingMise = ref(false)
-const miseInstallMsg = ref('')
-const miseInstallErr = ref('')
-/** "I'll install it myself": tampilkan perintahnya, lalu Check again / Skip. */
-const miseManual = ref(false)
-
-/** Output winget baris per baris saat berjalan. */
-const wingetLines = ref<string[]>([])
-const wingetProgress = ref('')
-const outEl = ref<HTMLElement | null>(null)
-
-async function installMise(): Promise<void> {
-  installingMise.value = true
-  miseInstallErr.value = ''
-  miseInstallMsg.value = ''
-  wingetLines.value = []
-  wingetProgress.value = ''
-  const offLine = await listen<{ line: string; source?: string }>('cmd-output', (e) => {
-    if (e.payload.source === 'MISE') wingetLines.value = [...wingetLines.value, e.payload.line].slice(-200)
-  })
-  const offProgress = await listen<{ text: string }>('mise-install-progress', (e) => {
-    wingetProgress.value = e.payload.text
-  })
-  try {
-    miseInstallMsg.value = await invoke<string>('mise_install_winget')
-    await check()
-  } catch (err) {
-    miseInstallErr.value = String(err)
-  } finally {
-    offLine()
-    offProgress()
-    wingetProgress.value = ''
-    installingMise.value = false
-  }
-}
-
-const miseInstallCmd = computed<string>(() => {
-  if (isWindows.value) return 'winget install jdx.mise'
-  if (platform.value === 'macos') return 'brew install mise'
-  return 'curl https://mise.run | sh'
-})
-
-/** Minta pasang · memasang · selesai · gagal · pasang sendiri. */
-const misePhase = computed<'ask' | 'running' | 'done' | 'failed' | 'manual'>(() => {
-  if (usesMise.value) return 'done'
-  if (installingMise.value) return 'running'
-  if (miseInstallErr.value) return 'failed'
-  if (!isWindows.value || miseManual.value) return 'manual'
-  return 'ask'
-})
-const wingetMissing = computed<boolean>(() => /winget is not available/i.test(miseInstallErr.value))
-const miseTitle = computed<string>(() =>
-  misePhase.value === 'done' ? 'mise is installed' : 'Install mise to manage PHP, Node, Go and Python',
-)
-const miseText = computed<string>(() => {
-  if (misePhase.value === 'done') {
-    const v = status.value?.mise_version
-    return `${v ? `mise ${v}. ` : ''}Kova uses it for every runtime version.`
-  }
-  if (misePhase.value === 'manual') return `Run this in a terminal, then press Check again. You can also continue without it.`
-  return 'Kova uses mise for versions. It is not installed yet.'
-})
-/** Baris log di kartu: perintah winget, output-nya, lalu hasil. */
-const miseLog = computed<{ x: string; cmd?: boolean }[]>(() => {
-  if (misePhase.value === 'ask' || misePhase.value === 'manual') return []
-  if (!installingMise.value && wingetLines.value.length === 0 && !miseInstallMsg.value) return []
-  const [first, ...rest] = wingetLines.value
-  const lines: { x: string; cmd?: boolean }[] = [{ x: `> ${first ?? miseInstallCmd.value}`, cmd: true }]
-  lines.push(...rest.map((x) => ({ x })))
-  if (miseInstallMsg.value) lines.push({ x: miseInstallMsg.value })
-  return lines
-})
-
-watch(() => miseLog.value.length, () => nextTick(() => outEl.value?.scrollTo({ top: outEl.value.scrollHeight })))
+  miseTitle, miseText, misePhase, miseInstallCmd, miseLog, wingetProgress,
+  wingetMissing, miseInstallErr, installMise, miseManual,
+} = useSetupMise(engine)
 
 // Langkah 3: project pertama
 const step = ref<1 | 2 | 3>(1)
@@ -265,9 +45,21 @@ const firstPath = ref('')
 const firstForm = ref<InstanceType<typeof AddProjectForm> | null>(null)
 const pickErr = ref('')
 
-function finish(): void {
-  void markOnboarded()
-  setView('projects')
+const finishing = ref(false)
+const finishError = ref('')
+
+async function finish(): Promise<void> {
+  if (finishing.value) return
+  finishing.value = true
+  finishError.value = ''
+  try {
+    await markOnboarded()
+    setView('projects')
+  } catch (error) {
+    finishError.value = String(error) || 'Check that Kova can write to its settings folder.'
+  } finally {
+    finishing.value = false
+  }
 }
 
 function afterRuntimes(): void {
@@ -287,7 +79,7 @@ async function chooseFirstFolder(): Promise<void> {
 
 async function addFirst(start: boolean): Promise<void> {
   const p = await firstForm.value?.save(start)
-  if (p) finish()
+  if (p) await finish()
 }
 </script>
 
@@ -313,8 +105,16 @@ async function addFirst(start: boolean): Promise<void> {
           </ol>
         </header>
 
+        <UiBanner v-if="finishing" tone="pending" title="Saving setup…" />
+        <UiBanner v-else-if="finishError" tone="err" title="Could not save setup">
+          {{ finishError }}
+          <template #actions>
+            <UiButton variant="primary" @click="finish">Retry</UiButton>
+          </template>
+        </UiBanner>
+
         <!-- Langkah 1: engine -->
-        <template v-if="step === 1">
+        <template v-else-if="step === 1">
           <div class="ob-intro">
             <h2 class="ob-title">Choose where services run</h2>
             <p class="ob-text">MySQL, Redis and the other services run in containers. Kova checks what this PC has.</p>
@@ -503,7 +303,7 @@ async function addFirst(start: boolean): Promise<void> {
           <AddProjectForm v-if="firstPath" ref="firstForm" :key="firstPath" :path="firstPath" compact />
 
           <div class="ob-foot">
-            <UiButton variant="quiet" size="md" @click="firstPath ? (firstPath = '') : (step = 2)">Back</UiButton>
+            <UiButton variant="quiet" size="md" :disabled="firstForm?.saving" @click="firstPath ? (firstPath = '') : (step = 2)">Back</UiButton>
             <span class="ob-sp"></span>
             <UiButton v-if="!firstPath" variant="quiet" size="md" @click="finish">Skip for now</UiButton>
             <template v-else>
@@ -522,164 +322,4 @@ async function addFirst(start: boolean): Promise<void> {
   </div>
 </template>
 
-<style scoped>
-.ob-viewport {
-  /* Menutupi seluruh jendela, supaya sisa layar sebelumnya (mis.
-     Settings saat "Run setup again") tidak terlihat di tepi atas. */
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  /* Tinggi tetap, bukan min-height: body overflow hidden, jadi scroll harus
-     terjadi di .ob-main. */
-  height: 100vh;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font-sans);
-}
-
-.ob-main {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: var(--space-8) var(--space-4);
-}
-
-/* Kartu ringkas. `margin-block: auto` menengahkan secara
-   vertikal tanpa memotong kartu yang lebih tinggi dari jendela. */
-.ob-card {
-  width: 100%;
-  max-width: 600px;
-  margin-block: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  padding: var(--space-6);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-
-.ob-head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-.ob-brand { margin: 0; font-size: var(--text-md); font-weight: 600; }
-.ob-sp { flex: 1; }
-
-.ob-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--muted);
-}
-.ob-step { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.ob-step__ln { width: 20px; height: 1px; background: var(--border-strong); }
-.ob-step__n {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 1px solid var(--border-strong);
-  font: 500 var(--text-xs) var(--font-mono);
-}
-.ob-step--on { color: var(--text); }
-.ob-step--on .ob-step__n { border-color: var(--accent); background: var(--accent); color: var(--bg); }
-.ob-step--done .ob-step__n { border-color: transparent; background: color-mix(in srgb, var(--green) 20%, transparent); color: var(--green); }
-
-.ob-intro { display: flex; flex-direction: column; gap: var(--space-1); }
-.ob-title { margin: 0; font-size: var(--text-xl); font-weight: 600; color: var(--text); }
-.ob-text { margin: 0; font-size: var(--text-sm); color: var(--muted); line-height: 1.5; }
-.ob-text--faint { color: var(--faint); font-size: var(--text-xs); }
-
-.ob-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.ob-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg);
-}
-.ob-row--use { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
-.ob-row__ico { display: inline-grid; place-items: center; width: 18px; flex: none; }
-.ob-row__lbl { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: var(--text-sm); }
-.ob-row__lbl b { font-weight: 600; color: var(--text); }
-.ob-row__lbl span { color: var(--muted); font-size: var(--text-xs); }
-
-.ob-i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.ob-i--ok { color: var(--green); }
-.ob-i--warn { color: var(--amber); }
-.ob-ring { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--faint); }
-
-.ob-code {
-  display: block;
-  margin-top: var(--space-2);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--text);
-}
-
-.ob-foot { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-.ob-label { font-size: var(--text-xs); color: var(--muted); margin-right: var(--space-1); }
-
-.ob-out {
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-3) var(--space-4);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  font: var(--text-xs) / 1.6 var(--font-mono);
-  color: var(--text);
-  max-height: 180px;
-  overflow-y: auto;
-}
-.ob-ol { display: flex; align-items: center; gap: var(--space-2); }
-.ob-ol__x { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.ob-ol--cmd { color: var(--muted); }
-
-/* Progres tanpa angka: winget tidak memberi persentase yang bisa dibaca. */
-.ob-progw { display: flex; flex-direction: column; gap: var(--space-1); }
-.ob-mono { font-family: var(--font-mono); }
-.ob-prog { position: relative; height: 3px; border-radius: 2px; background: var(--surface2); overflow: hidden; }
-.ob-prog span { position: absolute; inset: 0 auto 0 0; width: 35%; background: var(--accent); border-radius: 2px; animation: ob-slide 1.4s ease-in-out infinite; }
-@keyframes ob-slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
-
-.ob-drop {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-6) var(--space-4);
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-md);
-  text-align: center;
-}
-
-.ob-spinner {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border: 2px solid currentColor;
-  border-top-color: transparent;
-  border-radius: 50%;
-  animation: spin 0.6s linear infinite;
-}
-.ob-spinner--amber { color: var(--amber); }
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ob-prog span, .ob-spinner { animation-duration: 3s; }
-}
-</style>
+<style scoped src="./Onboarding.css"></style>

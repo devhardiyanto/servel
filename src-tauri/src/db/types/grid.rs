@@ -1,0 +1,188 @@
+use std::collections::BTreeMap;
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NodeKind {
+    Database,
+    Schema,
+    Group,
+    Table,
+    Collection,
+    View,
+    Routine,
+    Trigger,
+    Column,
+    Index,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TreeNode {
+    pub path: Vec<String>,
+    pub name: String,
+    pub kind: NodeKind,
+    pub detail: Option<String>,
+    pub has_children: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[serde(rename_all = "camelCase")]
+pub struct TableRef {
+    pub database: String,
+    pub schema: Option<String>,
+    pub name: String,
+    /// `table` atau `view`.
+    pub kind: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ObjectHit {
+    pub table: TableRef,
+    pub path: Vec<String>,
+    pub kind: NodeKind,
+    pub r#match: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Column {
+    pub name: String,
+    pub r#type: String,
+    pub nullable: bool,
+    pub primary_key: bool,
+    pub auto_increment: bool,
+    pub default: Option<String>,
+    pub editable: bool,
+}
+
+/// Nilai sel: null, teks, angka, bool, `{ binary: n }`, `{ truncated, length }`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(untagged)]
+pub enum CellValue {
+    Null,
+    Bool(bool),
+    Int(i64),
+    Float(f64),
+    Text(String),
+    Binary { binary: u64 },
+    Truncated { truncated: String, length: u64 },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FilterOp {
+    Eq,
+    Ne,
+    Lt,
+    Gt,
+    Le,
+    Ge,
+    Contains,
+    NotContains,
+    Starts,
+    Ends,
+    Null,
+    NotNull,
+    In,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Filter {
+    pub column: String,
+    pub op: FilterOp,
+    pub value: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Sort {
+    pub column: String,
+    pub desc: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RowSearch {
+    pub text: String,
+    pub columns: Vec<String>,
+    pub key: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RowsQuery {
+    #[serde(default)]
+    pub search: Option<RowSearch>,
+    pub offset: u64,
+    pub limit: u64,
+    #[serde(default)]
+    pub sort: Vec<Sort>,
+    #[serde(default)]
+    pub filters: Vec<Filter>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RowsPage {
+    pub columns: Vec<Column>,
+    pub rows: Vec<Vec<CellValue>>,
+    pub total: Option<u64>,
+    pub read_only_reason: Option<String>,
+    pub ms: u64,
+    pub sql: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CellFull {
+    pub text: Option<String>,
+    pub base64: Option<String>,
+    pub length: u64,
+}
+
+pub type Key = BTreeMap<String, CellValue>;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "op", rename_all = "camelCase")]
+pub enum Change {
+    Update { key: Key, values: Key },
+    Insert { values: Key },
+    Delete { key: Key },
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ApplyResult {
+    pub affected: u64,
+    pub ms: u64,
+    pub statements: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ExportFormat {
+    Csv,
+    Json,
+    Insert,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportOptions {
+    pub format: ExportFormat,
+    /// `page` atau `all`.
+    pub scope: String,
+    pub query: RowsQuery,
+    pub path: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportResult {
+    pub rows: u64,
+    pub bytes: u64,
+    pub path: String,
+}

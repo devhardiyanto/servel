@@ -19,7 +19,7 @@ for (const file of (await readdir(root)).sort()) {
 }
 
 await mkdir(join(output, 'review'), { recursive: true })
-for (const name of ['catalog.js', 'demo.js', 'viewer.js']) {
+for (const name of ['catalog.js', 'search.js', 'demo.js', 'viewer.js']) {
   await copyFile(join(root, 'review', name), join(output, 'review', name))
 }
 const bundle =

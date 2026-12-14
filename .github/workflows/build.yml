@@ -50,6 +50,20 @@ jobs:
             echo "### Ready to release v$V after merge (Actions › release › Run workflow on main)." >> "$GITHUB_STEP_SUMMARY"
           fi
 
+  source-lines:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+      - name: Check source file lengths
+        run: |
+          node --test scripts/check-lines.test.mjs
+          npm run check:lines
+
   # Unit test Rust (deteksi project, parser php.ini, PECL, kanal kontrol, dst).
   # Satu runner Linux sudah cukup: logika yang diuji tidak bergantung OS,
   # dan test khusus Windows ditandai cfg(windows).
