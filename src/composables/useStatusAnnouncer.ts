@@ -5,7 +5,7 @@ import { ref, watch } from 'vue'
 import { useConfig } from '@/composables/useConfig'
 import { useProjectRuntime, type SiteRuntime, type SiteState } from '@/composables/useProjectRuntime'
 import { useToast } from '@/composables/useToast'
-import { openUrl } from '@tauri-apps/plugin-opener'
+import { openLocalhost, unavailable } from './openLocalhost'
 
 const polite = ref('')
 const assertive = ref('')
@@ -60,11 +60,17 @@ export function useStatusAnnouncer() {
         // A visible confirmation for the start the user asked for, with a
         // shortcut to the page. Not for a project that was already up.
         if (r.state === 'running' && prev === 'starting' && (project.port ?? 0) > 0) {
-          const url = `http://localhost:${project.port}`
           const env = project.activeEnv && project.envs?.some((e) => e.name === project.activeEnv) ? ` with ${project.activeEnv}` : ''
           toast.show(`${name} is running on localhost:${project.port}${env}`, {
             timed: true,
-            action: { label: 'Open', run: () => void openUrl(url).catch(() => window.open(url, '_blank', 'noopener')) },
+            action: {
+              label: 'Open',
+              run: async () => {
+                const running = () => runtime.value[r.id]?.state === 'running'
+                const error = running() ? await openLocalhost(project.port, running) : unavailable(project.port)
+                if (error || !running()) toast.error(error || unavailable(project.port))
+              },
+            },
           })
         }
         const text = describeChange(name, prev, r)

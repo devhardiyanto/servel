@@ -15,6 +15,7 @@ import FrameworkLogo from '@/components/ui/FrameworkLogo.vue'
 import { frameworkColor, frameworkIcon } from '@/utils/framework'
 import { useConfig } from '@/composables/useConfig'
 import { useProjectRuntime, type ProjectSuggestion } from '@/composables/useProjectRuntime'
+import { useToast } from '@/composables/useToast'
 import { useProjectActions } from '@/composables/useProjectActions'
 import { useVersionContext } from '@/composables/useVersionContext'
 import type { Project, RunMode, ToolCurrent } from '@/types/mise'
@@ -182,7 +183,14 @@ async function save(start = false): Promise<Project | null> {
           : { dockerfile: '', containerPort: cport ?? 0, joinServices: true, composeFile: cinfo.value?.composeFile ?? '' },
     })
     await versionCtx.refresh()
-    if (project && start && (project.command?.trim() || runMode.value !== 'command')) await actions.start(project)
+    if (project && start && (project.command?.trim() || runMode.value !== 'command')) {
+      const started = await actions.start(project)
+      if (started) useToast().show(`Starting ${project.name}`)
+      else useToast().show(`Saved ${project.name}, but start failed. ${actions.errors.value[project.id]}`, {
+        tone: 'error',
+        action: { label: 'View log', run: () => actions.viewLog(project) },
+      })
+    }
     return project
   } catch (err) {
     formError.value = String(err)

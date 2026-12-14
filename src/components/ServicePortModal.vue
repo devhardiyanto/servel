@@ -18,23 +18,27 @@ const emit = defineEmits<{ close: []; changed: [change: PortChange] }>()
 const { config, setServicePort } = useConfig()
 const services = useServices()
 
-const current = computed(() => Number(props.def.ports[0]?.host ?? 0))
+const current = computed(() => {
+  const latest = services.definitions.value.find((d) => d.id === props.def.id)
+  return Number((latest ?? props.def).ports[0]?.host ?? 0)
+})
 const inner = computed(() => props.def.ports[0]?.container ?? '')
 const overridden = computed(() => config.value.servicePorts?.[props.def.id] != null)
 const value = ref('')
 const check = ref<{ free: boolean; reason: string } | null>(null)
 const saving = ref(false)
 const error = ref('')
+const saved = ref<{ port: number | null; from: number; input: string } | null>(null)
 
 watch(() => props.open, (o) => {
   if (!o) return
+  saved.value = null
   value.value = String(props.suggestion ?? current.value)
   error.value = ''
-})
+}, { immediate: true })
 
-let timer: ReturnType<typeof setTimeout> | undefined
-watch(value, (raw) => {
-  clearTimeout(timer)
+watch([value, () => props.open], ([raw, open], _, onCleanup) => {
+  if (!open) return
   check.value = null
   const n = Number(raw)
   if (!Number.isInteger(n) || n < 1024 || n > 65535) {
@@ -42,14 +46,17 @@ watch(value, (raw) => {
     return
   }
   if (n === current.value) return
-  timer = setTimeout(async () => {
-    try {
-      check.value = await invoke<{ free: boolean; reason: string }>('project_port_check', { port: n, taken: [] })
-    } catch {
-      check.value = null
-    }
+  let stale = false
+  const timer = setTimeout(async () => {
+    const result = await invoke<{ free: boolean; reason: string }>('project_port_check', { port: n, taken: [] })
+      .catch(() => null)
+    if (!stale) check.value = result
   }, 250)
-})
+  onCleanup(() => {
+    stale = true
+    clearTimeout(timer)
+  })
+}, { immediate: true })
 
 const valid = computed(() => {
   const n = Number(value.value)
@@ -71,20 +78,35 @@ function projectsUsing(port: number): string[] {
 }
 
 async function apply(port: number | null): Promise<void> {
+  if (saving.value) return
   saving.value = true
   error.value = ''
-  const old = current.value
+  const old = saved.value?.from ?? current.value
   try {
-    await setServicePort(props.def.id, port)
+    if (saved.value?.port !== port) {
+      await setServicePort(props.def.id, port)
+      saved.value = { port, from: old, input: value.value }
+    }
     await services.reloadDefinitions()
     services.dismissPortConflicts()
-    await services.restart(props.def.id)
     const now = Number(services.definitions.value.find((d) => d.id === props.def.id)?.ports[0]?.host ?? 0)
+    if (!now || (port != null && now !== port)) throw new Error('Could not read the new port.')
+    value.value = String(now)
+    saved.value.input = value.value
+    const result = await services.restart(props.def.id)
+    if (result.kind !== 'started') {
+      if (result.kind === 'failed') throw new Error(result.error)
+      if (result.kind === 'port-conflict') throw new Error(`Port ${now} is in use. Choose another port.`)
+      throw new Error('The restart did not run.')
+    }
     lastPortChange.value = { serviceId: props.def.id, from: old, to: now, projects: projectsUsing(old) }
     emit('changed', lastPortChange.value)
     emit('close')
   } catch (err) {
-    error.value = String(err)
+    const message = err instanceof Error ? err.message : String(err)
+    error.value = saved.value?.port === port
+      ? `Port setting saved. Could not restart ${props.def.name}. ${message} Retry or change the port.`
+      : `Could not save the port. ${message}`
   } finally {
     saving.value = false
   }
@@ -92,23 +114,25 @@ async function apply(port: number | null): Promise<void> {
 </script>
 
 <template>
-  <UiModal :open="open" :title="`Change ${def.name} port`" size="sm" @close="emit('close')">
+  <UiModal :open="open" :title="`Change ${def.name} port`" :size="overridden || saved ? 'md' : 'sm'" @close="!saving && emit('close')">
     <p class="spm-text">The port on this PC. Inside the container {{ def.name }} keeps {{ inner }}. Kova recreates the container on start; its data volume stays.</p>
     <UiInput
       v-model="value"
       label="Port on this PC"
+      :disabled="saving"
       mono
       :error="check && !check.free ? check.reason : undefined"
       :help="check?.free ? `${value} is free` : undefined"
       data-autofocus
       @keydown.enter="valid && apply(Number(value))"
     />
-    <p class="spm-text">Connect values and Copy .env use the new port. Projects that already have {{ current }} in their .env or Environment tab need the new value, e.g. <code class="spm-mono">{{ preview }}</code>.</p>
+    <p class="spm-text">Connect values and Copy .env use the new port. Projects that already have {{ saved?.from ?? current }} in their .env or Environment tab need the new value, e.g. <code class="spm-mono">{{ preview }}</code>.</p>
     <p v-if="error" class="spm-err" role="alert">{{ error }}</p>
     <template #footer>
       <UiButton v-if="overridden" variant="quiet" size="md" :disabled="saving" @click="apply(null)">Use the default port</UiButton>
-      <UiButton size="md" @click="emit('close')">Cancel</UiButton>
-      <UiButton variant="primary" size="md" :disabled="!valid" :loading="saving" @click="apply(Number(value))">Change port and start</UiButton>
+      <UiButton size="md" :disabled="saving" @click="emit('close')">{{ saved ? 'Close' : 'Cancel' }}</UiButton>
+      <UiButton v-if="saved && saved.input === value" size="md" variant="primary" :loading="saving" @click="apply(saved.port)">Retry restart</UiButton>
+      <UiButton v-else variant="primary" size="md" :disabled="!valid" :loading="saving" @click="apply(Number(value))">Change port and start</UiButton>
     </template>
   </UiModal>
 </template>

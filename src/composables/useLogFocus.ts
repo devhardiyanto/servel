@@ -3,10 +3,10 @@
 import { ref } from 'vue'
 
 export interface LogFocus {
-  /** Nama project. */
+  /** Nama project atau id service. */
   name: string
   /** `laravel` = sumber Laravel log project itu, bukan output dev server. */
-  source: 'output' | 'laravel'
+  source: 'output' | 'laravel' | 'service'
 }
 
 const pending = ref<LogFocus | null>(null)
@@ -19,10 +19,13 @@ export function useLogFocus() {
   function focusLaravel(name: string): void {
     pending.value = { name, source: 'laravel' }
   }
+  function focusService(id: string): void {
+    pending.value = { name: id, source: 'service' }
+  }
   function take(): LogFocus | null {
     const f = pending.value
     pending.value = null
     return f
   }
-  return { focusProject, focusLaravel, take, pending }
+  return { focusProject, focusLaravel, focusService, take, pending }
 }

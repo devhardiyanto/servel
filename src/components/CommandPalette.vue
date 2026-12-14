@@ -4,7 +4,6 @@
 // state yang sama dengan layar lain, jadi labelnya mengikuti keadaan saat ini.
 // Project mengikuti urutan layar Projects (kelompok, lalu Ungrouped).
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { openUrl } from '@tauri-apps/plugin-opener'
 import { useConfig } from '@/composables/useConfig'
 import { useServices } from '@/composables/useServices'
 import { isActive, useProjectRuntime } from '@/composables/useProjectRuntime'
@@ -56,7 +55,7 @@ const commands = computed<PaletteCommand[]>(() => {
     const kind = p.kind
     if (running) {
       if (p.port) {
-        list.push({ id: `p-open-${p.id}`, label: `Open ${p.name}`, group: `localhost:${p.port}`, keywords: `${kw} browser`, kind, run: () => openUrl(`http://localhost:${p.port}`) })
+        list.push({ id: `p-open-${p.id}`, label: `Open ${p.name}`, group: `localhost:${p.port}`, keywords: `${kw} browser`, kind, run: () => actions.open(p) })
       }
       list.push({ id: `p-restart-${p.id}`, label: `Restart ${p.name}`, group, keywords: kw, kind, run: () => projectRt.restart(p) })
       list.push({ id: `p-stop-${p.id}`, label: `Stop ${p.name}`, group, keywords: kw, kind, run: () => projectRt.stop(p.id) })
@@ -130,7 +129,7 @@ const commands = computed<PaletteCommand[]>(() => {
       // Sama dengan switch di layar Services: start ikut memilih service,
       // stop ikut melepas pilihannya.
       run: () => {
-        if (up) return st.selected ? toggle(def.id) : stop([def.id])
+        if (up) return st.selected ? toggle(def.id) : stop([def.id]).then(() => {})
         if (st.selected) return start([def.id]).then(() => {})
         return toggle(def.id)
       },
