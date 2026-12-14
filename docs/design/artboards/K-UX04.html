@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>K-UX04 · Service · Change port</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="core.css">
+</head>
+<body>
+<main class="core">
+      <header><svg width="28" height="30" viewBox="0 0 28 30" fill="none" stroke-width="4" stroke-linecap="round"><path d="M5 4V26M6 17L22 4" stroke="currentColor"/><path d="M13 12L23 26" stroke="var(--accent)"/></svg>
+        <b>Kova</b><span>/</span>Services<small>v3.39.3</small></header>
+      <div class="bar"><label>Scenario <select aria-label="Scenario"><option value="0" selected>Stop fails</option><option value="1" >Port busy</option><option value="2" >Start fails</option><option value="3" >Save fails</option><option value="4" >Success</option></select></label><button data-do="reset" class="" >Reset</button></div>
+      <section><aside><small>K-UX04</small><h1>Service · Change port</h1>
+        <p>Save the port, then restart Redis. Each operation has its own result.</p>
+        <div class="steps"><i class=""></i><i class=""></i><i class=""></i><i class="here"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></aside>
+        <article aria-live="polite"><h2>Change Redis port</h2><div class="line"><span>Last saved port</span><strong class="">6380</strong></div><div class="line"><span>Configuration writes</span><strong class="">1</strong></div><label>Port on this PC<input id="port" inputmode="numeric" value="6380"></label><div class="notice bad" role="status"><b>Port setting saved. Could not restart Redis.</b><div>Stop failed.</div></div><footer><button data-do="retry" class="primary" >Retry restart</button></footer></article></section>
+      <div class="status"><span>Local simulation</span><span>Sample data only</span></div></main>
+</body>
+</html>

@@ -29,6 +29,7 @@ const bundle =
   JSON.stringify(styles) +
   ';\n'
 await writeFile(join(output, 'review/screens.js'), bundle)
+await copyFile(join(root, 'review/core.js'), join(output, 'review/core.js'))
 await writeFile(
   join(output, 'index.html'),
   (await read('index.html')).replace('<!-- offline bundle -->', '<script src="review/screens.js"></script>'),

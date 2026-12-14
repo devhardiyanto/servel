@@ -18,8 +18,18 @@ const limits = {
   'KD-D6':
     'Pencarian dan Stop memakai empat grup contoh. Hasil invoices terhubung ke D5. Opsi pemindaian server dan konfirmasi production hanya dijelaskan di brief.',
 }
+const bh = Object.keys(hints)
+for (const [i,id] of coreUX.ids.entries()) {
+  const [title,hint] = coreUX.catalog[i]
+  boards[id] = [title,1060,640]
+  hints[id] = hint
+  limits[id] = (i < 7 ? 'Alur v3.39.3. ' : 'Usulan v3.39.4, belum tersedia di v3.39.3. ') +
+    'Semua operasi memakai data contoh. Retry menyimulasikan kondisi yang sudah diperbaiki.'
+}
 const groups = {
-  'BH · v3.39': Object.keys(hints),
+  'Kova · v3.39.3': coreUX.ids.slice(0,7),
+  'Pratinjau · v3.39.4': coreUX.ids.slice(7),
+  'BH · v3.39': bh,
   Database: /^KD-/,
   Project: /^N-F/,
   Editor: /^WS-/,
@@ -129,7 +139,8 @@ let revision = 0
 async function render() {
   const token = ++revision
   const [key, tab] = location.hash.slice(1).split('/')
-  current = Object.hasOwn(boards, key) ? key : 'KD-C7'
+  current = Object.hasOwn(boards, key) ? key : 'K-UX01'
+  const core = coreUX.ids.includes(current)
   live = !!hints[current] && (tab === 'demo' || !key)
   const index = ids.indexOf(current)
   $('id').textContent = current
@@ -142,14 +153,20 @@ async function render() {
   $('original').classList.toggle('active', !live)
   $('demo').hidden = !hints[current]
   $('demo').classList.toggle('active', live)
-  const base = 'https://github.com/devhardiyanto/servel/blob/main/docs/'
+  const base = 'https://github.com/devhardiyanto/servel/blob/' + (core ? 'codex/core-ux-artboards' : 'main') + '/docs/'
   $('source').href = base + 'design/artboards/' + current + '.html'
   $('guide').hidden = !hints[current]
-  $('guide').textContent = live ? hints[current] : 'Desain asli untuk v3.39. Bandingkan dengan mode Simulasi.'
+  $('guide').textContent = live ? hints[current] : core ? 'Tampilan statis. Pilih Simulasi untuk mencoba skenario.' : 'Desain asli untuk v3.39. Bandingkan dengan mode Simulasi.'
   const brief = document.createElement('a')
-  brief.href = base + 'tasks/v3.39-BH-kova-database-connections-search.md'
+  brief.href = core ? 'https://github.com/devhardiyanto/servel/pull/115' : base + 'tasks/v3.39-BH-kova-database-connections-search.md'
   brief.target = '_blank'
-  brief.textContent = 'Brief BH'
+  brief.textContent = core ? 'PR v3.39.3' : 'Brief BH'
+  if (core && +current.slice(-2) >= 8) {
+    const ref = current === 'K-UX12' ? 'N-C4' : 'N-A6'
+    brief.href = '#' + ref
+    brief.target = '_self'
+    brief.textContent = 'Referensi ' + ref
+  }
   $('guide').append(brief)
   if (live) {
     const detail = document.createElement('details')
@@ -196,7 +213,7 @@ async function render() {
   content.inert = !live
   root.append(css, content)
   $('sheet').replaceChildren(frame)
-  if (live) simulateBoard(content, current)
+  if (live) (core ? coreUX.mount : simulateBoard)(content, current)
   $('stage').scrollTo(0, 0)
   fit()
 }
