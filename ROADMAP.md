@@ -901,7 +901,7 @@ Dikerjakan di sela fitur, per nomor yang disetujui pemilik.
 
 - [x] **P0 · Batas 400 baris per file untuk seluruh repo.** [Inventaris, urutan migrasi dan skenario regresi](docs/tasks/refactor-400.md). Pisahkan perubahan struktur dari perubahan UX. Jalur pengguna, status, kontrak IPC dan data tersimpan harus tetap kompatibel.
 - [x] **Kova utama · v3.39.3**. UX-01 sampai UX-07 mencakup hasil operasi project dan service, onboarding, cakupan aksi kelompok dan navigasi log.
-- [ ] **Kova utama · target v3.39.4**. UX-08 sampai UX-12 mencakup pemulihan, progres New project, tray dan log Laravel.
+- [ ] **Kova utama · target v3.39.4**. [UX-08 sampai UX-12](docs/tasks/v3.39.4-recovery.md) mencakup pemulihan, progres New project, tray dan log Laravel.
 - [ ] Lanjutkan milestone berikutnya setelah pekerjaan di atas diverifikasi. Nomor patch disesuaikan dengan urutan rilis aktual.
 
 ## Rencana v3.31+ · desain 4–5 Desember 2026

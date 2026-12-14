@@ -2,6 +2,19 @@
 
 Aturan kerja (perintah uji, alur PR, versi, larangan): [AGENTS.md](../../AGENTS.md). Baca itu dulu.
 
+## Serah terima setelah v3.39.3
+
+P0 dan UX-01 sampai UX-07 sudah masuk main lewat #115. Mulai dari [brief v3.39.4](v3.39.4-recovery.md). Gunakan satu penugasan per PR. Setelah pemilik menggabungkan PR sebelumnya, ambil main terbaru dan gunakan baris berikutnya.
+
+| Target | Branch | Penugasan siap salin |
+|---|---|---|
+| v3.39.4 | `codex/patch-3394` | Kerjakan docs/tasks/v3.39.4-recovery.md sesuai AGENTS.md. Uji UX-08 sampai UX-12 terhadap K-UX08 sampai K-UX12, N-A6 dan N-C4. Buka PR ke main tanpa merge atau release. |
+| v3.40.0 | `codex/be-source-control` | Kerjakan docs/tasks/v3.40-BE-source-control.md sesuai AGENTS.md. Ikuti WS-K3 dan SB-K3, uji operasi Git di repo sementara dan buka PR ke main tanpa merge atau release. |
+| v3.41.0 | `codex/bf-extensions` | Kerjakan docs/tasks/v3.41-BF-extensions.md sesuai AGENTS.md. Ikuti WS-K4 dan SB-K4, uji siklus instalasi dan batas dukungan ekstensi, lalu buka PR ke main tanpa merge atau release. |
+| v3.42.0 | `codex/bg-templates` | Kerjakan docs/tasks/v3.42-BG-templates-phone-sleep.md sesuai AGENTS.md. Ikuti N-G1 sampai N-G5, uji template, akses ponsel dan sleep idle, lalu buka PR ke main tanpa merge atau release. |
+
+Setiap versi mengikuti checklist masing-masing, batas 400 baris, pengujian dan dokumentasi di AGENTS.md. Cantumkan hasil aktual dan UAT yang masih diperlukan.
+
 ## Urutan
 
 | Versi | Milestone | File | Status | Bergantung pada |
@@ -13,10 +26,10 @@ Aturan kerja (perintah uji, alur PR, versi, larangan): [AGENTS.md](../../AGENTS.
 | v3.39.2 | Pengaturan koneksi | [catatan rilis](../releases/v3.39.2.md) | [PR #114](https://github.com/devhardiyanto/servel/pull/114) | v3.39.1 |
 | P0 | Refaktor seluruh kode, maksimal 400 baris per file | [refactor-400.md](refactor-400.md) | v3.39.3 | v3.39.2 |
 | v3.39.3 | Kova utama · status dan hasil operasi | [UX-01 sampai UX-07](refactor-400.md#setelah-refaktor) | [catatan rilis](../releases/v3.39.3.md) | P0 |
-| v3.39.4 | Kova utama · pemulihan dan konsistensi | [UX-08 sampai UX-12](refactor-400.md#setelah-refaktor) | direncanakan | v3.39.3 |
-| v3.40.0 | BE · Kova Editor: Source Control | [v3.40-BE-source-control.md](v3.40-BE-source-control.md) | setelah patch UX | v3.39.4 |
+| v3.39.4 | Kova utama · pemulihan dan konsistensi | [UX-08 sampai UX-12](v3.39.4-recovery.md) | berikutnya | v3.39.3 |
+| v3.40.0 | BE · Kova Editor: Source Control | [v3.40-BE-source-control.md](v3.40-BE-source-control.md) | menunggu | v3.39.4 |
 | v3.41.0 | BF · Kova Editor: extensions | [v3.41-BF-extensions.md](v3.41-BF-extensions.md) | menunggu | BE |
-| v3.42.0 | BG · Template, Open on phone, Sleep idle | [v3.42-BG-templates-phone-sleep.md](v3.42-BG-templates-phone-sleep.md) | setelah patch UX | v3.39.4 |
+| v3.42.0 | BG · Template, Open on phone, Sleep idle | [v3.42-BG-templates-phone-sleep.md](v3.42-BG-templates-phone-sleep.md) | menunggu | BF |
 | patch | Sisa kecil | [backlog.md](backlog.md) | kapan saja | - |
 
 Nomor versi mengikuti urutan merge. Bila milestone paralel selesai lebih dulu, ia mengambil nomor versi berikutnya yang belum dipakai, dan nama file/ROADMAP disesuaikan di PR yang sama.
