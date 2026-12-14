@@ -75,6 +75,23 @@ pub struct AutoRestart {
     pub attempt: usize,
     pub max: usize,
     pub gave_up: bool,
+    /// UX-09: restart otomatis yang sudah dicoba dalam jendela ini.
+    pub attempts: usize,
+    /// Penyebab terakhir yang aman ditampilkan (bukan keluaran proses).
+    pub last_error: Option<String>,
+}
+
+/// Jumlah restart otomatis yang sudah dicoba saat keputusan `d` diambil.
+pub fn attempts(d: Decision) -> usize {
+    match d {
+        Decision::Restart(n) => n.saturating_sub(1),
+        Decision::GiveUp(n) => n.saturating_sub(1),
+    }
+}
+
+/// Kalimat penyebab dari kode keluar; tidak menyalin keluaran proses.
+pub fn exit_cause(code: Option<i32>) -> Option<String> {
+    code.map(|c| format!("the process exited with code {c}"))
 }
 
 pub fn emit<R: Runtime>(app: &tauri::AppHandle<R>, ev: AutoRestart) {
@@ -116,11 +133,11 @@ pub fn service_crashed(app: &tauri::AppHandle, id: &str, name: &str) {
     match d {
         Decision::GiveUp(_) => {
             crate::notify::gave_up(app, name);
-            emit(app, AutoRestart { kind: "service", id: id.into(), name: name.into(), attempt: 0, max: MAX_RESTARTS, gave_up: true });
+            emit(app, AutoRestart { kind: "service", id: id.into(), name: name.into(), attempt: 0, max: MAX_RESTARTS, gave_up: true, attempts: attempts(d), last_error: Some("the container stopped".into()) });
         }
         Decision::Restart(n) => {
             crate::notify::restarted(app, name, n);
-            emit(app, AutoRestart { kind: "service", id: id.into(), name: name.into(), attempt: n, max: MAX_RESTARTS, gave_up: false });
+            emit(app, AutoRestart { kind: "service", id: id.into(), name: name.into(), attempt: n, max: MAX_RESTARTS, gave_up: false, attempts: attempts(d), last_error: None });
             let app = app.clone();
             let id = id.to_string();
             tauri::async_runtime::spawn(async move {
@@ -173,6 +190,14 @@ mod tests {
         assert!(matches!(record(&k), Decision::GiveUp(_)));
         reset(&k);
         assert_eq!(record(&k), Decision::Restart(1));
+    }
+
+    #[test]
+    fn attempts_counts_restarts_not_crashes() {
+        assert_eq!(attempts(Decision::Restart(1)), 0);
+        assert_eq!(attempts(Decision::GiveUp(MAX_RESTARTS + 1)), MAX_RESTARTS);
+        assert_eq!(exit_cause(Some(1)).as_deref(), Some("the process exited with code 1"));
+        assert_eq!(exit_cause(None), None);
     }
 
     #[test]

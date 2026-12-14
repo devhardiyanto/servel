@@ -15,6 +15,7 @@ import UiTabs from '@/components/ui/UiTabs.vue'
 import UiSegmented from '@/components/ui/UiSegmented.vue'
 import StatusDot, { type DotState } from '@/components/ui/StatusDot.vue'
 import LogTail from '@/components/LogTail.vue'
+import RestartLimitCard from '@/components/RestartLimitCard.vue'
 import PortOwnerBanner from '@/components/PortOwnerBanner.vue'
 import ServicePortModal from '@/components/ServicePortModal.vue'
 import { lastPortChange } from '@/utils/portChange'
@@ -54,6 +55,13 @@ const ui = computed(() => services.uiState.value[props.def.id])
 const status = computed(() => ui.value?.status ?? 'stopped')
 const running = computed(() => status.value === 'running')
 const busy = computed(() => status.value === 'starting' || status.value === 'stopping')
+/** UX-09: Start again setelah batas restart otomatis; galat engine tidak disalin. */
+async function startAgain(): Promise<string | null> {
+  const r = await services.start([props.def.id])
+  if (r.kind === 'started' || r.kind === 'already-running') return null
+  if (r.kind === 'port-conflict') return `port ${conflict.value?.port ?? ''} is in use`.replace('   ', ' ')
+  return 'the container engine reported an error. View log for details'
+}
 const dot = computed<DotState>(() => {
   switch (status.value) {
     case 'running': return 'running'
@@ -162,6 +170,7 @@ function dismissPortChange(): void {
       </div>
     </header>
 
+    <RestartLimitCard kind="service" :id="def.id" :running="running" :start="startAgain" @log="tab = 'logs'" />
     <UiTabs v-model="tab" :tabs="tabs" label="Service details" id-base="sd" overflow="menu" />
 
     <div v-if="tab === 'connect'" class="sd-body" v-bind="tabPanelAttrs('sd', tab)">

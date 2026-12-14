@@ -217,6 +217,16 @@ pub fn app_open_main(app: AppHandle) {
     }
 }
 
+/// UX-11: "Show in Kova" setelah Open dari tray gagal. Jendela utama
+/// ditampilkan (juga bila tersembunyi) dan project dipilih; hasil Open sudah
+/// dikirim lewat event `project-open-outcome`.
+#[tauri::command]
+pub fn app_show_project(app: AppHandle, project_id: String) {
+    use tauri::Emitter;
+    app_open_main(app.clone());
+    let _ = app.emit_to("main", "kova-editor-show", serde_json::json!({ "screen": "projects", "projectId": project_id }));
+}
+
 /// "Quit Kova" dari popup: jalur yang sama dengan menu tray.
 #[tauri::command]
 pub fn app_quit(app: AppHandle) {

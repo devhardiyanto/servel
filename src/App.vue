@@ -29,6 +29,8 @@ import { useConfig } from './composables/useConfig'
 import { useVersionContext } from './composables/useVersionContext'
 import UnsavedChangesModal from './components/UnsavedChangesModal.vue'
 import { registerAutoRestartToasts } from './composables/useAutoRestart'
+import { useScaffoldJob } from './composables/useScaffoldJob'
+import { useOpenOutcome } from './composables/useOpenOutcome'
 import { useLogFocus } from './composables/useLogFocus'
 import { useEditorEntry } from './composables/useEditorEntry'
 import { useProjectActions } from './composables/useProjectActions'
@@ -185,6 +187,18 @@ onMounted(() => {
       if (p) useProjectActions().selectRequest.value = p.id
       void setView('projects')
     } else void setView('services')
+  })
+  // UX-11: hasil Open dari tray dan Cancel dari tray tampil sama di sini.
+  void useOpenOutcome().listenTray()
+  void listen<string[]>('site-opening-changed', (e) => useProjectActions().syncOpening(e.payload))
+  // UX-10: New project yang disembunyikan selesai di layar mana pun.
+  useScaffoldJob().onNotify((text, failed) => {
+    const run = () => {
+      useScaffoldJob().hidden.value = false
+      useProjectActions().creating.value = true
+      void setView('projects')
+    }
+    useToast().show(text, { tone: failed ? 'error' : 'ok', action: { label: 'View details', run } })
   })
   registerAutoRestartToasts((e) => {
     if (e.kind === 'project') useLogFocus().focusProject(e.name)

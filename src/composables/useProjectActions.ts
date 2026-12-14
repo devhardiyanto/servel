@@ -8,6 +8,7 @@ import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 import { useConfig } from '@/composables/useConfig'
 import { isActive, useProjectRuntime, type SiteState } from '@/composables/useProjectRuntime'
 import { useLogFocus } from '@/composables/useLogFocus'
+import { useOpenOutcome } from '@/composables/useOpenOutcome'
 import { useToast } from '@/composables/useToast'
 import { announce } from '@/composables/useStatusAnnouncer'
 import { SetViewKey } from '@/types/navigation'
@@ -40,6 +41,8 @@ export interface OpeningState {
   browse: boolean
 }
 const opening = ref<Record<string, OpeningState>>({})
+/** Open yang sudah diklaim di Rust (`site_open_claim`). */
+const claimed = new Set<string>()
 /** Batas tunggu port menjawab sebelum Open dibatalkan. */
 const OPEN_TIMEOUT_MS = 180_000
 /** Project yang harus dipilih saat layar Projects dibuka (dari Logs). */
@@ -88,6 +91,7 @@ export function useProjectActions() {
   const runtime = useProjectRuntime()
   const logFocus = useLogFocus()
   const toast = useToast()
+  const outcome = useOpenOutcome()
 
   function setError(id: string, msg: string): void {
     errors.value = { ...errors.value, [id]: msg }
@@ -122,7 +126,9 @@ export function useProjectActions() {
     const running = () => runtime.stateOf(p.id) === 'running'
     const error = await openLocalhost(p.port, () => !cancelled() && running())
     if (!cancelled() && (error || !running())) {
-      toast.error(error || unavailable(p.port))
+      const cause = error || unavailable(p.port)
+      toast.error(cause)
+      outcome.set({ projectId: p.id, stage: running() ? 'browser' : 'server', cause, service: null })
     }
   }
 
@@ -161,12 +167,14 @@ export function useProjectActions() {
     const state = runtime.stateOf(p.id)
     if (opening.value[p.id]) return
     setError(p.id, '')
+    outcome.clear(p.id)
     if (state === 'running') {
       if (wantBrowse) await browse(p)
       return
     }
     if (state === 'unresponsive') {
       toast.error(unavailable(p.port))
+      outcome.set({ projectId: p.id, stage: 'server', cause: unavailable(p.port), service: null })
       return
     }
     if (!canRun(p)) {
@@ -174,9 +182,26 @@ export function useProjectActions() {
       return
     }
     opening.value = { ...opening.value, [p.id]: { since: Date.now(), browse: wantBrowse } }
+    // UX-11: satu Open per project untuk jendela utama dan tray.
+    if ((await invoke<boolean>('site_open_claim', { id: p.id }).catch(() => true)) === false) {
+      clearOpening(p.id)
+      toast.show(`${p.name} is already opening from the tray`)
+      return
+    }
+    claimed.add(p.id)
     announce(`Starting ${p.name} before opening localhost:${p.port}`)
     try {
-      if (state !== 'starting') await run(p, () => runtime.start(p))
+      if (state !== 'starting') {
+        // UX-08: service profil dulu. Gagal = dev server dilewati, browser tidak dibuka.
+        const failed = await outcome.prepareServices(p)
+        if (!opening.value[p.id]) return
+        if (failed) {
+          outcome.set({ projectId: p.id, stage: 'services', cause: failed.cause, service: failed })
+          announce(`${p.name} wasn't opened. ${failed.cause}`)
+          return
+        }
+        await run(p, () => runtime.start(p))
+      }
       const ready = !errors.value[p.id] && (await waitUntilRunning(p))
       const cancelled = !opening.value[p.id]
       if (ready && !cancelled) {
@@ -189,17 +214,28 @@ export function useProjectActions() {
             `localhost:${p.port} did not answer within ${OPEN_TIMEOUT_MS / 1000} seconds, so the browser was not opened. Check the log for what the server printed.`,
           )
         }
+        const cause = errors.value[p.id] || `${p.name} stopped before localhost:${p.port} answered, so the browser was not opened.`
+        outcome.set({ projectId: p.id, stage: 'server', cause, service: null })
         toast.show(`${p.name} wasn't opened`, { tone: 'error', action: { label: 'View log', run: () => viewLog(p) } })
       }
     } finally {
       clearOpening(p.id)
+      claimed.delete(p.id)
+      void invoke('site_open_release', { id: p.id }).catch(() => {})
     }
+  }
+
+  /** `site-opening-changed`: Cancel dari tray juga membatalkan penantian di sini. */
+  function syncOpening(ids: string[]): void {
+    for (const id of claimed) if (!ids.includes(id)) clearOpening(id)
+    for (const id of ids) outcome.clear(id)
   }
 
   /** Cancel pada Start on open: hentikan dev server yang baru dinyalakan untuk Open ini. */
   async function cancelOpen(p: Project): Promise<void> {
     if (!opening.value[p.id]) return
     clearOpening(p.id)
+    outcome.clear(p.id)
     await run(p, () => runtime.stop(p.id))
     announce(`Cancelled opening ${p.name}`)
   }
@@ -337,6 +373,7 @@ export function useProjectActions() {
     restart: (p: Project) => run(p, () => runtime.restart(p)),
     open,
     cancelOpen,
+    syncOpening,
     opening,
     viewLog,
     menuItems,

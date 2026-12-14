@@ -6,6 +6,9 @@ import vscodeLogo from '@/assets/brand/vscode.svg'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import PortOwnerBanner from '@/components/PortOwnerBanner.vue'
+import OpenOutcomeCard from '@/components/OpenOutcomeCard.vue'
+import RestartLimitCard from '@/components/RestartLimitCard.vue'
+import { useOpenOutcome } from '@/composables/useOpenOutcome'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiBanner from '@/components/ui/UiBanner.vue'
 import UiMenu from '@/components/ui/UiMenu.vue'
@@ -52,6 +55,8 @@ const info = computed(() => runtime.infoOf(p.value.id))
 const busy = computed(() => !!actions.busy.value[p.value.id])
 const error = computed(() => actions.errors.value[p.value.id] ?? '')
 const up = computed(() => state.value === 'running' || state.value === 'unresponsive')
+const startAgain = async () => ((await actions.start(p.value)) ? null : actions.errors.value[p.value.id] || 'the project did not start')
+const outcome = computed(() => useOpenOutcome().outcomes.value[p.value.id] ?? null)
 
 const {
   busyPort, portSuggestion, printedPort, usePort, openPrinted, buildFailed, buildStep, statusLine,
@@ -155,6 +160,13 @@ async function openIn(target: 'folder' | 'terminal' | 'vscode'): Promise<void> {
         </ol>
         <p class="pd-sopen-note">Cancel stops the dev server started for this Open. Services stay on.</p>
       </section>
+      <RestartLimitCard kind="project" :id="p.id" :running="state === 'running'" :start="startAgain" @log="actions.viewLog(p)" />
+      <OpenOutcomeCard
+        v-if="outcome && !openingNow"
+        :project="p"
+        :outcome="outcome"
+        :services="p.startServices ? profileServices.map((x) => x.name) : []"
+      />
       <PortOwnerBanner
         v-if="busyPort"
         :key="busyPort"
@@ -165,7 +177,7 @@ async function openIn(target: 'folder' | 'terminal' | 'vscode'): Promise<void> {
         @use-port="usePort"
         @stopped="actions.start(p)"
       />
-      <UiBanner v-else-if="error" tone="err" :title="`Something went wrong with ${p.name}`">{{ error }}</UiBanner>
+      <UiBanner v-else-if="error && !outcome" tone="err" :title="`Something went wrong with ${p.name}`">{{ error }}</UiBanner>
       <UiBanner v-else-if="buildFailed" tone="err" title="The image did not build">
         <span v-if="buildStep">{{ buildStep[0].toUpperCase() + buildStep.slice(1) }}: </span><code v-if="info?.lastLine" class="pd-lastline">{{ info.lastLine }}</code>
         <template #actions>
@@ -175,7 +187,7 @@ async function openIn(target: 'folder' | 'terminal' | 'vscode'): Promise<void> {
         </template>
       </UiBanner>
       <UiBanner
-        v-else-if="state === 'exited'"
+        v-else-if="state === 'exited' && !outcome"
         tone="err"
         :title="info?.exitCode != null ? `Stopped with exit code ${info.exitCode}` : 'Stopped'"
       >

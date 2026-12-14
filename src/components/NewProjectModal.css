@@ -38,3 +38,4 @@
 .np-kit--on { border-color: var(--accent); }
 .np-kit:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 .np-kit-input { position: absolute; opacity: 0; pointer-events: none; }
+.np-progress { width: 100%; height: 6px; accent-color: var(--accent); }

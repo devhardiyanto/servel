@@ -2,6 +2,7 @@
 // (self-healing, `heal.rs`). Didaftarkan sekali dari App.vue.
 import { listen } from '@tauri-apps/api/event'
 import { useToast } from '@/composables/useToast'
+import { useRestartLimits } from '@/composables/useRestartLimits'
 
 export interface AutoRestartEvent {
   kind: 'project' | 'service'
@@ -10,11 +11,14 @@ export interface AutoRestartEvent {
   attempt: number
   max: number
   gaveUp: boolean
+  /** UX-09: restart yang sudah dicoba (opsional untuk event lama). */
+  attempts?: number
+  lastError?: string | null
 }
 
 export function autoRestartText(e: AutoRestartEvent): string {
   return e.gaveUp
-    ? `${e.name} crashed ${e.max + 1} times in 5 minutes. Kova stopped restarting it.`
+    ? `${e.name} crashed ${(e.attempts ?? e.max) + 1} times in 5 minutes. Kova stopped restarting it.`
     : `${e.name} crashed and was restarted (${e.attempt} of ${e.max})`
 }
 
@@ -26,6 +30,7 @@ export function registerAutoRestartToasts(viewLog: (e: AutoRestartEvent) => void
   const toast = useToast()
   void listen<AutoRestartEvent>('auto-restart', (ev) => {
     const e = ev.payload
+    useRestartLimits().receive(e)
     toast.show(autoRestartText(e), {
       tone: e.gaveUp ? 'error' : 'info',
       action: { label: 'View log', run: () => viewLog(e) },

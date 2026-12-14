@@ -11,6 +11,7 @@ use std::collections::HashSet;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
 use super::process::SiteState;
@@ -36,6 +37,31 @@ fn opening_list() -> Vec<String> {
         v.sort();
         v
     })
+}
+
+/// UX-11: hasil Open dari tray untuk jendela utama (event `project-open-outcome`).
+/// Kontrak sama dengan `OpenOutcome` di `src/utils/openOutcome.ts`.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenOutcome {
+    pub project_id: String,
+    /// `services`, `server` atau `browser`: langkah yang gagal.
+    pub stage: &'static str,
+    pub cause: String,
+    pub service: Option<super::open_services::ServiceFailure>,
+}
+
+/// Galat Open beserta langkahnya.
+struct Failure {
+    stage: &'static str,
+    cause: String,
+    service: Option<super::open_services::ServiceFailure>,
+}
+
+impl From<String> for Failure {
+    fn from(cause: String) -> Self {
+        Failure { stage: "server", cause, service: None }
+    }
 }
 
 fn emit_opening(app: &AppHandle) {
@@ -78,7 +104,11 @@ fn unavailable(port: u16) -> String {
     format!("Readiness check failed. localhost:{port} is not answering. Check the command and port, then retry.")
 }
 
-async fn browse(app: &AppHandle, project: &Project, cancellable: bool) -> Result<bool, String> {
+async fn browse(app: &AppHandle, project: &Project, cancellable: bool) -> Result<bool, Failure> {
+    browse_inner(app, project, cancellable).await.map_err(|cause| Failure { stage: "browser", cause, service: None })
+}
+
+async fn browse_inner(app: &AppHandle, project: &Project, cancellable: bool) -> Result<bool, String> {
     use tauri_plugin_opener::OpenerExt;
     // Running direkam saat port pertama kali siap, server bisa sudah berhenti menjawab.
     let ready = super::process::port_open(project.port).await;
@@ -99,9 +129,9 @@ async fn browse(app: &AppHandle, project: &Project, cancellable: bool) -> Result
 pub async fn start_and_open(app: &AppHandle, project: &Project) -> Result<bool, String> {
     let id = project.id.clone();
     let state = state_of(app, &id);
-    let result = match state {
+    let result: Result<bool, Failure> = match state {
         SiteState::Running => browse(app, project, false).await,
-        SiteState::Unresponsive => Err(unavailable(project.port)),
+        SiteState::Unresponsive => Err(unavailable(project.port).into()),
         _ => {
             if !with_opening(|s| s.insert(id.clone())) {
                 return Ok(false);
@@ -113,14 +143,26 @@ pub async fn start_and_open(app: &AppHandle, project: &Project) -> Result<bool, 
             result
         }
     };
-    if let Err(e) = &result {
-        crate::commands::util::emit_log_line(app, &project.name, &format!("[kova] {}", e));
+    match result {
+        Ok(opened) => Ok(opened),
+        Err(f) => {
+            crate::commands::util::emit_log_line(app, &project.name, &format!("[kova] {}", f.cause));
+            let outcome = OpenOutcome { project_id: id, stage: f.stage, cause: f.cause.clone(), service: f.service };
+            let _ = app.emit("project-open-outcome", outcome);
+            Err(f.cause)
+        }
     }
-    result
 }
 
-async fn wait_and_open(app: &AppHandle, project: &Project, state: SiteState) -> Result<bool, String> {
+async fn wait_and_open(app: &AppHandle, project: &Project, state: SiteState) -> Result<bool, Failure> {
     if state != SiteState::Starting {
+        // UX-08: service profil dulu; gagal = dev server dilewati.
+        if let Some(service) = super::open_services::prepare(app, project).await {
+            return Err(Failure { stage: "services", cause: service.cause.clone(), service: Some(service) });
+        }
+        if !with_opening(|s| s.contains(&project.id)) {
+            return Ok(false);
+        }
         super::start_with_services(app, project).await?;
     }
     let started = Instant::now();
@@ -132,19 +174,21 @@ async fn wait_and_open(app: &AppHandle, project: &Project, state: SiteState) -> 
         match step(state_of(app, &project.id), started.elapsed()) {
             Step::Wait => continue,
             Step::Ready => return browse(app, project, true).await,
-            Step::Unresponsive => return Err(unavailable(project.port)),
+            Step::Unresponsive => return Err(unavailable(project.port).into()),
             Step::Exited | Step::NotStarted => {
                 return Err(format!(
                     "{} stopped before localhost:{} answered, so the browser was not opened.",
                     project.name, project.port
-                ))
+                )
+                .into())
             }
             Step::TimedOut => {
                 return Err(format!(
                     "localhost:{} did not answer within {} seconds, so the browser was not opened.",
                     project.port,
                     OPEN_TIMEOUT.as_secs()
-                ))
+                )
+                .into())
             }
         }
     }
@@ -171,6 +215,26 @@ pub async fn site_open_cancel(app: AppHandle, id: String) -> Result<(), String> 
     }
     emit_opening(&app);
     super::stop_project(&app, &id).await
+}
+
+/// UX-11: Open di jendela utama memakai daftar yang sama dengan tray, supaya
+/// klik dari dua tempat tidak menyalakan atau membuka browser dua kali.
+/// `false` = project sedang dibuka di tempat lain.
+#[tauri::command]
+pub fn site_open_claim(app: AppHandle, id: String) -> bool {
+    let claimed = with_opening(|s| s.insert(id));
+    if claimed {
+        emit_opening(&app);
+    }
+    claimed
+}
+
+/// Lepas klaim jendela utama (selesai, gagal atau dibatalkan).
+#[tauri::command]
+pub fn site_open_release(app: AppHandle, id: String) {
+    if with_opening(|s| s.remove(&id)) {
+        emit_opening(&app);
+    }
 }
 
 /// Project yang sedang ditunggu (popup dibuka ulang di tengah penantian).

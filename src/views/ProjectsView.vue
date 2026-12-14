@@ -8,6 +8,7 @@ import ProjectDetail from '@/components/ProjectDetail.vue'
 import ProjectDialogs from '@/components/ProjectDialogs.vue'
 import AddProjectModal from '@/components/AddProjectModal.vue'
 import NewProjectModal from '@/components/NewProjectModal.vue'
+import ScaffoldJobRow from '@/components/ScaffoldJobRow.vue'
 import EditorOpenMenu from '@/components/EditorOpenMenu.vue'
 import WorkspacePreviewModal from '@/components/WorkspacePreviewModal.vue'
 import { editorSpike } from '@/editor/api'
@@ -171,6 +172,7 @@ watch(selectedId, () => (actions.detailTab.value = 'overview'))
           <UiButton variant="primary" size="md" title="Add project" @click="actions.adding.value = true"><UiIcon name="folder" /><span class="pv-add-label">Add project</span></UiButton>
         </template>
       </header>
+      <ScaffoldJobRow />
       <ProjectsPanel :selected-id="selectedId" :query="query" :details-open="!panel.collapsed.value" @select="choose" @clear-search="query = ''" />
       <div v-if="config.projects.length" class="pv-strip">
         <span>{{ runningServices.length ? `${runningServices.join(' · ')} running` : 'No services running' }}</span>

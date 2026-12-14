@@ -60,11 +60,17 @@ use super::*;
             s.push_str(&format!("[2026-12-04 10:00:00] local.INFO: line {}\n", i));
         }
         std::fs::write(logs.join("laravel.log"), &s).unwrap();
-        let (text, size, partial) = read_tail(&logs.join("laravel.log"), 1000).unwrap();
-        assert!(partial);
-        assert_eq!(size, s.len() as u64);
-        assert!(text.starts_with('['), "baris terpotong dibuang");
-        assert!(parse(&text).last().unwrap().message.ends_with("1999"));
+        let tail = read_tail(&logs.join("laravel.log"), 1000, MAX_LINES).unwrap();
+        assert_eq!(tail.limited_by, Some("bytes"));
+        assert_eq!(tail.size, s.len() as u64);
+        assert!(tail.text.starts_with('['), "baris terpotong dibuang");
+        assert!(parse(&tail.text).last().unwrap().message.ends_with("1999"));
+        // Batas baris: tepat di batas = utuh, lewat satu = dipotong dari atas.
+        let exact = read_tail(&logs.join("laravel.log"), u64::MAX, 2000).unwrap();
+        assert_eq!((exact.lines, exact.limited_by), (2000, None));
+        let over = read_tail(&logs.join("laravel.log"), u64::MAX, 1999).unwrap();
+        assert_eq!((over.lines, over.limited_by), (1999, Some("lines")));
+        assert!(over.text.starts_with("[2026-12-04 10:00:00] local.INFO: line 1\n"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -79,5 +85,81 @@ use super::*;
         assert!(f.unwrap().ends_with("laravel-2026-12-04.log"));
         assert_eq!(older, vec!["laravel-2026-12-03.log".to_string()]);
         assert!(pick_files(&dir.join("nope")).0.is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+        }
+
+    fn temp(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("kova-larlog-{}-{}", name, std::process::id()));
+        std::fs::create_dir_all(dir.join("storage/logs")).unwrap();
+        dir
+    }
+
+    #[test]
+    fn utf8_terpotong_di_awal_tidak_menghasilkan_karakter_rusak() {
+        let dir = temp("utf8");
+        let path = dir.join("storage/logs/laravel.log");
+        // Tanpa baris baru: hanya byte lanjutan UTF-8 di awal yang dibuang.
+        std::fs::write(&path, "ééééé").unwrap();
+        let tail = read_tail(&path, 5, MAX_LINES).unwrap();
+        assert!(!tail.text.contains('\u{FFFD}'), "{:?}", tail.text);
+        assert_eq!(tail.text, "éé");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn log_kosong_hilang_dan_entri_terbatas() {
+        let dir = temp("states");
+        assert!(view(&dir).file.is_none(), "belum ada log");
+        let logs = dir.join("storage/logs");
+        std::fs::write(logs.join("laravel.log"), "").unwrap();
+        let v = view(&dir);
+        assert_eq!((v.lines_read, v.entries.len(), v.limited_by), (0, 0, None));
+        let mut s = String::new();
+        for i in 0..(MAX_ENTRIES + 5) {
+            s.push_str(&format!("[2026-12-04 10:00:00] local.INFO: e{}\n", i));
+        }
+        std::fs::write(logs.join("laravel.log"), &s).unwrap();
+        let v = view(&dir);
+        assert_eq!((v.entries.len(), v.lines_read, v.limited_by), (MAX_ENTRIES, MAX_ENTRIES + 5, Some("entries")));
+        let gone = view_file(&dir, Some("laravel-2026-12-01.log"));
+        assert_eq!(gone.unreadable.as_deref(), Some("The file was removed."));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn older_days_dan_kembali_ke_hari_ini() {
+        let dir = temp("days");
+        let logs = dir.join("storage/logs");
+        std::fs::write(logs.join("laravel-2026-12-13.log"), "[2026-12-13 09:00:00] local.ERROR: kemarin\n").unwrap();
+        std::fs::write(logs.join("laravel-2026-12-14.log"), "[2026-12-14 09:00:00] local.INFO: hari ini\n").unwrap();
+        let older = view_file(&dir, Some("laravel-2026-12-13.log"));
+        assert_eq!(older.entries[0].message, "kemarin");
+        assert_eq!(older.older, vec!["laravel-2026-12-14.log".to_string()]);
+        assert_eq!(view(&dir).entries[0].message, "hari ini");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn nama_file_di_luar_storage_logs_ditolak() {
+        assert!(valid_day_file("laravel-2026-12-13.log"));
+        assert!(valid_day_file("laravel.log"));
+        for bad in ["../.env", "laravel-2026-12-13.log/../../x", "laravel-../../a.log", "other.log", "laravel-2026-1a-13.log"] {
+            assert!(!valid_day_file(bad), "{bad}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn log_tidak_terbaca() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = temp("perm");
+        let path = dir.join("storage/logs/laravel.log");
+        std::fs::write(&path, "x\n").unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o000)).unwrap();
+        let v = view(&dir);
+        // root bisa tetap membaca; cukup pastikan pesan aman bila gagal.
+        if let Some(msg) = v.unreadable {
+            assert_eq!(msg, "Permission denied.");
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }

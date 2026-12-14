@@ -23,7 +23,7 @@ const root = ref<HTMLElement | null>(null)
 
 const {
   showAll, filter, allRows, blocks, showFilter, rows, activeCount, overflow, hiddenCount, toggleShowAll,
-  opening, onProject,
+  opening, onProject, failedId, showInKova,
 } = useTrayProjects(error, hide)
 
 // Versi global PHP/Node: pengganti submenu menu native.
@@ -366,7 +366,10 @@ onUnmounted(() => {
       </template>
     </section>
 
-    <p v-if="error" class="tp-error" role="alert">{{ error }}</p>
+    <div v-if="error" class="tp-error" role="alert">
+      <span>{{ error }}</span>
+      <button v-if="failedId" class="tp-error-act" @click="showInKova">Show in Kova</button>
+    </div>
 
     <footer class="tp-sect tp-foot">
       <button class="tp-item" @click="invoke('app_open_main')"><span class="tp-text">Open Kova</span></button>

@@ -16,6 +16,8 @@ export function useTrayProjects(error: Ref<string>, hide: () => Promise<void>) {
    * saat kehilangan fokus dan timer di webview tersembunyi bisa diperlambat.
    */
   const opening = ref<string[]>([])
+  /** UX-11: project yang gagal dibuka dari tray; "Show in Kova" membukanya di jendela utama. */
+  const failedId = ref<string | null>(null)
   interface Row {
     project: Project
     dot: DotState
@@ -114,6 +116,7 @@ export function useTrayProjects(error: Ref<string>, hide: () => Promise<void>) {
 
   async function onProject(r: Row): Promise<void> {
     error.value = ''
+    failedId.value = null
     const p = r.project
     if (opening.value.includes(p.id)) {
       await invoke('site_open_cancel', { id: p.id }).catch((e) => (error.value = String(e)))
@@ -124,7 +127,8 @@ export function useTrayProjects(error: Ref<string>, hide: () => Promise<void>) {
     try {
       if (await invoke<boolean>('site_open', { project: p })) await hide()
     } catch (e) {
-      error.value = `${p.name} wasn't opened: ${String(e)}`
+      error.value = `${p.name} wasn't opened. ${String(e)}`
+      failedId.value = p.id
     } finally {
       opening.value = await invoke<string[]>('sites_opening').catch(() => opening.value.filter((id) => id !== p.id))
     }
@@ -133,6 +137,14 @@ export function useTrayProjects(error: Ref<string>, hide: () => Promise<void>) {
 
   return {
     showAll, filter, allRows, blocks, showFilter, rows, activeCount, overflow, hiddenCount, toggleShowAll,
-    opening, onProject,
+    opening, onProject, failedId,
+    /** Jendela utama ditampilkan (juga bila tersembunyi) dengan project dan hasil Open yang sama. */
+    async showInKova(): Promise<void> {
+      const id = failedId.value
+      if (!id) return
+      error.value = ''
+      failedId.value = null
+      await invoke('app_show_project', { projectId: id }).catch((e) => (error.value = String(e)))
+    },
   }
 }

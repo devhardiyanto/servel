@@ -7,6 +7,7 @@
 pub mod container;
 pub mod detect;
 pub mod open;
+pub mod open_services;
 pub mod process;
 pub mod workers;
 

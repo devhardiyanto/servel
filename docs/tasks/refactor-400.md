@@ -147,8 +147,8 @@ v3.39.3 mencakup refaktor dan UX-01 sampai UX-07. UX-08 sampai UX-12 masuk PR te
 
 ### Target v3.39.4 · Pemulihan dan konsistensi
 
-- [ ] UX-08. Tampilkan tahap gagal saat membuka project, penyebab dan tindakan berikutnya.
-- [ ] UX-09. Saat batas restart tercapai, tampilkan error terakhir dan pilihan start manual.
-- [ ] UX-10. Hide saat New project berjalan tetap mempertahankan pekerjaan dan progres. Cancel tetap membatalkan.
-- [ ] UX-11. Cocokkan status, informasi kegagalan dan pemulihan antara Tray dan Projects.
-- [ ] UX-12. Perjelas batas dan navigasi log besar sesuai N-C4. Cocokkan N-A6, N-C4, storyboard dan simulasi sebelum lanjut ke milestone berikutnya.
+- [x] UX-08. Tampilkan tahap gagal saat membuka project, penyebab dan tindakan berikutnya.
+- [x] UX-09. Saat batas restart tercapai, tampilkan error terakhir dan pilihan start manual.
+- [x] UX-10. Hide saat New project berjalan tetap mempertahankan pekerjaan dan progres. Cancel tetap membatalkan.
+- [x] UX-11. Cocokkan status, informasi kegagalan dan pemulihan antara Tray dan Projects.
+- [x] UX-12. Perjelas batas dan navigasi log besar sesuai N-C4. Cocokkan N-A6, N-C4, storyboard dan simulasi sebelum lanjut ke milestone berikutnya.

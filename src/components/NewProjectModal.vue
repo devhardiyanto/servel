@@ -2,9 +2,9 @@
 // New project: buat project dari template dengan perintah resmi, output
 // langsung di dialog, lalu project masuk ke Kova dengan port dan perintah
 // start terdeteksi. Gagal di tengah: folder tidak dihapus.
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
-import { useScaffoldProgress } from '@/composables/useScaffoldProgress'
+import { jobStatus, useScaffoldJob } from '@/composables/useScaffoldJob'
 import { open as openDialog } from '@tauri-apps/plugin-dialog'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -12,20 +12,15 @@ import UiBanner from '@/components/ui/UiBanner.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiSegmented from '@/components/ui/UiSegmented.vue'
 import UiToggle from '@/components/ui/UiToggle.vue'
-import { useConfig } from '@/composables/useConfig'
 import { useProjectActions } from '@/composables/useProjectActions'
 import { useToast } from '@/composables/useToast'
-import type { Project } from '@/types/mise'
 import { STARTER_KITS, TEMPLATES, templateInfo, type StarterKitId, type TemplateId } from '@/utils/newProject'
 
 const emit = defineEmits<{ added: [id: string] }>()
 const actions = useProjectActions()
-const { addProject } = useConfig()
 const toast = useToast()
 
 interface Runtimes { tool: string; mise: boolean; installed: string[]; uv: boolean }
-interface Suggestion { name: string; port: number; detection: { kind: string; label: string; command: string } }
-interface Created { path: string; suggestion: Suggestion; notes: string[] }
 
 const PARENT_KEY = 'kova.newProject.parent'
 function savedParent(): string {
@@ -47,7 +42,6 @@ const cache = ref<'' | 'redis'>('')
 const mail = ref(true)
 const kit = ref<StarterKitId>('none')
 const migrate = ref(true)
-const notes = ref<string[]>([])
 const laravel = computed(() => template.value === 'laravel')
 const dbOptions = [
   { value: '', label: 'None (SQLite from the template)' },
@@ -61,13 +55,16 @@ const cacheOptions = [
 const nameError = ref('')
 const target = ref('')
 
-type Phase = 'form' | 'running' | 'done' | 'failed'
-const phase = ref<Phase>('form')
-const job = ref('')
-const { output, step, listenJob, stopListening } = useScaffoldProgress()
-const failure = ref('')
-const created = ref<Project | null>(null)
-const cancelling = ref(false)
+// UX-10: job dimiliki useScaffoldJob, jadi Hide dan pindah layar tidak menghentikannya.
+const job = useScaffoldJob()
+const { output, step, failure, notes, created, cancelling } = job
+type Phase = 'form' | 'running' | 'done' | 'failed' | 'cancelled'
+const phase = computed<Phase>(() => (job.phase.value === 'idle' ? 'form' : job.phase.value))
+const logEl = useTemplateRef<HTMLElement>('logEl')
+watch(() => output.value.length, async () => {
+  await nextTick()
+  logEl.value?.scrollTo({ top: logEl.value.scrollHeight })
+})
 
 const info = computed(() => templateInfo(template.value))
 const versionOptions = computed(() => [
@@ -128,11 +125,7 @@ watch(template, () => void loadRuntimes())
 watch(
   () => actions.creating.value,
   (on) => {
-    if (!on) return
-    phase.value = 'form'
-    output.value = []
-    failure.value = ''
-    created.value = null
+    if (!on || job.phase.value !== 'idle') return
     online.value = null
     if (laravel.value && kit.value !== 'none') void checkOnline()
     void loadRuntimes()
@@ -160,45 +153,24 @@ onBeforeUnmount(() => clearTimeout(checkTimer))
 
 async function create(): Promise<void> {
   if (!canCreate.value) return
-  job.value = crypto.randomUUID()
-  failure.value = ''
-  notes.value = []
-  cancelling.value = false
-  phase.value = 'running'
-  try {
-    await listenJob(job.value)
-    const r = await invoke<Created>('scaffold_run', {
-      job: job.value,
-      template: template.value,
-      parent: parent.value,
-      name: name.value.trim(),
-      version: version.value || null,
-      taken: actions.takenPorts(''),
-      connect: laravel.value
-        ? { database: database.value || null, cache: cache.value || null, mail: mail.value, migrate: !!database.value && migrate.value }
-        : null,
-      kit: laravel.value ? kit.value : null,
-    })
-    notes.value = r.notes ?? []
-    const p = await addProject(r.path, {
-      name: r.suggestion.name,
-      kind: r.suggestion.detection.label || undefined,
-      command: r.suggestion.detection.command,
-      port: r.suggestion.port,
-    })
-    created.value = p
-    phase.value = 'done'
-  } catch (e) {
-    failure.value = String(e)
-    phase.value = 'failed'
-  } finally {
-    stopListening()
-  }
+  job.folder.value = target.value
+  await job.run(name.value.trim(), {
+    template: template.value,
+    parent: parent.value,
+    name: name.value.trim(),
+    version: version.value || null,
+    taken: actions.takenPorts(''),
+    connect: laravel.value
+      ? { database: database.value || null, cache: cache.value || null, mail: mail.value, migrate: !!database.value && migrate.value }
+      : null,
+    kit: laravel.value ? kit.value : null,
+  })
 }
 
-async function cancel(): Promise<void> {
-  cancelling.value = true
-  await invoke('scaffold_cancel', { job: job.value }).catch(() => {})
+/** Hide: dialog ditutup, job tetap berjalan; View details membukanya lagi. */
+function hide(): void {
+  job.hidden.value = true
+  actions.creating.value = false
 }
 
 async function startCreated(): Promise<void> {
@@ -209,24 +181,31 @@ async function startCreated(): Promise<void> {
 }
 
 async function openFolder(): Promise<void> {
-  if (!target.value) return
-  await invoke('project_open_in', { target: 'folder', path: target.value, projectId: null }).catch((e) => toast.error(String(e)))
+  const path = job.folder.value || target.value
+  if (!path) return
+  await invoke('project_open_in', { target: 'folder', path, projectId: null }).catch((e) => toast.error(String(e)))
 }
 
 function close(): void {
-  if (phase.value === 'running') return
+  if (phase.value === 'running') return hide()
   actions.creating.value = false
   if (phase.value === 'done') {
     if (created.value) emit('added', created.value.id)
     name.value = ''
   }
-  phase.value = 'form'
+  job.dismiss()
+}
+
+function back(): void {
+  job.dismiss()
+  scheduleCheck()
 }
 
 const title = computed(() => {
-  if (phase.value === 'running') return `Creating ${name.value.trim()}`
+  if (phase.value === 'running') return `Creating ${job.name.value}`
   if (phase.value === 'done') return `${created.value?.name ?? name.value.trim()} is ready`
   if (phase.value === 'failed') return 'The project was not created'
+  if (phase.value === 'cancelled') return 'Creation cancelled'
   return 'New project'
 })
 </script>
@@ -303,9 +282,11 @@ const title = computed(() => {
 
     <div v-else class="np">
       <p v-if="phase === 'running'" class="np-step" role="status">
-        {{ step ? `Step ${step.index + 1} of ${step.total}: ${step.label}` : 'Starting…' }}
+        {{ jobStatus('running', step) }}
       </p>
+      <progress v-if="phase === 'running' && step" class="np-progress" :max="step.total" :value="step.index + 1" :aria-label="jobStatus('running', step)" />
       <UiBanner v-else-if="phase === 'failed'" tone="err" title="A command failed">{{ failure }}</UiBanner>
+      <UiBanner v-else-if="phase === 'cancelled'" tone="warn" title="Creation cancelled">The folder was kept. Kova does not start it again by itself.</UiBanner>
       <UiBanner v-else tone="ok" :title="`Added ${created?.name ?? ''} to Projects`">
         {{ created?.command ? `Start runs ${created.command} on localhost:${created.port}.` : 'Kova did not find a start command; set one in Project settings.' }}
       </UiBanner>
@@ -320,12 +301,13 @@ const title = computed(() => {
         <UiButton variant="primary" size="md" :disabled="!canCreate" @click="create">Create project</UiButton>
       </template>
       <template v-else-if="phase === 'running'">
-        <UiButton size="md" :loading="cancelling" :disabled="cancelling" @click="cancel">Cancel</UiButton>
+        <UiButton size="md" :loading="cancelling" :disabled="cancelling" @click="job.cancel()">Cancel</UiButton>
+        <UiButton variant="primary" size="md" @click="hide">Hide</UiButton>
       </template>
-      <template v-else-if="phase === 'failed'">
+      <template v-else-if="phase === 'failed' || phase === 'cancelled'">
         <UiButton variant="quiet" size="md" @click="close">Close</UiButton>
         <UiButton size="md" @click="openFolder">Open folder</UiButton>
-        <UiButton variant="primary" size="md" @click="phase = 'form'; scheduleCheck()">Back</UiButton>
+        <UiButton variant="primary" size="md" @click="back">Back</UiButton>
       </template>
       <template v-else>
         <UiButton variant="quiet" size="md" @click="close">Close</UiButton>
