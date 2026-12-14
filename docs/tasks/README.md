@@ -11,8 +11,8 @@ Aturan kerja (perintah uji, alur PR, versi, larangan): [AGENTS.md](../../AGENTS.
 | v3.38.x | BD · Kova Database 3: schema, Redis, MongoDB, tab project | [v3.38-BD-kova-database-schema.md](v3.38-BD-kova-database-schema.md) | selesai | - |
 | v3.39.0 | BH · Kova Database 4: koneksi dari env project, cari data | [v3.39-BH-kova-database-connections-search.md](v3.39-BH-kova-database-connections-search.md) | selesai | v3.38.1 |
 | v3.39.2 | Pengaturan koneksi | [catatan rilis](../releases/v3.39.2.md) | [PR #114](https://github.com/devhardiyanto/servel/pull/114) | v3.39.1 |
-| P0 | Refaktor seluruh kode, maksimal 400 baris per file | [refactor-400.md](refactor-400.md) | persiapan | v3.39.2 |
-| v3.39.3 | Kova utama · status dan hasil operasi | [UX-01 sampai UX-07](refactor-400.md#setelah-refaktor) | direncanakan | P0 |
+| P0 | Refaktor seluruh kode, maksimal 400 baris per file | [refactor-400.md](refactor-400.md) | v3.39.3 | v3.39.2 |
+| v3.39.3 | Kova utama · status dan hasil operasi | [UX-01 sampai UX-07](refactor-400.md#setelah-refaktor) | [catatan rilis](../releases/v3.39.3.md) | P0 |
 | v3.39.4 | Kova utama · pemulihan dan konsistensi | [UX-08 sampai UX-12](refactor-400.md#setelah-refaktor) | direncanakan | v3.39.3 |
 | v3.40.0 | BE · Kova Editor: Source Control | [v3.40-BE-source-control.md](v3.40-BE-source-control.md) | setelah patch UX | v3.39.4 |
 | v3.41.0 | BF · Kova Editor: extensions | [v3.41-BF-extensions.md](v3.41-BF-extensions.md) | menunggu | BE |

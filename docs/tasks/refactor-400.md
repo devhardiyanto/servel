@@ -5,10 +5,11 @@ Prioritas pertama sesudah v3.39.2. Perubahan struktur harus mempertahankan alur 
 ## Kriteria selesai
 
 - [x] Inventaris awal di commit `1eaa938` dan tes pemeriksa panjang file.
-- [ ] Cocokkan ulang dengan hasil merge #114 di main. Rekam hasil tes dan perilaku awal sebelum memindah kode.
-- [ ] Selesaikan seluruh kelompok di bawah. Tiap kelompok boleh dibagi lagi menurut tanggung jawab dan risiko.
-- [ ] Jalankan `npm run check:lines` tanpa argumen. Semua file harus lolos. Ganti langkah pembanding sementara di CI dengan pemeriksaan ketat.
-- [ ] Jalankan semua uji AGENTS.md dan verifikasi ulang skenario desktop yang relevan di Windows, Linux dan macOS. Catat yang belum diuji dengan jelas.
+- [x] Cocokkan ulang dengan hasil merge #114 di main. Rekam hasil tes dan perilaku awal sebelum memindah kode.
+- [x] Selesaikan seluruh kelompok di bawah. Tiap kelompok boleh dibagi lagi menurut tanggung jawab dan risiko.
+- [x] Jalankan `npm run check:lines` tanpa argumen. Semua file harus lolos. Ganti langkah pembanding sementara di CI dengan pemeriksaan ketat.
+- [x] Jalankan semua uji AGENTS.md. Hasil dan batas pengujian dicatat di PR.
+- [ ] UAT desktop di Windows, Linux dan macOS, termasuk CLI terpasang. Gunakan TC-UX1 sampai TC-UX10 dan skenario tiap kelompok.
 
 ### Cara mengukur
 
@@ -18,9 +19,9 @@ Hitung tiap baris fisik termasuk komentar, baris kosong, seluruh blok Vue dan ba
 |---|---|
 | `npm run check:lines -- --report` | Daftar dari file terbesar. Tidak menggagalkan proses karena panjang file. |
 | `npm run check:lines -- --base origin/main` | Selama migrasi, bandingkan dengan basis PR. File baru atau berganti nama maksimal 400. File lama yang lebih panjang hanya boleh tetap atau menyusut. |
-| `npm run check:lines` | Target akhir. Gagal jika satu file pun lebih dari 400 baris. |
+| `npm run check:lines` | Pemeriksaan wajib di CI. Gagal jika satu file pun lebih dari 400 baris. |
 
-Gunakan acuan terbaru dari Git. Di CI acuan berasal dari SHA basis pull request atau commit sebelum push ke main. Tidak ada daftar pengecualian yang perlu dipelihara.
+Sejak v3.39.3 CI selalu menjalankan pemeriksaan ketat. Mode pembanding tetap tersedia untuk meninjau perubahan secara lokal.
 
 ## Urutan refaktor dan kontrak yang harus tetap sama
 
@@ -48,101 +49,101 @@ Gunakan acuan terbaru dari Git. Di CI acuan berasal dari SHA basis pull request 
 
 ### 1. Kova utama (9)
 
-- [ ] `src/views/Settings.vue` (1304)
-- [ ] `src/views/LogsViewer.vue` (770)
-- [ ] `src/views/Onboarding.vue` (685)
-- [ ] `src/views/Dashboard.vue` (680)
-- [ ] `src/views/TrayPopup.vue` (629)
-- [ ] `src/components/RuntimeTools.vue` (558)
-- [ ] `src/composables/useServices.ts` (537)
-- [ ] `src/components/PhpExtensionsPanel.vue` (478)
-- [ ] `src/composables/useConfig.ts` (463)
+- [x] `src/views/Settings.vue` (1304)
+- [x] `src/views/LogsViewer.vue` (770)
+- [x] `src/views/Onboarding.vue` (685)
+- [x] `src/views/Dashboard.vue` (680)
+- [x] `src/views/TrayPopup.vue` (629)
+- [x] `src/components/RuntimeTools.vue` (558)
+- [x] `src/composables/useServices.ts` (537)
+- [x] `src/components/PhpExtensionsPanel.vue` (478)
+- [x] `src/composables/useConfig.ts` (463)
 
 ### 2. Project (4)
 
-- [ ] `src/components/ProjectDetail.vue` (1304)
-- [ ] `src/components/ProjectsPanel.vue` (540)
-- [ ] `src/components/ProjectDialogs.vue` (428)
-- [ ] `src/components/NewProjectModal.vue` (401)
+- [x] `src/components/ProjectDetail.vue` (1304)
+- [x] `src/components/ProjectsPanel.vue` (540)
+- [x] `src/components/ProjectDialogs.vue` (428)
+- [x] `src/components/NewProjectModal.vue` (401)
 
 ### 3. Backend utama dan CLI (19)
 
-- [ ] `src-tauri/src/mise.rs` (1553)
-- [ ] `src-tauri/src/sites/process.rs` (1521)
-- [ ] `src-tauri/src/runtime/wslc.rs` (1213)
-- [ ] `src-tauri/src/commands/config.rs` (1201)
-- [ ] `src-tauri/src/scaffold.rs` (970)
-- [ ] `src-tauri/src/sites/detect.rs` (927)
-- [ ] `src-tauri/src/sites/container.rs` (909)
-- [ ] `src-tauri/src/php_ext.rs` (843)
-- [ ] `src-tauri/src/lib.rs` (824)
-- [ ] `assets/cli/servel.ps1` (752)
-- [ ] `src-tauri/src/commands/util.rs` (672)
-- [ ] `src-tauri/src/sites/workers.rs` (634)
-- [ ] `src-tauri/src/control.rs` (602)
-- [ ] `src-tauri/src/tray.rs` (602)
-- [ ] `src-tauri/src/doctor.rs` (583)
-- [ ] `src-tauri/src/commands/services.rs` (507)
-- [ ] `src-tauri/src/runtime/mod.rs` (447)
-- [ ] `src-tauri/src/commands/stats.rs` (438)
-- [ ] `src-tauri/src/open_in.rs` (415)
+- [x] `src-tauri/src/mise.rs` (1553)
+- [x] `src-tauri/src/sites/process.rs` (1521)
+- [x] `src-tauri/src/runtime/wslc.rs` (1213)
+- [x] `src-tauri/src/commands/config.rs` (1201)
+- [x] `src-tauri/src/scaffold.rs` (970)
+- [x] `src-tauri/src/sites/detect.rs` (927)
+- [x] `src-tauri/src/sites/container.rs` (909)
+- [x] `src-tauri/src/php_ext.rs` (843)
+- [x] `src-tauri/src/lib.rs` (824)
+- [x] `assets/cli/servel.ps1` (752)
+- [x] `src-tauri/src/commands/util.rs` (672)
+- [x] `src-tauri/src/sites/workers.rs` (634)
+- [x] `src-tauri/src/control.rs` (602)
+- [x] `src-tauri/src/tray.rs` (602)
+- [x] `src-tauri/src/doctor.rs` (583)
+- [x] `src-tauri/src/commands/services.rs` (507)
+- [x] `src-tauri/src/runtime/mod.rs` (447)
+- [x] `src-tauri/src/commands/stats.rs` (438)
+- [x] `src-tauri/src/open_in.rs` (415)
 
 ### 4. Kova Editor (6)
 
-- [ ] `src/editor/EditorApp.vue` (2068)
-- [ ] `src-tauri/src/editor/tinker.rs` (1013)
-- [ ] `src-tauri/src/editor/lsp.rs` (952)
-- [ ] `src/editor/Explorer.vue` (673)
-- [ ] `src/editor/lsp.ts` (485)
-- [ ] `src-tauri/src/editor/mod.rs` (426)
+- [x] `src/editor/EditorApp.vue` (2068)
+- [x] `src-tauri/src/editor/tinker.rs` (1013)
+- [x] `src-tauri/src/editor/lsp.rs` (952)
+- [x] `src/editor/Explorer.vue` (673)
+- [x] `src/editor/lsp.ts` (485)
+- [x] `src-tauri/src/editor/mod.rs` (426)
 
 ### 5. Kova Database (21)
 
-- [ ] `src-tauri/src/db/types.rs` (879)
-- [ ] `src-tauri/src/db/schema_diff.rs` (797)
-- [ ] `src-tauri/src/db/session.rs` (756)
-- [ ] `src-tauri/src/db/commands.rs` (755)
-- [ ] `src-tauri/src/db/sql.rs` (676)
-- [ ] `src-tauri/src/db/env_link.rs` (625)
-- [ ] `src/database/components/TableTab.vue` (550)
-- [ ] `src-tauri/src/db/tabular.rs` (549)
-- [ ] `src/database/store.ts` (542)
-- [ ] `src-tauri/src/db/catalog.rs` (532)
-- [ ] `src/database/components/QueryTab.vue` (503)
-- [ ] `src-tauri/src/db/data_move.rs` (502)
-- [ ] `src-tauri/src/db/mongo_browser.rs` (480)
-- [ ] `src/components/ProjectDatabasePanel.vue` (478)
-- [ ] `src/database/components/ConnectionTree.vue` (459)
-- [ ] `src/database/DatabaseApp.vue` (438)
-- [ ] `src/database/api.ts` (437)
-- [ ] `src-tauri/src/db/sqlite_tests.rs` (426)
-- [ ] `src/database/components/ConnectionForm.vue` (413)
-- [ ] `src-tauri/src/db/query.rs` (404)
-- [ ] `src-tauri/src/db/project_commands.rs` (402)
+- [x] `src-tauri/src/db/types.rs` (879)
+- [x] `src-tauri/src/db/schema_diff.rs` (797)
+- [x] `src-tauri/src/db/session.rs` (756)
+- [x] `src-tauri/src/db/commands.rs` (755)
+- [x] `src-tauri/src/db/sql.rs` (676)
+- [x] `src-tauri/src/db/env_link.rs` (625)
+- [x] `src/database/components/TableTab.vue` (550)
+- [x] `src-tauri/src/db/tabular.rs` (549)
+- [x] `src/database/store.ts` (542)
+- [x] `src-tauri/src/db/catalog.rs` (532)
+- [x] `src/database/components/QueryTab.vue` (503)
+- [x] `src-tauri/src/db/data_move.rs` (502)
+- [x] `src-tauri/src/db/mongo_browser.rs` (480)
+- [x] `src/components/ProjectDatabasePanel.vue` (478)
+- [x] `src/database/components/ConnectionTree.vue` (459)
+- [x] `src/database/DatabaseApp.vue` (438)
+- [x] `src/database/api.ts` (437)
+- [x] `src-tauri/src/db/sqlite_tests.rs` (426)
+- [x] `src/database/components/ConnectionForm.vue` (413)
+- [x] `src-tauri/src/db/query.rs` (404)
+- [x] `src-tauri/src/db/project_commands.rs` (402)
 
 ### 6. Integrasi dan simulasi (7)
 
-- [ ] `src-tauri/src/profile/mod.rs` (997)
-- [ ] `src-tauri/src/dumps/mod.rs` (771)
-- [ ] `src-tauri/src/laravel_tools/queue.rs` (513)
-- [ ] `docs/design/artboards/review/demo.js` (487)
-- [ ] `src/components/ProfilePanel.vue` (457)
-- [ ] `src-tauri/src/dumps/inspector.php` (444)
-- [ ] `src/components/InspectorPanel.vue` (406)
+- [x] `src-tauri/src/profile/mod.rs` (997)
+- [x] `src-tauri/src/dumps/mod.rs` (771)
+- [x] `src-tauri/src/laravel_tools/queue.rs` (513)
+- [x] `docs/design/artboards/review/demo.js` (487)
+- [x] `src/components/ProfilePanel.vue` (457)
+- [x] `src-tauri/src/dumps/inspector.php` (444)
+- [x] `src/components/InspectorPanel.vue` (406)
 
 ## Setelah refaktor
 
-Kedua patch UX berikut sudah disetujui untuk Kova utama. Nomor versi mengikuti urutan rilis aktual. Kerjakan pada PR terpisah setelah alur lama terverifikasi.
+v3.39.3 mencakup refaktor dan UX-01 sampai UX-07. UX-08 sampai UX-12 masuk PR tersendiri setelah v3.39.3 digabung.
 
 ### Target v3.39.3 · Status dan hasil operasi
 
-- [ ] UX-01. Simulasikan penyimpanan berhasil dan start gagal. Project tetap ada, pesan menjelaskan hasil keduanya dan menawarkan langkah pemulihan.
-- [ ] UX-02. Tunggu penyimpanan onboarding. Saat gagal, pertahankan isian dan izinkan Retry. Buka ulang aplikasi setelah sukses.
-- [ ] UX-03. Open localhost pada server yang tidak merespons menawarkan pemeriksaan dan port alternatif sebelum membuka browser.
-- [ ] UX-04. Bedakan port tersimpan dari restart berhasil. Periksa kegagalan stop, konflik port dan kegagalan start.
-- [ ] UX-05. Saat pencarian aktif, tampilkan cakupan dan jumlah project terdampak Start all dan Stop all sebelum aksi.
-- [ ] UX-06. Copy di onboarding memberi konfirmasi yang terlihat dan terbaca pembaca layar.
-- [ ] UX-07. View log dari notifikasi service memilih tab service terkait. Pertahankan perilaku untuk project.
+- [x] UX-01. Simulasikan penyimpanan berhasil dan start gagal. Project tetap ada, pesan menjelaskan hasil keduanya dan menawarkan langkah pemulihan.
+- [x] UX-02. Tunggu penyimpanan onboarding. Saat gagal, pertahankan isian dan izinkan Retry. Buka ulang aplikasi setelah sukses.
+- [x] UX-03. Open localhost pada server yang tidak merespons menawarkan pemeriksaan dan port alternatif sebelum membuka browser.
+- [x] UX-04. Bedakan port tersimpan dari restart berhasil. Periksa kegagalan stop, konflik port dan kegagalan start.
+- [x] UX-05. Saat pencarian aktif, tampilkan cakupan dan jumlah project terdampak Start all dan Stop all sebelum aksi.
+- [x] UX-06. Copy di onboarding memberi konfirmasi yang terlihat dan terbaca pembaca layar.
+- [x] UX-07. View log dari notifikasi service memilih tab service terkait. Pertahankan perilaku untuk project.
 
 ### Target v3.39.4 · Pemulihan dan konsistensi
 

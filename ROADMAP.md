@@ -787,7 +787,7 @@ Disepakati 1 Desember 2026 setelah UAT v3.29.0.
 
 ## Status per 24 November 2026
 
-Versi terbaru: **v3.39.2**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
+Versi terbaru: **v3.39.3**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
 
 ### Uji di perangkat (prioritas tinggi)
 
@@ -899,8 +899,8 @@ Dikerjakan di sela fitur, per nomor yang disetujui pemilik.
 
 ## Prioritas sesudah v3.39.2
 
-- [ ] **P0 · Batas 400 baris per file untuk seluruh repo.** [Inventaris, urutan migrasi dan skenario regresi](docs/tasks/refactor-400.md). Pisahkan perubahan struktur dari perubahan UX. Jalur pengguna, status, kontrak IPC dan data tersimpan harus tetap kompatibel.
-- [ ] **Kova utama · target v3.39.3**. UX-01 sampai UX-07 mencakup hasil operasi project dan service, onboarding, cakupan aksi kelompok dan navigasi log.
+- [x] **P0 · Batas 400 baris per file untuk seluruh repo.** [Inventaris, urutan migrasi dan skenario regresi](docs/tasks/refactor-400.md). Pisahkan perubahan struktur dari perubahan UX. Jalur pengguna, status, kontrak IPC dan data tersimpan harus tetap kompatibel.
+- [x] **Kova utama · v3.39.3**. UX-01 sampai UX-07 mencakup hasil operasi project dan service, onboarding, cakupan aksi kelompok dan navigasi log.
 - [ ] **Kova utama · target v3.39.4**. UX-08 sampai UX-12 mencakup pemulihan, progres New project, tray dan log Laravel.
 - [ ] Lanjutkan milestone berikutnya setelah pekerjaan di atas diverifikasi. Nomor patch disesuaikan dengan urutan rilis aktual.
 

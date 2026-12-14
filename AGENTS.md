@@ -11,7 +11,7 @@ Kova (dulu Servel) adalah aplikasi desktop **Tauri 2 (Rust) + Vue 3 + TypeScript
 | `src/` | UI jendela utama (`App.vue`, `views/`, `components/`, `composables/`, `utils/`, `stores/`) |
 | `src/editor/` | Kova Editor (CodeMirror 6, chunk sendiri, `?view=editor`) |
 | `src/database/` | Kova Database (chunk sendiri, `?view=database`), kontrak backend di `api.ts` |
-| `src-tauri/src/` | Backend Rust; perintah Tauri didaftarkan di `lib.rs` (`generate_handler!`) |
+| `src-tauri/src/` | Backend Rust; perintah Tauri didaftarkan di `ipc.rs` (`generate_handler!`) |
 | `src-tauri/src/db/` | Kova Database: `types.rs` adalah kontrak, sama persis dengan `src/database/api.ts` |
 | `docs/releases/` | Catatan rilis per versi (`vX.Y.Z.md`) |
 | `docs/testing/test-cases.md` | Test case manual per milestone (TC-xxx) |
@@ -23,7 +23,7 @@ Kova (dulu Servel) adalah aplikasi desktop **Tauri 2 (Rust) + Vue 3 + TypeScript
 ```bash
 npm ci                                   # sekali
 node --test scripts/check-lines.test.mjs
-npm run check:lines -- --base origin/main # selama migrasi, sesuaikan dengan basis PR
+npm run check:lines                      # batas 400 baris tanpa pengecualian
 npx vue-tsc --noEmit                     # type check
 npm run build                            # vue-tsc + vite build
 npm run test:unit                        # Vitest (src/**/*.test.ts)
@@ -52,7 +52,7 @@ Linux butuh `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf li
 ## Aturan kode
 
 - Batas seluruh kode adalah **400 baris fisik per file** termasuk komentar, baris kosong, template dan style Vue. Berlaku juga untuk tes, skrip dan CLI. Jangan memadatkan kode, menonaktifkan pemeriksaan, atau memecah file secara mekanis demi angka.
-- Selama [migrasi](docs/tasks/refactor-400.md), file lama di atas batas tidak boleh bertambah. File baru maksimal 400. Jalankan `npm run check:lines -- --report` untuk daftar sisa dan `npm run check:lines` untuk memeriksa target akhir tanpa pengecualian.
+- CI menerapkan [batas 400 baris](docs/tasks/refactor-400.md) pada seluruh kode. Jalankan `npm run check:lines -- --report` untuk melihat file yang perlu dipecah.
 - Vue memakai komponen anak untuk bagian UI, composable untuk state reaktif dan efek yang memiliki satu tanggung jawab, serta fungsi murni untuk transformasi. Pertahankan lingkup state, urutan efek dan cleanup. Rust memakai modul domain dengan antarmuka eksplisit. Pisahkan refaktor dari perubahan perilaku.
 
 - **Jangan jalankan `cargo fmt`** dan jangan memformat ulang file yang tidak diubah. Ikuti gaya kode di sekitarnya.
@@ -60,7 +60,7 @@ Linux butuh `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf li
 - Warna, spasi, radius dari token di `src/assets/styles/tokens.css`. Jangan menambah gradien, glow, atau warna baru tanpa alasan.
 - Setiap layar punya keadaan kosong, memuat, dan gagal. Bisa dipakai penuh dengan keyboard, fokus terlihat, role ARIA yang benar.
 - Logika murni dipisah ke modul TS/Rust kecil dengan unit test. Uji yang baru wajib untuk parser, pembuat SQL, dan konversi data.
-- Perintah Tauri baru: daftarkan di `lib.rs`; error dikembalikan terstruktur (`DbError` di Kova Database, `String` di tempat lain mengikuti modul itu).
+- Perintah Tauri baru: daftarkan di `ipc.rs`; error dikembalikan terstruktur (`DbError` di Kova Database, `String` di tempat lain mengikuti modul itu).
 - Kova Database: nilai SQL **selalu** lewat parameter, tidak pernah disambung ke string; identifier dikutip per dialek. Password hanya di keyring OS (crate `keyring`), tidak pernah di file, log, atau dikirim ke UI. Koneksi `production` menolak tulis kecuali dibuka lewat kunci berbatas waktu (`db/lock.rs`).
 - Perubahan kontrak `src/database/api.ts` harus sama persis dengan `src-tauri/src/db/types.rs` (nama field camelCase di JSON).
 
