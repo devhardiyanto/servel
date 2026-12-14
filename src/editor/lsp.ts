@@ -7,82 +7,21 @@
 // saat tampil), diagnostics semua file dikumpulkan untuk panel Problems,
 // server yang keluar dimulai ulang dengan jeda (supervisor), dan log server
 // disimpan untuk panel Output.
-import { reactive, shallowReactive } from 'vue'
+import { reactive } from 'vue'
 import { Channel, invoke } from '@tauri-apps/api/core'
 import type { ChangeSet, Extension, Text } from '@codemirror/state'
 import { keymap, type EditorView } from '@codemirror/view'
-import { setDiagnostics, type Diagnostic } from '@codemirror/lint'
 import {
   LSPClient, LSPPlugin, Workspace, serverCompletion, hoverTooltips, signatureHelp, serverDiagnostics,
   jumpToDefinitionKeymap, findReferencesKeymap,
   type Transport, type WorkspaceFile,
 } from '@codemirror/lsp-client'
 import { errorCode, errorText } from './api'
+import { type Server, baseOf, DEFAULT_LABEL, pathUri, uriPath, sanitize, serverFor } from './lspProtocol'
+import { type LspDiag, problems, showStored } from './lspDiagnostics'
 
-export type Server = 'php' | 'typescript' | 'vue' | 'go'
-
-const DEFAULT_LABEL: Record<Server, string> = {
-  php: 'PHP', typescript: 'TypeScript: vtsls', vue: 'Vue: vue_ls + vtsls', go: 'Go: gopls',
-}
-/** Program yang perlu dipasang bila server tidak ada (status bar). */
-export const INSTALL: Record<Server, { name: string; command: string }> = {
-  php: { name: 'Intelephense', command: 'npm install -g intelephense' },
-  typescript: { name: 'vtsls', command: 'npm install -g @vtsls/language-server' },
-  vue: { name: 'vue-language-server and vtsls', command: 'npm install -g @vue/language-server @vtsls/language-server' },
-  go: { name: 'gopls', command: 'go install golang.org/x/tools/gopls@latest' },
-}
-
-/** Server dan languageId LSP untuk nama file, atau null bila tidak ada. */
-export function serverFor(name: string): { server: Server; languageId: string } | null {
-  const lower = name.toLowerCase()
-  if (lower.endsWith('.blade.php')) return null
-  const ext = lower.slice(lower.lastIndexOf('.') + 1)
-  switch (ext) {
-    case 'php': return { server: 'php', languageId: 'php' }
-    case 'ts': case 'mts': case 'cts': return { server: 'typescript', languageId: 'typescript' }
-    case 'tsx': return { server: 'typescript', languageId: 'typescriptreact' }
-    case 'js': case 'mjs': case 'cjs': return { server: 'typescript', languageId: 'javascript' }
-    case 'jsx': return { server: 'typescript', languageId: 'javascriptreact' }
-    case 'vue': return { server: 'vue', languageId: 'vue' }
-    case 'go': return { server: 'go', languageId: 'go' }
-    default: return null
-  }
-}
-const baseOf = (p: string) => p.split(/[\\/]/).pop() ?? p
-
-/** URI file sama dengan yang dibuat Rust (`lsp::path_uri`). */
-export function pathUri(path: string): string {
-  let s = path.replace(/\\/g, '/')
-  if (!s.startsWith('/')) s = '/' + s
-  let out = 'file://'
-  for (const ch of new TextEncoder().encode(s)) {
-    const c = String.fromCharCode(ch)
-    if (/[A-Za-z0-9\-_.~/]/.test(c)) out += c
-    else if (c === ':' && out.length <= 10) out += c
-    else out += '%' + ch.toString(16).toUpperCase().padStart(2, '0')
-  }
-  return out
-}
-
-/** Path dari URI, dengan pemisah yang sama dengan folder root. */
-export function uriPath(uri: string, sep: string): string {
-  let p = decodeURIComponent(uri.replace(/^file:\/\//, ''))
-  if (/^\/[A-Za-z]:/.test(p)) p = p.slice(1)
-  return sep === '\\' ? p.replace(/\//g, '\\') : p
-}
-
-/** Buang HTML berbahaya dari Markdown hover (server bisa saja disusupi). */
-export function sanitize(html: string): string {
-  const doc = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html')
-  doc.querySelectorAll('script,style,iframe,object,embed,link,meta,form,input,button,img').forEach((n) => n.remove())
-  doc.querySelectorAll('*').forEach((el) => {
-    for (const a of Array.from(el.attributes)) {
-      const v = a.value.trim().toLowerCase()
-      if (a.name.startsWith('on') || ((a.name === 'href' || a.name === 'src') && v.startsWith('javascript:'))) el.removeAttribute(a.name)
-    }
-  })
-  return doc.body.firstElementChild?.innerHTML ?? ''
-}
+export { type Server, INSTALL, pathUri, uriPath, sanitize, serverFor } from './lspProtocol'
+export { type LspDiag, type FileDiags, problems } from './lspDiagnostics'
 
 export interface ServerStatus {
   state: 'starting' | 'running' | 'missing' | 'stopped' | 'restarting' | 'error'
@@ -90,18 +29,6 @@ export interface ServerStatus {
   label: string
 }
 export const status = reactive<Partial<Record<Server, ServerStatus>>>({})
-
-// ---------- diagnostics (panel Problems)
-export interface LspDiag {
-  range: { start: { line: number; character: number }; end: { line: number; character: number } }
-  severity?: number
-  message: string
-  source?: string
-  code?: string | number
-}
-export interface FileDiags { uri: string; path: string; server: Server; version: number | null; diags: LspDiag[] }
-/** Diagnostics terakhir per URI dari semua server (reaktif untuk Problems). */
-export const problems = shallowReactive(new Map<string, FileDiags>())
 
 // ---------- log server (panel Output)
 const LOG_MAX = 2000
@@ -113,24 +40,6 @@ function log(server: Server, line: string): void {
 }
 export function clearLog(server: Server): void {
   logs[server] = []
-}
-
-function toSeverity(sev: number | undefined): Diagnostic['severity'] {
-  return sev === 2 ? 'warning' : sev === 3 ? 'info' : sev === 4 ? 'hint' : 'error'
-}
-function lineOffset(doc: Text, p: { line: number; character: number }): number {
-  if (p.line + 1 > doc.lines) return doc.length
-  const l = doc.line(p.line + 1)
-  return Math.min(l.to, l.from + p.character)
-}
-/** Diagnostics tersimpan ke view (saat tab tampil lagi). */
-function showStored(uri: string, view: EditorView): void {
-  const d = problems.get(uri)
-  if (!d) return
-  const doc = view.state.doc
-  view.dispatch(setDiagnostics(view.state, d.diags.map((x) => ({
-    from: lineOffset(doc, x.range.start), to: lineOffset(doc, x.range.end), severity: toSeverity(x.severity), message: x.message,
-  }))))
 }
 
 type KFile = WorkspaceFile & { view: EditorView | null }

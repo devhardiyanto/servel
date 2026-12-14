@@ -24,6 +24,9 @@ pub mod tinker;
 pub mod watch;
 pub mod wsettings;
 
+mod window_id;
+use window_id::{canonical_dir, encode_query, label_for_folders};
+
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -68,47 +71,6 @@ impl EditorRoots {
 
 pub fn is_editor(label: &str) -> bool {
     label.starts_with(LABEL_PREFIX)
-}
-
-/// Label stabil untuk satu folder: membuka folder yang sama memakai jendela yang sama.
-fn label_for(root: &std::path::Path) -> String {
-    label_for_key(&root.to_string_lossy())
-}
-
-/// Label workspace: dari daftar folder (urutan tidak berpengaruh).
-fn label_for_folders(folders: &[PathBuf]) -> String {
-    if folders.len() == 1 {
-        return label_for(&folders[0]);
-    }
-    let mut keys: Vec<String> = folders.iter().map(|f| f.to_string_lossy().to_lowercase()).collect();
-    keys.sort();
-    label_for_key(&format!("workspace|{}", keys.join("|")))
-}
-
-fn label_for_key(key: &str) -> String {
-    use sha2::{Digest, Sha256};
-    let key = key.to_lowercase();
-    let h = Sha256::digest(key.as_bytes());
-    format!("{}{}", LABEL_PREFIX, h.iter().take(6).map(|b| format!("{:02x}", b)).collect::<String>())
-}
-
-fn encode_query(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for b in s.bytes() {
-        match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(b as char),
-            _ => out.push_str(&format!("%{:02X}", b)),
-        }
-    }
-    out
-}
-
-fn canonical_dir(folder: &str) -> Result<PathBuf, String> {
-    let root = std::fs::canonicalize(folder).map_err(|e| format!("{}: {}", folder, e))?;
-    if !root.is_dir() {
-        return Err(format!("{} is not a folder", folder));
-    }
-    Ok(root)
 }
 
 /// File yang dibuka di baris tertentu (mis. dari path:line di Logs).
@@ -381,46 +343,4 @@ fn watch_crashes(win: &tauri::WebviewWindow, ws: Workspace) {
 fn watch_crashes(_win: &tauri::WebviewWindow, _ws: Workspace) {}
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn same_folder_same_label() {
-        let a = label_for(std::path::Path::new("C:\\dev\\Shop-API"));
-        let b = label_for(std::path::Path::new("c:\\dev\\shop-api"));
-        assert_eq!(a, b);
-        assert!(is_editor(&a));
-        assert_ne!(a, label_for(std::path::Path::new("C:\\dev\\other")));
-    }
-
-    #[test]
-    fn workspace_label_ignores_order_and_differs_from_folder() {
-        let a = PathBuf::from("C:\\dev\\shop-api");
-        let b = PathBuf::from("C:\\dev\\docs-site");
-        let ab = label_for_folders(&[a.clone(), b.clone()]);
-        assert_eq!(ab, label_for_folders(&[b, a.clone()]));
-        assert_ne!(ab, label_for(&a));
-        assert_eq!(label_for_folders(std::slice::from_ref(&a)), label_for(&a));
-    }
-
-    #[test]
-    fn root_for_picks_the_folder_that_holds_the_path() {
-        let base = std::env::temp_dir().join(format!("kova-roots-{}", std::process::id()));
-        std::fs::create_dir_all(base.join("a/src")).unwrap();
-        std::fs::create_dir_all(base.join("b")).unwrap();
-        let a = std::fs::canonicalize(base.join("a")).unwrap();
-        let b = std::fs::canonicalize(base.join("b")).unwrap();
-        let roots = EditorRoots::default();
-        roots.0.lock().unwrap().insert("w".into(), Workspace { name: "x".into(), folders: vec![a.clone(), b.clone()], single: false, source: None });
-        assert_eq!(roots.root_for("w", &b.join("new.txt").to_string_lossy()).unwrap(), b);
-        assert_eq!(roots.root_for("w", &a.join("src").to_string_lossy()).unwrap(), a);
-        assert_eq!(roots.root_for("w", "src").unwrap(), a);
-        assert!(roots.root_for("w", &base.join("c.txt").to_string_lossy()).is_err());
-        let _ = std::fs::remove_dir_all(&base);
-    }
-
-    #[test]
-    fn query_is_encoded() {
-        assert_eq!(encode_query("C:\\dev\\a b"), "C%3A%5Cdev%5Ca%20b");
-    }
-}
+mod tests;

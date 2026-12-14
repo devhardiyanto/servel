@@ -1,0 +1,21 @@
+.tt { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tt-tb { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.tt-cl { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px 0 8px; border-radius: var(--radius-xs); border: 1px solid var(--border-strong); background: var(--bg); flex: 1 1 260px; min-width: 180px; max-width: 520px; }
+.tt-cl.ob { flex: 0 1 220px; min-width: 150px; }
+.tt-cl:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
+.tt-cl.bad { border-color: var(--red); }
+.tt-cl b { font: 600 11px var(--font-sans); color: var(--muted); white-space: nowrap; }
+.tt-cl input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 12px var(--font-mono); height: 26px; padding: 0 4px; outline: none; }
+.tt-cl .kd-ib { width: 20px; height: 20px; }
+.tt-err { margin: 0; padding: 6px 12px; font-size: 12px; color: var(--red); border-bottom: 1px solid var(--border); }
+.tt-note { margin: 0; padding: 6px 12px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 6px; }
+.tt-body { flex: 1; min-height: 0; display: flex; }
+.tt-gridcol { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tt-skel { flex: 1; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.tt-skel .kd-skel { gap: 14px; }
+.tt-pend { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid rgba(240, 198, 116, .4); background: rgba(240, 198, 116, .06); flex-wrap: wrap; }
+.tt-foot { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+.tt-sql { font: 12px var(--font-mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 0; background: none; padding: 0; text-align: left; min-width: 0; flex: 0 1 auto; }
+.tt-sql:hover { color: var(--text); text-decoration: underline; }
+.tt-sql:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tt-lim { width: auto; height: 26px; font-size: 12px; }

@@ -386,28 +386,4 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
   </Modal>
 </template>
 
-<style scoped>
-.cf { flex: 1; min-height: 0; display: flex; overflow: hidden; }
-.cf-ini { width: 26px; height: 26px; border-radius: var(--radius-xs); background: var(--surface3); display: flex; align-items: center; justify-content: center; font: 700 11px var(--font-sans); flex: none; }
-.cf-tabs { width: 150px; flex: none; border-right: 1px solid var(--border); padding: 10px 8px; display: flex; flex-direction: column; gap: 2px; }
-.cf-tabs button { height: 30px; border: 0; border-radius: var(--radius-xs); background: none; color: var(--muted); text-align: left; padding: 0 10px; font: 13px var(--font-sans); display: flex; align-items: center; justify-content: space-between; }
-.cf-tabs button.on { background: var(--surface2); color: var(--text); }
-.cf-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.cf-tabs button:disabled { opacity: .5; }
-.cf-body { flex: 1; min-width: 0; padding: 14px 16px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; align-content: start; overflow: auto; }
-.c1 { grid-column: span 1; } .c2 { grid-column: span 2; } .c3 { grid-column: span 3; } .c4 { grid-column: span 4; } .c6 { grid-column: span 6; }
-.cf-sws { display: flex; gap: 6px; align-items: center; height: 30px; }
-.cf-sws button { width: 20px; height: 20px; border-radius: 5px; border: 2px solid transparent; padding: 0; }
-.cf-sws button.on { border-color: var(--text); }
-.cf-sws button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.cf-sw { display: flex; flex-direction: column; gap: 2px; }
-.cf-sw label { cursor: pointer; }
-.kd-help.bad { color: var(--red); }
-.cf-tt { gap: 10px; }
-.cf-steps { border: 1px solid rgba(241, 154, 154, .35); border-radius: var(--radius-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-.cf-detail { margin: 0; word-break: break-word; user-select: text; }
-.cf-out { min-width: 0; flex: 1 1 200px; overflow: hidden; }
-.cf-out.linked .kd-res { white-space: normal; overflow-wrap: anywhere; }
-.cf-out .kd-res { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
-@media (max-width: 720px) { .cf-tabs { width: 112px; } .c1, .c2, .c3, .c4 { grid-column: span 6; } }
-</style>
+<style scoped src="./connectionForm.css"></style>
