@@ -3,11 +3,14 @@ import '@/database/db.css'
 import '@/database/nosql.css'
 import { openEditor } from '@/editor/api'
 import type { Project } from '@/types/mise'
+import type { Connection } from '@/database/api'
 import { address, kindLabel } from '@/database/connections'
 import { tableId, tableName } from '@/database/databaseTools'
 import { db } from '@/database/store'
 import SshPrompt from '@/database/components/SshPrompt.vue'
 import EnvLinkDialog from '@/database/components/EnvLinkDialog.vue'
+import ProjectConnectionDialog from '@/components/ProjectConnectionDialog.vue'
+import { ref } from 'vue'
 import QueryPlanTree from '@/database/components/QueryPlanTree.vue'
 import ConfirmDialog from '@/database/components/ConfirmDialog.vue'
 import Modal from '@/database/components/Modal.vue'
@@ -22,11 +25,21 @@ const {
   planSql, planIndex, openIndex, planError, planLoading, connectTarget, prepare, loadedStore,
   component, active, childKey, switchTarget, unlock, lockWrites, openDatabase, useSql, shortcuts,
 } = useProjectDatabase(props)
+/** Koneksi manual (tanpa env): baru = true, edit = koneksinya. */
+const manual = ref<boolean | Connection>(false)
+function edit(): void {
+  if (selectedLink.value?.source === 'saved') manual.value = selectedLink.value
+  else { editing.value = selectedLink.value; adding.value = true }
+}
 </script>
 
 <template>
   <section class="kova-db project-db" aria-label="Project database" @keydown="shortcuts">
     <EnvLinkDialog v-if="adding" :existing="editing" :project-id="project.id" @saved="linked" @close="adding = false; editing = undefined" />
+    <ProjectConnectionDialog
+      v-if="manual" :project-id="project.id" :project-name="project.name" :existing="manual === true ? undefined : manual"
+      @saved="(c, connect) => { manual = false; linked(c, connect) }" @close="manual = false"
+    />
     <SshPrompt />
     <header class="dq-toolbar">
       <label v-if="links.length">Connection
@@ -36,8 +49,9 @@ const {
         </select>
       </label>
       <button v-if="selectedLink" type="button" class="kd-btn sm" :disabled="switching || loading"
-        @click="editing = selectedLink; adding = true">Edit connection…</button>
+        @click="edit">Edit connection…</button>
       <button type="button" class="kd-btn sm" :disabled="switching || loading" @click="adding = true">Add connection from env…</button>
+      <button type="button" class="kd-btn sm" :disabled="switching || loading" @click="manual = true">Add connection manually…</button>
       <span v-if="connection" class="kd-help" :title="address(connection)">{{ kindLabel(connection.kind) }} · {{ address(connection) }}</span>
       <span v-if="profile?.remote" class="kd-tag warn">Remote</span>
       <span v-if="profile?.guarded" class="kd-tag" :class="{ err: locked }">{{ locked ? 'Read-only' : 'Writes allowed for this tab' }}</span>
@@ -54,14 +68,14 @@ const {
       </table>
     </details>
     <div v-if="awaitingConnection && connection" class="dq-toolbar">
-      <button type="button" class="kd-btn sm pri" @click="connectTarget">Connect to {{ profile?.environment }}</button>
+      <button type="button" class="kd-btn sm pri" @click="connectTarget">Connect to {{ profile?.environment === 'Manual' ? connection.name : profile?.environment }}</button>
       <span v-if="profile?.remote" class="kd-help">This host is outside Kova.</span>
     </div>
     <p v-else-if="loading" class="dq-summary" role="status">Loading connection…</p>
     <div v-else-if="error" class="dq-notice" role="alert">
       <p>{{ error }}</p><button type="button" class="kd-btn sm" @click="connection ? connectTarget() : prepare()">Try again</button>
     </div>
-    <p v-else-if="!connection" class="dq-summary">No database linked to this project</p>
+    <p v-else-if="!connection" class="dq-summary">No database linked to this project. Add one from the project env, or enter the connection details manually.</p>
     <template v-else>
       <div v-if="loadedStore === 'sql'" class="dq-toolbar">
         <button v-for="view in ['data', 'query', 'structure'] as const" :key="view" type="button" class="kd-btn sm"

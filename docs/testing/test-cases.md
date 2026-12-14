@@ -46,7 +46,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | BHP · PostgreSQL, Redis dan koneksi dari env | 10 | 0 | 0 | v3.39.1 |
 | BHU · Pengaturan koneksi | 8 | 0 | 0 | v3.39.2 |
 | UX · Kova utama dan regresi | 10 | 0 | 0 | v3.39.3 |
-| UX · Pemulihan dan konsistensi | 10 | 0 | 0 | v3.39.4 |
+| UX · Pemulihan dan konsistensi | 11 | 0 | 0 | v3.39.4 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -771,6 +771,7 @@ Gunakan project sementara acme-shop (Laravel) dengan profil berisi MySQL. Untuk 
 | TC-UX18 | Dengan kondisi TC-UX11, klik acme-shop di popup tray. Klik Show in Kova saat jendela utama tersembunyi. Ulangi saat server tidak menjawab dan saat siap. | Popup menyebut penyebab yang sama. Jendela utama muncul, acme-shop terpilih, dan kartu tahapnya sama dengan Open dari Projects. Saat siap, browser terbuka sekali. | ⬜ | ⬜ | | |
 | TC-UX19 | Klik Open di Projects lalu segera klik acme-shop di tray. Klik Cancel di tray. Tutup popup di tengah penantian. | Tidak ada start atau browser ganda. Cancel dari tray menghentikan penantian di jendela utama. Tidak ada pemberitahuan ganda. | ⬜ | ⬜ | | mock: klaim dan Cancel |
 | TC-UX20 | Laravel log: file 18 MB, file tepat 5.000 baris, file kosong, file dihapus, file tanpa izin baca, Retry, Older days lalu Today. Coba juga link kova:// ke file di luar project. | "Lines read: Latest 5,000 · 18.0 MB file" beserta alasan. Tepat 5.000 baris = tidak dipotong. Kosong = "No log entries yet". Tidak terbaca = "Unable to read log · Permission denied" dengan Retry. Older days membuka hari lain, Today kembali. Link di luar project ditolak. Protokol macOS: UAT terpisah. | ⬜ | ⬜ | | mock: cargo test laravel_log |
+| TC-UX21 | Di tab Database project tanpa koneksi, klik Add connection manually…, pilih MySQL, isi host, user dan password lalu Save and connect. Edit lagi dari tab yang sama. Di Kova Database buat koneksi manual lain dan pilih Project. Ubah Project ke None. | Koneksi muncul di pilihan Connection project dan di kelompok project pada pohon. Password tersimpan di keyring dan tidak terbaca kembali. Edit membuka form manual, bukan pemetaan env. Project None melepas tautannya. | ⬜ | ⬜ | | mock: cargo test db::store, vitest |
 
 ## W · Khusus Windows
 

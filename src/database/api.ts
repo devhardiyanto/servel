@@ -72,6 +72,8 @@ export interface ConnectionInput {
   group: string | null
   tunnel: Tunnel | null
   tls: 'off' | 'prefer' | 'require'
+  /** Koneksi manual yang ditautkan ke project (tanpa env). */
+  projectId?: string | null
 }
 
 /** Rahasia dari form. `null` = pakai yang sudah ada di keyring; `''` = hapus. */

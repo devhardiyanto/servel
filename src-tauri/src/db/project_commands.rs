@@ -25,7 +25,7 @@ pub fn db_project_database_prepare(
 ) -> DbResult<project::ProjectDatabase> {
     let item = get_project(&app, &project_id)?;
     let selected = super::all_connections(&app)?.into_iter().find(|c| {
-        c.source == Source::Linked && c.project_id.as_ref() == Some(&project_id)
+        matches!(c.source, Source::Linked | Source::Saved) && c.project_id.as_ref() == Some(&project_id)
             && connection_id.as_ref().is_none_or(|id| id == &c.id)
     });
     let Some(conn) = selected else {
@@ -35,6 +35,9 @@ pub fn db_project_database_prepare(
             sources: vec![], remote: false, history_id: None, guarded: false,
         });
     };
+    if conn.source == Source::Saved {
+        return manual_tab(&state, conn);
+    }
     let resolved = crate::db::env_link::resolve(&item, conn)?;
     let mut connection = resolved.target.conn;
     let link = connection.link.as_ref().ok_or_else(not_found)?;
@@ -77,6 +80,26 @@ pub fn db_project_database_prepare(
     })
 }
 
+/// Koneksi manual yang ditautkan ke project: tanpa env, nilainya dari form
+/// dan password dari keyring koneksi itu.
+fn manual_tab(state: &State<'_, DbState>, conn: Connection) -> DbResult<project::ProjectDatabase> {
+    let remote = project::is_remote(&store::to_input(&conn), None) || conn.tunnel.is_some();
+    let history_id = conn.id.clone();
+    let mut connection = conn;
+    connection.id = format!("{}{}", project::TAB_PREFIX, store::new_id());
+    connection.production |= remote;
+    let guarded = connection.production;
+    let environment = "Manual".to_string();
+    state.project_tabs.lock().map_err(super::super::query::io)?.insert(
+        connection.id.clone(),
+        project::Tab { environment: Some(environment.clone()), linked_id: history_id.clone(), connection: connection.clone(), guarded, unlocked: false },
+    );
+    Ok(project::ProjectDatabase {
+        connection: Some(connection), environment, stores: vec![], sources: vec![],
+        remote, history_id: Some(history_id), guarded,
+    })
+}
+
 #[tauri::command]
 pub async fn db_project_query_draft(
     app: AppHandle,
@@ -94,7 +117,7 @@ pub async fn db_project_query_draft(
         return Err(not_found());
     }
     let id = if let Some(id) = connection_id {
-        if !super::saved(&app)?.iter().any(|c| c.id == id && c.source == Source::Linked
+        if !super::saved(&app)?.iter().any(|c| c.id == id && matches!(c.source, Source::Linked | Source::Saved)
             && c.project_id.as_ref() == Some(&item.id)) {
             return Err(not_found());
         }

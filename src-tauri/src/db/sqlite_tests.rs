@@ -28,6 +28,7 @@ async fn setup() -> (Session, std::path::PathBuf) {
     pool.close().await;
 
     let input = ConnectionInput {
+        project_id: None,
         id: None,
         name: "acme".into(),
         kind: DbKind::Sqlite,
@@ -160,6 +161,7 @@ async fn sqlite_end_to_end() {
 #[tokio::test]
 async fn sqlite_missing_file_is_not_found() {
     let input = ConnectionInput {
+        project_id: None,
         id: None,
         name: "x".into(),
         kind: DbKind::Sqlite,
@@ -187,6 +189,7 @@ async fn closed_port_is_network_error() {
     let port = l.local_addr().unwrap().port();
     drop(l);
     let input = ConnectionInput {
+        project_id: None,
         id: None,
         name: "x".into(),
         kind: DbKind::Mysql,

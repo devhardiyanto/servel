@@ -143,7 +143,13 @@ async fn target(app: &AppHandle, conn: Connection) -> DbResult<Target> {
         env_commands::credentials(app, &mut target, Secrets::default()).await?;
         return Ok(target);
     }
-    let id = conn.id.clone();
+    // Tab Database project memakai id sementara; rahasia milik koneksi asal.
+    let id = if conn.id.starts_with(super::project::TAB_PREFIX) {
+        app.state::<DbState>().project_tabs.lock().map_err(super::query::io)?
+            .get(&conn.id).map(|t| t.linked_id.clone()).ok_or_else(not_found)?
+    } else {
+        conn.id.clone()
+    };
     let want_pw = conn.has_password;
     let want_ssh = conn.tunnel.as_ref().is_some_and(|t| t.has_secret);
     let (password, tunnel_secret) = blocking(move || {

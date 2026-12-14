@@ -229,6 +229,7 @@ export function inputFrom(c: Connection): ConnectionInput {
   return {
     id: c.id, name: c.name, kind: c.kind, host: c.host, port: c.port, user: c.user, database: c.database,
     production: c.production, color: c.color, group: c.group, tunnel: c.tunnel ? { ...c.tunnel } : null, tls: c.tls,
+    projectId: c.source === 'saved' ? c.projectId : null,
   }
 }
 

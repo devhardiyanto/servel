@@ -5,6 +5,7 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { open as openDialog } from '@tauri-apps/plugin-dialog'
 import EnvMapping from './EnvMapping.vue'
+import ProjectPicker from './ProjectPicker.vue'
 import Modal from './Modal.vue'
 import Icon from './Icon.vue'
 import TestSteps from './TestSteps.vue'
@@ -266,6 +267,8 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
               <option value="__new">New group…</option>
             </select>
           </div>
+
+          <ProjectPicker v-if="!link" v-model="form.projectId" />
 
           <div class="kd-check c6">
             <button

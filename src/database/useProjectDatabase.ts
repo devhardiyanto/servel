@@ -30,7 +30,7 @@ export function useProjectDatabase(props: { project: Project }) {
   async function listLinks() {
     const projectId = props.project.id
     const all = await dbConnections()
-    if (projectId === props.project.id && !closed) links.value = all.filter(c => c.link?.projectId === projectId)
+    if (projectId === props.project.id && !closed) links.value = all.filter(c => c.link?.projectId === projectId || (c.source === 'saved' && c.projectId === projectId))
   }
   const editing = ref<Connection>()
   const selectedLink = computed(() => links.value.find(entry => entry.id === connectionId.value))

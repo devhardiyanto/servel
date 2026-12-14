@@ -7,6 +7,7 @@ async fn redis_tls_memulai_handshake_sebelum_autentikasi() {
     use tokio::io::AsyncReadExt;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let input = ConnectionInput {
+        project_id: None,
         id: None, name: "analytics".into(), kind: DbKind::Redis, host: "localhost".into(),
         port: Some(listener.local_addr().unwrap().port()), user: String::new(), database: "0".into(),
         production: true, color: None, group: None, tunnel: None, tls: TlsMode::Require,
@@ -35,6 +36,7 @@ async fn postgres_omits_optional_float_parameter_on_the_wire() {
     use tokio::io::AsyncReadExt;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let input = ConnectionInput {
+        project_id: None,
         id: None, name: "analytics".into(), kind: DbKind::Postgres, host: "localhost".into(),
         port: Some(listener.local_addr().unwrap().port()), user: "reader".into(), database: "analytics".into(),
         production: true, color: None, group: None, tunnel: None, tls: TlsMode::Off,

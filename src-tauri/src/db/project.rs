@@ -122,6 +122,7 @@ pub fn input(
     let explicit =
         |driver: &str| get("DB_CONNECTION").is_some_and(|value| value.eq_ignore_ascii_case(driver));
     let mut input = ConnectionInput {
+        project_id: None,
         id: None,
         name: String::new(),
         kind: DbKind::Redis,
