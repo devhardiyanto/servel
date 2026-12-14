@@ -1,0 +1,79 @@
+.section-block {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.section-block--danger {
+  margin-top: var(--space-2);
+}
+
+.section-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: var(--space-3);
+}
+
+.settings-content--cards .section-block {
+  position: relative;
+  padding: 0 var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.settings-content--cards .section-block :deep(.setting-row) { padding: var(--space-3) 0; gap: var(--space-4); }
+.settings-content--cards .section-block--danger {
+  margin-top: 0;
+  border-color: color-mix(in srgb, var(--red) 35%, var(--border));
+}
+/* Di dalam kartu: teks pembuka tidak menempel ke tepi atas, catatan terakhir
+   punya ruang bawah, dan baris profil menjadi baris bergaris seperti
+   SettingRow, bukan kartu di dalam kartu. */
+.settings-content--cards .section-hint:not(.section-hint--note) { margin: var(--space-3) 0 0; }
+.settings-content--cards .section-hint--note { margin-bottom: var(--space-3); }
+.settings-content--cards .section-title {
+  position: absolute;
+  left: 0;
+  top: calc(-1 * (var(--space-5) + 4px));
+  margin: 0;
+}
+
+.section-title--red {
+  color: color-mix(in srgb, var(--red) 80%, transparent);
+}
+
+/* Mono value display */
+.setting-value-mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section-hint {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  color: var(--faint);
+  margin: 0 0 var(--space-3);
+}
+
+.section-hint--note {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+
+.restore-error {
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 8%, var(--surface));
+}
+.section-hint code { font-family: var(--font-mono); color: var(--text); user-select: text; }
