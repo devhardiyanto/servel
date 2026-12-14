@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>K-UX01 · Save &amp; start</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="core.css">
+</head>
+<body>
+<main class="core">
+      <header><svg width="28" height="30" viewBox="0 0 28 30" fill="none" stroke-width="4" stroke-linecap="round"><path d="M5 4V26M6 17L22 4" stroke="currentColor"/><path d="M13 12L23 26" stroke="var(--accent)"/></svg>
+        <b>Kova</b><span>/</span>Projects<small>v3.39.3</small></header>
+      <div class="bar"><label>Scenario <select aria-label="Scenario"><option value="0" selected>Start fails</option><option value="1" >Save fails</option><option value="2" >Success</option></select></label><button data-do="reset" class="" >Reset</button></div>
+      <section><aside><small>K-UX01</small><h1>Save & start</h1>
+        <p>Save the project once. Check what happens if the server cannot start.</p>
+        <div class="steps"><i class="here"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></aside>
+        <article aria-live="polite"><h2>Add project</h2><div class="line"><span>acme-shop</span><strong class="">Laravel · localhost:8000</strong></div><div class="line"><span>Folder</span><strong class="">/home/dev/acme-shop</strong></div><div class="line"><span>Projects saved</span><strong class="">1</strong></div><div class="notice bad" role="status"><b>Saved acme-shop, but start failed.</b><div>Port 8000 is already in use.</div></div><footer><button data-do="log" class="" >View log</button><button data-do="retry" class="primary" >Retry</button></footer></article></section>
+      <div class="status"><span>Local simulation</span><span>Sample data only</span></div></main>
+</body>
+</html>
