@@ -17,13 +17,14 @@ import SkeletonBox from '@/components/ui/SkeletonBox.vue'
 import PhpExtensionsPanel from '@/components/PhpExtensionsPanel.vue'
 import { useConfig } from '@/composables/useConfig'
 import { useVersionContext } from '@/composables/useVersionContext'
-import { useRuntimeLocation } from '@/composables/useRuntimeLocation'
-import { useLogs } from '@/composables/useLogs'
 import { useToast } from '@/composables/useToast'
-import { useRuntimeInstall, toolLabel, freshKey, type RuntimeTool } from '@/composables/useRuntimeInstall'
+import { toolLabel, type RuntimeTool } from '@/composables/useRuntimeInstall'
 import AddToolModal from '@/components/AddToolModal.vue'
 import { wslDistro } from '@/utils/wsl'
 import { frameworkTool } from '@/utils/framework'
+
+import { useDistroTools } from '@/composables/useDistroTools'
+import { useToolInstallActions } from '@/composables/useToolInstallActions'
 
 type Tool = RuntimeTool
 interface VersionRow { version: string; installed: boolean; global: boolean; usedBy: string[] }
@@ -45,85 +46,12 @@ const TOOLS = computed(() => [
 const isExtra = computed(() => !BUILTIN.some((b) => b.value === tool.value))
 const addToolOpen = ref(false)
 
-// Lokasi (Flow L1–L4): '' = PC ini, selain itu nama distro WSL.
-const distros = ref<string[]>([])
-const { loc, distroMise } = useRuntimeLocation()
-const distroArg = computed(() => loc.value || null)
-const installingMise = ref(false)
-const locOptions = computed(() => [{ value: '', label: 'Windows' }, ...distros.value.map((d) => ({ value: d, label: `WSL · ${d}` }))])
-async function checkDistroMise(): Promise<void> {
-  distroMise.value = undefined
-  const d = loc.value
-  if (!d) return
-  let v: string | null
-  try {
-    v = await invoke<string | null>('wsl_mise_version', { distro: d })
-  } catch {
-    v = null
-  }
-  // Jawaban distro yang sudah tidak dipilih tidak boleh menimpa yang baru.
-  if (loc.value !== d) return
-  distroMise.value = v
-  pathTools.value = []
-  pathVersions.value = []
-  // Canvas L2: tanpa mise, tunjukkan versi yang sudah ada di PATH distro.
-  if (v === null) {
-    const found = await invoke<{ tool: string; version: string }[]>('wsl_path_tools', { distro: d }).catch(() => [])
-    if (loc.value === d) pathTools.value = found
-  } else {
-    // Canvas L3: dengan mise, versi di PATH yang bukan milik mise (mis. apt) tetap tampil.
-    const found = await invoke<PathTool[]>('wsl_path_versions', { distro: d }).catch(() => [])
-    if (loc.value === d) pathVersions.value = found
-  }
-}
-const pathTools = ref<{ tool: string; version: string }[]>([])
-interface PathTool { tool: string; version: string; path: string; package: string | null }
-const pathVersions = ref<PathTool[]>([])
+const actionError = ref('')
+const {
+  distros, loc, distroMise, distroArg, installingMise, locOptions, checkDistroMise, pathTools,
+  pathVersions, copyMiseCommand, copyPhpIni, openPhpIniFolder, installMiseInDistro,
+} = useDistroTools(actionError, load)
 
-async function copyMiseCommand(): Promise<void> {
-  try {
-    await navigator.clipboard.writeText('curl https://mise.run | sh')
-    toast.show(`Copied. Run it in ${loc.value}, then come back and Kova picks it up.`)
-  } catch {
-    toast.show('Could not copy. Type curl https://mise.run | sh in the distro.', { tone: 'info' })
-  }
-}
-// Canvas L8: bantu menemukan php.ini milik PHP di distro.
-async function copyPhpIni(): Promise<void> {
-  try {
-    await navigator.clipboard.writeText('php --ini')
-    toast.show('Copied php --ini. Run it in the distro to see which php.ini PHP reads.')
-  } catch {
-    toast.show('Could not copy. Type php --ini in the distro.', { tone: 'info' })
-  }
-}
-async function openPhpIniFolder(): Promise<void> {
-  const d = loc.value
-  try {
-    const dir = await invoke<string>('wsl_php_ini_dir', { distro: d })
-    await invoke('project_open_in', { target: 'folder', path: `\\\\wsl.localhost\\${d}${dir.replace(/\//g, '\\')}` })
-  } catch (err) {
-    toast.error(String(err))
-  }
-}
-async function installMiseInDistro(): Promise<void> {
-  installingMise.value = true
-  actionError.value = ''
-  try {
-    await invoke('wsl_mise_install', { distro: loc.value })
-    toast.show(`mise is installed in ${loc.value}`)
-    await checkDistroMise()
-    await load()
-  } catch (err) {
-    actionError.value = String(err)
-  } finally {
-    installingMise.value = false
-  }
-}
-watch(loc, async () => {
-  await checkDistroMise()
-  if (!loc.value || distroMise.value) void load()
-})
 async function removeToolTab(): Promise<void> {
   const t = tool.value
   tool.value = 'php'
@@ -131,7 +59,6 @@ async function removeToolTab(): Promise<void> {
   toast.show(`Removed the ${toolLabel(t)} tab. Installed versions stay until you uninstall them.`)
 }
 const versionCtx = useVersionContext()
-const { lines } = useLogs()
 const toast = useToast()
 
 const tool = ref<Tool>('php')
@@ -142,7 +69,6 @@ const key = (t: string = tool.value): string => `${loc.value}|${t}`
 const loading = ref(false)
 const loadError = ref('')
 const busy = ref(false)
-const actionError = ref('')
 
 const projectsWithFolder = computed(() =>
   config.value.projects.filter((p) => p.path && (loc.value ? wslDistro(p.path) === loc.value : true)),
@@ -201,59 +127,17 @@ onUnmounted(() => {
 const rows = computed(() => data.value[key()]?.versions ?? [])
 /** Baris PATH (canvas L3): hanya di distro yang memakai mise. */
 const pathRow = computed(() => (loc.value && distroMise.value ? pathVersions.value.find((t) => t.tool === tool.value) ?? null : null))
-const rtInstall = useRuntimeInstall()
-const isFresh = (version: string): boolean => rtInstall.fresh.value.has(freshKey(tool.value, version, distroArg.value))
-// The job lives in useRuntimeInstall, so it survives leaving this page.
-const newVersion = ref('')
-const installing = computed(() => rtInstall.current.value)
-const installLine = computed(() => {
-  if (!installing.value) return ''
-  const l = [...lines.value].reverse().find((x) => x.src === 'MISE')
-  return l?.text ?? ''
-})
-
-async function install(version = newVersion.value.trim()): Promise<void> {
-  if (!version || installing.value) return
-  actionError.value = ''
-  const r = await rtInstall.install(tool.value, version, distroArg.value)
-  if (r?.ok && newVersion.value.trim() === version) newVersion.value = ''
-}
-
-/** Install terakhir yang gagal, untuk Retry di banner (canvas E2). */
-const failedInstall = ref<{ tool: string; version: string; distro: string } | null>(null)
-const canRetryInstall = computed(() => {
-  const f = failedInstall.value
-  return !!f && !!actionError.value && f.tool === tool.value && f.distro === loc.value
-})
-function retryInstall(): void {
-  const f = failedInstall.value
-  if (!f) return
-  actionError.value = ''
-  failedInstall.value = null
-  void install(f.version)
-}
-
-// Reload when an install finishes, including one that ended while this page
-// was closed (onMounted loads anyway in that case).
-watch(rtInstall.lastResult, (r) => {
-  if (!r) return
-  if (!r.ok && !r.cancelled) {
-    actionError.value = r.error
-    failedInstall.value = { tool: r.tool, version: r.version, distro: r.distro ?? '' }
-  }
-  const { [`${r.distro ?? ''}|${r.tool}`]: _stale, ...rest } = data.value
+/** PHP version the extensions panel shows after an action on it. */
+const extFocus = ref<string | null>(null)
+const {
+  isFresh, newVersion, installing, installLine, install,
+  failedInstall, canRetryInstall, retryInstall, cancelInstall,
+} = useToolInstallActions(tool, actionError, extFocus, (installedTool, location, madeGlobal) => {
+  const { [`${location}|${installedTool}`]: _stale, ...rest } = data.value
   data.value = rest
-  if (r.tool === tool.value && (r.distro ?? '') === loc.value) void load()
-  if (r.madeGlobal) void versionCtx.refresh()
-  if (r.ok && r.tool === 'php') {
-    const v = [...rtInstall.fresh.value].filter((k) => k.startsWith('php@')).pop()?.slice(4)
-    if (v) extFocus.value = v
-  }
+  if (installedTool === tool.value && location === loc.value) void load()
+  if (madeGlobal) void versionCtx.refresh()
 })
-
-async function cancelInstall(): Promise<void> {
-  await rtInstall.cancel()
-}
 
 // Aksi per versi
 function menuItems(r: VersionRow): MenuItem[] {
@@ -286,8 +170,6 @@ async function run(fn: () => Promise<unknown>, done: string): Promise<void> {
   }
 }
 
-/** PHP version the extensions panel shows after an action on it. */
-const extFocus = ref<string | null>(null)
 const usingRow = ref<VersionRow | null>(null)
 const usePick = ref('')
 const useShowAll = ref(false)
@@ -504,55 +386,4 @@ const tabs = computed(() => TOOLS.value.map((t) => ({ value: t.value, label: t.l
   </div>
 </template>
 
-<style scoped>
-.rtt-title { margin: 0; font-size: var(--text-xl); letter-spacing: -0.015em; font-weight: 600; color: var(--text); }
-.rtt { display: flex; flex-direction: column; gap: var(--space-4); container-type: inline-size; }
-.rtt-head { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
-.rtt-via { margin-left: auto; font: 400 var(--text-xs) var(--font-mono); color: var(--faint); }
-.rtt-loading { display: flex; flex-direction: column; gap: var(--space-2); }
-.rtt-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
-.rtt-table th { text-align: left; font-size: var(--text-xs); font-weight: 500; color: var(--faint); padding: 0 var(--space-3) var(--space-2); }
-.rtt-table td { padding: var(--space-2) var(--space-3); border-top: 1px solid var(--border); vertical-align: middle; }
-.rtt-table td:first-child, .rtt-table th:first-child { padding-left: 0; }
-.rtt-ver { font-size: var(--text-md) !important; font-weight: 600; }
-.rtt-used { color: var(--muted); }
-.rtt-act { text-align: right; width: 72px; }
-.rtt-wslext { display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--text-sm); color: var(--muted); line-height: 1.55; }
-.rtt-wslext p { margin: 0; }
-.rtt-wslext code { font-family: var(--font-mono); color: var(--text); }
-.rtt-wslext__btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.rtt-cmd { display: block; margin: var(--space-2) 0; }
-.rtt-path { display: block; margin-top: var(--space-2); font-size: var(--text-xs); color: var(--muted); }
-.rtt-wslext__h { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--text); }
-.rtt-mono { font-family: var(--font-mono); font-size: var(--text-xs); }
-.rtt-dim { color: var(--faint); font-size: var(--text-xs); }
-.rtt-install { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.rtt-install .rtt-dim { flex-basis: 100%; }
-.rtt-label { font-size: var(--text-xs); font-weight: 500; color: var(--muted); }
-.rtt-cols { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
-.rtt-main { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
-@container (min-width: 860px) {
-  .rtt-cols--split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); align-items: start; gap: var(--space-5); }
-}
-.rtt-side { padding: var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); min-width: 0; }
-.rtt-ext { margin: 0; }
-.rtt-text { margin: 0 0 var(--space-3); line-height: 1.6; }
-.rtt-pick { margin: 0 0 var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
-.rtt-pick__row {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface2);
-  cursor: pointer;
-}
-.rtt-pick__row:hover, .rtt-pick__row:has(input:checked) { border-color: var(--accent); }
-.rtt-pick__row input { margin: 3px 0 0; accent-color: var(--accent); }
-.rtt-pick__lbl { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.rtt-link { background: none; border: 0; padding: 0; margin-left: var(--space-1); color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
-.rtt-pick__name { font-weight: 600; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.rtt-sp { flex: 1; }
-</style>
+<style scoped src="./RuntimeTools.css"></style>

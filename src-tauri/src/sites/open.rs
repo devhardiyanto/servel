@@ -52,11 +52,13 @@ pub enum Step {
     /// Tidak pernah mulai.
     NotStarted,
     TimedOut,
+    Unresponsive,
 }
 
 pub fn step(state: SiteState, elapsed: Duration) -> Step {
     match state {
         SiteState::Running => Step::Ready,
+        SiteState::Unresponsive => Step::Unresponsive,
         SiteState::Exited => Step::Exited,
         SiteState::Stopped if elapsed > STOPPED_GRACE => Step::NotStarted,
         _ if elapsed > OPEN_TIMEOUT => Step::TimedOut,
@@ -72,10 +74,24 @@ fn state_of(app: &AppHandle, id: &str) -> SiteState {
         .unwrap_or(SiteState::Stopped)
 }
 
-fn browse(app: &AppHandle, project: &Project) -> Result<(), String> {
+fn unavailable(port: u16) -> String {
+    format!("Readiness check failed. localhost:{port} is not answering. Check the command and port, then retry.")
+}
+
+async fn browse(app: &AppHandle, project: &Project, cancellable: bool) -> Result<bool, String> {
     use tauri_plugin_opener::OpenerExt;
+    // Running direkam saat port pertama kali siap, server bisa sudah berhenti menjawab.
+    let ready = super::process::port_open(project.port).await;
+    if cancellable && !with_opening(|s| s.contains(&project.id)) {
+        return Ok(false);
+    }
+    if !ready || state_of(app, &project.id) != SiteState::Running {
+        return Err(unavailable(project.port));
+    }
     let url = format!("http://localhost:{}", project.port);
-    app.opener().open_url(&url, None::<&str>).map_err(|e| format!("could not open {}: {}", url, e))
+    app.opener().open_url(&url, None::<&str>)
+        .map_err(|e| format!("could not open {}: {}", url, e))?;
+    Ok(true)
 }
 
 /// Buka project di browser; yang berhenti dinyalakan dulu. `Ok(true)` =
@@ -83,17 +99,20 @@ fn browse(app: &AppHandle, project: &Project) -> Result<(), String> {
 pub async fn start_and_open(app: &AppHandle, project: &Project) -> Result<bool, String> {
     let id = project.id.clone();
     let state = state_of(app, &id);
-    if matches!(state, SiteState::Running | SiteState::Unresponsive) {
-        browse(app, project)?;
-        return Ok(true);
-    }
-    if !with_opening(|s| s.insert(id.clone())) {
-        return Ok(false);
-    }
-    emit_opening(app);
-    let result = wait_and_open(app, project, state).await;
-    with_opening(|s| s.remove(&id));
-    emit_opening(app);
+    let result = match state {
+        SiteState::Running => browse(app, project, false).await,
+        SiteState::Unresponsive => Err(unavailable(project.port)),
+        _ => {
+            if !with_opening(|s| s.insert(id.clone())) {
+                return Ok(false);
+            }
+            emit_opening(app);
+            let result = wait_and_open(app, project, state).await;
+            with_opening(|s| s.remove(&id));
+            emit_opening(app);
+            result
+        }
+    };
     if let Err(e) = &result {
         crate::commands::util::emit_log_line(app, &project.name, &format!("[kova] {}", e));
     }
@@ -112,10 +131,8 @@ async fn wait_and_open(app: &AppHandle, project: &Project, state: SiteState) -> 
         }
         match step(state_of(app, &project.id), started.elapsed()) {
             Step::Wait => continue,
-            Step::Ready => {
-                browse(app, project)?;
-                return Ok(true);
-            }
+            Step::Ready => return browse(app, project, true).await,
+            Step::Unresponsive => return Err(unavailable(project.port)),
             Step::Exited | Step::NotStarted => {
                 return Err(format!(
                     "{} stopped before localhost:{} answered, so the browser was not opened.",
@@ -131,6 +148,12 @@ async fn wait_and_open(app: &AppHandle, project: &Project, state: SiteState) -> 
             }
         }
     }
+}
+
+/// Periksa ulang port sebelum membuka browser dari jendela utama.
+#[tauri::command]
+pub async fn site_port_ready(port: u16) -> bool {
+    super::process::port_open(port).await
 }
 
 /// Popup tray: Open pada project (yang berhenti dinyalakan dulu).
@@ -164,13 +187,23 @@ mod tests {
     fn waits_for_the_port_then_opens() {
         let s = Duration::from_secs;
         assert_eq!(step(SiteState::Starting, s(4)), Step::Wait);
-        assert_eq!(step(SiteState::Unresponsive, s(60)), Step::Wait, "port lambat tetap ditunggu");
+        assert_eq!(step(SiteState::Unresponsive, s(60)), Step::Unresponsive, "jangan membuka browser saat server tidak menjawab");
         assert_eq!(step(SiteState::Running, s(1)), Step::Ready);
         assert_eq!(step(SiteState::Exited, s(1)), Step::Exited);
         // Event status pertama bisa datang sedikit setelah Start.
         assert_eq!(step(SiteState::Stopped, s(1)), Step::Wait);
         assert_eq!(step(SiteState::Stopped, s(4)), Step::NotStarted);
         assert_eq!(step(SiteState::Starting, s(181)), Step::TimedOut);
+    }
+
+    #[tokio::test]
+    async fn periksa_ulang_port_sebelum_membuka_browser() {
+        let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        assert!(site_port_ready(port).await);
+        drop(listener);
+        assert!(!site_port_ready(port).await);
+        assert!(unavailable(port).contains(&format!("localhost:{port}")));
     }
 
     #[test]

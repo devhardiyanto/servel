@@ -1,0 +1,31 @@
+use super::*;
+
+#[test]
+fn explain_memisahkan_parameter_dan_mempertahankan_sql_asli() {
+    let statement = explain_statement(
+        Dialect::Postgres,
+        "SELECT '?' AS kelurahan, ? -- ?\nWHERE id = ?",
+        vec![serde_json::json!("value'"), serde_json::json!(37)],
+    )
+    .unwrap();
+    assert!(statement
+        .sql
+        .ends_with("SELECT '?' AS kelurahan, $1 -- ?\nWHERE id = $2"));
+    assert!(!statement.sql.contains("value'"));
+    assert_eq!(statement.params.len(), 2);
+    assert!(explain_statement(
+        Dialect::Sqlite,
+        "SELECT ?; DELETE FROM data",
+        vec![serde_json::json!(1)]
+    )
+    .is_err());
+}
+
+#[test]
+fn model_ditemukan_dari_nama_tabel_dan_tetap_di_folder_project() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join("app/Models")).unwrap();
+    std::fs::write(dir.path().join("app/Models/InvoiceCategory.php"), "<?php").unwrap();
+    assert!(model(dir.path(), "invoice_categories").is_some());
+    assert!(model(dir.path(), "../../example").is_none());
+}

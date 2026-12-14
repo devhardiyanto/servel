@@ -1,0 +1,229 @@
+import { markRaw, onBeforeUnmount, watch } from 'vue'
+import { EditorState } from '@codemirror/state'
+import { save as saveDialog } from '@tauri-apps/plugin-dialog'
+import { type PickItem } from './QuickPick.vue'
+import { readFile, writeFile, statFile, errorCode, errorText, backupDrop, ENCODINGS } from './api'
+import { langFor } from './languages'
+import { lspClosed, lspFor } from './lsp'
+import { editorSettings } from './settings'
+import { baseName, isInside, movedPath, samePath } from './paths'
+import type { Tab } from './editorTypes'
+import type { EditorModel } from './useEditorModel'
+import type { EditorViews } from './useEditorViews'
+import type { EditorFiles } from './useEditorFiles'
+import type { EditorSession } from './useEditorSession'
+import type { EditorTools } from './useEditorTools'
+
+export function useEditorSave(
+  model: EditorModel, views: EditorViews, files: EditorFiles, session: EditorSession,
+  tools: EditorTools,
+) {
+  const {
+    relOf, explorer, current, allTabs, viewOf, docOf, replaceDoc, indexStale, toast, dirtyCount,
+    editTick, pick,
+  } = model
+  const { extensions } = views
+  const { openFile } = files
+  const { scheduleBackup } = session
+  const { isPhp, projectFormatter, formatting, runProjectFormatter, formatTab } = tools
+
+  async function save(t: Tab | null = current.value, force = false): Promise<boolean> {
+    if (!t) return false
+    // Format on save: PHP memakai formatter project (setelah file ditulis),
+    // bahasa lain (dan PHP tanpa formatter project) memakai LSP sebelum ditulis.
+    const phpTool = editorSettings.formatOnSave && !t.large && isPhp(t) ? await projectFormatter(t.path) : null
+    if (editorSettings.formatOnSave && !t.large && !phpTool && !force) await formatTab(t, true)
+    const st = docOf(t)
+    try {
+      t.mtime = await writeFile(t.path, st.doc.toString(), t.eol, t.bom, t.encoding, force ? null : t.mtime)
+      t.saved = markRaw(st.doc)
+      t.dirty = false
+      t.preview = false
+      if (t.banner?.kind !== 'large') t.banner = null
+      void backupDrop(t.path).catch(() => {})
+      if (phpTool) await runProjectFormatter(t, phpTool)
+      return true
+    } catch (e) {
+      const code = errorCode(e)
+      t.banner = code === 'conflict'
+        ? { kind: 'conflict', text: `${t.name} changed on disk after you started editing. Nothing was saved yet.` }
+        : { kind: 'error', text: `Couldn't save ${t.name}: ${errorText(e)}` }
+      return false
+    }
+  }
+  /**
+   * F10 Save as…: tulis isi tab ke file lain (mis. file asli read-only atau
+   * dikunci program lain). Tab asal tetap terbuka dengan perubahannya; file
+   * baru dibuka di tab sendiri. Hanya di dalam folder jendela ini.
+   */
+  async function saveAs(t: Tab): Promise<void> {
+    let target: string | null
+    try {
+      target = await saveDialog({ title: `Save ${t.name} as`, defaultPath: t.path })
+    } catch (e) {
+      toast(errorText(e))
+      return
+    }
+    if (!target) return
+    if (samePath(target, t.path)) {
+      await save(t)
+      return
+    }
+    try {
+      await writeFile(target, docOf(t).doc.toString(), t.eol, t.bom, t.encoding, null)
+    } catch (e) {
+      toast(`Couldn't save as ${baseName(target)}: ${errorText(e)}`)
+      return
+    }
+    await openFile(target, { preview: false, focus: true })
+    toast(t.dirty ? `Saved a copy as ${baseName(target)}. ${t.name} still has your unsaved changes.` : `Saved a copy as ${baseName(target)}.`)
+  }
+  async function saveAll(): Promise<void> {
+    for (const t of allTabs.value) if (t.dirty) await save(t)
+  }
+
+  /** Ganti isi tab dengan versi di disk (bisa di-undo dengan Ctrl Z). */
+  async function useDisk(t: Tab): Promise<void> {
+    let ft
+    try {
+      ft = await readFile(t.path, t.encoding)
+    } catch (e) {
+      t.banner = { kind: 'error', text: errorText(e) }
+      return
+    }
+    replaceDoc(t, ft.text)
+    t.saved = markRaw(docOf(t).doc)
+    t.mtime = ft.mtime
+    t.eol = ft.eol
+    t.bom = ft.bom
+    t.dirty = false
+    t.banner = null
+  }
+
+  /** Satu tab: file berubah, hilang, atau kembali di disk. */
+  async function checkTab(t: Tab): Promise<void> {
+    if (formatting.has(t.path)) return
+    let m: number | null
+    try { m = await statFile(t.path) } catch { return }
+    if (m === null) {
+      if (t.banner?.kind !== 'deleted') t.banner = { kind: 'deleted', text: `${t.name} was deleted on disk. Your copy is still open. Save to put it back.` }
+      t.mtime = null
+    } else if (t.mtime === null || m !== t.mtime) {
+      if (!t.dirty) {
+        await useDisk(t)
+        if (t.mtime !== null) toast(`${t.name} reloaded: it changed on disk and had no unsaved edits.`)
+      } else {
+        t.banner = { kind: 'changed', text: `${t.name} changed on disk. Saving will ask which version to keep.` }
+      }
+    }
+  }
+  /** Saat jendela mendapat fokus (cadangan bila watcher terlewat). */
+  async function checkDisk(): Promise<void> {
+    for (const t of allTabs.value) await checkTab(t)
+  }
+
+  // ---------- watcher, rename, hapus dari Explorer
+
+  async function onDiskChange(paths: string[]): Promise<void> {
+    explorer.value?.refresh(paths)
+    indexStale.value = true
+    for (const t of allTabs.value) {
+      if (paths.some((p) => isInside(t.path, p))) await checkTab(t)
+    }
+  }
+
+  /** File atau folder di-rename / dipindah: tab ikut path barunya. */
+  async function onMoved(from: string, to: string): Promise<void> {
+    indexStale.value = true
+    for (const t of allTabs.value) {
+      const np = movedPath(t.path, from, to)
+      if (np) await retarget(t, np)
+    }
+  }
+  async function retarget(t: Tab, path: string): Promise<void> {
+    const st = docOf(t)
+    const name = baseName(path)
+    const lang = t.large ? null : langFor(name)
+    const langExt = lang ? await lang.load() : []
+    const lsp = t.large ? { ext: [], server: null } : lspFor(path, name)
+    const ns = markRaw(EditorState.create({ doc: st.doc, selection: st.selection, extensions: extensions(langExt, t.readonly, lsp.ext) }))
+    const v = viewOf(t)
+    if (t.dirty) void backupDrop(t.path).catch(() => {})
+    const old = t.path
+    Object.assign(t, { path, name, rel: relOf(path), lang: lang?.name ?? 'Plain text', server: lsp.server, state: ns })
+    if (v) v.setState(ns)
+    lspClosed(old)
+    if (t.dirty) scheduleBackup()
+    try { t.mtime = await statFile(path) } catch { /* biarkan */ }
+  }
+  async function onDeleted(paths: string[]): Promise<void> {
+    indexStale.value = true
+    for (const t of allTabs.value) if (paths.some((p) => isInside(t.path, p))) await checkTab(t)
+  }
+
+  // ---------- encoding
+  async function chooseEncoding(action?: 'reopen' | 'save'): Promise<void> {
+    const t = current.value
+    if (!t) return
+    if (!action) {
+      const a = await pick([{ label: 'Reopen with Encoding', id: 'reopen' }, { label: 'Save with Encoding', id: 'save' }], 'Select action', 'Encoding')
+      if (!a) return
+      action = a.id as 'reopen' | 'save'
+    }
+    const opts: PickItem[] = []
+    for (const e of ENCODINGS) {
+      opts.push({ label: e.label, id: e.id, detail: e.id === t.encoding && (e.id !== 'utf-8' || !t.bom) ? 'Current' : e.id })
+      if (e.id === 'utf-8' && action === 'save') opts.push({ label: 'UTF-8 with BOM', id: 'utf-8-bom', detail: t.encoding === 'utf-8' && t.bom ? 'Current' : 'utf-8' })
+    }
+    const enc = await pick(opts, action === 'reopen' ? 'Reopen with encoding' : 'Save with encoding', 'Encoding')
+    if (!enc?.id) return
+    if (action === 'reopen') await reopenWithEncoding(t, enc.id)
+    else await saveWithEncoding(t, enc.id)
+  }
+  async function reopenWithEncoding(t: Tab, enc: string): Promise<void> {
+    if (t.dirty) {
+      toast('Save or revert your changes first. Reopening replaces the text with the file on disk.')
+      return
+    }
+    try {
+      const ft = await readFile(t.path, enc)
+      replaceDoc(t, ft.text)
+      Object.assign(t, { saved: markRaw(docOf(t).doc), mtime: ft.mtime, eol: ft.eol, bom: ft.bom, encoding: ft.encoding, dirty: false })
+    } catch (e) {
+      toast(`Couldn't reopen ${t.name}: ${errorText(e)}`)
+    }
+  }
+  async function saveWithEncoding(t: Tab, id: string): Promise<void> {
+    const prev = { encoding: t.encoding, bom: t.bom }
+    t.encoding = id === 'utf-8-bom' ? 'utf-8' : id
+    // UTF-16 selalu dengan BOM supaya bisa dikenali lagi saat dibuka.
+    t.bom = id === 'utf-8-bom' || id.startsWith('utf-16')
+    if (!(await save(t))) Object.assign(t, prev)
+  }
+
+  function dirtyCount0(): string {
+    return `${editTick.value}:${dirtyCount.value}`
+  }
+
+  // Auto save (Settings › Editor).
+  let autoTimer = 0
+  watch(dirtyCount0, () => {
+    if (editorSettings.autoSave !== 'afterDelay') return
+    window.clearTimeout(autoTimer)
+    autoTimer = window.setTimeout(() => {
+      for (const t of allTabs.value) if (t.dirty && t.banner?.kind !== 'conflict' && t.banner?.kind !== 'deleted' && !t.readonly) void save(t)
+    }, 1000)
+  })
+  function saveOnFocusChange(): void {
+    if (editorSettings.autoSave !== 'onFocusChange') return
+    for (const t of allTabs.value) if (t.dirty && t.banner?.kind !== 'conflict' && t.banner?.kind !== 'deleted' && !t.readonly) void save(t)
+  }
+  onBeforeUnmount(() => window.clearTimeout(autoTimer))
+
+  return {
+    save, saveAs, saveAll, useDisk, checkDisk, onDiskChange, onMoved, onDeleted, chooseEncoding,
+    saveOnFocusChange,
+  }
+}
+
+export type EditorSave = ReturnType<typeof useEditorSave>

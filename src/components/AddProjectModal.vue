@@ -64,7 +64,7 @@ async function save(start: boolean): Promise<void> {
   const p = await form.value?.save(start)
   if (!p) return
   emit('added', p.id)
-  toast.show(start ? `Starting ${p.name}` : `Added ${p.name}`)
+  if (!start) toast.show(`Added ${p.name}`)
   close()
 }
 </script>

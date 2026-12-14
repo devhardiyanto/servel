@@ -3,7 +3,7 @@
 // sama di daftar dan di panel detail.
 import { inject, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
-import { openUrl } from '@tauri-apps/plugin-opener'
+import { openLocalhost, unavailable } from './openLocalhost'
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 import { useConfig } from '@/composables/useConfig'
 import { isActive, useProjectRuntime, type SiteState } from '@/composables/useProjectRuntime'
@@ -93,13 +93,15 @@ export function useProjectActions() {
     errors.value = { ...errors.value, [id]: msg }
   }
 
-  async function run(p: Project, fn: () => Promise<void>): Promise<void> {
+  async function run(p: Project, fn: () => Promise<void>): Promise<boolean> {
     setError(p.id, '')
     busy.value = { ...busy.value, [p.id]: true }
     try {
       await fn()
+      return true
     } catch (err) {
       setError(p.id, String(err))
+      return false
     } finally {
       busy.value = { ...busy.value, [p.id]: false }
     }
@@ -115,11 +117,12 @@ export function useProjectActions() {
     return config.value.projects.filter((p) => p.id !== exceptId && (p.port ?? 0) > 0).map((p) => p.port as number)
   }
 
-  async function browse(p: Project): Promise<void> {
-    try {
-      await openUrl(projectUrl(p))
-    } catch {
-      window.open(projectUrl(p), '_blank', 'noopener')
+  async function browse(p: Project, waiting = false): Promise<void> {
+    const cancelled = () => waiting && !opening.value[p.id]
+    const running = () => runtime.stateOf(p.id) === 'running'
+    const error = await openLocalhost(p.port, () => !cancelled() && running())
+    if (!cancelled() && (error || !running())) {
+      toast.error(error || unavailable(p.port))
     }
   }
 
@@ -139,7 +142,7 @@ export function useProjectActions() {
       const timer = window.setInterval(() => {
         const state = runtime.stateOf(p.id)
         const cancelled = !opening.value[p.id]
-        const failed = state === 'exited' || (state === 'stopped' && Date.now() - started > 3000) || !!errors.value[p.id]
+        const failed = state === 'unresponsive' || state === 'exited' || (state === 'stopped' && Date.now() - started > 3000) || !!errors.value[p.id]
         if (state === 'running' || cancelled || failed || Date.now() - started > OPEN_TIMEOUT_MS) {
           window.clearInterval(timer)
           resolve(state === 'running' && !cancelled)
@@ -156,15 +159,20 @@ export function useProjectActions() {
   async function open(p: Project, opts: { browse?: boolean } = {}): Promise<void> {
     const wantBrowse = opts.browse ?? true
     const state = runtime.stateOf(p.id)
-    if (state === 'running' || state === 'unresponsive') {
+    if (opening.value[p.id]) return
+    setError(p.id, '')
+    if (state === 'running') {
       if (wantBrowse) await browse(p)
+      return
+    }
+    if (state === 'unresponsive') {
+      toast.error(unavailable(p.port))
       return
     }
     if (!canRun(p)) {
       setError(p.id, missingReason(p))
       return
     }
-    if (opening.value[p.id]) return
     opening.value = { ...opening.value, [p.id]: { since: Date.now(), browse: wantBrowse } }
     announce(`Starting ${p.name} before opening localhost:${p.port}`)
     try {
@@ -172,7 +180,7 @@ export function useProjectActions() {
       const ready = !errors.value[p.id] && (await waitUntilRunning(p))
       const cancelled = !opening.value[p.id]
       if (ready && !cancelled) {
-        if (wantBrowse) await browse(p)
+        if (wantBrowse) await browse(p, true)
         else toast.show(`${p.name} is running at ${projectUrl(p)}`)
       } else if (!cancelled) {
         if (!errors.value[p.id] && runtime.stateOf(p.id) === 'starting') {

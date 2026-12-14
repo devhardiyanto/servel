@@ -1,0 +1,130 @@
+.engine-checked { font-size: var(--text-xs); color: var(--faint); white-space: nowrap; }
+.engine-suggest { margin: var(--space-2) 0; }
+.view-settings {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.settings-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.settings-nav {
+  width: 180px;
+  flex-shrink: 0;
+  border-right: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  /* Tanpa latar sendiri: banner update di atasnya tidak meninggalkan strip. */
+  background: transparent;
+  padding: var(--space-4) 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.snav-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-left: 2px solid transparent;
+  padding: var(--space-2) var(--space-4);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.1s, border-color 0.1s, background 0.1s;
+}
+
+.snav-item:hover:not(.snav-item--active) {
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface2) 50%, transparent);
+}
+
+.snav-item--active {
+  color: var(--accent);
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.settings-head { padding: var(--space-5) var(--space-6) var(--space-3); flex: none; }
+.settings-h1 { margin: 0; font-size: var(--text-xl); font-weight: 600; color: var(--text); letter-spacing: -0.015em; }
+
+.settings-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-6) var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* Di Settings, tiap bagian = satu kartu berisi
+   baris dengan judul di atasnya; dua kolom bila cukup lebar. Runtimes
+   (mode "runtimes") memakai komponen ini juga, jadi hanya berlaku di sini. */
+.settings-content--cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  align-content: start;
+  align-items: start;
+  padding: var(--space-8) var(--space-6) var(--space-6);
+  gap: calc(var(--space-8) + var(--space-2)) var(--space-5);
+}
+.settings-col { display: flex; flex-direction: column; gap: calc(var(--space-8) + var(--space-2)); min-width: 0; }
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  border: 1px solid;
+}
+
+.status-pill--green {
+  background: color-mix(in srgb, var(--green) 12%, transparent);
+  border-color: color-mix(in srgb, var(--green) 35%, transparent);
+  color: var(--green);
+}
+
+.status-pill--red {
+  background: color-mix(in srgb, var(--red) 12%, transparent);
+  border-color: color-mix(in srgb, var(--red) 35%, transparent);
+  color: var(--red);
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.settings-note {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--muted);
+  line-height: 1.6;
+}
+.settings-note code {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  color: var(--text);
+  user-select: text;
+}
+.settings-note--inline code { display: inline; margin: 0; }
+.settings-error {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--red);
+}
+.engine-confirm { margin: 0; line-height: 1.6; }

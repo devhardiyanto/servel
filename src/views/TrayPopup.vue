@@ -6,31 +6,25 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { emit, listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { getVersion } from '@tauri-apps/api/app'
-import { openUrl } from '@tauri-apps/plugin-opener'
 import KovaMark from '@/components/shell/KovaMark.vue'
 import StatusDot, { type DotState } from '@/components/ui/StatusDot.vue'
 import FrameworkLogo from '@/components/ui/FrameworkLogo.vue'
 import ServiceLogo from '@/components/ui/ServiceLogo.vue'
-import { groupIdOf, orderedProjects } from '@/utils/projectGroups'
 import { useConfig } from '@/composables/useConfig'
-import { useProjectRuntime } from '@/composables/useProjectRuntime'
-import type { Project } from '@/types/mise'
 import type { ServiceDef, ServiceStatus } from '@/types/service'
-
+import { useTrayProjects } from '@/composables/useTrayProjects'
 const { config, load } = useConfig()
-const { runtime, stateOf } = useProjectRuntime()
 
 const version = ref('')
 const defs = ref<ServiceDef[]>([])
 const running = ref<Record<string, boolean>>({})
-/**
- * Start on open (canvas NA3): project yang sedang dinyalakan untuk Open.
- * Penantiannya di Rust (`site_open`), bukan di sini: popup ini disembunyikan
- * saat kehilangan fokus dan timer di webview tersembunyi bisa diperlambat.
- */
-const opening = ref<string[]>([])
 const error = ref('')
 const root = ref<HTMLElement | null>(null)
+
+const {
+  showAll, filter, allRows, blocks, showFilter, rows, activeCount, overflow, hiddenCount, toggleShowAll,
+  opening, onProject,
+} = useTrayProjects(error, hide)
 
 // Versi global PHP/Node: pengganti submenu menu native.
 type Tool = 'php' | 'node'
@@ -134,61 +128,6 @@ async function toggleService(r: SvcRow): Promise<void> {
 const runningServices = computed(() => defs.value.filter((d) => running.value[d.id]).map((d) => d.name))
 const selectedIds = computed(() => config.value.selectedServiceIds ?? [])
 
-function runnable(p: Project): boolean {
-  return !!p.path && !!p.command?.trim() && (p.port ?? 0) >= 1024
-}
-
-interface Row {
-  project: Project
-  dot: DotState
-  hint: string
-  /** Teks lengkap untuk pembaca layar: nama, status, kelompok, aksi. */
-  label: string
-  disabled: boolean
-  /** Id kelompok yang ada; null = Ungrouped. */
-  groupId: string | null
-  groupName: string
-}
-
-const groups = computed(() => config.value.groups ?? [])
-
-const allRows = computed<Row[]>(() =>
-  orderedProjects(config.value.projects, groups.value).map((p) => {
-    const info = runtime.value[p.id]
-    const st = stateOf(p.id)
-    const groupId = groupIdOf(p, groups.value)
-    const groupName = groups.value.find((g) => g.id === groupId)?.name ?? ''
-    const row = (dot: DotState, hint: string, state: string, action: string, disabled: boolean): Row => ({
-      project: p,
-      dot,
-      hint,
-      label: `${p.name}, ${state}${groupName ? `, ${groupName}` : ''}${action ? `. ${action}` : ''}`,
-      disabled,
-      groupId,
-      groupName,
-    })
-    // Environment yang dipakai, bila bukan Default.
-    const env = info?.envName ? ` · ${info.envName}` : ''
-    // Start on open: klik lagi membatalkan (dev server yang baru dinyalakan berhenti).
-    if (opening.value.includes(p.id)) return row('starting', 'opening… · Cancel', `starting, opens localhost:${p.port} when it answers`, 'Cancel', false)
-    if (st === 'running') return row('running', `:${p.port}${env}`, `running${env ? ` with ${info?.envName}` : ''}`, `Open localhost:${p.port}`, false)
-    if (st === 'unresponsive') return row('unresponsive', `:${p.port}`, 'not answering', `Open localhost:${p.port}`, false)
-    if (st === 'starting') return row('starting', 'starting…', 'starting', '', true)
-    if (!runnable(p)) return row('stopped', 'not set up', 'not set up yet', '', true)
-    if (st === 'exited') {
-      const code = info?.exitCode !== null && info?.exitCode !== undefined ? ` (${info.exitCode})` : ''
-      return row('exited', `exited${code} · Open`, `exited${code}`, `Start and open localhost:${p.port}`, false)
-    }
-    return row('stopped', 'Open', 'stopped', `Start and open localhost:${p.port}`, false)
-  }),
-)
-
-// Daftar project tidak memanjangkan popup tanpa batas. Project aktif
-// (berjalan, memulai, tidak menjawab, keluar dengan error) naik ke atas;
-// sisanya mengikuti urutan kelompok dan project di Kova. Tertutup =
-// PROJECT_LIMIT baris pertama; "Show all" membuka daftar lengkap per kelompok
-// di kotak bergulir beserta kolom pencarian.
-const PROJECT_LIMIT = 5
 // Tinggi maksimal popup: MAX_HEIGHT di tray_popup.rs, atau tinggi work area
 // monitor dikurangi margin bila layarnya lebih pendek.
 const MAX_HEIGHT = 760
@@ -197,75 +136,8 @@ function computeMaxHeight(): number {
   return Math.max(320, Math.min(MAX_HEIGHT, avail - 16))
 }
 const maxHeight = ref(computeMaxHeight())
-const ACTIVE: DotState[] = ['running', 'unresponsive', 'starting', 'exited']
-const showAll = ref(false)
-const filter = ref('')
-const sortedRows = computed(() => {
-  const active = allRows.value.filter((r) => ACTIVE.includes(r.dot))
-  return [...active, ...allRows.value.filter((r) => !ACTIVE.includes(r.dot))]
-})
-const activeCount = computed(() => allRows.value.filter((r) => r.dot === 'running' || r.dot === 'unresponsive').length)
-const overflow = computed(() => sortedRows.value.length > PROJECT_LIMIT)
-const showFilter = computed(() => showAll.value && overflow.value)
-const grouped = computed(() => groups.value.length > 0)
-const rows = computed<Row[]>(() => {
-  if (!showAll.value) return sortedRows.value.slice(0, PROJECT_LIMIT)
-  // Daftar lengkap dengan kelompok: urut per kelompok, bukan aktif dulu.
-  const base = grouped.value ? allRows.value : sortedRows.value
-  const q = filter.value.trim().toLowerCase()
-  return q ? base.filter((r) => r.project.name.toLowerCase().includes(q) || r.groupName.toLowerCase().includes(q)) : base
-})
-
-interface Block { key: string; name: string; meta: string; rows: Row[] }
-/** Daftar lengkap dipecah per kelompok (semua terbuka di tray); tanpa kelompok, satu blok tanpa judul. */
-const blocks = computed<Block[]>(() => {
-  if (!showAll.value || !grouped.value) return [{ key: '', name: '', meta: '', rows: rows.value }]
-  const keys = [...groups.value.map((g) => g.id), null]
-  return keys
-    .map((id) => {
-      const inGroup = allRows.value.filter((r) => r.groupId === id)
-      const running = inGroup.filter((r) => r.dot === 'running' || r.dot === 'unresponsive').length
-      const name = id ? (groups.value.find((g) => g.id === id)?.name ?? '') : 'Ungrouped'
-      return {
-        key: id ?? '~ungrouped',
-        name,
-        meta: `${inGroup.length}${running ? ` · ${running} running` : ''}`,
-        rows: rows.value.filter((r) => r.groupId === id),
-      }
-    })
-    .filter((b) => b.rows.length > 0)
-})
-const hiddenCount = computed(() => sortedRows.value.length - PROJECT_LIMIT)
-function toggleShowAll(): void {
-  showAll.value = !showAll.value
-  filter.value = ''
-}
-
 async function hide(): Promise<void> {
   await invoke('tray_popup_hide').catch(() => {})
-}
-
-async function onProject(r: Row): Promise<void> {
-  error.value = ''
-  const p = r.project
-  if (r.dot === 'running' || r.dot === 'unresponsive') {
-    await openUrl(`http://localhost:${p.port}`).catch((e) => (error.value = String(e)))
-    await hide()
-    return
-  }
-  if (opening.value.includes(p.id)) {
-    await invoke('site_open_cancel', { id: p.id }).catch((e) => (error.value = String(e)))
-    return
-  }
-  // Ditandai langsung; event `site-opening-changed` menyusul dari Rust.
-  opening.value = [...opening.value, p.id]
-  try {
-    if (await invoke<boolean>('site_open', { project: p })) await hide()
-  } catch (e) {
-    error.value = `${p.name} wasn't opened: ${String(e)}`
-  } finally {
-    opening.value = await invoke<string[]>('sites_opening').catch(() => opening.value.filter((id) => id !== p.id))
-  }
 }
 
 async function startServices(): Promise<void> {
@@ -503,117 +375,7 @@ onUnmounted(() => {
   </div>
 </template>
 
-<style scoped>
-.tp:focus { outline: none; }
-.tp {
-  display: flex;
-  flex-direction: column;
-  /* Batas tinggi dari `maxHeight` (≤ MAX_HEIGHT di tray_popup.rs). Lebih dari
-     ini, hanya daftar project yang menyusut dan digulir. */
-  box-sizing: border-box;
-  padding: 6px;
-  color: var(--text);
-  font-size: var(--text-sm);
-  user-select: none;
-}
-.tp-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 8px 10px;
-}
-.tp-name { font-weight: 600; }
-.tp-ver { margin-left: auto; font: 400 var(--text-xs) var(--font-mono); color: var(--faint); }
-.tp-sect {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: 1px;
-  padding: 4px 0;
-  border-top: 1px solid var(--border);
-}
-.tp-label {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 6px 10px 4px;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--muted);
-}
-.tp-count { margin-left: auto; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); }
-.tp-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: 30px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.tp-item:hover:not(:disabled) { background: var(--surface3); }
-/* Kontras petunjuk tetap cukup di atas latar hover. */
-.tp-item:hover:not(:disabled) .tp-hint:not(.tp-hint--err) { color: var(--muted); }
-.tp-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.tp-item:disabled { color: var(--muted); cursor: default; }
-.tp-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tp-hint { flex: none; font: 400 var(--text-xs) var(--font-mono); color: var(--faint); }
-.tp-hint--err { color: var(--red); }
-/* Dibaca pembaca layar (tidak aria-hidden): kontras teks biasa. */
-.tp-hint--value { color: var(--muted); }
-.tp-caret { flex: none; width: 10px; color: var(--faint); transition: transform var(--dur-fast) var(--ease); }
-.tp-caret--open { transform: rotate(90deg); }
-.tp-versions { display: flex; flex-direction: column; gap: 1px; }
-.tp-item--sub { padding-left: 18px; }
-.tp-check { flex: none; width: 12px; color: var(--accent); }
-@media (prefers-reduced-motion: reduce) { .tp-caret { transition: none; } }
-.tp-sect--projects { flex: 0 1 auto; min-height: 0; }
-.tp-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-/* Paling sedikit dua baris tetap terlihat saat popup penuh. */
-.tp-list--keep { min-height: 62px; }
-/* Daftar lengkap: kira-kira 8 baris, sisanya digulir di dalam kotak ini,
-   jadi Services, versi global, Open Kova, dan Quit Kova tetap terlihat. */
-.tp-list--all { max-height: 250px; }
-.tp-more .tp-text { color: var(--muted); }
-.tp-filter { display: block; padding: 2px 4px 4px; }
-.tp-filter input {
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 28px;
-  padding: 0 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface2);
-  color: var(--text);
-  font: inherit;
-}
-.tp-filter input:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
-.tp-ghead {
-  margin: 0;
-  padding: 8px 10px 2px;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--muted);
-}
-.tp-ghead:first-child { padding-top: 2px; }
-.tp-logo { margin-left: -2px; }
-.tp-empty { margin: 0; padding: 6px 10px; font-size: var(--text-xs); color: var(--muted); }
-.tp-error { margin: 0; padding: 6px 10px; font-size: var(--text-xs); color: var(--red); border-top: 1px solid var(--border); }
-</style>
+<style scoped src="./TrayPopup.css"></style>
 
 <style>
 /* Jendela popup: latar panel. Tinggi jendela = tinggi isi, sampai batas

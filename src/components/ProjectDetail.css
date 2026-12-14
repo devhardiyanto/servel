@@ -1,0 +1,110 @@
+.pd { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; min-height: 100%; container: pd / inline-size; }
+.pd-head { display: flex; flex-direction: column; gap: var(--space-3); }
+.pd-title { display: flex; flex-direction: column; gap: var(--space-1); }
+.pd-name { margin: 0; font-size: var(--text-lg); font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.pd-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.pd-body { display: flex; flex-direction: column; gap: var(--space-4); font-size: var(--text-sm); }
+.pd-grid { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-2) var(--space-3); margin: 0; font-size: var(--text-sm); align-items: baseline; }
+.pd-grid dt { color: var(--muted); }
+.pd-grid dd { margin: 0; color: var(--text); min-width: 0; }
+.pd-sec { display: flex; flex-direction: column; gap: var(--space-2); }
+.pd-label { margin: 0; font-size: var(--text-xs); font-weight: 500; color: var(--muted); }
+.pd-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-xs); }
+.pd-list li { display: flex; gap: var(--space-2); align-items: baseline; }
+.pd-mono { font-family: var(--font-mono); font-weight: 500; }
+.pd-wrap { overflow-wrap: anywhere; }
+.pd-dim { margin: 0; color: var(--faint); font-size: var(--text-xs); }
+.pd-warn { color: var(--amber); }
+.pd-note { margin: 0; color: var(--muted); font-size: var(--text-xs); }
+.pd-lastline { font: 400 var(--text-xs) var(--font-mono); color: var(--red); overflow-wrap: anywhere; }
+.pd-brand { flex: none; display: block; }
+.pd-open {
+  position: sticky;
+  bottom: -16px;
+  margin: auto -16px -16px;
+  padding: 12px 16px;
+  display: flex;
+  gap: var(--space-2);
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.pd-titlerow { display: flex; align-items: flex-start; gap: var(--space-2); }
+.pd-titlerow .pd-title { flex: 1; min-width: 0; }
+.pd-muted { color: var(--muted) !important; }
+.pd-grid .pd-mono { font-size: var(--text-xs); }
+.pd-rt { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.pd-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pd-chips :deep(.ui-chip) { display: inline-flex; align-items: center; gap: 6px; }
+.pd-out { padding: var(--space-2) var(--space-3); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.pd-env-actions { display: flex; gap: var(--space-2); align-items: center; justify-content: flex-end; }
+.pd-env-actions .pd-dim { margin-right: auto; }
+@container pd (max-width: 400px) {
+  .pd-open-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+}
+.pd-containers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.pd-containers li { display: flex; gap: var(--space-2); align-items: baseline; }
+.pd-ok { color: var(--green); }
+.pd-sopen {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pd-sopen-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pd-sopen-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pd-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+}
+.pd-step-n {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.pd-step--done .pd-step-n {
+  border-color: var(--green);
+  color: var(--green);
+}
+.pd-step--now .pd-step-n {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.pd-step--todo {
+  color: var(--muted);
+}
+.pd-step-tx {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.pd-step-d {
+  font-size: 12px;
+  color: var(--muted);
+}
+.pd-sopen-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}

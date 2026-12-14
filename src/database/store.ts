@@ -1,159 +1,20 @@
-// Keadaan jendela Kova Database: koneksi, status sambung, pohon objek,
-// tab, kunci production, dialog, dan toast. Satu jendela = satu modul.
-import { reactive } from 'vue'
 import {
-  type Filter, dbEnvTest, dbDeleteConnection, dbDuplicateConnection, asDbError, dbConnect, dbConnections, dbDisconnect, dbLock, dbLockState, dbSearchObjects, dbTestConnection, dbTree, dbUnlock,
-  type Connection, type DatabaseTarget, type DbError, type LockState, type SshHost, type ObjectHit, type TableRef, type TestResult, type TreeNode,
+  type Filter, dbEnvTest, dbDeleteConnection, dbDuplicateConnection, asDbError, dbConnect,
+  dbConnections, dbDisconnect, dbSearchObjects, dbTestConnection, dbTree, type Connection,
+  type DatabaseTarget, type SshHost, type ObjectHit, type TableRef, type TreeNode,
 } from './api'
 import { hasObjectTree, inputFrom, isBrowsable } from './connections'
 import { isConnectionError } from './errors'
-import { isLocked, remainingMs } from './timing'
 import { groupMysqlDatabases, isSystemDatabase, systemPath } from './mysqlTree'
 import { invalidateCompletion } from './queryState'
+import {
+  databaseTools, WELCOME, db, tabCommands, nodeId, connById, live, setLive, currentConn, toast,
+  type Tab, type FormSection, type DatabaseTool,
+} from './databaseState'
+import { refreshLock } from './productionLocks'
 
-export type LiveStatus = 'idle' | 'connecting' | 'connected' | 'error'
-export interface Live { status: LiveStatus; serverVersion: string | null; error: DbError | null; test: TestResult | null; testing: boolean }
-
-export type TabKind = 'findData' | 'welcome' | 'connection' | 'object' | 'table' | 'search' | 'query' | 'structure' | 'diagram' | 'settings' | 'redis' | 'mongo' | DatabaseTool
-const databaseTools = {
-  schemaDiff: 'Schema diff',
-  dataCompare: 'Data compare',
-  transfer: 'Data transfer',
-  tabularImport: 'Import CSV / Excel',
-  databaseDump: 'Database export',
-} as const
-export type DatabaseTool = keyof typeof databaseTools
-export interface Tab {
-  id: string
-  kind: TabKind
-  title: string
-  connId: string | null
-  /** Tab `object`: path node di pohon (database, schema, grup). */
-  path?: string[]
-  table?: TableRef
-  foundText?: string
-  foundFilters?: Filter[]
-  embedded?: boolean
-  toolSource?: DatabaseTarget
-  toolTarget?: DatabaseTarget
-  /** Kolom yang disorot saat tabel dibuka dari hasil cari kolom. */
-  focusColumn?: string
-  /** Buka dialog Export begitu tab tabel siap (dari menu tabel di sidebar). */
-  openExport?: boolean
-  queryText?: string
-  queryDatabase?: string
-  queryPath?: string
-  queryLine?: number
-  queryFirstLine?: number
-  queryPartial?: boolean
-  querySavedText?: string
-  suggestedIndex?: { name: string; column: string }
-}
-
-export interface NodeState { loading: boolean; items: TreeNode[] | null; error: DbError | null }
-
-export type FormSection = 'general' | 'ssl' | 'tunnel' | 'advanced'
-export type Dialog =
-  | { kind: 'new' }
-  | { kind: 'env'; projectId?: string; existing?: Connection }
-  | { kind: 'edit'; connId: string; section: FormSection }
-  | { kind: 'import' }
-  | { kind: 'unlock'; connId: string; resolve: (ok: boolean) => void }
-  | { kind: 'confirm'; title: string; body: string; typeText: string | null; action: string; danger: boolean; resolve: (ok: boolean) => void }
-  | { kind: 'shortcuts' }
-
-export interface Toast { text: string; action?: { label: string; run: () => void } }
-
-/** Aksi tab yang dipanggil pintasan global (Ctrl S, F5) dan menu. */
-export interface TabCommands {
-  save?: () => void
-  runQuery?: () => void
-  runSelection?: () => void
-  runAll?: () => void
-  formatQuery?: () => void
-  explainQuery?: () => void
-  previewQuery?: () => void
-  toggleResults?: () => void
-  running?: () => boolean
-  dispose?: () => void
-  discard?: () => void
-  refresh?: () => void
-  addRow?: () => void
-  deleteRows?: () => void
-  exportData?: () => void
-  pending?: () => number
-}
-
-const WELCOME: Tab = { id: 'welcome', kind: 'welcome', title: 'Welcome', connId: null }
-
-export const db = reactive({
-  connections: [] as Connection[],
-  loading: true,
-  loadError: null as DbError | null,
-  live: {} as Record<string, Live>,
-  locks: {} as Record<string, LockState>,
-  nodes: {} as Record<string, NodeState>,
-  expanded: {} as Record<string, boolean>,
-  tabs: [WELCOME] as Tab[],
-  active: 'welcome',
-  /** Node terpilih di sidebar (id node). */
-  selected: null as string | null,
-  dialog: null as Dialog | null,
-  sshPrompt: null as { host: SshHost; answer: (ok: boolean) => void } | null,
-  toast: null as Toast | null,
-  now: Date.now(),
-  /** Jumlah perubahan grid yang belum disimpan per tab (titik di tab). */
-  pending: {} as Record<string, number>,
-})
-
-/** Tidak reaktif: fungsi, bukan data tampilan. */
-export const tabCommands = new Map<string, TabCommands>()
-
-// --- util -----------------------------------------------------------------
-
-export function nodeId(connId: string, path: string[]): string {
-  return [connId, ...path].join('\u0000')
-}
-
-export function connById(id: string | null | undefined): Connection | null {
-  return (id && db.connections.find((c) => c.id === id)) || null
-}
-
-export function live(id: string): Live {
-  return db.live[id] ?? { status: 'idle', serverVersion: null, error: null, test: null, testing: false }
-}
-
-function setLive(id: string, patch: Partial<Live>): void {
-  db.live[id] = { ...live(id), ...patch }
-}
-
-export function activeTab(): Tab {
-  return db.tabs.find((t) => t.id === db.active) ?? db.tabs[0] ?? WELCOME
-}
-
-/** Koneksi tab aktif, atau koneksi terpilih di sidebar. */
-export function currentConn(): Connection | null {
-  const t = activeTab()
-  if (t.connId) return connById(t.connId)
-  const sel = db.selected?.split('\u0000')[0]
-  return connById(sel)
-}
-
-let toastTimer: ReturnType<typeof setTimeout> | null = null
-export function toast(text: string, action?: Toast['action']): void {
-  db.toast = { text, action }
-  if (toastTimer) clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => { db.toast = null }, action ? 8000 : 4500)
-}
-
-export async function copyText(text: string, done = 'Copied.'): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text)
-    toast(done)
-  } catch {
-    toast("Couldn't copy to the clipboard.")
-  }
-}
+export * from './databaseState'
+export * from './productionLocks'
 
 // --- koneksi ----------------------------------------------------------------
 
@@ -436,78 +297,6 @@ export function editConnection(connId: string, section: FormSection = 'general')
   if (existing?.link) {
     if (!connectionBusy(connId)) db.dialog = { kind: 'env', projectId: existing.link.projectId, existing }
   } else db.dialog = { kind: 'edit', connId, section }
-}
-
-// --- kunci production ---------------------------------------------------------
-
-export async function refreshLock(id: string): Promise<void> {
-  try {
-    db.locks[id] = await dbLockState(id)
-  } catch {
-    // Backend belum mendukung: anggap terkunci bila production.
-    const c = connById(id)
-    if (c?.production) db.locks[id] = { production: true, unlockedUntil: null }
-  }
-}
-
-export function lockOf(id: string | null | undefined): LockState | null {
-  if (!id) return null
-  const c = connById(id)
-  return db.locks[id] ?? (c?.production ? { production: true, unlockedUntil: null } : null)
-}
-
-export function writesLocked(id: string | null | undefined): boolean {
-  return isLocked(lockOf(id), db.now)
-}
-
-/** Buka dialog unlock; selesai true bila izin tulis aktif. */
-export function requestUnlock(connId: string): Promise<boolean> {
-  if (connId.startsWith('project-tab:')) {
-    toast('Use Allow writes at the top of the project database tab.')
-    return Promise.resolve(false)
-  }
-  return new Promise((resolve) => {
-    db.dialog = { kind: 'unlock', connId, resolve }
-  })
-}
-
-export async function unlock(connId: string, minutes: number): Promise<void> {
-  db.locks[connId] = await dbUnlock(connId, minutes)
-}
-
-export async function lockNow(connId: string): Promise<void> {
-  try {
-    db.locks[connId] = await dbLock(connId)
-  } catch (e) {
-    toast(asDbError(e).message)
-    db.locks[connId] = { production: true, unlockedUntil: null }
-  }
-}
-
-/**
- * Jalankan aksi tulis. Bila backend menjawab `locked`, minta izin lewat
- * dialog unlock lalu coba sekali lagi. Error lain diteruskan.
- */
-export async function withWriteLock<T>(connId: string, fn: () => Promise<T>): Promise<T | null> {
-  try {
-    return await fn()
-  } catch (e) {
-    const err = asDbError(e)
-    if (err.kind !== 'locked') throw err
-    if (!(await requestUnlock(connId))) return null
-    return await fn()
-  }
-}
-
-/** Detik berjalan untuk hitung mundur; kunci lokal ditandai habis tepat waktu. */
-export function startClock(): () => void {
-  const t = setInterval(() => {
-    db.now = Date.now()
-    for (const [id, l] of Object.entries(db.locks)) {
-      if (l.unlockedUntil && remainingMs(l, db.now) <= 0) db.locks[id] = { ...l, unlockedUntil: null }
-    }
-  }, 1000)
-  return () => clearInterval(t)
 }
 
 // --- cari objek ---------------------------------------------------------------

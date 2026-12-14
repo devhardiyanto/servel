@@ -2,9 +2,9 @@
 // New project: buat project dari template dengan perintah resmi, output
 // langsung di dialog, lalu project masuk ke Kova dengan port dan perintah
 // start terdeteksi. Gagal di tengah: folder tidak dihapus.
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
-import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+import { useScaffoldProgress } from '@/composables/useScaffoldProgress'
 import { open as openDialog } from '@tauri-apps/plugin-dialog'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -64,12 +64,10 @@ const target = ref('')
 type Phase = 'form' | 'running' | 'done' | 'failed'
 const phase = ref<Phase>('form')
 const job = ref('')
-const output = ref<{ line: string; kind: string }[]>([])
-const step = ref<{ index: number; total: number; label: string } | null>(null)
+const { output, step, listenJob, stopListening } = useScaffoldProgress()
 const failure = ref('')
 const created = ref<Project | null>(null)
 const cancelling = ref(false)
-const logEl = ref<HTMLElement | null>(null)
 
 const info = computed(() => templateInfo(template.value))
 const versionOptions = computed(() => [
@@ -158,39 +156,17 @@ async function chooseParent(): Promise<void> {
   }
 }
 
-let offOut: UnlistenFn | null = null
-let offStep: UnlistenFn | null = null
-async function listenJob(id: string): Promise<void> {
-  offOut?.()
-  offStep?.()
-  offOut = await listen<{ job: string; line: string; kind: string }>('scaffold://output', async ({ payload }) => {
-    if (payload.job !== id) return
-    output.value.push({ line: payload.line, kind: payload.kind })
-    if (output.value.length > 2000) output.value.splice(0, output.value.length - 2000)
-    await nextTick()
-    logEl.value?.scrollTo({ top: logEl.value.scrollHeight })
-  })
-  offStep = await listen<{ job: string; index: number; total: number; label: string }>('scaffold://step', ({ payload }) => {
-    if (payload.job === id) step.value = payload
-  })
-}
-onBeforeUnmount(() => {
-  offOut?.()
-  offStep?.()
-  clearTimeout(checkTimer)
-})
+onBeforeUnmount(() => clearTimeout(checkTimer))
 
 async function create(): Promise<void> {
   if (!canCreate.value) return
   job.value = crypto.randomUUID()
-  output.value = []
-  step.value = null
   failure.value = ''
   notes.value = []
   cancelling.value = false
   phase.value = 'running'
-  await listenJob(job.value)
   try {
+    await listenJob(job.value)
     const r = await invoke<Created>('scaffold_run', {
       job: job.value,
       template: template.value,
@@ -215,6 +191,8 @@ async function create(): Promise<void> {
   } catch (e) {
     failure.value = String(e)
     phase.value = 'failed'
+  } finally {
+    stopListening()
   }
 }
 
@@ -357,45 +335,4 @@ const title = computed(() => {
   </UiModal>
 </template>
 
-<style scoped>
-.np { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; font-size: var(--text-sm); }
-.np-dim { margin: 0; color: var(--faint); font-size: var(--text-xs); }
-.np-label { font-size: var(--text-xs); font-weight: 500; color: var(--muted); }
-.np-mono { font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; }
-.np-services { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); }
-.np-services legend { padding: 0 var(--space-1); }
-.np-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); }
-.np-switch { display: flex; gap: var(--space-2); align-items: center; font-size: var(--text-xs); color: var(--muted); }
-.np-loc { display: flex; gap: var(--space-3); align-items: center; }
-.np-loc-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
-.np-preview { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }
-.np-step { margin: 0; color: var(--muted); font-size: var(--text-xs); }
-.np-log {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  min-height: 160px;
-  max-height: 320px;
-  overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-sunken);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  color: var(--text);
-}
-.np-log:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.np-cmd { color: var(--accent); }
-.np-done { color: var(--green); }
-.np-offline { display: flex; flex-direction: column; gap: 4px; padding: var(--space-3); border: 1px dashed var(--border-strong); border-radius: var(--radius-md); font-size: var(--text-sm); }
-.np-offline span { color: var(--muted); font-size: var(--text-xs); }
-.np-kits { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.np-kit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--space-2); }
-.np-kit { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; font-size: var(--text-sm); }
-.np-kit span { font-size: var(--text-xs); color: var(--muted); }
-.np-kit--on { border-color: var(--accent); }
-.np-kit:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
-.np-kit-input { position: absolute; opacity: 0; pointer-events: none; }
-</style>
+<style scoped src="./NewProjectModal.css"></style>
