@@ -94,8 +94,8 @@ pub fn from_input(input: &ConnectionInput, id: String, source: Source, prev: Opt
         tls: input.tls,
         source: prev.map(|p| p.source).unwrap_or(source),
         link: None,
-        project_id: None,
-        project_name: None,
+        project_id: input.project_id.clone().filter(|p| !p.trim().is_empty()),
+        project_name: prev.and_then(|p| p.project_name.clone()),
         env_file: None,
         server_version: prev.and_then(|p| p.server_version.clone()),
         last_used: prev.and_then(|p| p.last_used),
@@ -104,6 +104,7 @@ pub fn from_input(input: &ConnectionInput, id: String, source: Source, prev: Opt
 
 pub fn to_input(c: &Connection) -> ConnectionInput {
     ConnectionInput {
+        project_id: c.project_id.clone(),
         id: Some(c.id.clone()),
         name: c.name.clone(),
         kind: c.kind,
@@ -182,6 +183,7 @@ pub fn from_env(vars: &BTreeMap<String, String>, project_dir: &Path) -> Option<(
         let full = if p.is_absolute() || db == ":memory:" { p.to_path_buf() } else { project_dir.join(p) };
         return Some((
             ConnectionInput {
+                project_id: None,
                 id: None,
                 name: String::new(),
                 kind,
@@ -202,6 +204,7 @@ pub fn from_env(vars: &BTreeMap<String, String>, project_dir: &Path) -> Option<(
     let user = get("DB_USERNAME").unwrap_or_else(|| if kind == DbKind::Postgres { "postgres".into() } else { "root".into() });
     Some((
         ConnectionInput {
+            project_id: None,
             id: None,
             name: String::new(),
             kind,
@@ -262,10 +265,27 @@ mod tests {
     }
 
     #[test]
+    fn koneksi_manual_menyimpan_project() {
+        let mut input: ConnectionInput = serde_json::from_value(serde_json::json!({
+            "id": null, "name": "acme-shop", "kind": "mysql", "host": "localhost", "port": 3306, "user": "root",
+            "database": "acme_shop", "production": false, "color": null, "group": null, "tunnel": null, "tls": "prefer"
+        }))
+        .unwrap();
+        assert_eq!(input.project_id, None, "input lama tanpa projectId tetap diterima");
+        input.project_id = Some("p1".into());
+        let c = from_input(&input, new_id(), Source::Saved, None);
+        assert_eq!(c.project_id.as_deref(), Some("p1"));
+        assert_eq!(to_input(&c).project_id.as_deref(), Some("p1"));
+        input.project_id = Some(" ".into());
+        assert_eq!(from_input(&input, new_id(), Source::Saved, None).project_id, None);
+    }
+
+    #[test]
     fn store_roundtrip_has_no_secrets() {
         let dir = std::env::temp_dir().join(format!("kova-db-store-{}", new_id()));
         let p = dir.join(FILE);
         let input = ConnectionInput {
+            project_id: None,
             id: None,
             name: "acme-shop".into(),
             kind: DbKind::Mysql,

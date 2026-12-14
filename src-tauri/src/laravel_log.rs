@@ -14,6 +14,8 @@ use tauri::AppHandle;
 pub const TAIL_BYTES: u64 = 2 * 1024 * 1024;
 /// Entri terbanyak yang dikirim ke UI (yang terbaru).
 pub const MAX_ENTRIES: usize = 500;
+/// UX-12: baris fisik terbanyak yang dibaca dari akhir file.
+pub const MAX_LINES: usize = 5_000;
 
 #[derive(Serialize, Debug, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -62,6 +64,21 @@ pub struct LogView {
     pub older: Vec<String>,
     /// Bukan project Laravel.
     pub unsupported: Option<String>,
+    /// UX-12: baris fisik yang benar-benar dibaca (setelah batas).
+    pub lines_read: usize,
+    /// Alasan pemotongan: `lines`, `bytes` atau `entries`; `None` = utuh.
+    pub limited_by: Option<&'static str>,
+    /// File ada tetapi tidak bisa dibaca; kalimat aman tanpa path sistem.
+    pub unreadable: Option<String>,
+}
+
+/// Hasil [`read_tail`].
+#[derive(Debug, PartialEq)]
+pub struct Tail {
+    pub text: String,
+    pub size: u64,
+    pub lines: usize,
+    pub limited_by: Option<&'static str>,
 }
 
 /// `laravel.log`, atau file harian terbaru. Juga file harian lain.
@@ -192,47 +209,86 @@ pub fn parse(text: &str) -> Vec<Entry> {
     out
 }
 
-/// Baca akhir file: (teks, ukuran, sebagian?). Baris pertama yang terpotong dibuang.
-pub fn read_tail(path: &Path, max: u64) -> std::io::Result<(String, u64, bool)> {
+/// Baca akhir file: paling banyak `max` byte dan `max_lines` baris fisik.
+/// Baris pertama yang terpotong dan byte UTF-8 lanjutan di awal dibuang,
+/// jadi file besar tidak pernah dimuat utuh dan teks tidak berawal karakter rusak.
+pub fn read_tail(path: &Path, max: u64, max_lines: usize) -> std::io::Result<Tail> {
     let mut f = std::fs::File::open(path)?;
     let size = f.metadata()?.len();
-    let partial = size > max;
-    if partial {
+    let cut = size > max;
+    if cut {
         f.seek(SeekFrom::Start(size - max))?;
     }
     let mut buf = Vec::new();
     f.take(max).read_to_end(&mut buf)?;
-    let mut text = String::from_utf8_lossy(&buf).into_owned();
-    if partial {
-        if let Some(nl) = text.find('\n') {
-            text.drain(..=nl);
-        }
+    let mut start = 0;
+    if cut {
+        start = buf.iter().position(|b| *b == b'\n').map(|i| i + 1).unwrap_or_else(|| buf.iter().take_while(|b| (**b & 0xC0) == 0x80).count());
     }
-    Ok((text, size, partial))
+    let text = String::from_utf8_lossy(&buf[start..]).into_owned();
+    let all: Vec<&str> = text.lines().collect();
+    let (lines, limited_by) = if all.len() > max_lines {
+        (&all[all.len() - max_lines..], Some("lines"))
+    } else {
+        (&all[..], cut.then_some("bytes"))
+    };
+    Ok(Tail { text: lines.join("\n"), size, lines: lines.len(), limited_by })
+}
+
+/// Kalimat aman untuk galat baca (tanpa path atau pesan OS mentah).
+pub fn read_error(e: &std::io::Error) -> String {
+    match e.kind() {
+        std::io::ErrorKind::PermissionDenied => "Permission denied.".into(),
+        std::io::ErrorKind::NotFound => "The file was removed.".into(),
+        _ => "The file could not be read.".into(),
+    }
+}
+
+/// Nama file harian yang boleh dibaca dari Older days. Selain itu ditolak,
+/// jadi permintaan tidak bisa keluar dari `storage/logs`.
+pub fn valid_day_file(name: &str) -> bool {
+    let Some(date) = name.strip_prefix("laravel-").and_then(|n| n.strip_suffix(".log")) else { return name == "laravel.log" };
+    date.len() == 10 && date.chars().enumerate().all(|(i, c)| if i == 4 || i == 7 { c == '-' } else { c.is_ascii_digit() })
+}
+
+fn empty(file: Option<String>, older: Vec<String>) -> LogView {
+    LogView { file, size: 0, partial: false, entries: vec![], older, unsupported: None, lines_read: 0, limited_by: None, unreadable: None }
+}
+
+/// `day` = nama file harian dari Older days; `None` = file hari ini.
+pub fn view_file(dir: &Path, day: Option<&str>) -> LogView {
+    let (file, mut older) = pick_files(dir);
+    let path = match day {
+        Some(name) => {
+            if let Some(current) = file.as_ref().and_then(|f| f.file_name()).map(|n| n.to_string_lossy().into_owned()) {
+                older.insert(0, current);
+            }
+            older.retain(|n| n != name);
+            dir.join("storage").join("logs").join(name)
+        }
+        None => match file {
+            Some(p) => p,
+            None => return empty(None, older),
+        },
+    };
+    let shown = Some(path.to_string_lossy().into_owned());
+    match read_tail(&path, TAIL_BYTES, MAX_LINES) {
+        Ok(tail) => {
+            let mut entries = parse(&tail.text);
+            let mut limited_by = tail.limited_by;
+            if entries.len() > MAX_ENTRIES {
+                entries.drain(..entries.len() - MAX_ENTRIES);
+                limited_by = Some("entries");
+            }
+            let partial = tail.limited_by.is_some();
+            LogView { size: tail.size, partial, entries, lines_read: tail.lines, limited_by, ..empty(shown, older) }
+        }
+        Err(e) => LogView { unreadable: Some(read_error(&e)), ..empty(shown, older) },
+    }
 }
 
 pub fn view(dir: &Path) -> LogView {
-    let (file, older) = pick_files(dir);
-    let Some(path) = file else {
-        return LogView { file: None, size: 0, partial: false, entries: vec![], older, unsupported: None };
-    };
-    match read_tail(&path, TAIL_BYTES) {
-        Ok((text, size, partial)) => {
-            let mut entries = parse(&text);
-            if entries.len() > MAX_ENTRIES {
-                entries.drain(..entries.len() - MAX_ENTRIES);
-            }
-            LogView { file: Some(path.to_string_lossy().into_owned()), size, partial, entries, older, unsupported: None }
-        }
-        Err(e) => LogView {
-            file: Some(path.to_string_lossy().into_owned()),
-            size: 0,
-            partial: false,
-            entries: vec![],
-            older,
-            unsupported: Some(format!("Kova could not read the log file: {}", e)),
-        },
-    }
+    view_file(dir, None)
 }
 
 fn same_path(a: &str, b: &str) -> bool {
@@ -260,21 +316,19 @@ pub fn note_in(dir: &Path, file: &str, line: Option<u32>) -> Option<String> {
 }
 
 #[tauri::command]
-pub async fn laravel_log(app: AppHandle, project_id: String) -> Result<LogView, String> {
+pub async fn laravel_log(app: AppHandle, project_id: String, day: Option<String>) -> Result<LogView, String> {
+    if let Some(d) = &day {
+        if !valid_day_file(d) {
+            return Err("Kova only reads log files in storage/logs.".into());
+        }
+    }
     let cfg = crate::commands::config::load_config(&app)?;
     let p = cfg.projects.into_iter().find(|p| p.id == project_id).ok_or("project not found")?;
     if p.path.is_empty() || !crate::dumps::is_laravel(&p.path) {
-        return Ok(LogView {
-            file: None,
-            size: 0,
-            partial: false,
-            entries: vec![],
-            older: vec![],
-            unsupported: Some("Laravel log is only for Laravel projects.".into()),
-        });
+        return Ok(LogView { unsupported: Some("Laravel log is only for Laravel projects.".into()), ..empty(None, vec![]) });
     }
     let dir = PathBuf::from(p.path);
-    tauri::async_runtime::spawn_blocking(move || view(&dir)).await.map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || view_file(&dir, day.as_deref())).await.map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

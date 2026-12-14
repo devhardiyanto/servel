@@ -23,6 +23,14 @@ pub async fn db_connection_save(app: AppHandle, state: State<'_, DbState>, input
     }
     let id = prev.as_ref().map(|p| p.id.clone()).unwrap_or_else(store::new_id);
     let mut c = store::from_input(&input, id.clone(), Source::Saved, prev.as_ref());
+    // Koneksi manual milik project: project harus ada; namanya untuk pohon dan tab.
+    if let Some(pid) = c.project_id.clone() {
+        let cfg = crate::commands::config::load_config(&app).map_err(|e| DbError::new(DbErrorKind::Other, "Could not read the project list.").with_detail(e))?;
+        let project = cfg.projects.iter().find(|p| p.id == pid).ok_or_else(|| DbError::new(DbErrorKind::NotFound, "That project is no longer in Kova."))?;
+        c.project_name = Some(project.name.clone());
+    } else {
+        c.project_name = None;
+    }
 
     let had_pw = prev.as_ref().is_some_and(|p| p.has_password);
     let had_ssh = prev.as_ref().and_then(|p| p.tunnel.as_ref()).is_some_and(|t| t.has_secret);

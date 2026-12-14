@@ -26,7 +26,7 @@ Setiap versi mengikuti checklist masing-masing, batas 400 baris, pengujian dan d
 | v3.39.2 | Pengaturan koneksi | [catatan rilis](../releases/v3.39.2.md) | [PR #114](https://github.com/devhardiyanto/servel/pull/114) | v3.39.1 |
 | P0 | Refaktor seluruh kode, maksimal 400 baris per file | [refactor-400.md](refactor-400.md) | v3.39.3 | v3.39.2 |
 | v3.39.3 | Kova utama · status dan hasil operasi | [UX-01 sampai UX-07](refactor-400.md#setelah-refaktor) | [catatan rilis](../releases/v3.39.3.md) | P0 |
-| v3.39.4 | Kova utama · pemulihan dan konsistensi | [UX-08 sampai UX-12](v3.39.4-recovery.md) | berikutnya | v3.39.3 |
+| v3.39.4 | Kova utama · pemulihan dan konsistensi | [UX-08 sampai UX-12](v3.39.4-recovery.md) | PR menunggu review | v3.39.3 |
 | v3.40.0 | BE · Kova Editor: Source Control | [v3.40-BE-source-control.md](v3.40-BE-source-control.md) | menunggu | v3.39.4 |
 | v3.41.0 | BF · Kova Editor: extensions | [v3.41-BF-extensions.md](v3.41-BF-extensions.md) | menunggu | BE |
 | v3.42.0 | BG · Template, Open on phone, Sleep idle | [v3.42-BG-templates-phone-sleep.md](v3.42-BG-templates-phone-sleep.md) | menunggu | BF |

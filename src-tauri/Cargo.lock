@@ -5861,7 +5861,7 @@ dependencies = [
 
 [[package]]
 name = "servel"
-version = "3.39.3"
+version = "3.39.4"
 dependencies = [
  "aes 0.8.4",
  "base64 0.22.1",

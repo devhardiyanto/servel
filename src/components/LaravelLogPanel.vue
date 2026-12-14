@@ -6,8 +6,10 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiSegmented from '@/components/ui/UiSegmented.vue'
+import UiInput from '@/components/ui/UiInput.vue'
 import { openEditor } from '@/editor/api'
 import { useToast } from '@/composables/useToast'
+import { limitReason, linesReadText, sizeText, type LimitedBy } from '@/utils/laravelLogText'
 import type { Project } from '@/types/mise'
 
 const props = defineProps<{ project: Project }>()
@@ -25,7 +27,10 @@ interface Entry {
   frames: Frame[]
   raw: string
 }
-interface LogView { file: string | null; size: number; partial: boolean; entries: Entry[]; older: string[]; unsupported: string | null }
+interface LogView {
+  file: string | null; size: number; partial: boolean; entries: Entry[]; older: string[]; unsupported: string | null
+  linesRead: number; limitedBy: LimitedBy; unreadable: string | null
+}
 
 const view = ref<LogView | null>(null)
 const error = ref('')
@@ -33,17 +38,41 @@ const level = ref<'all' | 'error' | 'warning' | 'info'>('error')
 const openKey = ref<string | null>(null)
 const showVendor = ref(false)
 
+/** UX-12: null = hari ini (diikuti); nama file = Older days. */
+const day = ref<string | null>(null)
+/** Daftar Older days terakhir dari tampilan hari ini. */
+const olderDays = ref<string[]>([])
+const loading = ref(false)
 async function load(): Promise<void> {
+  const want = day.value
+  loading.value = true
   try {
-    view.value = await invoke<LogView>('laravel_log', { projectId: props.project.id })
+    const v = await invoke<LogView>('laravel_log', { projectId: props.project.id, day: want })
+    if (want !== day.value) return
+    view.value = v
+    if (!want) olderDays.value = v.older
     error.value = ''
   } catch (e) {
-    error.value = String(e)
+    if (want === day.value) error.value = String(e)
+  } finally {
+    loading.value = false
   }
 }
+function pickDay(name: string | null): void {
+  if (day.value === name) return
+  day.value = name
+  view.value = null
+  openKey.value = null
+  void load()
+}
+const dayTab = computed({
+  get: () => (day.value ? 'older' : 'today'),
+  set: (t: string) => pickDay(t === 'today' ? null : (olderDays.value[0] ?? null)),
+})
 watch(() => props.project.id, () => {
   view.value = null
   openKey.value = null
+  day.value = null
   void load()
 }, { immediate: true })
 const timer = window.setInterval(() => void load(), 3000)
@@ -113,10 +142,6 @@ async function copyTrace(e: Entry): Promise<void> {
   }
 }
 
-function sizeText(bytes: number): string {
-  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`
-}
 // Keadaan NC4: log belum ada, file harian, file besar.
 const sep = computed(() => (props.project.path.includes('\\') && !props.project.path.includes('/') ? '\\' : '/'))
 const logsDir = computed(() => [props.project.path.replace(/[\\/]$/, ''), 'storage', 'logs'].join(sep.value))
@@ -148,9 +173,17 @@ const levelTone = (l: string) => (ERROR_LEVELS.includes(l) ? 'err' : l === 'WARN
 
 <template>
   <section class="ll" aria-label="Laravel log">
-    <p v-if="error" class="ll-err">{{ error }}</p>
-    <p v-else-if="view?.unsupported" class="ll-dim">{{ view.unsupported }}</p>
-    <template v-else-if="view">
+    <p v-if="view?.unsupported" class="ll-dim">{{ view.unsupported }}</p>
+    <div v-else-if="olderDays.length || day" class="ll-bar">
+      <UiSegmented v-model="dayTab" :options="[{ value: 'today', label: 'Today' }, { value: 'older', label: 'Older days' }]" label="Log file" />
+      <UiInput v-if="day" :model-value="day" as="select" label="Day" :options="olderDays.map((o) => ({ value: o, label: o }))" @update:model-value="pickDay(String($event))" />
+    </div>
+    <div v-if="error || view?.unreadable" class="ll-empty" role="alert">
+      <b>Unable to read log</b>
+      <span>{{ view?.unreadable || error }}</span>
+      <div class="ll-actions"><UiButton size="sm" :loading="loading" @click="load">Retry</UiButton></div>
+    </div>
+    <template v-else-if="view && !view.unsupported">
       <div v-if="!view.file" class="ll-empty">
         <b>{{ project.name }} hasn't written a log yet</b>
         <span>storage/logs/laravel.log appears after the first warning or error. Kova starts following it as soon as it exists.</span>
@@ -159,20 +192,12 @@ const levelTone = (l: string) => (ERROR_LEVELS.includes(l) ? 'err' : l === 'WARN
       <template v-else>
         <div class="ll-bar">
           <UiSegmented v-model="level" :options="levelOptions" label="Level" />
-          <span class="ll-dim">{{ relative(view.file) }} · {{ sizeText(view.size) }}{{ view.partial ? ', reading from the end' : '' }}</span>
+          <span class="ll-dim">{{ relative(view.file) }} · {{ sizeText(view.size) }}</span>
         </div>
-        <p v-if="daily" class="ll-dim">
-          LOG_CHANNEL=daily: Kova follows the newest file, {{ fileName }}, and switches at midnight.
-          <template v-if="view.older.length">
-            Older days:
-            <template v-for="(o, i) in view.older.slice(0, 3)" :key="o"><template v-if="i">, </template><button type="button" class="ll-link" @click="openLogFile(`${logsDir}${sep}${o}`)">{{ o }}</button></template>
-          </template>
-        </p>
-        <p v-if="view.partial" class="ll-dim">
-          Kova reads only the last 2 MB of this {{ sizeText(view.size) }} file and never loads the whole log.
-          Older entries: <button type="button" class="ll-link" @click="openLogFile(view.file!)">Open in Kova Editor</button>
-        </p>
-        <p v-if="!groups.length" class="ll-dim">{{ view.entries.length ? 'Nothing at this level.' : (daily ? 'Today\'s file is empty so far.' : 'The log is empty.') }}</p>
+        <p class="ll-dim">Lines read: {{ linesReadText(view.linesRead, view.size, view.limitedBy) }}<template v-if="view.limitedBy">. {{ limitReason(view.limitedBy, view.entries.length) }}
+          <button type="button" class="ll-link" @click="openLogFile(view.file!)">Open in Kova Editor</button></template></p>
+        <p v-if="daily && !day" class="ll-dim">LOG_CHANNEL=daily: Kova follows the newest file, {{ fileName }}, and switches at midnight.</p>
+        <p v-if="!groups.length" class="ll-dim">{{ view.entries.length ? 'Nothing at this level.' : day ? 'No log entries in this file.' : (daily ? 'Today\'s file is empty so far.' : 'No log entries yet. Waiting for the first entry.') }}</p>
         <ul v-else class="ll-list">
           <li v-for="g in groups" :key="g.key" class="ll-item" :class="{ 'll-item--open': openKey === g.key }">
             <button type="button" class="ll-head" :aria-expanded="openKey === g.key" @click="openKey = openKey === g.key ? null : g.key; showVendor = false">

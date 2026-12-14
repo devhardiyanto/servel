@@ -46,6 +46,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | BHP · PostgreSQL, Redis dan koneksi dari env | 10 | 0 | 0 | v3.39.1 |
 | BHU · Pengaturan koneksi | 8 | 0 | 0 | v3.39.2 |
 | UX · Kova utama dan regresi | 10 | 0 | 0 | v3.39.3 |
+| UX · Pemulihan dan konsistensi | 11 | 0 | 0 | v3.39.4 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -753,6 +754,24 @@ Gunakan profil uji dan project sementara. Untuk kegagalan tulis, gunakan simulas
 | TC-UX8 | Ubah pengaturan, beralih tab, batalkan perubahan Environment, buka kembali Settings dan coba CLI terpasang di Windows. | Preferensi bertahan, perlindungan draf tetap aktif dan CLI memuat modul service serta WSL dari paket. | ⬜ | ⬜ | | |
 | TC-UX9 | Di Editor buka dua grup, edit, undo, ganti nama file, tutup lalu buka kembali. | Fokus dan isi dokumen sesuai sesi. Satu aksi tidak memicu event ganda. | ⬜ | ⬜ | | |
 | TC-UX10 | Buka SQLite sementara dari panel Database project. Jalankan SELECT, ubah filter, buka tab kedua dan batalkan transaksi uji. | Grid dan tab mempertahankan status masing-masing. Rollback mengembalikan data awal. | ⬜ | ⬜ | | |
+
+## UX · Pemulihan dan konsistensi (v3.39.4)
+
+Gunakan project sementara acme-shop (Laravel) dengan profil berisi MySQL. Untuk konflik port, jalankan program lain di 3306 (mis. `python -m http.server 3306`). Kolom Catatan membedakan **mock** (tes otomatis), **nyata** (diuji di aplikasi) dan **UAT** (belum diuji di perangkat).
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-UX11 | Isi port 3306 dengan program lain. Klik Open pada acme-shop yang berhenti. | Kartu "acme-shop wasn't opened": MySQL · 3306 Failed, Development server Skipped, Browser Not opened. Dev server tidak dinyalakan dan browser tidak terbuka. | ⬜ | ⬜ | | mock: tes vitest dan cargo |
+| TC-UX12 | Dari TC-UX11 klik Use 3307. Konfirmasi di dialog Change port lalu klik Retry. | Dialog menunjukkan 3307 bebas. Setelah konfirmasi, langkah MySQL Done dan muncul catatan env bila Environment project masih menyebut 3306. Env tidak berubah. Retry membuka browser setelah port menjawab. | ⬜ | ⬜ | | |
+| TC-UX13 | Ubah perintah acme-shop menjadi perintah yang keluar dengan kode 1. Klik Open, lalu View log dan Retry. Ulangi dengan Cancel saat menunggu, dan dengan klik Open dua kali. | Development server Failed dengan penyebab. View log membuka Logs project. Cancel tidak membuka browser. Klik kedua tidak menyalakan project lagi. | ⬜ | ⬜ | | mock: Cancel dan klik ganda |
+| TC-UX14 | Buat acme-shop mati tiga kali dalam lima menit setelah sempat menjawab. Ulangi untuk Redis. | Kartu "Automatic restart stopped · 3 attempts failed. Last error: …" tampil di detail project dan detail Redis secara terpisah, dengan View log dan Start again. | ⬜ | ⬜ | | mock: dua target |
+| TC-UX15 | Klik Start again dua kali cepat saat penyebab belum diperbaiki, lalu perbaiki dan klik lagi. Ulangi dengan Stop sengaja. | Hanya satu start. Gagal = penyebab diperbarui. Berhasil = kartu hilang dan hitungan restart mulai dari nol. Stop sengaja tidak memunculkan kartu. | ⬜ | ⬜ | | mock: klik ganda |
+| TC-UX16 | Buat project Laravel baru. Klik Hide saat npm install, pindah ke Services lalu kembali ke Projects. Klik View details. | Progres "Step 3 of 5 · npm install" tetap tampil. View details membuka langkah dan output yang sama. Selesai = satu project baru dan pemberitahuan. | ⬜ | ⬜ | | mock: satu job satu project |
+| TC-UX17 | Ulangi TC-UX16 dengan registry terputus, lalu dengan Cancel saat dialog tersembunyi. | Gagal: pesan perintah dan Open folder. Batal: "Creation cancelled", folder dipertahankan, tidak dimulai ulang, tidak ada project baru. | ⬜ | ⬜ | | mock |
+| TC-UX18 | Dengan kondisi TC-UX11, klik acme-shop di popup tray. Klik Show in Kova saat jendela utama tersembunyi. Ulangi saat server tidak menjawab dan saat siap. | Popup menyebut penyebab yang sama. Jendela utama muncul, acme-shop terpilih, dan kartu tahapnya sama dengan Open dari Projects. Saat siap, browser terbuka sekali. | ⬜ | ⬜ | | |
+| TC-UX19 | Klik Open di Projects lalu segera klik acme-shop di tray. Klik Cancel di tray. Tutup popup di tengah penantian. | Tidak ada start atau browser ganda. Cancel dari tray menghentikan penantian di jendela utama. Tidak ada pemberitahuan ganda. | ⬜ | ⬜ | | mock: klaim dan Cancel |
+| TC-UX20 | Laravel log: file 18 MB, file tepat 5.000 baris, file kosong, file dihapus, file tanpa izin baca, Retry, Older days lalu Today. Coba juga link kova:// ke file di luar project. | "Lines read: Latest 5,000 · 18.0 MB file" beserta alasan. Tepat 5.000 baris = tidak dipotong. Kosong = "No log entries yet". Tidak terbaca = "Unable to read log · Permission denied" dengan Retry. Older days membuka hari lain, Today kembali. Link di luar project ditolak. Protokol macOS: UAT terpisah. | ⬜ | ⬜ | | mock: cargo test laravel_log |
+| TC-UX21 | Di tab Database project tanpa koneksi, klik Add connection manually…, pilih MySQL, isi host, user dan password lalu Save and connect. Edit lagi dari tab yang sama. Di Kova Database buat koneksi manual lain dan pilih Project. Ubah Project ke None. | Koneksi muncul di pilihan Connection project dan di kelompok project pada pohon. Password tersimpan di keyring dan tidak terbaca kembali. Edit membuka form manual, bukan pemetaan env. Project None melepas tautannya. | ⬜ | ⬜ | | mock: cargo test db::store, vitest |
 
 ## W · Khusus Windows
 

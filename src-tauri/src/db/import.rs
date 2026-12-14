@@ -58,6 +58,7 @@ fn s(v: &Value) -> Option<String> {
 
 fn blank_input(name: String, kind: DbKind) -> ConnectionInput {
     ConnectionInput {
+        project_id: None,
         id: None,
         name,
         kind,

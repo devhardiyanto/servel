@@ -106,4 +106,6 @@
 .tp-ghead:first-child { padding-top: 2px; }
 .tp-logo { margin-left: -2px; }
 .tp-empty { margin: 0; padding: 6px 10px; font-size: var(--text-xs); color: var(--muted); }
-.tp-error { margin: 0; padding: 6px 10px; font-size: var(--text-xs); color: var(--red); border-top: 1px solid var(--border); }
+.tp-error { margin: 0; padding: 6px 10px; font-size: var(--text-xs); color: var(--red); border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+.tp-error-act { font: inherit; color: var(--text); background: var(--surface2); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 2px 8px; cursor: pointer; }
+.tp-error-act:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

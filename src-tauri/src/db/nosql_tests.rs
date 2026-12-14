@@ -11,6 +11,7 @@ async fn connect(kind: DbKind, variable: &str) -> Session {
     let port = std::env::var(variable)
         .unwrap_or_else(|_| panic!("Isi {variable} dengan port server uji lokal."));
     let input = ConnectionInput {
+        project_id: None,
         id: None,
         name: "fixture".into(),
         kind,

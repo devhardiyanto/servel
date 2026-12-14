@@ -85,6 +85,10 @@ pub struct ConnectionInput {
     pub group: Option<String>,
     pub tunnel: Option<Tunnel>,
     pub tls: TlsMode,
+    /// Koneksi manual yang ditautkan ke project (tanpa env). Koneksi dari env
+    /// memakai `link.project_id`.
+    #[serde(default)]
+    pub project_id: Option<String>,
 }
 
 /// `None` = pakai yang ada di keyring; `Some("")` = hapus.
