@@ -6,6 +6,7 @@ import type { EnginePreference } from '@/types/prereq'
 import type { Project, ProjectGroup } from '@/types/mise'
 
 import { DEFAULT_CONFIG, type ConfigState } from '@/types/config'
+import { createConfigWriter } from './configWriter'
 export type { ConfigState, Profile } from '@/types/config'
 
 const config = ref<ConfigState>(structuredClone(DEFAULT_CONFIG))
@@ -16,53 +17,40 @@ const loadError = ref('')
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 
 // Isi config tidak dicetak ke console: memuat nilai Environment (password, kunci API).
-/**
- * Salinan lepas dari config. Bukan `structuredClone`: objek di dalam config bisa
- * berupa proxy reaktif Vue (mis. hasil `envs.map(...)`), dan proxy tidak bisa di-clone.
- * Config selalu JSON (itu yang ditulis ke disk), jadi salinan JSON setara.
- */
-function cloneConfig(c: ConfigState): ConfigState {
-  return JSON.parse(JSON.stringify(c)) as ConfigState
-}
-
-/** Isi terakhir yang berhasil ditulis atau dibaca; dipakai bila simpan gagal. */
-let lastSaved: ConfigState | null = null
 const saveFailed = ref('')
 
+const writer = createConfigWriter<ConfigState>({
+  get: () => config.value,
+  set: (value) => (config.value = value),
+  write: (value) => invoke<void>('config_write', { config: value }),
+})
+
+function cancelScheduled(): void {
+  if (saveTimer !== null) clearTimeout(saveTimer)
+  saveTimer = null
+}
+
 async function writeConfig(): Promise<void> {
-  const snapshot = cloneConfig(config.value)
-  await invoke<void>('config_write', { config: config.value })
-  lastSaved = snapshot
+  cancelScheduled()
+  await writer.flush()
 }
 
 function scheduleSave(): void {
-  if (saveTimer !== null) clearTimeout(saveTimer)
+  cancelScheduled()
   saveTimer = setTimeout(() => {
     saveTimer = null
-    const snapshot = cloneConfig(config.value)
-    invoke<void>('config_write', { config: config.value })
-      .then(() => (lastSaved = snapshot))
-      .catch((err) => {
-        // Canvas S-Settings › Error: toggle kembali ke nilai tersimpan dan pesan tampil.
-        if (lastSaved) config.value = cloneConfig(lastSaved)
-        saveFailed.value = String(err)
-      })
+    // Canvas S-Settings › Error: toggle kembali ke nilai tersimpan dan pesan tampil.
+    void writer.saveDeferred((err) => (saveFailed.value = String(err)))
   }, 500)
 }
 
 /**
- * Ubah config lalu tulis segera. Bila penulisan gagal, memori dikembalikan
- * ke isi sebelumnya dan error diteruskan, supaya UI tidak mengira tersimpan.
+ * Ubah config lalu tulis segera, berurutan dengan penulisan lain. Bila gagal,
+ * hanya perubahan ini yang dibatalkan dan error diteruskan.
  */
-async function commit(mutate: () => void, write: () => Promise<void>): Promise<void> {
-  const before = cloneConfig(config.value)
-  mutate()
-  try {
-    await write()
-  } catch (err) {
-    config.value = before
-    throw err
-  }
+async function commit(mutate: () => void): Promise<void> {
+  cancelScheduled()
+  await writer.commit(mutate)
 }
 
 export function useConfig() {
@@ -76,24 +64,16 @@ export function useConfig() {
     }
     loadError.value = ''
     config.value = result
-    lastSaved = cloneConfig(result)
+    writer.markSaved(result)
     loaded.value = true
   }
 
   async function save(): Promise<void> {
-    if (saveTimer !== null) {
-      clearTimeout(saveTimer)
-      saveTimer = null
-    }
     await writeConfig()
   }
 
   // Tray membaca config dari backend: toggle tidak boleh menunggu debounce 500 ms.
   async function saveImmediate(): Promise<void> {
-    if (saveTimer !== null) {
-      clearTimeout(saveTimer)
-      saveTimer = null
-    }
     await writeConfig()
   }
 
@@ -112,41 +92,42 @@ export function useConfig() {
     const next = { ...(config.value.servicePorts ?? {}) }
     if (port === null) delete next[id]
     else next[id] = port
-    await commit(() => (config.value.servicePorts = next), saveImmediate)
+    await commit(() => (config.value.servicePorts = next))
   }
 
   /** Restart after a crash per service; bawaan menyala. Disimpan langsung. */
   async function setServiceRestart(id: string, on: boolean): Promise<void> {
     const rest = (config.value.serviceNoRestart ?? []).filter((x) => x !== id)
-    await commit(() => (config.value.serviceNoRestart = on ? rest : [...rest, id]), saveImmediate)
+    await commit(() => (config.value.serviceNoRestart = on ? rest : [...rest, id]))
   }
 
   /** Tambah atau ganti custom service (id sama = ganti). Disimpan langsung. */
   async function saveCustomService(def: ServiceDef): Promise<void> {
     const list = (config.value.customServices ?? []).filter((d) => d.id !== def.id)
-    await commit(() => (config.value.customServices = [...list, def]), saveImmediate)
+    await commit(() => (config.value.customServices = [...list, def]))
   }
 
   async function addExtraTool(tool: string): Promise<void> {
-    const list = config.value.extraTools ?? []
-    if (!list.includes(tool)) config.value.extraTools = [...list, tool]
-    await saveImmediate()
+    await commit(() => {
+      const list = config.value.extraTools ?? []
+      if (!list.includes(tool)) config.value.extraTools = [...list, tool]
+    })
   }
 
   async function removeExtraTool(tool: string): Promise<void> {
-    config.value.extraTools = (config.value.extraTools ?? []).filter((t) => t !== tool)
-    await saveImmediate()
+    await commit(() => (config.value.extraTools = (config.value.extraTools ?? []).filter((t) => t !== tool)))
   }
 
   async function removeCustomService(id: string): Promise<void> {
-    config.value.customServices = (config.value.customServices ?? []).filter((d) => d.id !== id)
-    for (const p of config.value.profiles) p.serviceIds = p.serviceIds.filter((x) => x !== id)
-    if (config.value.servicePorts?.[id] != null) {
-      const next = { ...config.value.servicePorts }
-      delete next[id]
-      config.value.servicePorts = next
-    }
-    await saveImmediate()
+    await commit(() => {
+      config.value.customServices = (config.value.customServices ?? []).filter((d) => d.id !== id)
+      for (const p of config.value.profiles) p.serviceIds = p.serviceIds.filter((x) => x !== id)
+      if (config.value.servicePorts?.[id] != null) {
+        const next = { ...config.value.servicePorts }
+        delete next[id]
+        config.value.servicePorts = next
+      }
+    })
   }
 
   function setRememberSession(value: boolean): void {
@@ -162,7 +143,7 @@ export function useConfig() {
   /** Tandai onboarding selesai; disimpan langsung supaya tidak hilang bila Kova segera ditutup. */
   async function markOnboarded(): Promise<void> {
     if (config.value.onboarded) return
-    await commit(() => (config.value.onboarded = true), writeNow)
+    await commit(() => (config.value.onboarded = true))
   }
 
   function setUiScale(value: number): void {
@@ -180,14 +161,6 @@ export function useConfig() {
     scheduleSave()
   }
 
-  async function writeNow(): Promise<void> {
-    if (saveTimer !== null) {
-      clearTimeout(saveTimer)
-      saveTimer = null
-    }
-    await writeConfig()
-  }
-
   // Project & konteks versi ditulis segera: backend mise membaca config dari
   // disk untuk menentukan cwd, jadi debounce akan membuat konteks tertinggal.
   async function addProject(path: string, extra: Partial<Project> = {}): Promise<Project | null> {
@@ -197,7 +170,7 @@ export function useConfig() {
     if (exists) return exists
     const name = clean.split(/[\\/]/).pop() || clean
     const project: Project = { id: crypto.randomUUID(), name, ...extra, path: clean }
-    await commit(() => (config.value.projects = [...config.value.projects, project]), writeNow)
+    await commit(() => (config.value.projects = [...config.value.projects, project]))
     return project
   }
 
@@ -205,41 +178,39 @@ export function useConfig() {
     await commit(() => {
       config.value.projects = config.value.projects.filter((p) => p.id !== id)
       if (config.value.activeProjectId === id) config.value.activeProjectId = null
-    }, writeNow)
+    })
   }
 
   async function setActiveProject(id: string | null): Promise<void> {
-    config.value.activeProjectId = id
-    await writeNow()
+    await commit(() => (config.value.activeProjectId = id))
   }
 
   async function updateProject(id: string, patch: Partial<Project>): Promise<void> {
-    await commit(() => (config.value.projects = config.value.projects.map((p) => (p.id === id ? { ...p, ...patch, id } : p))), writeNow)
+    await commit(() => (config.value.projects = config.value.projects.map((p) => (p.id === id ? { ...p, ...patch, id } : p))))
   }
 
   // Kelompok dan urutan ditulis segera: popup tray dan menu Linux membaca
   // config dari disk.
   async function createGroup(name: string, projectId?: string): Promise<ProjectGroup> {
     const group: ProjectGroup = { id: crypto.randomUUID(), name: name.trim(), collapsed: false }
-    config.value.groups = [...(config.value.groups ?? []), group]
-    if (projectId) {
-      const moving = config.value.projects.find((p) => p.id === projectId)
+    await commit(() => {
+      config.value.groups = [...(config.value.groups ?? []), group]
+      const moving = projectId ? config.value.projects.find((p) => p.id === projectId) : undefined
       if (moving) config.value.projects = [...config.value.projects.filter((p) => p.id !== projectId), { ...moving, groupId: group.id }]
-    }
-    await writeNow()
+    })
     return group
   }
 
   async function renameGroup(id: string, name: string): Promise<void> {
-    config.value.groups = (config.value.groups ?? []).map((g) => (g.id === id ? { ...g, name: name.trim() } : g))
-    await writeNow()
+    await commit(() => (config.value.groups = (config.value.groups ?? []).map((g) => (g.id === id ? { ...g, name: name.trim() } : g))))
   }
 
   /** Hapus kelompok; project di dalamnya pindah ke Ungrouped. */
   async function deleteGroup(id: string): Promise<void> {
-    config.value.groups = (config.value.groups ?? []).filter((g) => g.id !== id)
-    config.value.projects = config.value.projects.map((p) => (p.groupId === id ? { ...p, groupId: null } : p))
-    await writeNow()
+    await commit(() => {
+      config.value.groups = (config.value.groups ?? []).filter((g) => g.id !== id)
+      config.value.projects = config.value.projects.map((p) => (p.groupId === id ? { ...p, groupId: null } : p))
+    })
   }
 
   function setGroupCollapsed(id: string, collapsed: boolean): void {
@@ -248,26 +219,17 @@ export function useConfig() {
   }
 
   async function setProjects(projects: Project[]): Promise<void> {
-    config.value.projects = projects
-    await writeNow()
+    await commit(() => (config.value.projects = projects))
   }
 
   async function setProjectProfile(projectId: string, profileId: string | null): Promise<void> {
-    config.value.projects = config.value.projects.map((p) =>
-      p.id === projectId ? { ...p, profileId } : p,
-    )
-    await writeNow()
+    await commit(() => (config.value.projects = config.value.projects.map((p) => (p.id === projectId ? { ...p, profileId } : p))))
   }
 
   // Tulis segera (bukan debounce): backend me-resolve ulang engine saat
   // config_write, dan caller langsung re-probe status sesudahnya.
   async function setContainerRuntime(value: EnginePreference): Promise<void> {
-    config.value.containerRuntime = value
-    if (saveTimer !== null) {
-      clearTimeout(saveTimer)
-      saveTimer = null
-    }
-    await writeConfig()
+    await commit(() => (config.value.containerRuntime = value))
   }
 
   // Selection = proyeksi profil aktif. Set selectedServiceIds DAN serviceIds
@@ -344,10 +306,7 @@ export function useConfig() {
   }
 
   async function reset(): Promise<void> {
-    const def: ConfigState = structuredClone(DEFAULT_CONFIG)
-    config.value = def
-    await invoke<void>('config_write', { config: def })
-    lastSaved = cloneConfig(def)
+    await commit(() => (config.value = structuredClone(DEFAULT_CONFIG)))
   }
 
   return {
