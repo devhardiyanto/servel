@@ -6,10 +6,15 @@ import { useEngineStatus } from '@/composables/useEngineStatus'
 import { useServices } from '@/composables/useServices'
 import { SetViewKey } from '@/types/navigation'
 import { summarizeRam } from '@/utils/ram'
+import { useUpdateCheck } from '@/composables/useUpdateCheck'
+import { statusLabel } from '@/utils/updateProgress'
 
 const { engineStatus, engineLabel } = useEngineStatus()
 const { definitions, uiState, runningCount } = useServices()
 const version = ref('')
+// Popover update yang disembunyikan (Hide) tetap terlihat di sini; klik membukanya lagi.
+const update = useUpdateCheck()
+const updateLabel = computed(() => (update.bannerHidden.value ? statusLabel(update.phase.value, update.installPercent.value) : ''))
 
 /** Payload `ram-stats-changed` dari polling backend (tiap 2 detik selama jendela terlihat). */
 interface RamEvent { servicesMb: number | null; projectsMb: number; kovaMb: number; languageServersMb?: number; measuredAt: number }
@@ -87,6 +92,7 @@ onUnmounted(() => unlisten?.())
     <span class="sb-item">{{ engineActionable ? '–' : runningCount }}/{{ definitions.length }} services</span>
     <span v-if="ram && !engineActionable" class="sb-item sb-ram" aria-live="off" :title="ram.title">{{ ram.text }}</span>
     <span class="sb-spacer"></span>
+    <button v-if="updateLabel" type="button" class="sb-item sb-link sb-update" title="Show the update panel" @click="update.showBanner()">{{ updateLabel }}</button>
     <span v-if="version" class="sb-item">v{{ version }}</span>
   </footer>
 </template>
@@ -109,6 +115,7 @@ onUnmounted(() => unlisten?.())
 /* Angka berganti tiap 2 detik: lebar digit tetap supaya isi bar tidak bergeser. */
 .sb-ram { font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .sb-spacer { flex: 1; }
+.sb-update { color: var(--accent); font-variant-numeric: tabular-nums; }
 .sb-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
 .sb-dot--up { background: var(--green); }
 .sb-dot--down,

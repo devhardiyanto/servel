@@ -13,6 +13,8 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_updater::UpdaterExt;
 
+pub(crate) mod reopen;
+
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct UpdateInfo {
@@ -103,9 +105,17 @@ pub async fn update_apply(app: AppHandle) -> Result<(), String> {
         crate::shutdown::stop_services_now(&app, "update").await;
     }
 
-    update
-        .install(bytes)
-        .map_err(|e| format!("could not install the update: {}", e))?;
+    // Instance yang dijalankan installer harus membuka jendela walau ada `--hidden`.
+    let config_dir = tauri::Manager::path(&app).app_config_dir().ok();
+    if let Some(dir) = &config_dir {
+        let _ = reopen::mark(dir);
+    }
+    if let Err(e) = update.install(bytes) {
+        if let Some(dir) = &config_dir {
+            reopen::clear(dir);
+        }
+        return Err(format!("could not install the update: {}", e));
+    }
 
     // Instance baru tidak boleh menyerahkan diri ke proses ini yang sedang keluar.
     crate::control::forget();

@@ -17,7 +17,7 @@ import StatusBar from './components/shell/StatusBar.vue'
 import CommandPalette from './components/CommandPalette.vue'
 import ArtisanModal from './components/ArtisanModal.vue'
 import ToastHost from './components/ui/ToastHost.vue'
-import UpdateBanner from './components/shell/UpdateBanner.vue'
+import UpdatePopover from './components/shell/UpdatePopover.vue'
 import AutoStartNotice from './components/shell/AutoStartNotice.vue'
 import { useAutoStart } from './composables/useAutoStart'
 import { useEngineStatus } from './composables/useEngineStatus'
@@ -241,11 +241,11 @@ function onOpenFolderKey(e: KeyboardEvent): void {
   <div v-else class="shell">
     <NavRail :current="currentView" @go="setView" @palette="palette?.show()" />
     <main class="shell-main">
-      <UpdateBanner />
       <AutoStartNotice />
       <component :is="viewComponent" />
     </main>
     <StatusBar class="shell-status" />
+    <UpdatePopover />
     <CommandPalette ref="palette" :view="currentView" @go="setView" />
     <ArtisanModal />
     <UnsavedChangesModal />

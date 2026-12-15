@@ -7,6 +7,11 @@ pub(super) fn setup(
     daemon_ready: Arc<AtomicBool>,
     shutting_down: Arc<AtomicBool>,
 ) -> Result<(), Box<dyn std::error::Error>> {
+    if let Ok(dir) = app.path().app_config_dir() {
+        if updater::reopen::take(&dir, std::time::SystemTime::now()) {
+            SHOW_AFTER_UPDATE.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+    }
     // Start saat login menunjuk ke program ini (nama/lokasi bisa berubah setelah update).
     std::thread::spawn(autostart::refresh_if_enabled);
 

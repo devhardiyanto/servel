@@ -83,9 +83,13 @@ static WINDOW_SHOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBo
 /// Tray berhasil dibuat; tanpa tray jendela tidak boleh disembunyikan saat start.
 static TRAY_OK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// Dijalankan ulang setelah Restart now pada update: jendela selalu tampil.
+static SHOW_AFTER_UPDATE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Dibuka oleh autostart saat login (`--hidden`) dan tray tersedia: tetap di tray.
 fn started_hidden() -> bool {
     TRAY_OK.load(std::sync::atomic::Ordering::SeqCst)
+        && !SHOW_AFTER_UPDATE.load(std::sync::atomic::Ordering::SeqCst)
         && std::env::args().any(|a| a == autostart::HIDDEN_ARG)
 }
 

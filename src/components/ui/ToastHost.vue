@@ -38,8 +38,8 @@ const { toasts, dismiss, hold, release } = useToast()
   position: fixed;
   right: 16px;
   /* --toast-lift: tinggi bar aksi di bawah panel (detail project), supaya
-     toast tidak menutupi tombolnya. */
-  bottom: calc(44px + var(--toast-lift, 0px));
+     toast tidak menutupi tombolnya. --update-lift: tinggi popover update. */
+  bottom: calc(44px + var(--toast-lift, 0px) + var(--update-lift, 0px));
   z-index: 60;
   display: flex;
   flex-direction: column;
