@@ -129,20 +129,27 @@ async fn browse_inner(app: &AppHandle, project: &Project, cancellable: bool) -> 
 pub async fn start_and_open(app: &AppHandle, project: &Project) -> Result<bool, String> {
     let id = project.id.clone();
     let state = state_of(app, &id);
-    let result: Result<bool, Failure> = match state {
+    if state == SiteState::Unresponsive {
+        return report(app, project, Err(unavailable(project.port).into()));
+    }
+    // CR-03: project yang sudah berjalan juga memakai klaim yang sama, supaya
+    // Open dari tray dan jendela utama bersamaan tidak membuka browser dua kali.
+    if !with_opening(|s| s.insert(id.clone())) {
+        return Ok(false);
+    }
+    emit_opening(app);
+    let result = match state {
         SiteState::Running => browse(app, project, false).await,
-        SiteState::Unresponsive => Err(unavailable(project.port).into()),
-        _ => {
-            if !with_opening(|s| s.insert(id.clone())) {
-                return Ok(false);
-            }
-            emit_opening(app);
-            let result = wait_and_open(app, project, state).await;
-            with_opening(|s| s.remove(&id));
-            emit_opening(app);
-            result
-        }
+        _ => wait_and_open(app, project, state).await,
     };
+    with_opening(|s| s.remove(&id));
+    emit_opening(app);
+    report(app, project, result)
+}
+
+/// Hasil Open: galat masuk log project dan event `project-open-outcome`.
+fn report(app: &AppHandle, project: &Project, result: Result<bool, Failure>) -> Result<bool, String> {
+    let id = project.id.clone();
     match result {
         Ok(opened) => Ok(opened),
         Err(f) => {

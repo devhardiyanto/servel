@@ -37,7 +37,8 @@ it('tidak membuka browser atau memulai ulang server yang tidak menjawab', async 
 })
 
 it('status running tetap memerlukan jawaban port saat Open', async () => {
-  vi.mocked(invoke).mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+  const ready = [false, true]
+  vi.mocked(invoke).mockImplementation(async (cmd) => (cmd === 'site_port_ready' ? ready.shift() : cmd === 'site_open_claim'))
   await actions.open(project)
   expect(invoke).toHaveBeenCalledWith('site_port_ready', { port: 8031 })
   expect(openUrl).not.toHaveBeenCalled()
@@ -46,8 +47,8 @@ it('status running tetap memerlukan jawaban port saat Open', async () => {
 })
 
 it('membatalkan pembukaan bila server berhenti selama pemeriksaan port', async () => {
-  vi.mocked(invoke).mockImplementationOnce(async () => {
-    runtime.stateOf.mockReturnValue('exited')
+  vi.mocked(invoke).mockImplementation(async (cmd) => {
+    if (cmd === 'site_port_ready') runtime.stateOf.mockReturnValue('exited')
     return true
   })
   await actions.open(project)
@@ -57,7 +58,7 @@ it('membatalkan pembukaan bila server berhenti selama pemeriksaan port', async (
 it('UX-08: service gagal melewati dev server dan tidak membuka browser', async () => {
   runtime.stateOf.mockReturnValue('stopped')
   const failure = { serviceId: 'mysql', serviceName: 'MySQL', port: 3306, suggestion: 3307, cause: 'MySQL could not start. Port 3306 is in use.' }
-  vi.mocked(invoke).mockImplementation(async (cmd) => (cmd === 'site_open_services' ? failure : undefined))
+  vi.mocked(invoke).mockImplementation(async (cmd) => (cmd === 'site_open_services' ? failure : cmd === 'site_open_claim' ? true : undefined))
   await actions.open({ ...project, startServices: true, profileId: 'web' })
   expect(invoke).toHaveBeenCalledWith('site_open_services', expect.anything())
   expect(runtime.start).not.toHaveBeenCalled()
@@ -70,7 +71,7 @@ it('UX-08: service gagal melewati dev server dan tidak membuka browser', async (
 it('UX-08: Cancel selama service dinyalakan tidak memulai dev server', async () => {
   runtime.stateOf.mockReturnValue('stopped')
   let release: (v: null) => void = () => {}
-  vi.mocked(invoke).mockImplementation((cmd) => (cmd === 'site_open_services' ? new Promise((r) => (release = r as typeof release)) : Promise.resolve(undefined)))
+  vi.mocked(invoke).mockImplementation((cmd) => (cmd === 'site_open_services' ? new Promise((r) => (release = r as typeof release)) : Promise.resolve(cmd === 'site_open_claim' ? true : undefined)))
   const p = { ...project, startServices: true, profileId: 'web' }
   const pending = actions.open(p)
   await actions.cancelOpen(p)
@@ -83,7 +84,7 @@ it('UX-08: Cancel selama service dinyalakan tidak memulai dev server', async () 
 it('UX-08: Open kedua selama menunggu tidak memulai ulang', async () => {
   runtime.stateOf.mockReturnValue('stopped')
   let release: (v: null) => void = () => {}
-  vi.mocked(invoke).mockImplementation((cmd) => (cmd === 'site_open_services' ? new Promise((r) => (release = r as typeof release)) : Promise.resolve(undefined)))
+  vi.mocked(invoke).mockImplementation((cmd) => (cmd === 'site_open_services' ? new Promise((r) => (release = r as typeof release)) : Promise.resolve(cmd === 'site_open_claim' ? true : undefined)))
   const p = { ...project, startServices: true, profileId: 'web' }
   const first = actions.open(p)
   await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith('site_open_services', expect.anything()))
@@ -107,7 +108,7 @@ it('UX-11: Open yang sedang berjalan dari tray tidak dimulai lagi di jendela uta
 it('UX-11: Cancel dari tray menghentikan penantian di jendela utama', async () => {
   runtime.stateOf.mockReturnValue('stopped')
   let release: (v: null) => void = () => {}
-  vi.mocked(invoke).mockImplementation((cmd) => (cmd === 'site_open_services' ? new Promise((r) => (release = r as typeof release)) : Promise.resolve(undefined)))
+  vi.mocked(invoke).mockImplementation((cmd) => (cmd === 'site_open_services' ? new Promise((r) => (release = r as typeof release)) : Promise.resolve(cmd === 'site_open_claim' ? true : undefined)))
   const p = { ...project, startServices: true, profileId: 'web' }
   const pending = actions.open(p)
   await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith('site_open_services', expect.anything()))
@@ -116,4 +117,36 @@ it('UX-11: Cancel dari tray menghentikan penantian di jendela utama', async () =
   await pending
   expect(runtime.start).not.toHaveBeenCalled()
   expect(invoke).toHaveBeenCalledWith('site_open_release', { id: 'shop' })
+})
+
+it('CR-03: dua Open bersamaan pada project yang berjalan membuka satu browser', async () => {
+  vi.mocked(invoke).mockResolvedValue(true)
+  await Promise.all([actions.open(project), actions.open(project)])
+  expect(openUrl).toHaveBeenCalledTimes(1)
+  expect(vi.mocked(invoke).mock.calls.filter((c) => c[0] === 'site_open_claim')).toHaveLength(1)
+  expect(invoke).toHaveBeenCalledWith('site_open_release', { id: 'shop' })
+})
+
+it('CR-03: project berjalan yang sedang dibuka dari tray tidak dibuka lagi', async () => {
+  vi.mocked(invoke).mockImplementation(async (cmd) => (cmd === 'site_open_claim' ? false : true))
+  await actions.open(project)
+  expect(openUrl).not.toHaveBeenCalled()
+  expect(invoke).not.toHaveBeenCalledWith('site_open_release', expect.anything())
+})
+
+it('CR-06: klaim yang gagal tidak menyalakan server dan tidak melepas klaim orang lain', async () => {
+  runtime.stateOf.mockReturnValue('stopped')
+  vi.mocked(invoke).mockImplementation(async (cmd) => {
+    if (cmd === 'site_open_claim') throw new Error('ipc down')
+    return undefined
+  })
+  await actions.open({ ...project, startServices: true, profileId: 'web' })
+  expect(runtime.start).not.toHaveBeenCalled()
+  expect(invoke).not.toHaveBeenCalledWith('site_open_services', expect.anything())
+  expect(invoke).not.toHaveBeenCalledWith('site_open_release', expect.anything())
+  expect(actions.errors.value.shop).toContain('could not reserve Open')
+  expect(actions.opening.value.shop).toBeUndefined()
+  const retry = vi.mocked(invoke).mock.calls.length
+  await actions.open({ ...project, startServices: true, profileId: 'web' })
+  expect(vi.mocked(invoke).mock.calls.length).toBeGreaterThan(retry)
 })
