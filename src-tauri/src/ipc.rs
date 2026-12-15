@@ -126,6 +126,7 @@ pub(super) fn register(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<ta
             laravel_tools::queue::laravel_schedule_list,
             laravel_tools::queue::laravel_schedule_run,
             doctor::doctor_fix,
+            doctor::doctor_env_missing,
             defender::defender_status,
             defender::defender_exclude,
             debug::debug_create_launch,
