@@ -1,6 +1,6 @@
 # Pedoman untuk agent coding (Codex dan lainnya)
 
-File ini dibaca otomatis oleh agent coding. Isinya aturan kerja di repo ini. Daftar tugas ada di [docs/tasks/](docs/tasks/README.md); rencana jangka panjang di [ROADMAP.md](ROADMAP.md).
+File ini dibaca otomatis oleh agent coding. Isinya aturan kerja di repo ini. Pola kerja lengkap per milestone (audit awal, subagent, state UI, quality gate, format PR dan laporan) ada di [docs/development-pattern.md](docs/development-pattern.md); arsitektur kode permanen (composable, modul Rust per domain, aturan refaktor) di [docs/coding-architecture.md](docs/coding-architecture.md). Daftar tugas ada di [docs/tasks/](docs/tasks/README.md); rencana jangka panjang di [ROADMAP.md](ROADMAP.md).
 
 ## Tentang project
 
@@ -53,6 +53,7 @@ Linux butuh `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf li
 
 - Batas seluruh kode adalah **400 baris fisik per file** termasuk komentar, baris kosong, template dan style Vue. Berlaku juga untuk tes, skrip dan CLI. Jangan memadatkan kode, menonaktifkan pemeriksaan, atau memecah file secara mekanis demi angka.
 - CI menerapkan [batas 400 baris](docs/tasks/refactor-400.md) pada seluruh kode. Jalankan `npm run check:lines -- --report` untuk melihat file yang perlu dipecah.
+- Jendela utama memakai komponen di `src/components/ui/` (mis. `UiButton`, `UiInput`, `UiTable`, `EmptyState`); kelas `kd-*`/`dq-*` milik Kova Database tidak dipakai untuk tata letak jendela utama.
 - Vue memakai komponen anak untuk bagian UI, composable untuk state reaktif dan efek yang memiliki satu tanggung jawab, serta fungsi murni untuk transformasi. Pertahankan lingkup state, urutan efek dan cleanup. Rust memakai modul domain dengan antarmuka eksplisit. Pisahkan refaktor dari perubahan perilaku.
 
 - **Jangan jalankan `cargo fmt`** dan jangan memformat ulang file yang tidak diubah. Ikuti gaya kode di sekitarnya.

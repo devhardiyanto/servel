@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import JsonView from './JsonView.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { asDbError, dbMongoCreateIndex, dbMongoDelete, dbMongoDropIndex, dbMongoFind, dbMongoFormat, dbMongoGet,
   dbMongoIndexes, dbMongoSave, dbMongoValidate, dbMongoValidation, type MongoDiagnostic, type MongoFind, type MongoPage,
@@ -234,7 +235,7 @@ tabCommands.set(props.tab.id, { refresh: () => { void load() }, running: () => w
             <p v-else-if="!page && !loading && !report">Run a query to view documents.</p>
             <div v-if="mode === 'json'">
               <article v-for="(item, index) in items" :key="index" class="nr-document">
-                <pre class="nr-code">{{ item.source }}</pre>
+                <JsonView class="nr-code" :text="item.source" />
                 <div class="nr-fields">
                   <button class="kd-btn sm" type="button" :disabled="editor || writing || !('_id' in item.data)" @click="startEdit(item.source)">Edit</button>
                   <button class="kd-btn sm quiet" type="button" @click="copyText(item.source, 'Document copied.')">Copy</button>
@@ -302,7 +303,7 @@ tabCommands.set(props.tab.id, { refresh: () => { void load() }, running: () => w
         <div class="nr-fields"><span>Level: {{ validation.level }}</span><span>Action: {{ validation.action }}</span>
           <button type="button" class="kd-btn sm quiet" :disabled="loading" @click="load('validation')">Refresh</button></div>
         <p v-if="validation.validator === '{}'">This collection has no validator.</p>
-        <pre v-else class="nr-code">{{ validation.validator }}</pre>
+        <JsonView v-else class="nr-code" :text="validation.validator" />
       </div>
     </template>
   </section>

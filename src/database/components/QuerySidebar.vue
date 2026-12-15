@@ -108,7 +108,7 @@ async function removeSnippet(): Promise<void> {
 </script>
 
 <template>
-  <aside class="dq-side" :aria-label="view === 'history' ? 'Query history' : 'Snippets'">
+  <aside id="da-side" class="dq-side" :aria-label="view === 'history' ? 'Query history' : 'Snippets'">
     <header class="dq-side-header">
       <strong>{{ view === 'history' ? 'Query history' : 'Snippets' }}</strong><span class="kd-sp"></span>
       <button v-if="view === 'history'" type="button" class="kd-btn quiet sm" aria-label="Clear history" title="Clear history" :disabled="!rows.length" @click="clear"><Icon name="trash" /></button>

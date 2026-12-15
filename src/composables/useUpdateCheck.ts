@@ -44,7 +44,7 @@ const canInstall = ref(false)
 const installing = ref(false)
 const installPercent = ref<number | null>(null)
 const installError = ref('')
-// Banner global. Unduh dulu, lalu pengguna memilih kapan restart.
+// Popover update global. Unduh dulu, lalu pengguna memilih kapan restart.
 export type UpdatePhase = 'idle' | 'available' | 'downloading' | 'ready' | 'error'
 const phase = ref<UpdatePhase>('idle')
 const downloaded = ref(0)
@@ -233,7 +233,7 @@ function startAutoCheck(): void {
   window.addEventListener('focus', () => maybeCheck(FOCUS_MIN_MS))
 }
 
-/** Banner update di atas jendela sedang tampil (About tidak menduplikasinya). */
+/** Popover update di pojok kanan bawah sedang tampil (About tidak menduplikasinya). */
 const bannerVisible = computed(() => {
   if (bannerHidden.value) return false
   if (phase.value === 'available') return dismissedVersion.value !== latestVersion.value
@@ -267,6 +267,8 @@ export function useUpdateCheck() {
     apply: runApply,
     dismiss,
     hideBanner: () => (bannerHidden.value = true),
+    /** Buka lagi popover update yang disembunyikan (status bar, Settings). */
+    showBanner: () => (bannerHidden.value = false),
     later,
     installOnQuit,
     consumeJustUpdated,

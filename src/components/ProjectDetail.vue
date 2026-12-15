@@ -286,7 +286,7 @@ async function openIn(target: 'folder' | 'terminal' | 'vscode'): Promise<void> {
         </template>
       </dl>
 
-      <DoctorSection v-if="p.path" :project="p" @logs="tab = 'logs'" />
+      <DoctorSection v-if="p.path" :project="p" @logs="tab = 'logs'" @environment="tab = 'env'" />
 
       <ProcessesPanel v-if="!p.runMode || p.runMode === 'command'" :project="p" />
 

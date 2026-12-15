@@ -30,11 +30,11 @@ fn env_keys_skip_comments_and_duplicates() {
 }
 
 #[test]
-fn append_missing_adds_only_new_keys() {
-    let (s, n) = append_missing("APP_NAME=Acme", "APP_NAME=Laravel\nAPP_DEBUG=true\n# DB_HOST=x\nQUEUE=sync\n");
-    assert_eq!(n, 2);
-    assert_eq!(s, "APP_NAME=Acme\n\n# Added by Kova from .env.example\nAPP_DEBUG=true\nQUEUE=sync\n");
-    assert_eq!(append_missing("A=1\n", "A=2\n").1, 0);
+fn missing_from_example_skips_keys_in_env_file_and_kova() {
+    let kova: HashSet<String> = ["QUEUE".to_string()].into_iter().collect();
+    let m = missing_from_example("APP_NAME=Acme", "APP_NAME=Laravel\nAPP_DEBUG=true\n# DB_HOST=x\nQUEUE=sync\nMAIL_FROM=\"a b\"\n", &kova);
+    assert_eq!(m, vec![("APP_DEBUG".to_string(), "true".to_string()), ("MAIL_FROM".to_string(), "a b".to_string())]);
+    assert!(missing_from_example("A=1\n", "A=2\n", &HashSet::new()).is_empty());
 }
 
 #[test]
@@ -52,7 +52,7 @@ fn laravel_findings() {
     std::fs::write(d.join(".env.example"), "APP_KEY=\nAPP_DEBUG=true\n").unwrap();
     std::fs::write(d.join("composer.json"), "{}").unwrap();
     std::fs::create_dir_all(d.join("storage/app/public")).unwrap();
-    let ids: Vec<&str> = check_files(&d).iter().map(|f| f.id).collect();
+    let ids: Vec<&str> = check_files(&d, &HashSet::new()).iter().map(|f| f.id).collect();
     assert_eq!(ids, vec!["env_missing", "composer_missing", "storage_link"]);
 
     std::fs::write(d.join(".env"), "APP_KEY=\n").unwrap();
@@ -60,8 +60,10 @@ fn laravel_findings() {
     std::fs::write(d.join("vendor/composer/installed.json"), "{}").unwrap();
     std::thread::sleep(std::time::Duration::from_millis(20));
     std::fs::write(d.join("composer.lock"), "{}").unwrap();
-    let ids: Vec<&str> = check_files(&d).iter().map(|f| f.id).collect();
+    let ids: Vec<&str> = check_files(&d, &HashSet::new()).iter().map(|f| f.id).collect();
     assert_eq!(ids, vec!["env_keys", "app_key", "composer_stale", "storage_link"]);
+    let kova: HashSet<String> = ["APP_DEBUG".to_string()].into_iter().collect();
+    assert!(!check_files(&d, &kova).iter().any(|f| f.id == "env_keys"), "key sudah di env Default Kova");
     let _ = std::fs::remove_dir_all(&d);
 }
 
@@ -70,14 +72,14 @@ fn node_findings_follow_the_lockfile() {
     let d = tmp("node");
     std::fs::write(d.join("package.json"), "{}").unwrap();
     std::fs::write(d.join("pnpm-lock.yaml"), "").unwrap();
-    let f = check_files(&d);
+    let f = check_files(&d, &HashSet::new());
     assert_eq!(f[0].id, "node_missing");
     assert_eq!(f[0].fix.as_ref().unwrap().label, "Run pnpm install");
     std::fs::create_dir_all(d.join("node_modules")).unwrap();
     std::fs::write(d.join("node_modules/.modules.yaml"), "").unwrap();
-    assert!(check_files(&d).is_empty(), "baru diinstal: tidak ada temuan");
+    assert!(check_files(&d, &HashSet::new()).is_empty(), "baru diinstal: tidak ada temuan");
     std::thread::sleep(std::time::Duration::from_millis(20));
     std::fs::write(d.join("pnpm-lock.yaml"), "x").unwrap();
-    assert_eq!(check_files(&d)[0].id, "node_stale");
+    assert_eq!(check_files(&d, &HashSet::new())[0].id, "node_stale");
     let _ = std::fs::remove_dir_all(&d);
 }

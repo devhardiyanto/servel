@@ -8,10 +8,11 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiToggle from '@/components/ui/UiToggle.vue'
 import { useConfig } from '@/composables/useConfig'
 import { useToast } from '@/composables/useToast'
+import { addMissingEnv } from '@/utils/envMerge'
 import type { Project } from '@/types/mise'
 
 const props = defineProps<{ project: Project }>()
-const emit = defineEmits<{ logs: [] }>()
+const emit = defineEmits<{ logs: []; environment: [] }>()
 const toast = useToast()
 
 interface Finding {
@@ -115,13 +116,23 @@ async function toggleWatch(): Promise<void> {
   }
 }
 
+// Key dari .env.example masuk ke env Default Kova (tab Environment); nilai yang
+// sudah ada di Default tidak ditimpa. File .env tidak diubah.
+async function addMissingKeys(): Promise<void> {
+  const add = await invoke<[string, string][]>('doctor_env_missing', { projectId: props.project.id })
+  const { env, added: n } = addMissingEnv(props.project.env, add)
+  if (!n) { toast.show('Nothing to add.'); return }
+  await updateProject(props.project.id, { env })
+  toast.show(`Added ${n} key${n === 1 ? '' : 's'} to the Default environment.`, { action: { label: 'Show', run: () => emit('environment') }, timed: true })
+}
+
 async function runFix(f: Finding): Promise<void> {
   if (!f.fix) return
   fixing.value = f.fix.id
   error.value = ''
   try {
-    const msg = await invoke<string>('doctor_fix', { projectId: props.project.id, fixId: f.fix.id })
-    toast.show(msg)
+    if (f.fix.id === 'env_keys') await addMissingKeys()
+    else toast.show(await invoke<string>('doctor_fix', { projectId: props.project.id, fixId: f.fix.id }))
   } catch (e) {
     error.value = String(e)
   } finally {

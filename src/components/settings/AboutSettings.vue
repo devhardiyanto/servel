@@ -24,6 +24,9 @@ const {
   canInstall,
   phase: updatePhase,
   bannerVisible: updateBannerVisible,
+  bannerHidden: updateHidden,
+  installPercent: updatePercent,
+  showBanner: showUpdatePanel,
   installOnQuit,
   check: checkUpdate,
   download: downloadUpdate,
@@ -74,7 +77,11 @@ async function openDataDir(): Promise<void> {
 
     <p v-if="updateBannerVisible" class="update-progress-note">
       {{ updatePhase === 'ready' ? `Kova ${latestVersion} is ready to install.` : `Kova ${latestVersion} is available.` }}
-      Use the banner at the top of the window.
+      Use the update panel in the lower right corner.
+    </p>
+    <p v-else-if="updateHidden && updatePhase === 'downloading'" class="update-progress-note">
+      Downloading Kova {{ latestVersion }}{{ updatePercent !== null ? ` · ${updatePercent}%` : '' }}.
+      <UiButton variant="quiet" @click="showUpdatePanel">Show progress</UiButton>
     </p>
     <div v-else-if="updateAvailable" class="update-banner">
       <span class="ub-text">{{ updatePhase === 'ready' ? 'Ready to install' : 'New version available' }}: <strong>v{{ latestVersion }}</strong></span>

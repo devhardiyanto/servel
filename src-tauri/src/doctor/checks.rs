@@ -78,7 +78,8 @@ pub fn is_laravel(dir: &Path) -> bool {
 }
 
 /// Pemeriksaan yang hanya membaca file.
-pub fn check_files(dir: &Path) -> Vec<Finding> {
+/// `kova_env` = key yang sudah ada di environment Default project di Kova.
+pub fn check_files(dir: &Path, kova_env: &HashSet<String>) -> Vec<Finding> {
     let mut out = vec![];
     let laravel = is_laravel(dir);
     let example = std::fs::read_to_string(dir.join(".env.example")).ok();
@@ -92,8 +93,7 @@ pub fn check_files(dir: &Path) -> Vec<Finding> {
             fix: fix("env_copy", "Create .env from .env.example"),
         }),
         (Some(ex), Some(e)) => {
-            let have: HashSet<String> = env_keys(e).into_iter().collect();
-            let missing: Vec<String> = env_keys(ex).into_iter().filter(|k| !have.contains(k)).collect();
+            let missing: Vec<String> = missing_from_example(e, ex, kova_env).into_iter().map(|(k, _)| k).collect();
             if !missing.is_empty() {
                 let shown = missing.iter().take(8).cloned().collect::<Vec<_>>().join(", ");
                 let more = if missing.len() > 8 { format!(" and {} more", missing.len() - 8) } else { String::new() };
@@ -101,8 +101,8 @@ pub fn check_files(dir: &Path) -> Vec<Finding> {
                     id: "env_keys",
                     severity: "warn",
                     title: format!("{} key{} from .env.example missing in .env", missing.len(), if missing.len() == 1 { "" } else { "s" }),
-                    detail: format!("{}{}. Adding them copies the example values to the end of .env.", shown, more),
-                    fix: fix("env_keys", "Add missing keys"),
+                    detail: format!("{}{}. Adding them puts the example values in this project's Default environment in Kova. The .env file is not changed.", shown, more),
+                    fix: fix("env_keys", "Add to Default environment"),
                 });
             }
         }
@@ -184,29 +184,16 @@ pub fn pending_migrations(output: &str) -> usize {
     output.lines().filter(|l| l.trim_end().ends_with("Pending")).count()
 }
 
-/// Tambah kunci yang hilang (dengan nilai contoh) di akhir .env.
-pub fn append_missing(env: &str, example: &str) -> (String, usize) {
+/// Key `.env.example` yang tidak ada di `.env` maupun di env Default Kova,
+/// beserta nilai contohnya (kutip dibuang), dalam urutan file contoh.
+pub fn missing_from_example(env: &str, example: &str, kova_env: &HashSet<String>) -> Vec<(String, String)> {
     let have: HashSet<String> = env_keys(env).into_iter().collect();
-    let add: Vec<String> = example
-        .lines()
-        .map(str::trim)
-        .filter(|l| !l.starts_with('#'))
-        .filter_map(|l| {
-            let (k, _) = l.strip_prefix("export ").unwrap_or(l).split_once('=')?;
-            (!k.trim().is_empty() && !have.contains(k.trim())).then(|| l.to_string())
+    env_keys(example)
+        .into_iter()
+        .filter(|k| !have.contains(k) && !kova_env.contains(k))
+        .map(|k| {
+            let v = env_value(example, &k).unwrap_or_default();
+            (k, v)
         })
-        .collect();
-    if add.is_empty() {
-        return (env.to_string(), 0);
-    }
-    let mut s = env.to_string();
-    if !s.is_empty() && !s.ends_with('\n') {
-        s.push('\n');
-    }
-    s.push_str("\n# Added by Kova from .env.example\n");
-    for l in &add {
-        s.push_str(l);
-        s.push('\n');
-    }
-    (s, add.len())
+        .collect()
 }

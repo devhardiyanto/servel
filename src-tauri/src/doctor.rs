@@ -173,7 +173,8 @@ pub async fn doctor_check(app: AppHandle, project_id: String) -> Result<Report, 
         return Ok(Report { unsupported: Some(u), findings: vec![], migrations_note: None, busy });
     }
     let dir = PathBuf::from(&site.path);
-    let mut findings = check_files(&dir);
+    let kova_env: HashSet<String> = site.env.keys().cloned().collect();
+    let mut findings = check_files(&dir, &kova_env);
     // Windows: Defender memindai folder ini (memperlambat install dan dev server).
     if crate::defender::realtime().await == Some(true) && !crate::defender::is_excluded(&app, &site.path) {
         findings.push(Finding {
@@ -229,6 +230,18 @@ pub async fn doctor_check(app: AppHandle, project_id: String) -> Result<Report, 
     Ok(Report { unsupported: None, findings, migrations_note, busy })
 }
 
+/// Key `.env.example` yang belum ada di `.env` maupun env Default, dengan nilai
+/// contohnya. Jendela utama menyimpannya ke env Default lewat config.
+#[tauri::command]
+pub async fn doctor_env_missing(app: AppHandle, project_id: String) -> Result<Vec<(String, String)>, String> {
+    let site = find_project(&app, &project_id)?;
+    let dir = Path::new(&site.path);
+    let example = std::fs::read_to_string(dir.join(".env.example")).map_err(|e| format!("Could not read .env.example: {}", e))?;
+    let env = std::fs::read_to_string(dir.join(".env")).unwrap_or_default();
+    let kova_env: HashSet<String> = site.env.keys().cloned().collect();
+    Ok(missing_from_example(&env, &example, &kova_env))
+}
+
 /// Jalankan satu perbaikan. Hanya dari klik pengguna.
 #[tauri::command]
 pub async fn doctor_fix(app: AppHandle, project_id: String, fix_id: String) -> Result<String, String> {
@@ -262,16 +275,6 @@ async fn apply(app: &AppHandle, site: &Project, fix_id: &str) -> Result<String, 
             }
             std::fs::copy(dir.join(".env.example"), &dest).map_err(|e| format!("Could not create .env: {}", e))?;
             Ok("Created .env from .env.example.".into())
-        }
-        "env_keys" => {
-            let env = std::fs::read_to_string(dir.join(".env")).map_err(|e| format!("Could not read .env: {}", e))?;
-            let example = std::fs::read_to_string(dir.join(".env.example")).map_err(|e| format!("Could not read .env.example: {}", e))?;
-            let (text, n) = append_missing(&env, &example);
-            if n == 0 {
-                return Ok("Nothing to add.".into());
-            }
-            std::fs::write(dir.join(".env"), text).map_err(|e| format!("Could not write .env: {}", e))?;
-            Ok(format!("Added {} key{} to .env.", n, if n == 1 { "" } else { "s" }))
         }
         "key_generate" => run(app, site, "php", &["artisan", "key:generate", "--no-interaction"]).await.map(|_| "Generated APP_KEY.".into()),
         "composer_install" => run(app, site, "composer", &["install", "--no-interaction"]).await.map(|_| "composer install finished.".into()),
