@@ -14,7 +14,7 @@ import {
 import { colorCss, connectionUrl, isRemote, kindLabel } from '../connections'
 import {
   closeTab, confirm, connect, copyText, db, disconnect, editConnection, live, loadChildren, loadConnections, nodeId, openConnectionTab,
-  duplicate, remove, openTab, openFindData, openDatabaseTool, openDiagram, openMongoCollection, openObjectTab, openQueryTab, openStructure, openTable, refreshConnection, requestUnlock, tableRefFrom, tableTabId, tabCommands, toast, withWriteLock, writesLocked,
+  duplicate, remove, openTab, openFindData, openDatabaseTool, openDiagram, openMongoCollection, openRedisDatabase, openObjectTab, openQueryTab, openStructure, openTable, refreshConnection, requestUnlock, tableRefFrom, tableTabId, tabCommands, toast, withWriteLock, writesLocked,
 } from '../store'
 import { showMain } from '@/editor/api'
 import { useConnectionRows, type Row } from './useConnectionRows'
@@ -68,6 +68,10 @@ async function activate(r: Extract<Row, { type: 'conn' | 'node' }>, how: 'click'
   }
   if (n.kind === 'table' || n.kind === 'view') {
     if (how !== 'click') openTable(r.conn.id, tableRefFrom(n))
+    return
+  }
+  if (n.kind === 'database' && r.conn.kind === 'redis') {
+    openRedisDatabase(r.conn.id, n.path[0])
     return
   }
   if (n.kind === 'database' || n.kind === 'schema') {
@@ -128,6 +132,10 @@ function openMenu(r: Extract<Row, { type: 'conn' | 'node' }>, x: number, y: numb
   else if (r.node.kind === 'collection') menu.value = { x, y, label: r.node.name, items: [
     { label: 'Open collection', run: () => openMongoCollection(r.conn.id, r.node.path) },
   ] }
+  else if (r.node.kind === 'database' && r.conn.kind === 'redis') menu.value = { x, y, label: r.node.name, items: [
+    { label: 'Open database', run: () => openRedisDatabase(r.conn.id, r.node.path[0]) },
+    { label: 'Refresh', keys: 'F5', run: () => loadChildren(r.conn.id, [], true) },
+  ] }
   else if (r.node.kind === 'database') {
     const items: MenuItem[] = [
       { label: 'Find data…', keys: 'Ctrl Shift F', run: () => openFindData(r.conn.id, r.node.path[0]) },
@@ -151,7 +159,7 @@ function connMenu(c: Connection): MenuItem[] {
   const on = live(c.id).status === 'connected'
   const items: MenuItem[] = [
     on
-      ? { label: 'Refresh', keys: 'F5', run: () => c.kind === 'redis' ? tabCommands.get(`c:${c.id}`)?.refresh?.() : refreshConnection(c.id) }
+      ? { label: 'Refresh', keys: 'F5', run: () => { if (c.kind === 'redis') tabCommands.get(`c:${c.id}`)?.refresh?.(); void refreshConnection(c.id) } }
       : { label: 'Connect', run: () => { db.expanded[nodeId(c.id, [])] = true; openConnectionTab(c.id); void connect(c.id) } },
     { label: 'Disconnect', disabled: !on, run: () => disconnect(c.id) },
     { label: '', sep: true },
@@ -328,7 +336,7 @@ defineExpose({
         <div
           v-else-if="r.type === 'node'" class="kdt-n" role="treeitem" :data-id="r.id" :aria-level="r.level"
           :aria-expanded="r.node.hasChildren ? r.expanded : undefined" :aria-selected="db.selected === r.id" :tabindex="focusId === r.id ? 0 : -1"
-          :title="r.node.name" :class="{ sel: db.selected === r.id, mu: r.node.kind === 'group' && r.node.detail === '0' }" :style="{ paddingLeft: 8 + (r.level - 1) * 14 + 'px' }"
+          :title="r.node.name" :class="{ sel: db.selected === r.id, mu: (r.node.kind === 'group' || r.conn.kind === 'redis') && r.node.detail === '0' }" :style="{ paddingLeft: 8 + (r.level - 1) * 14 + 'px' }"
           @click="activate(r, 'click')" @dblclick="activate(r, 'dbl')" @keydown="onKey($event, r)" @contextmenu="onContext($event, r)"
         >
           <span v-if="r.node.hasChildren" class="tw" :class="{ open: r.expanded }" @click.stop="toggle(r)"><Icon name="chev" /></span>

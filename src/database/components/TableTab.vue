@@ -5,6 +5,8 @@
 import { computed, nextTick, onActivated, onMounted, ref, watch } from 'vue'
 import ContextMenu, { type MenuItem } from '@/editor/ContextMenu.vue'
 import TableSearch from './TableSearch.vue'
+import ColumnFilter from './ColumnFilter.vue'
+import { columnStorageKey } from '../columnFilter'
 import { searchType } from '../tableSearch'
 import DataGrid, { type RowRef } from './DataGrid.vue'
 import CellViewer from './CellViewer.vue'
@@ -264,6 +266,7 @@ function onEsc(e: KeyboardEvent): void {
         <input v-model="orderText" type="text" spellcheck="false" aria-label="ORDER BY" placeholder="id DESC" :aria-invalid="!!orderError" @keydown.enter.prevent="applyWhere" />
       </label>
       <button type="button" class="kd-btn sm" title="Run again (F5)" @click="tab.embedded ? load() : applyWhere"><Icon name="refresh" />Refresh</button>
+      <ColumnFilter v-model="hidden" :columns="columns" :storage-key="columnStorageKey(connId, table)" />
       <span class="kd-sp"></span>
       <button type="button" class="kd-btn sm quiet" :disabled="readOnly || !page" :title="locked ? 'Writes are locked on production' : readOnlyReason ?? 'Add a row'" @click="addRow"><Icon name="plus" />Row</button>
       <button type="button" class="kd-btn sm quiet" :disabled="readOnly || !page" :title="locked ? 'Writes are locked on production' : 'Mark selected rows for delete (Delete)'" @click="deleteRows"><Icon name="trash" />Delete</button>

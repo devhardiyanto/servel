@@ -46,8 +46,14 @@ pub struct DbState {
 
 impl DbState {
     async fn evict(&self, id: &str) {
-        let s = self.sessions.lock().await.remove(id);
-        if let Some(s) = s {
+        // Sesi database Redis turunan (`<id>#db<N>`) ikut ditutup.
+        let derived = format!("{id}{}", super::redis_databases::SEP);
+        let removed: Vec<_> = {
+            let mut m = self.sessions.lock().await;
+            let keys: Vec<String> = m.keys().filter(|k| *k == id || k.starts_with(&derived)).cloned().collect();
+            keys.into_iter().filter_map(|k| m.remove(&k)).collect()
+        };
+        for s in removed {
             s.close().await;
         }
     }
@@ -76,14 +82,16 @@ fn check_write(app: &AppHandle, state: &DbState, id: &str) -> DbResult<()> {
         }
         return Ok(());
     }
-    state.locks.check_write(id, conn.production)
+    // Database Redis turunan memakai kunci production koneksi asalnya.
+    state.locks.check_write(super::redis_databases::split(id).0, conn.production)
 }
 
 async fn open_target(app: &AppHandle, conn: Connection, steps: &mut Vec<TestStep>, trust: Option<SshHost>) -> DbResult<Session> {
     if conn.source == Source::Linked {
         let mut linked = env_commands::linked(&projects(app), conn.clone())?;
-        // A PostgreSQL query can explicitly select another database.
-        if conn.kind == DbKind::Postgres {
+        // A PostgreSQL query can explicitly select another database, and a
+        // Redis tab can open another numbered database (`<id>#db<N>`).
+        if conn.kind == DbKind::Postgres || super::redis_databases::split(&conn.id).1.is_some() {
             linked.target.conn.database = conn.database;
         }
         env_commands::credentials(app, &mut linked.target, Secrets::default()).await?;
@@ -129,6 +137,15 @@ fn resolve(app: &AppHandle, id: &str) -> DbResult<Connection> {
         }
         return Ok(current);
     }
+    if let (base, Some(n)) = super::redis_databases::split(id) {
+        let mut c = resolve(app, base)?;
+        if c.kind != DbKind::Redis {
+            return Err(not_found());
+        }
+        c.id = id.into();
+        c.database = n.to_string();
+        return Ok(c);
+    }
     let c = saved(app)?.into_iter().find(|c| c.id == id).ok_or_else(not_found)?;
     if c.source == Source::Linked {
         return Ok(env_commands::linked(&projects(app), c)?.target.conn);
@@ -148,7 +165,7 @@ async fn target(app: &AppHandle, conn: Connection) -> DbResult<Target> {
         app.state::<DbState>().project_tabs.lock().map_err(super::query::io)?
             .get(&conn.id).map(|t| t.linked_id.clone()).ok_or_else(not_found)?
     } else {
-        conn.id.clone()
+        super::redis_databases::split(&conn.id).0.to_string()
     };
     let want_pw = conn.has_password;
     let want_ssh = conn.tunnel.as_ref().is_some_and(|t| t.has_secret);

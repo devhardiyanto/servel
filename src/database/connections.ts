@@ -60,7 +60,7 @@ export function isBrowsable(kind: DbKind): boolean {
 }
 
 export function hasObjectTree(kind: DbKind): boolean {
-  return isBrowsable(kind) || kind === 'mongodb'
+  return isBrowsable(kind) || kind === 'mongodb' || kind === 'redis'
 }
 
 export const COLORS = ['green', 'blue', 'violet', 'amber', 'red', 'grey'] as const

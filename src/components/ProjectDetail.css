@@ -24,6 +24,7 @@
   margin: auto -16px -16px;
   padding: 12px 16px;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   border-top: 1px solid var(--border);
   background: var(--surface);
@@ -38,7 +39,9 @@
 .pd-out { padding: var(--space-2) var(--space-3); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); }
 .pd-env-actions { display: flex; gap: var(--space-2); align-items: center; justify-content: flex-end; }
 .pd-env-actions .pd-dim { margin-right: auto; }
-@container pd (max-width: 400px) {
+/* Lima tombol berlabel butuh sekitar 640 px; di bawahnya hanya ikon
+   (label tetap terbaca pembaca layar dan tooltip). */
+@container pd (max-width: 640px) {
   .pd-open-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 }
 .pd-containers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }

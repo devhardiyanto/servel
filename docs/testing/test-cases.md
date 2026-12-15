@@ -47,6 +47,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | BHU · Pengaturan koneksi | 8 | 0 | 0 | v3.39.2 |
 | UX · Kova utama dan regresi | 10 | 0 | 0 | v3.39.3 |
 | UX · Pemulihan dan konsistensi | 11 | 0 | 0 | v3.39.4 |
+| UX · Panel sempit, Routes, grid dan Redis | 5 | 0 | 0 | v3.39.5 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -772,6 +773,18 @@ Gunakan project sementara acme-shop (Laravel) dengan profil berisi MySQL. Untuk 
 | TC-UX19 | Klik Open di Projects lalu segera klik acme-shop di tray. Klik Cancel di tray. Tutup popup di tengah penantian. | Tidak ada start atau browser ganda. Cancel dari tray menghentikan penantian di jendela utama. Tidak ada pemberitahuan ganda. | ⬜ | ⬜ | | mock: klaim dan Cancel |
 | TC-UX20 | Laravel log: file 18 MB, file tepat 5.000 baris, file kosong, file dihapus, file tanpa izin baca, Retry, Older days lalu Today. Coba juga link kova:// ke file di luar project. | "Lines read: Latest 5,000 · 18.0 MB file" beserta alasan. Tepat 5.000 baris = tidak dipotong. Kosong = "No log entries yet". Tidak terbaca = "Unable to read log · Permission denied" dengan Retry. Older days membuka hari lain, Today kembali. Link di luar project ditolak. Protokol macOS: UAT terpisah. | ⬜ | ⬜ | | mock: cargo test laravel_log |
 | TC-UX21 | Di tab Database project tanpa koneksi, klik Add connection manually…, pilih MySQL, isi host, user dan password lalu Save and connect. Edit lagi dari tab yang sama. Di Kova Database buat koneksi manual lain dan pilih Project. Ubah Project ke None. | Koneksi muncul di pilihan Connection project dan di kelompok project pada pohon. Password tersimpan di keyring dan tidak terbaca kembali. Edit membuka form manual, bukan pemetaan env. Project None melepas tautannya. | ⬜ | ⬜ | | mock: cargo test db::store, vitest |
+
+## UX · Panel sempit, Routes, grid dan Redis (v3.39.5)
+
+Gunakan jendela Kova selebar 1100 px dan 900 px. Untuk Redis, gunakan server lokal dengan key di db0 dan db2.
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-UX22 | Pilih project, lebarkan dan sempitkan panel detail dari 380 sampai 700 px. Buka Overview, Environment, Routes dan Database. | Panel tidak pernah tergulir ke samping. Tombol bawah menjadi ikon di bawah 640 px dan tetap bisa dipakai dengan keyboard. Header Projects tidak terpotong. | ⬜ | ⬜ | | |
+| TC-UX23 | Buka tab Routes di project Laravel dengan route bernama panjang dan middleware banyak. Buka satu route lalu tutup. | Setiap route dua baris tanpa teks terpecah per huruf. Tooltip menampilkan teks lengkap. Detail berisi action, name, middleware dan tombol yang sama seperti sebelumnya. | ⬜ | ⬜ | | |
+| TC-UX24 | Di Kova Database buka tabel lebar tanpa primary key. Gulir ke samping, pilih baris, tambah baris, tandai hapus. | Nomor baris selalu terbaca di semua jenis baris dan tidak tertembus angka dari kolom lain. | ⬜ | ⬜ | | mock: Playwright statis |
+| TC-UX25 | Sambungkan koneksi Redis. Buka db0 dan db2 dari pohon, hapus satu key di db2 pada koneksi production setelah membuka kunci. Ulangi pada Redis yang menolak CONFIG. | Pohon menampilkan db0 sampai db15 dengan jumlah key. Tiap DB terbuka di tab sendiri dan hanya berisi key DB itu. Kunci production berlaku sama. Tanpa CONFIG tetap 16 DB. | ⬜ | ⬜ | | mock: cargo test redis_databases |
+| TC-UX26 | Di tabel dengan banyak kolom, buka Columns, ketik `_at`, klik Hide matching, lalu tutup dan buka lagi tab itu. Coba sembunyikan semua kolom. | Kolom yang cocok tersembunyi dan pilihan bertahan setelah tab dibuka lagi. Minimal satu kolom tetap tampil. Edit sel tetap bekerja. | ⬜ | ⬜ | | mock: vitest columnFilter |
 
 ## W · Khusus Windows
 

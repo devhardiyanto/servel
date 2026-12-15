@@ -161,71 +161,59 @@ function methodClass(m: string): string {
       <EmptyState v-if="!all.length" title="No routes" icon="lines">
         route:list found no routes in this project. Add one in routes/web.php, then refresh.
       </EmptyState>
-      <div v-else class="rp-wrap">
-        <table class="rp-table">
-          <caption class="rp-sr">Routes of {{ project.name }}. {{ countText }}</caption>
-          <thead>
-            <tr>
-              <th scope="col">Method</th>
-              <th scope="col">URI</th>
-              <th scope="col">Name</th>
-              <th scope="col">Action</th>
-              <th scope="col">Middleware</th>
-            </tr>
-          </thead>
-          <tbody>
-            <template v-for="r in rows" :key="rowKey(r)">
-              <tr :class="{ 'rp-sel': selected && rowKey(selected) === rowKey(r), 'rp-pkg': r.package }">
-                <td class="rp-methods"><span v-for="m in r.methods" :key="m" :class="methodClass(m)">{{ m }}</span></td>
-                <td class="rp-uri">
-                  <button
-                    type="button"
-                    class="rp-link"
-                    :aria-expanded="!!selected && rowKey(selected) === rowKey(r)"
-                    :aria-label="`${r.methods.join(' ')} ${r.uri}, show actions`"
-                    @click="select(r)"
-                  ><template v-if="r.domain">{{ r.domain }}</template>{{ r.uri }}</button>
-                </td>
-                <td class="rp-mono rp-faint">{{ r.name ?? '' }}</td>
-                <td class="rp-mono">{{ shortAction(r.action) }}</td>
-                <td class="rp-mono rp-faint">{{ r.middleware.join(', ') }}</td>
-              </tr>
-              <tr v-if="selected && rowKey(selected) === rowKey(r)" class="rp-detail">
-                <td colspan="5">
-                  <div class="rp-detail-body">
-                    <p v-if="source" class="rp-dim">
-                      <code>{{ relPath(source.path) }}<template v-if="source.line">:{{ source.line }}</template></code>
-                      <template v-if="!source.found"> · the method is not in this file (a trait or parent class); Kova opens the class.</template>
-                    </p>
-                    <p v-else-if="sourceError" class="rp-dim">{{ sourceError }}</p>
-                    <p v-else-if="!hasController(r.action)" class="rp-dim">This route is a closure in a routes file.</p>
-                    <div v-if="isGet(r) && selectedParams.length" class="rp-params">
-                      <UiInput
-                        v-for="name in selectedParams"
-                        :key="name"
-                        v-model="params[name]"
-                        :label="name.replace(/\?$/, '') + (name.endsWith('?') ? ' (optional)' : '')"
-                        :placeholder="name.endsWith('?') ? '' : '1'"
-                        mono
-                        width="140px"
-                      />
-                    </div>
-                    <div class="rp-row">
-                      <UiButton v-if="hasController(r.action)" variant="accent" :disabled="!source" @click="openController">Open controller</UiButton>
-                      <template v-if="isGet(r)">
-                        <UiButton :disabled="!selectedUrl" @click="openUrl">Open {{ filledUri ?? r.uri }}</UiButton>
-                        <UiButton variant="quiet" :disabled="!selectedUrl" @click="copyUrl">Copy URL</UiButton>
-                        <span v-if="!selectedUrl" class="rp-dim">Fill in the parameters to open this URL.</span>
-                      </template>
-                    </div>
-                  </div>
-                </td>
-              </tr>
-            </template>
-            <tr v-if="!rows.length"><td colspan="5" class="rp-dim">No route matches these filters.</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <ul v-else class="rp-list" :aria-label="`Routes of ${project.name}. ${countText}`">
+        <li
+          v-for="r in rows"
+          :key="rowKey(r)"
+          class="rp-item"
+          :class="{ 'rp-sel': selected && rowKey(selected) === rowKey(r), 'rp-pkg': r.package }"
+        >
+          <button
+            type="button"
+            class="rp-head"
+            :aria-expanded="!!selected && rowKey(selected) === rowKey(r)"
+            :aria-label="`${r.methods.join(' ')} ${r.uri}, show actions`"
+            @click="select(r)"
+          >
+            <span class="rp-methods"><span v-for="m in r.methods" :key="m" :class="methodClass(m)">{{ m }}</span></span>
+            <span class="rp-uri"><template v-if="r.domain">{{ r.domain }}</template>{{ r.uri }}</span>
+            <span class="rp-meta">
+              <span v-if="r.name" class="rp-cut" :title="r.name">{{ r.name }}</span>
+              <span class="rp-cut rp-action" :title="r.action">{{ shortAction(r.action) }}</span>
+              <span v-if="r.middleware.length" class="rp-cut" :title="r.middleware.join(', ')">{{ r.middleware.join(', ') }}</span>
+            </span>
+          </button>
+          <div v-if="selected && rowKey(selected) === rowKey(r)" class="rp-detail-body">
+            <p class="rp-dim"><code>{{ r.action }}</code><template v-if="r.name"> · {{ r.name }}</template><template v-if="r.middleware.length"> · {{ r.middleware.join(', ') }}</template></p>
+            <p v-if="source" class="rp-dim">
+              <code>{{ relPath(source.path) }}<template v-if="source.line">:{{ source.line }}</template></code>
+              <template v-if="!source.found"> · the method is not in this file (a trait or parent class); Kova opens the class.</template>
+            </p>
+            <p v-else-if="sourceError" class="rp-dim">{{ sourceError }}</p>
+            <p v-else-if="!hasController(r.action)" class="rp-dim">This route is a closure in a routes file.</p>
+            <div v-if="isGet(r) && selectedParams.length" class="rp-params">
+              <UiInput
+                v-for="name in selectedParams"
+                :key="name"
+                v-model="params[name]"
+                :label="name.replace(/\?$/, '') + (name.endsWith('?') ? ' (optional)' : '')"
+                :placeholder="name.endsWith('?') ? '' : '1'"
+                mono
+                width="140px"
+              />
+            </div>
+            <div class="rp-row">
+              <UiButton v-if="hasController(r.action)" variant="accent" :disabled="!source" @click="openController">Open controller</UiButton>
+              <template v-if="isGet(r)">
+                <UiButton :disabled="!selectedUrl" @click="openUrl">Open {{ filledUri ?? r.uri }}</UiButton>
+                <UiButton variant="quiet" :disabled="!selectedUrl" @click="copyUrl">Copy URL</UiButton>
+                <span v-if="!selectedUrl" class="rp-dim">Fill in the parameters to open this URL.</span>
+              </template>
+            </div>
+          </div>
+        </li>
+        <li v-if="!rows.length" class="rp-dim rp-none">No route matches these filters.</li>
+      </ul>
       <p class="rp-foot" aria-live="polite">
         <span>{{ countText }}</span>
         <span class="rp-dim">From php artisan route:list --json · {{ clock(result.loadedAt) }}<template v-if="result.cached"> (unchanged since)</template></span>
@@ -247,26 +235,25 @@ function methodClass(m: string): string {
 .rp-spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--border-strong); border-top-color: var(--accent); animation: rp-rot 0.8s linear infinite; }
 @keyframes rp-rot { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .rp-spin { animation: none; } }
-.rp-wrap { overflow-x: auto; }
-.rp-table { width: 100%; border-collapse: collapse; font-size: var(--text-xs); }
-.rp-table th, .rp-table td { padding: 5px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
-.rp-table th { color: var(--muted); font-weight: 500; white-space: nowrap; }
-.rp-mono { font-family: var(--font-mono); overflow-wrap: anywhere; }
-.rp-faint { color: var(--muted); }
+.rp-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); min-width: 0; }
+.rp-item + .rp-item { border-top: 1px solid var(--border); }
+.rp-head { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px var(--space-2); align-items: baseline; padding: 6px 10px; border: 0; background: none; color: var(--text); font: inherit; font-size: var(--text-xs); text-align: left; cursor: pointer; }
+.rp-head:hover .rp-uri { color: var(--accent); }
+.rp-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .rp-methods { white-space: nowrap; }
 .rp-m { display: inline-block; font-family: var(--font-mono); font-size: 10px; font-weight: 600; padding: 1px 5px; border-radius: 3px; margin-right: 3px; background: var(--surface2, var(--bg-sunken)); color: var(--text); }
 .rp-m--get { color: var(--green); }
 .rp-m--post { color: var(--accent); }
 .rp-m--put, .rp-m--patch { color: var(--amber); }
 .rp-m--delete { color: var(--red); }
-.rp-uri { font-family: var(--font-mono); min-width: 160px; }
-.rp-link { border: 0; background: none; padding: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
-.rp-link:hover { color: var(--accent); text-decoration: underline; }
-.rp-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.rp-sel > td { background: var(--bg-sunken); }
+.rp-uri { font-family: var(--font-mono); overflow-wrap: anywhere; }
+.rp-meta { grid-column: 2; display: flex; gap: var(--space-3); min-width: 0; font-family: var(--font-mono); color: var(--muted); }
+.rp-cut { flex: 0 1 auto; max-width: 30%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-action { flex: 1 1 auto; max-width: none; color: var(--text); }
+.rp-none { padding: 8px 10px; }
+.rp-sel { background: var(--bg-sunken); }
 .rp-pkg .rp-uri { color: var(--muted); }
-.rp-detail > td { background: var(--bg-sunken); }
-.rp-detail-body { display: flex; flex-direction: column; gap: var(--space-2); padding: 4px 0; }
+.rp-detail-body { display: flex; flex-direction: column; gap: var(--space-2); padding: 4px 10px 10px; }
 .rp-params { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .rp-row { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 .rp-foot { margin: 0; display: flex; gap: var(--space-3); flex-wrap: wrap; font-size: var(--text-xs); }
