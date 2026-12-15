@@ -272,7 +272,7 @@ function dismissPortChange(): void {
 .sd-actions, .sd-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .sd-btns { justify-content: flex-end; }
 .sd-body { display: flex; flex-direction: column; gap: var(--space-4); font-size: var(--text-sm); }
-.sd-mono { font-family: var(--font-mono); font-size: var(--text-xs); }
+.sd-mono { font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; }
 .sd-note { margin: 0; color: var(--faint); font-size: var(--text-xs); }
 .sd-label { margin: 0; font-size: var(--text-xs); font-weight: 500; color: var(--muted); }
 .sd-fields { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0; }

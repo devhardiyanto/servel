@@ -167,6 +167,9 @@
 .svc-detail {
   flex-shrink: 0;
   max-width: 55%;
+  min-width: 0;
+  /* Sama dengan panel Projects: isi lebar tidak boleh menggeser panel ke samping. */
+  overflow-x: hidden;
   overflow-y: auto;
   padding: var(--space-5);
   background: var(--bg-sunken);
