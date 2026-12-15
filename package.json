@@ -1,7 +1,7 @@
 {
   "name": "servel",
   "private": true,
-  "version": "3.39.4",
+  "version": "3.39.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
