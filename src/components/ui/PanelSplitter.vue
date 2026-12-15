@@ -13,8 +13,10 @@ const props = withDefaults(
     controls: string
     label: string
     collapsible?: boolean
+    /** Letak panel yang diubah lebarnya terhadap pemisah. */
+    side?: 'left' | 'right'
   }>(),
-  { collapsible: true },
+  { collapsible: true, side: 'right' },
 )
 const emit = defineEmits<{ 'update:width': [value: number]; collapse: [] }>()
 
@@ -41,8 +43,9 @@ function onPointerDown(e: PointerEvent): void {
 
 function onPointerMove(e: PointerEvent): void {
   if (!dragging.value) return
-  // Panel ada di kanan: seret ke kiri = panel melebar.
-  const raw = startWidth - (e.clientX - startX)
+  // Panel kanan: seret ke kiri = melebar. Panel kiri: sebaliknya.
+  const dx = e.clientX - startX
+  const raw = props.side === 'left' ? startWidth + dx : startWidth - dx
   willCollapse.value = props.collapsible && raw < props.min - COLLAPSE_SLACK
   emit('update:width', clamp(raw))
 }
@@ -65,8 +68,10 @@ function onDoubleClick(): void {
 
 function onKey(e: KeyboardEvent): void {
   let next: number | null = null
-  if (e.key === 'ArrowLeft') next = props.width + STEP
-  else if (e.key === 'ArrowRight') next = props.width - STEP
+  const grow = props.side === 'left' ? 'ArrowRight' : 'ArrowLeft'
+  const shrink = props.side === 'left' ? 'ArrowLeft' : 'ArrowRight'
+  if (e.key === grow) next = props.width + STEP
+  else if (e.key === shrink) next = props.width - STEP
   else if (e.key === 'Home') next = props.max
   else if (e.key === 'End') next = props.min
   else if (e.key === 'Enter' && props.collapsible) {

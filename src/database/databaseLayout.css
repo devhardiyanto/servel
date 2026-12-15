@@ -1,4 +1,4 @@
-.da { height: 100%; display: grid; grid-template-columns: 44px 268px minmax(0, 1fr); grid-template-rows: 34px minmax(0, 1fr) 24px; color: var(--text); font: 400 13px/1.45 var(--font-sans); background: var(--bg); }
+.da { position: relative; height: 100%; display: grid; grid-template-columns: 44px var(--da-side, 268px) minmax(0, 1fr); grid-template-rows: 34px minmax(0, 1fr) 24px; color: var(--text); font: 400 13px/1.45 var(--font-sans); background: var(--bg); }
 .da-top { grid-column: 1 / 4; display: flex; align-items: center; gap: 8px; padding: 0 10px; min-width: 0; border-bottom: 1px solid var(--border); background: var(--surface); }
 .da-logo { flex: none; }
 .da-app { font-weight: 600; font-size: 12px; white-space: nowrap; }
@@ -32,7 +32,7 @@
 .da-toast-wrap { position: fixed; right: 16px; bottom: 36px; z-index: 60; }
 .da-toast { display: flex; align-items: center; gap: 10px; max-width: 520px; padding: 8px 8px 8px 12px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface2); box-shadow: var(--shadow-md); user-select: text; }
 @media (max-width: 900px) {
-  .da { grid-template-columns: 44px 220px minmax(0, 1fr); }
   .da-cc span:not(.kd-sp), .da-cc kbd { display: none; }
   .da-cc { width: 32px; padding: 0 8px; }
 }
+.da > .ps.da-split { position: absolute; top: 34px; bottom: 24px; left: calc(44px + var(--da-side, 268px) - 3px); margin: 0; }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import JsonView from './JsonView.vue'
 import { computed, ref, watch } from 'vue'
 import { asDbError, dbRedisConsole, dbRedisDelete, dbRedisExpiry, dbRedisScan, dbRedisValue,
   type RedisKey, type RedisKeyValue } from '../api'
@@ -160,8 +161,8 @@ tabCommands.set(props.tab.id, { running: () => writeBusy.value || consoleBusy.va
     <header class="dq-toolbar">
       <strong>Redis</strong><span class="kd-tag">db{{ database }}</span>
       <div class="kd-seg" aria-label="Redis view">
-        <button type="button" :aria-pressed="view === 'keys'" @click="view = 'keys'">Keys</button>
-        <button type="button" :aria-pressed="view === 'console'" @click="view = 'console'">Console</button>
+        <button type="button" :aria-pressed="view === 'keys'" title="Find keys with SCAN, open a value, change its TTL or delete selected keys" @click="view = 'keys'">Browse keys</button>
+        <button type="button" :aria-pressed="view === 'console'" title="Type one Redis command and see the reply, like redis-cli" @click="view = 'console'">Command console</button>
       </div>
     </header>
     <div v-if="conn?.production" class="dq-notice">Production connection. Writes require an unlock.</div>
@@ -223,7 +224,7 @@ tabCommands.set(props.tab.id, { running: () => writeBusy.value || consoleBusy.va
             <button type="button" class="kd-btn sm" :aria-pressed="format === 'table'" @click="format = 'table'">Table</button>
             <button type="button" class="kd-btn sm" :aria-pressed="format === 'json'" @click="format = 'json'">JSON</button>
           </div>
-          <pre v-if="detail.kind === 'string' || format === 'json'" class="nr-code">{{ print(detail.data) }}</pre>
+          <JsonView v-if="detail.kind === 'string' || format === 'json'" class="nr-code" :text="print(detail.data)" />
           <table v-else class="bd-grid">
             <thead><tr><th>{{ isPair ? pairLabels[0] : '#' }}</th><th>{{ isPair ? pairLabels[1] : 'Value' }}</th></tr></thead>
             <tbody><tr v-for="(row, i) in rows" :key="i">
@@ -235,10 +236,13 @@ tabCommands.set(props.tab.id, { running: () => writeBusy.value || consoleBusy.va
       </article>
     </div>
     <div v-else class="nr-console">
-      <div class="dq-toolbar"><strong>Command runner</strong><span class="kd-sp"></span>
+      <div class="dq-toolbar"><strong>Command console</strong><span class="kd-help">db{{ database }}</span><span class="kd-sp"></span>
         <button class="kd-btn sm quiet" type="button" :disabled="!history.length" @click="history = []">Clear output</button>
       </div>
-      <p v-if="!history.length" class="nr-empty">Run a Redis command, for example <code>SCAN 0 COUNT 100</code>.</p>
+      <div v-if="!history.length" class="nr-console-help">
+        <p>Type one Redis command and press Enter to see the reply, for example <code>SCAN 0 COUNT 100</code> or <code>HGETALL user:18:profile</code>.</p>
+        <p>Read commands run directly. Writes such as SET or EXPIRE follow the production lock. KEYS, DEL, FLUSHDB and server commands are refused; use Browse keys to find and delete keys.</p>
+      </div>
       <div v-else class="nr-output" aria-live="polite">
         <div v-for="(entry, index) in history" :key="index">
           <strong class="kd-mono">&gt; {{ entry.command }}</strong>

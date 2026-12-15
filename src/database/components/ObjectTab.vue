@@ -2,8 +2,9 @@
 // Ringkasan database atau schema (KD-O1): jumlah objek per grup dan daftar
 // tabel dengan perkiraan baris. Database tanpa tabel memberi langkah
 // berikutnya (KD-X2).
-import { computed, onActivated, onMounted, watch } from 'vue'
+import { computed, onActivated, onMounted, ref, watch } from 'vue'
 import ErrorState from './ErrorState.vue'
+import { columnMatches } from '../columnFilter'
 import Icon from './Icon.vue'
 import type { TreeNode } from '../api'
 import { connById, db, loadChildren, nodeId, openObjectTab, openTable, tableRefFrom, tabCommands } from '../store'
@@ -27,6 +28,11 @@ const tablesLoading = computed(() => {
   const g = tableGroup.value
   return !!g && !db.nodes[nodeId(props.connId, g.path)]?.items
 })
+
+// Filter nama tabel di daftar: aturan pencocokan sama dengan panel Columns.
+const filter = ref('')
+const filtering = computed(() => filter.value.trim() !== '')
+const shown = computed(() => tables.value.filter((t) => columnMatches(t.name, filter.value)))
 
 const summary = computed(() => groups.value.map((g) => `${g.detail ?? '?'} ${g.name.toLowerCase()}`).join(' · '))
 const empty = computed(() => !!st.value?.items && !schemas.value.length && !tablesLoading.value && !tables.value.length
@@ -53,6 +59,8 @@ onActivated(() => tabCommands.set(props.tabId, { refresh: () => void load(true) 
       <h2>{{ title }}</h2>
       <span class="kd-help">{{ summary }}</span>
       <span class="kd-sp"></span>
+      <input v-if="tables.length" v-model="filter" type="search" class="kd-input ot-filter" placeholder="Filter tables" aria-label="Filter tables by name"
+        @keydown.esc.stop="filter = ''" />
       <button type="button" class="kd-btn sm" title="Refresh (F5)" @click="load(true)"><Icon name="refresh" />Refresh</button>
     </div>
 
@@ -79,11 +87,14 @@ onActivated(() => tabCommands.set(props.tabId, { refresh: () => void load(true) 
           </tbody>
         </table>
       </div>
-      <div v-if="tables.length" class="kd-card ot-card">
+      <p v-if="tables.length" class="kd-help" role="status">
+        {{ filtering ? `${shown.length} of ${tables.length} tables match` : `${tables.length} tables` }}. Click a name to open its data; in the sidebar, Enter or double-click does the same.
+      </p>
+      <div v-if="tables.length && shown.length" class="kd-card ot-card">
         <table class="ot-t">
           <thead><tr><th>table</th><th>type</th><th class="r">rows</th></tr></thead>
           <tbody>
-            <tr v-for="t in tables" :key="t.name">
+            <tr v-for="t in shown" :key="t.name">
               <td><button type="button" class="ot-link" :title="`Open data of ${t.name}`" @click="openTable(connId, tableRefFrom(t))">{{ t.name }}</button></td>
               <td class="kd-faint">{{ t.kind }}</td>
               <td class="r">{{ t.detail ?? '' }}</td>
@@ -91,8 +102,8 @@ onActivated(() => tabCommands.set(props.tabId, { refresh: () => void load(true) 
           </tbody>
         </table>
       </div>
+      <p v-else-if="tables.length" class="kd-help">No table name contains "{{ filter }}". <button type="button" class="kd-btn sm quiet" @click="filter = ''">Clear filter</button></p>
       <p v-else-if="tablesLoading" class="kd-help kd-row"><span class="kd-spin" aria-hidden="true"></span>Loading tables…</p>
-      <p class="kd-help">Click a table name to open its data. In the sidebar, Enter or double-click does the same.</p>
     </template>
   </div>
 </template>
@@ -110,5 +121,6 @@ onActivated(() => tabCommands.set(props.tabId, { refresh: () => void load(true) 
 .ot-link { border: 0; background: none; padding: 0; color: var(--text); font: inherit; text-align: left; }
 .ot-link:hover { color: var(--accent); text-decoration: underline; }
 .ot-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ot-filter { width: 220px; }
 .ot-skel { display: flex; flex-direction: column; gap: 6px; }
 </style>

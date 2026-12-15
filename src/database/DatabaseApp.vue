@@ -25,7 +25,9 @@ import QueryFileRunner from './components/QueryFileRunner.vue'
 import { openSqlFile } from './queryFiles'
 import QueryTab from './components/QueryTab.vue'
 import DatabaseSettings from './components/DatabaseSettings.vue'
-import { shortcutIds, shortcutKey, shortcuts, type Shortcut } from './databaseShortcuts'
+import { FIXED_SHORTCUTS, shortcutIds, shortcutKey, shortcuts, type Shortcut } from './databaseShortcuts'
+import PanelSplitter from '@/components/ui/PanelSplitter.vue'
+import { usePanelWidth } from '@/composables/usePanelWidth'
 import { loadQueryPreferences, queryPreferences } from './queryState'
 import StructureTab from './components/StructureTab.vue'
 import DiagramTab from './components/DiagramTab.vue'
@@ -53,6 +55,8 @@ import { hitWhere, openHit, useObjectSearch } from './useSearch'
 
 const tree = ref<InstanceType<typeof ConnectionTree> | null>(null)
 const view = ref<'connections' | 'search' | 'history' | 'snippets'>('connections')
+const SIDE = { default: 268, min: 200, max: 560 }
+const side = usePanelWidth('database-sidebar', SIDE).width
 
 // --- Ctrl P: koneksi dan objek -------------------------------------------------
 const quickOpen = ref(false)
@@ -151,17 +155,10 @@ const MENUS: MenuDef[] = [
   { id: 'tools', label: 'Tools', mnemonic: 't', items: ['Tools: Find data…', 'Tools: Run SQL file…', 'Tools: Schema diff', 'Tools: Data compare', 'Tools: Data transfer', 'Tools: Database export'] },
   { id: 'help', label: 'Help', mnemonic: 'h', items: ['Help: Keyboard Shortcuts', 'Help: Show Kova Main Window'] },
 ]
-const fixedShortcuts: [string, string][] = [
-  ['Ctrl Shift F', 'Find data'], ['Ctrl F', 'Search table rows'], ['F3 / Shift F3', 'Next / previous match'],
-  ['Ctrl O', 'Open SQL file'], ['Ctrl N', 'New connection'], ['F5', 'Refresh the tab or the connection'],
-  ['Ctrl S', 'Save the SQL file or preview grid edits'], ['Ctrl W', 'Close tab'], ['Esc', 'Close a dialog or panel'],
-  ['Enter, F2', 'Edit the cell'], ['Space', 'Open the cell panel'], ['Delete', 'Mark selected rows for delete'],
-  ['Shift click header', 'Sort by more columns'], ['Shift F10', 'Context menu in the sidebar and grid header'], ['Alt, F10', 'Menu bar'],
-]
 
 const SHORTCUTS = computed(() => [
   ...shortcutIds.map((id) => [displayShortcut(id), shortcuts[id].label]),
-  ...fixedShortcuts,
+  ...FIXED_SHORTCUTS,
 ])
 
 function onKey(e: KeyboardEvent): void {
@@ -266,7 +263,7 @@ function unlockDone(ok: boolean): void {
 </script>
 
 <template>
-  <div class="da" :class="{ 'bs-light': queryPreferences.theme === 'light' }" :style="{ '--db-font-size': queryPreferences.fontSize + 'px' }">
+  <div class="da" :class="{ 'bs-light': queryPreferences.theme === 'light' }" :style="{ '--db-font-size': queryPreferences.fontSize + 'px', '--da-side': side + 'px' }">
     <header class="da-top">
       <svg class="da-logo" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
         <rect width="20" height="20" rx="5" fill="#262a32" />
@@ -299,6 +296,7 @@ function unlockDone(ok: boolean): void {
 
     <QuerySidebar v-if="view === 'history' || view === 'snippets'" :view="view" />
     <ConnectionTree v-else ref="tree" @new-connection="newConnection" @import-connections="importConnections" />
+    <PanelSplitter v-model:width="side" class="da-split" side="left" :collapsible="false" :min="SIDE.min" :max="SIDE.max" :default-width="SIDE.default" controls="da-side" label="Resize the sidebar" />
 
     <main class="da-main">
       <div class="da-tabs" role="tablist" aria-label="Open tabs">

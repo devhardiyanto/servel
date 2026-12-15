@@ -273,7 +273,7 @@ defineExpose({
 </script>
 
 <template>
-  <aside class="kdt" aria-label="Connections">
+  <aside id="da-side" class="kdt" aria-label="Connections">
     <div class="kdt-h">
       <span>Connections</span>
       <select v-model="mode" aria-label="Group connections">

@@ -2,6 +2,7 @@
 // Panel isi sel (KD-D3): nilai penuh dimuat dari backend untuk teks panjang
 // dan biner. JSON dirapikan, Hex untuk biner. Apply menampung perubahan
 // di grid seperti edit biasa (belum ditulis).
+import JsonView from './JsonView.vue'
 import { computed, ref, watch } from 'vue'
 import Icon from './Icon.vue'
 import { asDbError, dbCell, type CellValue, type Column, type DbError, type TableRef } from '../api'
@@ -93,6 +94,7 @@ function apply(): void {
         v-else-if="canEdit && mode === 'text'" v-model="draft" class="cv-ta" spellcheck="false" :aria-label="`Value of ${column.name}`"
         @keydown.esc.stop="emit('close')" @keydown.ctrl.enter.prevent="apply"
       ></textarea>
+      <JsonView v-else-if="mode === 'json'" class="kd-pre" :text="shown" empty="(empty string)" />
       <pre v-else class="kd-pre">{{ shown || '(empty string)' }}</pre>
     </div>
     <div class="cv-f">

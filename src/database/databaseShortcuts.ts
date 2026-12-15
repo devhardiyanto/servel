@@ -21,3 +21,12 @@ export function shortcutError(id: Shortcut, key: string, bindings: Record<string
   const conflict = shortcutIds.find((other) => other !== id && shortcutKey(other, bindings) === key)
   return conflict ? `Already assigned to ${shortcuts[conflict].label}.` : ''
 }
+
+/** Pintasan tetap (tidak bisa diubah) untuk daftar Keyboard shortcuts. */
+export const FIXED_SHORTCUTS: [string, string][] = [
+  ['Ctrl Shift F', 'Find data'], ['Ctrl F', 'Search table rows'], ['F3 / Shift F3', 'Next / previous match'],
+  ['Ctrl O', 'Open SQL file'], ['Ctrl N', 'New connection'], ['F5', 'Refresh the tab or the connection'],
+  ['Ctrl S', 'Save the SQL file or preview grid edits'], ['Ctrl W', 'Close tab'], ['Esc', 'Close a dialog or panel'],
+  ['Enter, F2', 'Edit the cell'], ['Space', 'Open the cell panel'], ['Delete', 'Mark selected rows for delete'],
+  ['Shift click header', 'Sort by more columns'], ['Shift F10', 'Context menu in the sidebar and grid header'], ['Alt, F10', 'Menu bar'],
+]
