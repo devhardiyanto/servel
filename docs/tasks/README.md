@@ -28,8 +28,9 @@ Setiap versi mengikuti checklist masing-masing, batas 400 baris, pengujian dan d
 | v3.39.3 | Kova utama · status dan hasil operasi | [UX-01 sampai UX-07](refactor-400.md#setelah-refaktor) | [catatan rilis](../releases/v3.39.3.md) | P0 |
 | v3.39.4 | Kova utama · pemulihan dan konsistensi | [UX-08 sampai UX-12](v3.39.4-recovery.md) | selesai | v3.39.3 |
 | v3.39.5 | Patch: panel sempit, Routes, grid, Redis, Columns | [catatan rilis](../releases/v3.39.5.md) | selesai | v3.39.4 |
-| v3.39.6 | Patch: warna dari token, komentar ringkas | [catatan rilis](../releases/v3.39.6.md) | dikerjakan | v3.39.5 |
-| v3.40.0 | BE · Kova Editor: Source Control | [v3.40-BE-source-control.md](v3.40-BE-source-control.md) | menunggu | v3.39.6 |
+| v3.39.6 | Patch: warna dari token, komentar ringkas | [catatan rilis](../releases/v3.39.6.md) | selesai | v3.39.5 |
+| v3.39.7 | Patch: env health check, tab Database, Kova Database, progres update | [catatan rilis](../releases/v3.39.7.md) | dikerjakan | v3.39.6 |
+| v3.40.0 | BE · Kova Editor: Source Control | [v3.40-BE-source-control.md](v3.40-BE-source-control.md) | menunggu | v3.39.7 |
 | v3.41.0 | BF · Kova Editor: extensions | [v3.41-BF-extensions.md](v3.41-BF-extensions.md) | menunggu | BE |
 | v3.42.0 | BG · Template, Open on phone, Sleep idle | [v3.42-BG-templates-phone-sleep.md](v3.42-BG-templates-phone-sleep.md) | menunggu | BF |
 | patch | Sisa kecil | [backlog.md](backlog.md) | kapan saja | - |

@@ -49,6 +49,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | UX · Pemulihan dan konsistensi | 11 | 0 | 0 | v3.39.4 |
 | UX · Panel sempit, Routes, grid dan Redis | 5 | 0 | 0 | v3.39.5 |
 | UX · Warna dari token | 2 | 0 | 0 | v3.39.6 |
+| UX · Env health check, tab Database dan Kova Database | 8 | 0 | 0 | v3.39.7 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -795,6 +796,21 @@ Bandingkan dengan v3.39.5 di jendela yang sama. Untuk tema terang, pilih Setting
 |---|---|---|---|---|---|---|
 | TC-UX27 | Di Kova Database tema gelap lalu terang, buka tabel: pilih baris genap dan ganjil, tambah baris, tandai hapus, ubah satu sel. Lihat juga tombol hapus, tag status dan banner galat. | Tema gelap tampak sama dengan v3.39.5. Di tema terang semua warna status mengikuti palet terang dan teks tetap terbaca. Baris genap yang dipilih memakai warna terpilih. | ⬜ | ⬜ | | |
 | TC-UX28 | Di Kova Editor buka Search dengan Replace, Outline, Explorer (pilih dan seret), Tinker dengan galat, dan chip dev server berjalan. | Warna sorotan, pilihan dan status sama dengan v3.39.5. | ⬜ | ⬜ | | |
+
+## UX · Env health check, tab Database dan Kova Database (v3.39.7)
+
+Gunakan project Laravel dengan `.env.example` yang punya key lebih banyak dari `.env`, satu koneksi PostgreSQL atau MySQL dengan banyak tabel, dan satu Redis.
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-UX29 | Overview › Health check › Add to Default environment, lalu klik Show di toast. | Toast menyebut jumlah key. Tab Environment (Default) berisi key itu dengan nilai contoh; nilai yang sudah ada tidak berubah. File `.env` tidak berubah. Health check tidak lagi memperingatkan key itu. | ⬜ | ⬜ | | mock: cargo test doctor, vitest envMerge |
+| TC-UX30 | Tab Database project tanpa koneksi, lalu dengan koneksi remote berproteksi. Sempitkan panel ke 380 px. | Tanpa koneksi: keadaan kosong dengan dua tombol, tanpa garis kosong. Dengan koneksi: pilihan koneksi, chip, menu ⋯ dan Open in Kova Database tidak bertumpuk; tabel sumber rapi. Semua aksi menu bekerja. | ⬜ | ⬜ | | mock: Playwright |
+| TC-UX31 | Buka ringkasan skema, ketik `order, work` di Filter tables, lalu teks yang tidak cocok, lalu Esc. | Hanya tabel yang cocok, jumlahnya tertulis. Tanpa hasil ada Clear filter. Esc mengosongkan filter. Hanya satu garis di bawah tabel. | ⬜ | ⬜ | | mock: Playwright |
+| TC-UX32 | Seret batas sidebar Kova Database ke kanan dan kiri, fokuskan pemisah dengan Tab lalu tekan panah. Tutup dan buka jendela lagi. | Lebar berubah antara 200 dan 560 px, nama tabel panjang terbaca. Lebar bertahan setelah dibuka lagi. | ⬜ | ⬜ | | mock: Playwright |
+| TC-UX33 | Buka sel JSON di grid (tema gelap dan terang), nilai Redis berisi JSON, dan dokumen MongoDB. | Key, string, angka, boolean dan null berbeda warna dan terbaca di kedua tema. Teks bukan JSON tampil apa adanya. | ⬜ | ⬜ | | mock: vitest jsonTokens |
+| TC-UX34 | Redis: buka db0, pindah ke Command console, jalankan `SCAN 0 COUNT 100`, lalu `KEYS *`. | Keadaan kosong rapi di atas. SCAN menampilkan hasil. KEYS ditolak dengan arahan ke Browse keys. | ⬜ | ⬜ | | |
+| TC-UX35 | Saat update tersedia: Update, Hide di tengah unduhan, klik progres di status bar, tunggu sampai siap. | Panel kecil di kanan bawah, tidak menutupi tombol panel detail. Hide tidak menghentikan unduhan; status bar menampilkan persen dan membuka panel lagi. Restart now muncul setelah selesai. | ⬜ | ⬜ | | mock: vitest updateProgress, Playwright |
+| TC-UX36 | Aktifkan Start Kova at login, log out lalu login (Kova mulai di tray). Saat update tersedia: Update, lalu Restart now. Ulangi dengan Kova yang dibuka biasa. | Setelah restart jendela Kova terbuka dan mendapat fokus pada kedua cara. Login biasa tanpa update tetap mulai di tray. | ⬜ | ⬜ | | mock: cargo test reopen |
 
 ## W · Khusus Windows
 

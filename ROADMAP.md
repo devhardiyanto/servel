@@ -787,7 +787,7 @@ Disepakati 1 Desember 2026 setelah UAT v3.29.0.
 
 ## Status per 24 November 2026
 
-Versi terbaru: **v3.39.6**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
+Versi terbaru: **v3.39.7**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
 
 ### Uji di perangkat (prioritas tinggi)
 
@@ -904,6 +904,9 @@ Dikerjakan di sela fitur, per nomor yang disetujui pemilik.
 - [x] **Kova utama · v3.39.4**. [UX-08 sampai UX-12](docs/tasks/v3.39.4-recovery.md) mencakup pemulihan, progres New project, tray dan log Laravel.
 - [x] **Patch v3.39.5**. Panel detail sempit, tab Routes, nomor baris grid, daftar DB Redis, panel Columns. Uji: TC-UX22 sampai TC-UX26.
 - [x] **Patch v3.39.6**. Warna status dari token tema, tint baris grid satu sumber, komentar kode dipersingkat (audit antislop 007 no. 3 sampai 7). Uji: TC-UX27 sampai TC-UX28.
+- [x] **Patch v3.39.7**. Add missing keys ke environment Default, tab Database project dengan komponen jendela utama, filter tabel dan resize sidebar Kova Database, JSON berwarna, Console Redis, panel progres update, jendela terbuka lagi setelah update. Uji: TC-UX29 sampai TC-UX36.
+- [ ] **Kova Database · kesesuaian artboard C sampai X**. Audit per artboard, lalu perbaikan C/O, D/Q, S/R/X dalam patch v3.39.x berikutnya.
+- [ ] **Kova Database · driver MSSQL**. Setelah alur artboard rapi.
 - [ ] Lanjutkan milestone berikutnya setelah pekerjaan di atas diverifikasi. Nomor patch disesuaikan dengan urutan rilis aktual.
 
 ## Rencana v3.31+ · desain 4–5 Desember 2026
