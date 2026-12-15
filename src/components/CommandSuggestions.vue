@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// Pilihan perintah di bawah field Command — hasil deteksi, lalu
-// script dari composer.json dan package.json (mis. `composer run dev`), dan
-// `php artisan dev` bila Laravel-nya punya perintah itu.
-// Klik = isi field; field tetap bisa diketik bebas.
+// Saran perintah untuk field Command; field tetap bisa diketik bebas.
 import { computed, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 

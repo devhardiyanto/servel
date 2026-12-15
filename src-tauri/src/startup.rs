@@ -262,11 +262,8 @@ pub(super) fn setup(
         }
     });
 
-    // Polling kedua: RAM untuk status bar dan layar Services, tiap 2 detik
-    // selama jendela terlihat. Tiap putaran mengukur proses (Kova, WebView,
-    // dev server) dan, bila engine siap, container. Container yang gagal
-    // dibaca diberi jeda sendiri (10 s, lalu 30 s) tanpa emit error, karena
-    // daemon mati sudah dilaporkan polling status; angka proses tetap jalan.
+    // Polling RAM tiap 2 detik selama jendela terlihat. Container yang gagal dibaca
+    // diberi jeda 10 s lalu 30 s tanpa emit error; polling status sudah melaporkannya.
     let stats_handle = app.handle().clone();
     let stats_daemon_ready = daemon_ready.clone();
     let stats_shutting_down = shutting_down.clone();

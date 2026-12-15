@@ -54,7 +54,7 @@ pub fn bootstrap(nonce: &str) -> String {
     format!("{}\n", BOOTSTRAP.replace("NONCE", nonce).replace("CAP", &PHP_CAP.to_string()))
 }
 
-// ---------- proses
+// Proses
 
 struct Session {
     window: String,

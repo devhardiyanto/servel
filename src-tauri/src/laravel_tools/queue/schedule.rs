@@ -1,6 +1,5 @@
 use serde::Serialize;
 
-// ---------------------------------------------------------------------------
 // Schedule
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]

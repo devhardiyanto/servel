@@ -36,9 +36,7 @@ if (view === 'editor') {
   app.use(createPinia())
   app.mount('#app')
 
-  // Jendela utama mulai tersembunyi (lihat `app_ready` di src-tauri/src/lib.rs)
-  // dan ditampilkan setelah UI ter-mount. Tidak memakai requestAnimationFrame:
-  // webview yang tersembunyi bisa menunda callback itu. Popup tray menampilkan
-  // dirinya sendiri lewat `tray_popup_resize`.
+  // Ditampilkan setelah mount, tanpa requestAnimationFrame: webview tersembunyi bisa
+  // menunda callback itu.
   if (!isTrayPopup) void invoke('app_ready').catch(() => {})
 }

@@ -254,12 +254,8 @@ fn compose_path_str() -> Result<String, String> {
 }
 
 pub async fn start(app: &AppHandle, defs: &[ServiceDef], services: &[String]) -> Result<(), String> {
-    // Safety net: gabungkan container servel_ yang SEDANG running ke compose.
-    // Tanpa ini, `up --remove-orphans` menghancurkan service yang tidak ada di
-    // `services` — mis. saat frontend mengirim subset karena race state setelah
-    // boot. Union hanya melindungi yang running; yang sudah exited (di-deselect)
-    // tetap boleh dibersihkan orphan. Jika docker belum ready, status gagal →
-    // pakai `services` apa adanya.
+    // Gabungkan container servel_ yang sedang running supaya `up --remove-orphans`
+    // tidak menghapusnya saat `services` hanya subset. Docker belum siap: pakai `services`.
     let running = status().await.unwrap_or_default();
     let effective = union_with_running(services, &running);
 

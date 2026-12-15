@@ -1,6 +1,4 @@
-// File nesting di Explorer (KE1 K1): lockfile di bawah manifest-nya dan
-// `.env.*` di bawah `.env`, seperti VS Code. Hanya berlaku bila induknya ada
-// di folder yang sama; selain itu file tampil biasa.
+// File nesting hanya berlaku bila induknya ada di folder yang sama.
 // Tanpa import supaya bisa diuji langsung dengan `node --test`.
 
 export interface NestEntry { name: string; path: string; dir: boolean }

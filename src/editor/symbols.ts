@@ -1,6 +1,4 @@
-// Simbol dokumen dari LSP (`textDocument/documentSymbol`) untuk Quick Open
-// `@` dan breadcrumbs. Server bisa menjawab pohon (DocumentSymbol) atau
-// daftar datar (SymbolInformation); keduanya dinormalkan ke pohon `Sym`.
+// DocumentSymbol (pohon) dan SymbolInformation (datar) dinormalkan ke pohon `Sym`.
 // Tanpa import supaya bisa diuji langsung dengan `node --test`.
 
 export interface Pos { line: number; character: number }

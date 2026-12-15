@@ -69,10 +69,8 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
     } else {
         std::path::PathBuf::from(&site.path)
     })
-        // stdin = pipe yang tetap terbuka (tidak pernah ditulis), seperti
-        // terminal yang diam. Dengan `null`, app yang membaca stdin (mis.
-        // `fmt.Scanln()` sebagai penahan, atau goroutine pembaca perintah)
-        // langsung dapat EOF dan keluar dengan exit 0 tepat setelah start.
+        // stdin = pipe terbuka yang tidak pernah ditulis: dengan `null`, app yang membaca
+        // stdin langsung dapat EOF dan keluar setelah start.
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

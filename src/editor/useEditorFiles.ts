@@ -133,7 +133,7 @@ export function useEditorFiles(model: EditorModel, views: EditorViews, callbacks
     v.focus()
   }
 
-  // ---------- edit dari search Replace dan LSP (rename, code action)
+  // Edit dari search Replace dan LSP (rename, code action)
   /** Terapkan edit ke tab yang terbuka (bisa di-undo, tab jadi belum disimpan). */
   function editTab(t: Tab, edits: TextEdit[]): void {
     const v = viewOf(t)
@@ -173,7 +173,7 @@ export function useEditorFiles(model: EditorModel, views: EditorViews, callbacks
     return { files: nf, replaced: nr, skipped: sk }
   }
 
-  // ---------- file dari Windows Explorer (S4)
+  // File dari Windows Explorer (S4)
   async function dropped(paths: string[]): Promise<void> {
     for (const p of paths) {
       if (!roots.value.some((r) => isInside(p, r))) {

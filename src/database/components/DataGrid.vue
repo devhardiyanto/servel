@@ -1,9 +1,5 @@
 <script setup lang="ts">
-// Grid data tabel (KD-D1–D3). Baris baru di atas, lalu satu halaman baris
-// dari backend. Keyboard: panah pindah sel, Enter atau F2 edit, Esc batal,
-// Space membuka panel sel, Delete menandai baris terpilih untuk dihapus,
-// Ctrl C menyalin sel. Klik header untuk sort (Shift untuk beberapa kolom),
-// klik kanan header untuk filter cepat.
+// Grid data tabel. Baris baru di atas, lalu satu halaman baris dari backend.
 import { computed, nextTick, ref, watch } from 'vue'
 import type { CellValue, Column, Sort } from '../api'
 import { alignRight, cellKind, cellText, editText, needsViewer, parseInput } from '../cells'
@@ -337,32 +333,28 @@ mark.current { outline: 2px solid var(--accent); outline-offset: 1px; }
 .dg th:focus-visible, .dg td:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .dg th .nm { display: flex; align-items: center; gap: 5px; }
 .dg th .ty { display: block; font: 11px var(--font-mono); color: var(--faint); font-weight: 400; }
-.dg th .pk { font: 600 9.5px var(--font-sans); color: var(--amber); border: 1px solid rgba(240, 198, 116, .45); border-radius: 3px; padding: 0 3px; line-height: 13px; }
+.dg th .pk { font: 600 9.5px var(--font-sans); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent); border-radius: 3px; padding: 0 3px; line-height: 13px; }
 .dg th .so { color: var(--accent); font-weight: 700; }
 .dg th .so sub { font-size: 9px; }
-.dg th.hl, .dg td.hl { box-shadow: inset 0 -2px 0 rgba(124, 199, 232, .5); }
-/* Nomor baris menempel di kiri: latarnya harus selalu penuh, warna baris
-   (genap, terpilih, baru, hapus) dilapis di atas --surface supaya isi kolom
-   yang digulir ke samping tidak terlihat menembus. */
+.dg th.hl, .dg td.hl { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--accent) 50%, transparent); }
+/* Sel nomor baris menempel di kiri: latarnya opaque, tint baris dilapis di atas --surface. */
 .dg .rn { position: sticky; left: 0; z-index: 1; width: 48px; min-width: 48px; text-align: right; color: var(--faint); cursor: pointer; }
-.dg tbody tr td.rn, .dg thead tr th.rn { background: linear-gradient(var(--rn-tint, transparent), var(--rn-tint, transparent)) var(--surface) !important; }
-.dg tbody tr:nth-child(even) { --rn-tint: rgba(255, 255, 255, .015); }
-.dg tr.sel { --rn-tint: rgba(124, 199, 232, .09); }
-.dg tr.new { --rn-tint: rgba(127, 214, 164, .08); }
-.dg tr.del { --rn-tint: rgba(241, 154, 154, .08); }
+.dg tbody tr:nth-child(even) { --row-tint: color-mix(in srgb, var(--text) 1.5%, transparent); }
+.dg tbody tr.sel { --row-tint: color-mix(in srgb, var(--accent) 9%, transparent); }
+.dg tbody tr.new { --row-tint: color-mix(in srgb, var(--green) 8%, transparent); }
+.dg tbody tr.del { --row-tint: color-mix(in srgb, var(--red) 8%, transparent); }
+.dg tbody td { background: var(--row-tint, transparent); }
+.dg tbody tr td.rn, .dg thead tr th.rn { background: linear-gradient(var(--row-tint, transparent), var(--row-tint, transparent)) var(--surface) !important; }
 .dg th.rn { z-index: 3; cursor: default; }
 .dg td { padding: 0 10px; height: 26px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); white-space: nowrap; max-width: 360px; overflow: hidden; text-overflow: ellipsis; user-select: text; outline: none; }
-.dg tbody tr:nth-child(even) td { background: rgba(255, 255, 255, .015); }
 .dg td.r { text-align: right; font-variant-numeric: tabular-nums; }
 .dg td.nul { color: var(--faint); font-style: italic; }
 .dg td.unset .def { color: var(--faint); font-style: italic; }
 .dg td.more .truncated, .dg td.more .binary { color: var(--muted); }
-.dg td.act { box-shadow: inset 0 0 0 1px rgba(124, 199, 232, .6); }
-.dg tr.sel td { background: rgba(124, 199, 232, .09); }
-.dg td.chg { background: rgba(240, 198, 116, .13) !important; box-shadow: inset 0 0 0 1px rgba(240, 198, 116, .5); }
+.dg td.act { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); }
+.dg td.chg { background: color-mix(in srgb, var(--amber) 13%, transparent) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amber) 50%, transparent); }
 .dg td.chg .old { text-decoration: line-through; color: var(--faint); margin-right: 6px; }
-.dg tr.new td { background: rgba(127, 214, 164, .08) !important; }
 .dg tr.new td.rn { color: var(--green); }
-.dg tr.del td { background: rgba(241, 154, 154, .08) !important; text-decoration: line-through; color: var(--muted); }
+.dg tr.del td { text-decoration: line-through; color: var(--muted); }
 .dg-edit { width: 100%; min-width: 80px; height: 22px; border: 1px solid var(--accent); border-radius: 3px; background: var(--bg); color: var(--text); font: 12px var(--font-mono); padding: 0 4px; outline: none; }
 </style>

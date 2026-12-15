@@ -1,8 +1,6 @@
 use super::*;
 
-// ---------------------------------------------------------------------------
 // AU · tersambung ke service Kova (Laravel)
-// ---------------------------------------------------------------------------
 
 /// Pilihan service untuk project Laravel baru.
 #[derive(Deserialize, Default, Clone, Debug, PartialEq, Eq)]

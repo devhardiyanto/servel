@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// Palet perintah: Ctrl K / Cmd K. Pindah layar, nyalakan atau matikan service,
-// start/stop/restart/buka project dan kelompok project. Daftar dibangun dari
-// state yang sama dengan layar lain, jadi labelnya mengikuti keadaan saat ini.
-// Project mengikuti urutan layar Projects (kelompok, lalu Ungrouped).
+// Palet perintah (Ctrl K). Dibangun dari state yang sama dengan layar lain.
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useConfig } from '@/composables/useConfig'
 import { useServices } from '@/composables/useServices'
@@ -148,7 +145,7 @@ const commands = computed<PaletteCommand[]>(() => {
   return list
 })
 
-// ---------- ND1: `artisan …` menampilkan perintah Artisan project terpilih
+// ND1: `artisan …` menampilkan perintah Artisan project terpilih
 const art = useArtisan()
 const artisanMode = computed(() => /^artisan(\s|$)/i.test(query.value.trimStart()))
 const artisanQuery = computed(() => query.value.trimStart().replace(/^artisan\s*/i, ''))

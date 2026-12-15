@@ -221,10 +221,7 @@ pub struct CodeWorkspace {
     pub ignored: Vec<String>,
 }
 
-/// Error JSONC dengan baris dan kolom plus potongan file (canvas W3):
-/// `jsonc:<baris>:<kolom>:<pesan>` lalu baris-baris di sekitarnya, satu per
-/// baris dengan awalan `<nomor>|`. UI memecahnya untuk tampilan dan tombol
-/// Open in Kova Editor.
+/// `jsonc:<baris>:<kolom>:<pesan>` lalu baris di sekitarnya dengan awalan `<nomor>|`.
 pub fn parse_error(text: &str, e: &serde_json::Error) -> String {
     let (line, col) = (e.line(), e.column());
     let msg = e.to_string();

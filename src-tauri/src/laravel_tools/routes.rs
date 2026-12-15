@@ -84,7 +84,6 @@ pub fn stamp(dir: &Path) -> String {
     parts.join("\n")
 }
 
-// ---------------------------------------------------------------------------
 // Parser
 
 fn str_of(v: &Value) -> Option<String> {
@@ -212,7 +211,6 @@ fn mark_packages(dir: &Path, routes: &mut [Route]) {
     }
 }
 
-// ---------------------------------------------------------------------------
 // Commands
 
 const ROUTE_ARGS: [&str; 2] = ["route:list", "--json"];

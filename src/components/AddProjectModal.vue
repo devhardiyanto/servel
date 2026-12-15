@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// Add project: pilih folder dengan dialog OS, lalu modal
-// menampilkan hasil deteksi, cek port, dan Save / Save & start. Project baru
-// tersimpan hanya setelah Save; Cancel tidak meninggalkan apa pun.
-// Folder yang sudah menjadi project dikenali saat dipilih (canvas B13).
+// Add project: project tersimpan hanya setelah Save; Cancel tidak meninggalkan apa pun.
 import { computed, ref, watch } from 'vue'
 import { open as openDialog } from '@tauri-apps/plugin-dialog'
 import UiModal from '@/components/ui/UiModal.vue'

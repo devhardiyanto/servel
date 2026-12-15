@@ -47,9 +47,7 @@ pub use output::*;
 mod spec;
 pub use spec::*;
 
-// ---------------------------------------------------------------------------
 // State lokal: container yang dibuat Kova + hash definisinya
-// ---------------------------------------------------------------------------
 
 fn state_path(app: &AppHandle) -> Option<PathBuf> {
     app.path().app_config_dir().ok().map(|d| d.join("wslc-state.json"))
@@ -75,9 +73,7 @@ fn save_state(app: &AppHandle, state: &HashMap<String, String>) {
     }
 }
 
-// ---------------------------------------------------------------------------
 // Operasi
-// ---------------------------------------------------------------------------
 
 mod transfer;
 pub use transfer::*;

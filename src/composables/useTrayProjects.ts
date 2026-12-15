@@ -63,11 +63,7 @@ export function useTrayProjects(error: Ref<string>, hide: () => Promise<void>) {
     }),
   )
 
-  // Daftar project tidak memanjangkan popup tanpa batas. Project aktif
-  // (berjalan, memulai, tidak menjawab, keluar dengan error) naik ke atas;
-  // sisanya mengikuti urutan kelompok dan project di Kova. Tertutup =
-  // PROJECT_LIMIT baris pertama; "Show all" membuka daftar lengkap per kelompok
-  // di kotak bergulir beserta kolom pencarian.
+  // Project aktif naik ke atas; tertutup = PROJECT_LIMIT baris, Show all = daftar penuh.
   const PROJECT_LIMIT = 5
   const ACTIVE: DotState[] = ['running', 'unresponsive', 'starting', 'exited']
   const showAll = ref(false)

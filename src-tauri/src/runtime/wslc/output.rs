@@ -1,8 +1,6 @@
 use super::*;
 
-// ---------------------------------------------------------------------------
 // Parsing JSON (toleran: array, objek tunggal, atau NDJSON; key case-insensitive)
-// ---------------------------------------------------------------------------
 
 /// Ambil semua objek JSON dari output: `[...]`, `{...}`, atau satu objek per baris.
 pub fn json_objects(stdout: &str) -> Vec<serde_json::Map<String, Value>> {

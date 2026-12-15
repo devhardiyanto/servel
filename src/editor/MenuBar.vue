@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// Menu bar Kova Editor (KE1 K1): File, Edit, Selection, View, Go, Terminal,
-// Help. Isinya perintah palet (lihat menus.ts). Keyboard seperti VS Code:
-// Alt (ditekan sendiri) atau F10 memfokuskan menu bar, Alt+huruf membuka
-// menunya, panah kiri/kanan pindah menu, atas/bawah pindah item, Esc kembali.
+// Menu bar. Keyboard seperti VS Code: Alt atau F10 fokus, Alt+huruf membuka menu.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { MENUS as EDITOR_MENUS, resolveMenu, menuForKey, type MenuDef, type MenuEntry, type ShellCmd } from './menus'
 

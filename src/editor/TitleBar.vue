@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// Baris atas Kova Editor (KE1 K1): menu bar, command center (membuka Quick
-// Open), dan chip dev server project dalam tiga keadaan: berjalan (:port),
-// Starting, atau Start <nama>. Jendela tetap memakai bingkai native Windows,
-// jadi tombol minimize/maximize/close ada di bingkai, bukan di sini.
+// Bingkai native Windows dipakai, jadi tombol jendela tidak ada di sini.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MenuBar from './MenuBar.vue'
 import ContextMenu, { type MenuItem } from './ContextMenu.vue'
@@ -113,7 +110,7 @@ onBeforeUnmount(() => {
 .ktb-logo { flex: none; }
 .ktb-center { flex: 1; min-width: 0; display: flex; justify-content: center; }
 .ktb-cc { width: min(400px, 100%); height: 24px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--bg); color: var(--muted); font: 12px var(--font-sans); cursor: pointer; overflow: hidden; white-space: nowrap; }
-.ktb-cc:hover { border-color: rgba(111, 195, 234, .45); color: var(--text); }
+.ktb-cc:hover { border-color: color-mix(in srgb, var(--accent) 45%, transparent); color: var(--text); }
 .ktb-cc:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .ktb-cc .nm { color: var(--text); overflow: hidden; text-overflow: ellipsis; }
 .ktb-cc .ph { color: var(--faint); }
@@ -124,9 +121,9 @@ onBeforeUnmount(() => {
 .ktb-run:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .ktb-run:disabled { opacity: .6; cursor: default; }
 .ktb-run .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
-.ktb-run.running { color: var(--green); border-color: rgba(127, 214, 164, .35); background: rgba(127, 214, 164, .08); }
+.ktb-run.running { color: var(--green); border-color: color-mix(in srgb, var(--green) 35%, transparent); background: color-mix(in srgb, var(--green) 8%, transparent); }
 .ktb-run.running .dot { background: var(--green); }
-.ktb-run.slow { color: var(--amber); border-color: rgba(232, 201, 138, .35); }
+.ktb-run.slow { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 35%, transparent); }
 .ktb-run.slow .dot { background: var(--amber); }
 .ktb-run.starting .dot { background: var(--amber); animation: ktb-pulse 1.2s ease-in-out infinite; }
 .ktb-run.stopped .dot { background: none; border: 1.5px solid var(--muted); width: 6px; height: 6px; }

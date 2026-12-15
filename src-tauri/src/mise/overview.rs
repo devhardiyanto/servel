@@ -1,8 +1,6 @@
 use super::*;
 
-// ---------------------------------------------------------------------------
 // Halaman Runtimes per tool
-// ---------------------------------------------------------------------------
 
 /// Tool bawaan Runtimes; tool lain ditambah lewat Add tool.
 pub const ALL_TOOLS: &[&str] = &["php", "node", "go", "python"];

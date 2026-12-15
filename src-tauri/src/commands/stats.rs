@@ -56,12 +56,7 @@ pub struct ContainerMemStat {
     pub mem_mb: u64,
 }
 
-/// Parse string `MemUsage` dari `docker stats --format json` jadi MB (integer, rounded).
-///
-/// Format input contoh: `"123.4MiB / 1.95GiB"`, `"512KiB / 1GiB"`, `"1.2GiB / 8GiB"`.
-/// Ambil bagian sebelum `/`, parse angka + unit. Konversi binary unit (MiB = 2^20 bytes)
-/// lalu bagi 1_000_000 untuk dapat MB desimal — ini yang biasa dipakai user-facing display
-/// (sama seperti Task Manager). Round ke nearest integer.
+/// `"123.4MiB / 1.95GiB"` menjadi MB desimal yang dibulatkan, seperti Task Manager.
 pub fn parse_mem_usage_to_mb(raw: &str) -> Option<u64> {
     let usage = raw.split('/').next()?.trim();
     if usage.is_empty() {
@@ -152,10 +147,7 @@ pub struct RamStats {
 /// Satu proses: (pid, parent, byte memori).
 pub type ProcInfo = (u32, Option<u32>, u64);
 
-/// Bagi memori pohon proses Kova: subtree yang berakar di PID dev server
-/// dihitung sebagai project, sisanya (Kova dan WebView2/WebKit yang
-/// diluncurkannya) sebagai Kova. Dev server yang sudah tidak berada di bawah
-/// Kova tetap dihitung lewat akarnya. Hasil: (byte project, byte Kova).
+/// (byte project, byte Kova): subtree dev server dihitung project, sisanya Kova.
 pub fn split_process_memory(procs: &[ProcInfo], own: u32, dev_roots: &[u32]) -> (u64, u64) {
     let mut children: HashMap<u32, Vec<u32>> = HashMap::new();
     let mut mem: HashMap<u32, u64> = HashMap::new();
@@ -271,10 +263,7 @@ fn private_bytes(_pid: u32) -> Option<u64> {
     None
 }
 
-/// Ukur memori project dan Kova. `sys` disimpan antar putaran; dari sysinfo
-/// hanya daftar proses dan parent-nya yang dipakai. Memori dibaca per proses
-/// di pohon Kova dan dev server saja, sebagai memori privat (fallback: RSS
-/// dari sysinfo bila OS tidak memberikannya).
+/// Memori privat per proses di pohon Kova dan dev server (fallback RSS).
 pub fn measure_processes(sys: &mut sysinfo::System, dev_roots: &[u32], lsp_roots: &[u32]) -> (u64, u64, u64) {
     use sysinfo::{ProcessRefreshKind, ProcessesToUpdate};
     // Tanpa tasks: di Linux sysinfo bawaannya juga mendaftar tiap thread

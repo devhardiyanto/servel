@@ -122,7 +122,7 @@ export function useEditorSave(
     for (const t of allTabs.value) await checkTab(t)
   }
 
-  // ---------- watcher, rename, hapus dari Explorer
+  // Watcher, rename, hapus dari Explorer
 
   async function onDiskChange(paths: string[]): Promise<void> {
     explorer.value?.refresh(paths)
@@ -161,7 +161,7 @@ export function useEditorSave(
     for (const t of allTabs.value) if (paths.some((p) => isInside(t.path, p))) await checkTab(t)
   }
 
-  // ---------- encoding
+  // Encoding
   async function chooseEncoding(action?: 'reopen' | 'save'): Promise<void> {
     const t = current.value
     if (!t) return

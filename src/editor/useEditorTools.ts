@@ -51,7 +51,7 @@ export function useEditorTools(model: EditorModel, files: EditorFiles) {
     return { e, w }
   })
 
-  // ---------- LSP: rename dengan pratinjau, code action, format
+  // LSP: rename dengan pratinjau, code action, format
   function isPhp(t: Tab): boolean {
     return /\.php$/i.test(t.name) && !/\.blade\.php$/i.test(t.name)
   }

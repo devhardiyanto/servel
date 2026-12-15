@@ -1,6 +1,6 @@
 use super::{Deserialize, Serialize, Stmt, MAX_OUTPUT};
 
-// ---------- keluaran tinker
+// Keluaran tinker
 
 #[derive(Deserialize, Debug, Clone, PartialEq, Default)]
 #[serde(default)]

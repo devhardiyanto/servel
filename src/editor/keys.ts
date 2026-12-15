@@ -1,11 +1,5 @@
-// Pintasan browser di jendela editor.
-//
-// Jendela utama memblokir pintasan browser di fase capture
-// (`utils/webviewGuards.ts`). Di editor itu salah: CodeMirror melewati event
-// yang sudah `defaultPrevented`, jadi Ctrl F, Ctrl D, Ctrl G, F12, Alt ← tidak
-// akan jalan. Di sini guard dipasang di fase bubble dan hanya mematikan
-// perilaku bawaan untuk tombol yang tidak dipakai editor. Di Windows,
-// pintasan browser WebView2 juga dimatikan dari Rust (`editor::mod`).
+// Guard pintasan browser dipasang di fase bubble: CodeMirror melewati event yang
+// sudah `defaultPrevented`. Di Windows WebView2 juga dimatikan dari Rust.
 import { installContextMenuGuard, shouldBlockKey } from '@/utils/webviewGuards'
 
 export function installEditorGuards(): void {

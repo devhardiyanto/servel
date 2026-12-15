@@ -122,12 +122,8 @@ pub fn init(app: &AppHandle) {
     let _ = APP.set(app.clone());
 }
 
-/// Pastikan engine sudah di-resolve dari config sebelum dipakai.
-///
-/// Tanpa ini ada race saat boot: frontend (Onboarding → `check_prerequisites`)
-/// bisa berjalan sebelum task setup selesai me-resolve, sehingga membaca nilai
-/// bawaan Docker dan menampilkan "Docker NOT FOUND" padahal Auto seharusnya
-/// memilih WSL containers.
+/// Resolve engine sebelum dipakai; tanpa ini Onboarding saat boot bisa membaca
+/// bawaan Docker padahal Auto memilih WSL containers.
 pub async fn ensure_resolved() -> RuntimeKind {
     if RESOLVED.load(Ordering::Acquire) {
         return active();
@@ -144,12 +140,8 @@ pub async fn ensure_resolved() -> RuntimeKind {
     apply_preference(&pref).await
 }
 
-/// Preferensi Auto dan engine terpilih tidak terpasang: probe ulang.
-///
-/// Auto di-resolve sekali lalu disimpan, jadi tanpa ini memasang WSL
-/// containers (atau Docker) setelah Kova dibuka baru terlihat setelah Kova
-/// ditutup paksa. Dipanggil dari `check_prerequisites` (Settings, onboarding,
-/// status engine). Preferensi eksplisit tidak diubah.
+/// Auto dan engine terpilih tidak terpasang: probe ulang supaya engine yang baru
+/// dipasang terlihat tanpa restart. Preferensi eksplisit tidak diubah.
 pub async fn reprobe_auto_if_missing(engine: RuntimeKind, installed: bool) -> RuntimeKind {
     if installed {
         return engine;
@@ -214,9 +206,7 @@ pub async fn apply_preference(pref_raw: &str) -> RuntimeKind {
     kind
 }
 
-// ---------------------------------------------------------------------------
 // Dispatch — satu pintu untuk semua caller.
-// ---------------------------------------------------------------------------
 
 pub async fn status() -> Result<Vec<ServiceStatus>, String> {
     match ensure_resolved().await {

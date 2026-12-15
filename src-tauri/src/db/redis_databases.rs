@@ -1,6 +1,5 @@
-//! Daftar database Redis (0..N) beserta jumlah key, untuk pohon koneksi.
-//! Setiap database dibuka lewat id turunan `<id>#db<N>` yang punya sesinya
-//! sendiri, jadi `SELECT` tidak pernah dijalankan pada koneksi bersama.
+//! Database Redis dibuka lewat id turunan `<id>#db<N>` dengan sesi sendiri,
+//! jadi `SELECT` tidak pernah dijalankan pada koneksi bersama.
 use super::{errors::from_detail, session::{Pool, Session}, types::*};
 
 /// Pemisah id koneksi dan nomor database Redis.

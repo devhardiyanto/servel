@@ -1,7 +1,5 @@
 <script setup lang="ts">
-// Columns: cari nama kolom, centang untuk tampil, atau Show/Hide semua yang
-// cocok sekaligus. Pilihan disimpan per tabel di perangkat ini. Hanya grid
-// yang berubah; SELECT tetap mengambil semua kolom supaya edit tetap aman.
+// Hanya grid yang berubah; SELECT tetap mengambil semua kolom supaya edit aman.
 import { computed, nextTick, ref, watch } from 'vue'
 import { applyToMatches, columnMatches } from '../columnFilter'
 

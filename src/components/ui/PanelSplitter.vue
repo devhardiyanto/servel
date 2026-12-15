@@ -1,11 +1,6 @@
 <script setup lang="ts">
-// Pemisah antara daftar dan panel detail di kanan.
-// - Seret: kursor col-resize; lebar panel dijepit ke [min, max].
-// - Seret melewati batas kiri panel (min - COLLAPSE_SLACK) lalu lepas: panel
-//   ditutup (bila `collapsible`); pemanggil menampilkan tombol untuk membuka.
-// - Keyboard: panah kiri/kanan ±16 px, Home = lebar maksimum, End = minimum,
-//   Enter = tutup panel. Klik dua kali = tutup panel (bila `collapsible`),
-//   selain itu lebar bawaan.
+// Seret melewati min - COLLAPSE_SLACK menutup panel (bila `collapsible`).
+// Keyboard: panah ±16 px, Home = maks, End = min, Enter = tutup.
 import { ref } from 'vue'
 
 const props = withDefaults(

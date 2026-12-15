@@ -1,7 +1,4 @@
-// Ringkasan RAM di status bar: total = service + project + language server
-// Kova Editor + Kova, diikuti
-// rinciannya, supaya angka service sama persis dengan footer layar Services. Angka perkiraan (service yang belum melaporkan memori)
-// diberi awalan "~", sama dengan layar Services.
+// Angka service sama dengan footer Services; perkiraan diberi awalan "~".
 
 export interface RamParts {
   servicesMb: number

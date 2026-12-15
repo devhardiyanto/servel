@@ -161,10 +161,7 @@ pub fn services_for(project: &Project, profiles: &[Profile]) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Nyalakan service profil project di latar belakang. Dev server tidak
-/// menunggu: menarik image bisa lama, dan aplikasi baru butuh database saat
-/// melayani request. Service lain yang sedang berjalan dibiarkan; kegagalan
-/// hanya masuk log.
+/// Nyalakan service profil di latar belakang; dev server tidak menunggu, galat hanya masuk log.
 fn start_profile_services(app: &AppHandle, project: &Project) {
     if !project.start_services {
         return;

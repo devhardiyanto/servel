@@ -65,7 +65,7 @@ const usable = computed(() => p.value?.folders.filter((f) => f.exists && !f.unsu
 .wp-title { margin: var(--space-2) 0 2px; font-size: var(--text-sm); }
 .wp-snip { margin: var(--space-2) 0 0; padding: 6px 0; border: 1px solid var(--border); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: var(--text-xs); overflow-x: auto; white-space: pre; }
 .wp-snip > span { display: block; padding: 0 8px; }
-.wp-snip-on { background: rgba(241, 154, 154, 0.12); }
+.wp-snip-on { background: color-mix(in srgb, var(--red) 12%, transparent); }
 .wp-ln { display: inline-block; min-width: 28px; color: var(--muted); user-select: none; }
 .wp-applied { margin: var(--space-2) 0; font-size: var(--text-sm); }
 .wp-applied summary { cursor: pointer; margin-bottom: 6px; }

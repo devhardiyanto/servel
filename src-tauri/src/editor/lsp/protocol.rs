@@ -1,6 +1,6 @@
 use super::*;
 
-// ---------- membingkai pesan
+// Membingkai pesan
 
 pub fn frame(body: &[u8]) -> Vec<u8> {
     let mut out = format!("Content-Length: {}\r\n\r\n", body.len()).into_bytes();

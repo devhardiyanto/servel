@@ -1,9 +1,5 @@
-// Buka URL di browser bawaan sistem.
-//
-// `window.open` di webview Tauri tidak membuka browser sistem: di WebView2 ia
-// bisa membuka jendela webview kosong atau tidak melakukan apa-apa. Semua
-// tautan keluar memakai plugin opener; `window.open` hanya cadangan saat
-// berjalan di browser biasa (pengembangan tanpa Tauri).
+// `window.open` tidak membuka browser sistem di webview Tauri; pakai plugin opener,
+// `window.open` hanya cadangan di browser biasa.
 import { openUrl } from '@tauri-apps/plugin-opener'
 
 export async function openExternal(url: string): Promise<void> {

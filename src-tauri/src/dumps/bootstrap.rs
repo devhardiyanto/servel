@@ -131,10 +131,8 @@ pub fn is_laravel(project_path: &str) -> bool {
     p.join("artisan").is_file() && p.join("bootstrap/app.php").is_file()
 }
 
-/// Inspector (AS): salinan manifest paket Laravel milik Kova yang menambahkan
-/// provider `kova/inspector`, dipakai lewat `APP_PACKAGES_CACHE` (dan
-/// `APP_SERVICES_CACHE` supaya manifest provider project tidak ditulis ulang).
-/// Mengembalikan nilai kedua env itu, atau `None` bila tidak bisa dipakai.
+/// Manifest paket Kova dengan provider `kova/inspector` untuk `APP_PACKAGES_CACHE`
+/// dan `APP_SERVICES_CACHE`; `None` bila tidak bisa dipakai.
 fn inspector_paths(base: &Path, project_path: &str) -> Option<(String, String)> {
     if !is_laravel(project_path) || !Path::new(project_path).join("bootstrap/cache/packages.php").is_file() {
         return None;

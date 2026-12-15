@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// Kova Editor: satu jendela per folder. Explorer dengan operasi file, tab
-// dengan preview, CodeMirror 6, simpan dengan deteksi konflik, watcher,
-// encoding, hot exit, Quick Open (Ctrl P), palet (Ctrl Shift P), LSP, terminal.
-// Editor dibagi per grup (split): satu file hanya terbuka di satu grup.
+// Kova Editor: satu jendela per folder; satu file hanya terbuka di satu grup split.
 import TerminalPanel from './TerminalPanel.vue'
 import Explorer from './Explorer.vue'
 import SearchPanel from './SearchPanel.vue'

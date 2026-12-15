@@ -1,9 +1,5 @@
 <script setup lang="ts">
-// Hasil auto-start saat Kova dibuka, supaya service yang gagal atau dilewati
-// terlihat tanpa membuka Logs.
-// - Menunggu engine / sedang start: banner info.
-// - Berhasil: toast singkat, banner hilang.
-// - Dilewati / gagal: banner dengan alasan, Retry, dan (konflik port) Open Services.
+// Hasil auto-start saat Kova dibuka: berhasil = toast, dilewati atau gagal = banner.
 import { computed, inject, watch } from 'vue'
 import UiStatusNotice from '@/components/ui/UiStatusNotice.vue'
 import UiButton from '@/components/ui/UiButton.vue'

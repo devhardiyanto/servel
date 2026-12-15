@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// Inspector Laravel: satu baris per request atau job, dibuka menjadi tab
-// Queries, Views, Timeline dan Request. Penanda query lambat, duplikat dan
-// N+1 dengan saran (canvas NB1); Only slow dan tab Views (NB2); timeline,
-// Replay dan Copy as curl (NB3, NB4); keadaan kosong dan gagal (NB5).
+// Inspector Laravel: satu baris per request atau job, dibuka per tab.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
@@ -104,7 +101,7 @@ async function openLine(file?: string, line?: number): Promise<void> {
   }
 }
 
-// ---------- Copy as curl dan Replay
+// Copy as curl dan Replay
 async function copyCurl(b: InspectBatch): Promise<void> {
   const c = b.request ? curlCommand(b.request, props.project.port ?? 0) : null
   if (!c) return

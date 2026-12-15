@@ -24,7 +24,7 @@ export function useExplorerOperations(props: { roots: string[] }, tree: Explorer
   const clip = ref<{ mode: 'cut' | 'copy'; path: string } | null>(null)
   const confirmDel = ref<{ path: string; name: string } | null>(null)
   const undoStack: Op[] = []
-  // ---------- buat dan rename
+  // Buat dan rename
   function targetDir(r: Row | undefined): string {
     if (!r) return props.roots[0]
     return r.e.dir ? r.e.path : dirName(r.e.path)
@@ -95,7 +95,7 @@ export function useExplorerOperations(props: { roots: string[] }, tree: Explorer
     }
   }
 
-  // ---------- hapus, pindah, salin, undo
+  // Hapus, pindah, salin, undo
   function askDelete(r: Row | undefined = rows.value[focusedIndex.value]): void {
     if (!r || r.root) return
     confirmDel.value = { path: r.e.path, name: r.e.name }
@@ -119,7 +119,7 @@ export function useExplorerOperations(props: { roots: string[] }, tree: Explorer
     emit('toast', `${d.name} moved to the Recycle Bin.`, { label: 'Undo', run: () => void undoOp(op) })
     focusRow()
   }
-  // ---------- F5: nama bentrok saat memindah (drag, Ctrl X / Ctrl V)
+  // F5: nama bentrok saat memindah (drag, Ctrl X / Ctrl V)
   interface EntryInfo { dir: boolean; size: number; modified: number }
   const clash = ref<{ from: string; dir: string; moving: EntryInfo | null; existing: EntryInfo | null } | null>(null)
   function infoText(i: EntryInfo | null): string {

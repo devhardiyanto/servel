@@ -12,7 +12,7 @@ html.kova-db, html.kova-db body, html.kova-db #app { height: 100%; margin: 0; ov
 .kova-db .kd-btn.pri:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, white); }
 .kova-db .kd-btn.quiet { background: none; border-color: transparent; color: var(--muted); }
 .kova-db .kd-btn.quiet:hover:not(:disabled) { background: var(--surface2); color: var(--text); }
-.kova-db .kd-btn.danger { color: var(--red); border-color: rgba(241, 154, 154, .4); background: rgba(241, 154, 154, .08); }
+.kova-db .kd-btn.danger { color: var(--red); border-color: color-mix(in srgb, var(--red) 40%, transparent); background: color-mix(in srgb, var(--red) 8%, transparent); }
 .kova-db .kd-btn.danger.solid { background: var(--red); border-color: var(--red); color: var(--bg); }
 .kova-db .kd-btn.danger.solid:hover:not(:disabled) { background: color-mix(in srgb, var(--red) 88%, white); }
 
@@ -51,11 +51,11 @@ html.kova-db, html.kova-db body, html.kova-db #app { height: 100%; margin: 0; ov
 
 .kova-db .kd-sw { width: 10px; height: 10px; border-radius: 3px; flex: none; display: inline-block; }
 .kova-db .kd-tag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; font: 600 11px var(--font-sans); color: var(--muted); background: var(--surface2); white-space: nowrap; flex: none; }
-.kova-db .kd-tag.warn { color: var(--amber); background: rgba(240, 198, 116, .12); }
-.kova-db .kd-tag.err { color: var(--red); background: rgba(241, 154, 154, .14); }
-.kova-db .kd-tag.ok { color: var(--green); background: rgba(127, 214, 164, .12); }
+.kova-db .kd-tag.warn { color: var(--amber); background: color-mix(in srgb, var(--amber) 12%, transparent); }
+.kova-db .kd-tag.err { color: var(--red); background: color-mix(in srgb, var(--red) 14%, transparent); }
+.kova-db .kd-tag.ok { color: var(--green); background: color-mix(in srgb, var(--green) 12%, transparent); }
 .kova-db .kd-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 11px; font: 600 12px var(--font-sans); }
-.kova-db .kd-chip.warn { color: var(--amber); background: rgba(240, 198, 116, .14); }
+.kova-db .kd-chip.warn { color: var(--amber); background: color-mix(in srgb, var(--amber) 14%, transparent); }
 
 .kova-db .kd-res { display: flex; align-items: center; gap: 8px; font-size: 12px; min-width: 0; }
 .kova-db .kd-res.ok { color: var(--green); }
@@ -69,9 +69,9 @@ html.kova-db, html.kova-db body, html.kova-db #app { height: 100%; margin: 0; ov
 .kova-db .kd-banner .bx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .kova-db .kd-banner .bt { font-weight: 600; }
 .kova-db .kd-banner .bm { color: var(--muted); font-size: 12.5px; }
-.kova-db .kd-banner.err { background: rgba(241, 154, 154, .07); border-bottom-color: rgba(241, 154, 154, .35); }
+.kova-db .kd-banner.err { background: color-mix(in srgb, var(--red) 7%, transparent); border-bottom-color: color-mix(in srgb, var(--red) 35%, transparent); }
 .kova-db .kd-banner.err .bt { color: var(--red); }
-.kova-db .kd-banner.warn { background: rgba(240, 198, 116, .06); border-bottom-color: rgba(240, 198, 116, .35); }
+.kova-db .kd-banner.warn { background: color-mix(in srgb, var(--amber) 6%, transparent); border-bottom-color: color-mix(in srgb, var(--amber) 35%, transparent); }
 
 .kova-db .kd-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px; min-height: 0; }
 .kova-db .kd-empty h3 { margin: 0; font-size: var(--text-lg); font-weight: 600; }

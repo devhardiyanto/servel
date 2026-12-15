@@ -1,6 +1,4 @@
-// Helper path untuk Kova Editor. Path selalu absolut dengan pemisah folder
-// root (`\` di Windows, `/` di Unix). Windows tidak membedakan huruf besar
-// kecil, jadi perbandingan memakai huruf kecil bila pemisahnya `\`.
+// Path absolut dengan pemisah root; bila pemisahnya `\` perbandingan memakai huruf kecil.
 // Tanpa import supaya bisa diuji langsung dengan `node --test`.
 
 export function sepOf(path: string): '\\' | '/' {

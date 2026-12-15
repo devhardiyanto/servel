@@ -1,7 +1,4 @@
-// UX-10: job New project dimiliki modul ini, bukan dialog. Dialog boleh
-// disembunyikan (Hide) atau layar Projects ditinggalkan; listener, langkah,
-// output dan hasilnya tetap di sini sampai job selesai. Satu job menghasilkan
-// paling banyak satu project. Event dari job lama diabaikan.
+// Job New project hidup di modul ini, bukan dialog. Event dari job lama diabaikan.
 import { ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'

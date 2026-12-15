@@ -1,11 +1,5 @@
-//! UX-08 · langkah pertama Open: service profil project.
-//!
-//! Start biasa menyalakan service profil di latar belakang dan tidak menunggu.
-//! Open berbeda: browser hanya dibuka bila semua langkah berhasil, jadi service
-//! dinyalakan dan ditunggu lebih dulu. Port service yang dipakai program lain
-//! dilaporkan beserta port bebas terdekat (diperiksa saat itu), tetapi Kova
-//! tidak mengubah port atau env sendiri; pengguna memilih lewat Change port.
-//! Pesan galat tidak menyalin keluaran engine (bisa memuat env atau perintah).
+//! Langkah pertama Open: nyalakan dan tunggu service profil. Port bentrok dilaporkan
+//! dengan port bebas; Kova tidak mengubah port atau env, dan galat tidak menyalin keluaran engine.
 
 use std::collections::HashSet;
 

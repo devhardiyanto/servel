@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// Onboarding tiga langkah dalam satu kartu ringkas: Engine, Runtimes, First
-// project. Langkah Engine menampilkan WSL containers dan Docker berdampingan
-// dengan hasil pemeriksaannya, plus pilihan engine (WSL containers / Docker /
-// Auto). Langkah Runtimes memasang mise dengan log dan state gagalnya sendiri.
+// Onboarding tiga langkah: Engine, Runtimes, First project.
 import UiButton from '@/components/ui/UiButton.vue'
 import UiBanner from '@/components/ui/UiBanner.vue'
 import UiChip from '@/components/ui/UiChip.vue'

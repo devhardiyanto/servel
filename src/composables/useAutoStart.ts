@@ -6,15 +6,8 @@ import { useLogs } from './useLogs'
 import { useEngineStatus } from './useEngineStatus'
 import { ENGINE_LABEL, type PrereqStatus } from '@/types/prereq'
 
-// Menyalakan service tersimpan saat Kova dibuka ("Start services" di Settings).
-//
-// - Pilihan service dipulihkan di sini sebelum start, tanpa bergantung pada
-//   `restoreServiceSelection` di App.vue yang berjalan bersamaan: bila
-//   pilihan masih kosong, `start()` tidak melakukan apa-apa.
-// - Engine yang baru menyala (sesi WSL containers butuh beberapa detik) ditunggu
-//   sampai `ENGINE_WAIT_MS`, bukan langsung dilewati.
-// - Hasilnya disimpan di `state` dan ditampilkan oleh AutoStartNotice; log
-//   mencatat hasil yang sebenarnya.
+// Pilihan service dipulihkan di sini sebelum start (tidak menunggu App.vue), dan
+// engine yang baru menyala ditunggu sampai `ENGINE_WAIT_MS`.
 
 export type AutoStartPhase = 'idle' | 'waiting-engine' | 'starting' | 'done' | 'skipped' | 'failed'
 

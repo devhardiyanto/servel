@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// Form Artisan dari signature (canvas ND2): argumen jadi isian, opsi tanpa
-// nilai jadi checkbox, opsi bernilai jadi isian. Pratinjau perintah selalu
-// terlihat sebelum Run; output mengalir di bawahnya, file yang dibuat bisa
-// dibuka di Kova Editor.
+// Form Artisan dari signature perintah; pratinjau perintah selalu tampil sebelum Run.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'

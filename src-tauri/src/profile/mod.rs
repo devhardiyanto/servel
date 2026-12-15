@@ -46,7 +46,6 @@ pub use setup::*;
 mod analysis;
 pub use analysis::*;
 
-// ---------------------------------------------------------------------------
 // Armed dan daftar rekaman
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -133,7 +132,6 @@ pub fn list_run_ids(runs: &Path) -> Vec<String> {
     ids
 }
 
-// ---------------------------------------------------------------------------
 // Perintah Tauri
 
 fn find_project(app: &AppHandle, id: &str) -> Result<Project, String> {

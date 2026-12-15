@@ -3,9 +3,7 @@ use super::*;
 /// Extension yang dimuat lewat `zend_extension=`, bukan `extension=`.
 const ZEND_EXTENSIONS: &[&str] = &["opcache", "xdebug"];
 
-// ---------------------------------------------------------------------------
 // Bagian murni: parse dan ubah teks php.ini / output php
-// ---------------------------------------------------------------------------
 
 fn newline_of(s: &str) -> &'static str {
     if s.contains("\r\n") {

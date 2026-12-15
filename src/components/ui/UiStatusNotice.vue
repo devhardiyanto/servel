@@ -1,10 +1,5 @@
 <script setup lang="ts">
-// Satu pola untuk keadaan sementara sebuah proses: sedang berjalan,
-// berhasil, dilewati, atau gagal, supaya semuanya tampil dan berperilaku sama:
-// - `pending`: ikon berputar, tanpa tombol.
-// - `warn` / `err`: alasan di `detail`, tombol Retry (bila ada handler `retry`)
-//   dan tombol tutup (bila `dismissible`). Aksi tambahan lewat slot `actions`.
-// - `ok` / `info`: ringkasan; boleh ditutup.
+// Keadaan proses: `pending` tanpa tombol, `warn`/`err` dengan Retry dan tutup, `ok`/`info` ringkas.
 import UiBanner from '@/components/ui/UiBanner.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 

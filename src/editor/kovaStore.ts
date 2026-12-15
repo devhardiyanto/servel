@@ -1,7 +1,4 @@
-// Keadaan Kova untuk jendela editor (KE1 K2 prefix k, K5 view Kova): project
-// yang foldernya ada di jendela ini, status dev server, service profilnya, dan
-// baris Logs terakhir. Dibaca dari command dan event yang sama dengan jendela
-// utama (`sites_runtime`, `site-status-changed`, `services_status`, `cmd-output`).
+// Keadaan Kova untuk jendela editor, dari command dan event yang sama dengan jendela utama.
 import { computed, reactive, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { emit, listen } from '@tauri-apps/api/event'

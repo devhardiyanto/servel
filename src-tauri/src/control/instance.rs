@@ -1,8 +1,6 @@
 use super::Duration;
 
-// ---------------------------------------------------------------------------
 // Satu instance: Kova yang dibuka kedua kali menyerahkan diri ke yang pertama
-// ---------------------------------------------------------------------------
 
 /// Folder data aplikasi tanpa `AppHandle` (dipakai sebelum Tauri dibangun).
 /// Sama dengan `app_data_dir()` untuk identifier ini.

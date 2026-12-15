@@ -1,6 +1,4 @@
-// Menerapkan edit ke teks: TextEdit LSP (rename, code action, format) dan
-// Replace dari search. Posisi LSP dan kolom search dalam unit UTF-16, sama
-// dengan indeks string JS. Teks memakai `\n` (akhir baris sudah dinormalkan).
+// Posisi LSP dan kolom search dalam unit UTF-16, sama dengan indeks string JS.
 // Tanpa import supaya bisa diuji langsung dengan `node --test`.
 
 export interface Pos { line: number; character: number }

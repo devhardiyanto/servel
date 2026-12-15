@@ -1,11 +1,5 @@
-// Aplikasi berjalan di webview (WebView2 / WKWebView / WebKitGTK) yang masih
-// membawa pintasan browser. Beberapa di antaranya merusak aplikasi: muat ulang
-// membuang state, cetak dan "cari di halaman" membuka UI browser, zoom
-// menggeser tata letak, seret file membuat webview membuka file itu.
-//
-// Yang dimatikan hanya perilaku bawaan (preventDefault). Event tetap sampai ke
-// handler aplikasi, jadi Ctrl K (palet), Ctrl F di Logs, dan Ctrl A di area log
-// tetap bekerja. Salin, tempel, potong, undo di kolom teks tidak disentuh.
+// Hanya perilaku bawaan browser yang dimatikan (reload, cetak, cari, zoom, buka file);
+// event tetap sampai ke handler aplikasi.
 
 /** Pintasan dengan Ctrl (atau Cmd) saja. */
 const CTRL_KEYS = new Set([

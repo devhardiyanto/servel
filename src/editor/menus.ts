@@ -1,6 +1,4 @@
-// Isi menu bar Kova Editor (KE1 K1). Setiap item menunjuk perintah palet
-// lewat labelnya, jadi menu dan palet selalu menjalankan hal yang sama.
-// Perintah yang tidak ada (mis. fitur yang belum digabung) dilewati.
+// Item menu menunjuk perintah palet lewat label; perintah yang tidak ada dilewati.
 // Tanpa import supaya bisa diuji langsung dengan `node --test`.
 
 export interface ShellCmd { label: string; keys?: string; run: () => void | Promise<void> }

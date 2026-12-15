@@ -1,8 +1,6 @@
 use super::*;
 
-// ---------------------------------------------------------------------------
 // Penyusun argumen (murni — diuji unit)
-// ---------------------------------------------------------------------------
 
 /// Pecah string command bergaya shell: spasi memisahkan, kutip tunggal/ganda
 /// mengelompokkan, `\` meng-escape karakter berikut (di luar kutip tunggal).

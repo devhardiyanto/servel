@@ -1,12 +1,5 @@
-// Language server untuk Kova Editor (spike 2, MVP 3). Satu klien per server
-// per jendela; server dijalankan Rust (`editor::lsp`) dan dimulai saat file
-// pertama yang ditanganinya dibuka. File Vue dilayani dua server, tetapi
-// halaman ini hanya melihat satu (Rust yang menggabungkan).
-//
-// MVP 3: file tetap terbuka di server selama tab-nya terbuka (bukan hanya
-// saat tampil), diagnostics semua file dikumpulkan untuk panel Problems,
-// server yang keluar dimulai ulang dengan jeda (supervisor), dan log server
-// disimpan untuk panel Output.
+// Satu klien per server per jendela. File Vue dilayani dua server yang digabung Rust.
+// File tetap terbuka di server selama tab-nya terbuka.
 import { reactive } from 'vue'
 import { Channel, invoke } from '@tauri-apps/api/core'
 import type { ChangeSet, Extension, Text } from '@codemirror/state'
@@ -30,7 +23,7 @@ export interface ServerStatus {
 }
 export const status = reactive<Partial<Record<Server, ServerStatus>>>({})
 
-// ---------- log server (panel Output)
+// Log server (panel Output)
 const LOG_MAX = 2000
 export const logs = reactive<Partial<Record<Server, string[]>>>({})
 function log(server: Server, line: string): void {
@@ -317,7 +310,7 @@ export function lspFor(path: string, name: string): { ext: Extension; server: Se
   return { ext: entry.client.plugin(pathUri(path), s.languageId), server: s.server }
 }
 
-// ---------- W4: Stop idle servers
+// W4: Stop idle servers
 /** Server yang tidak punya file terbuka di jendela ini. */
 function hasOpenFiles(entry: Entry): boolean {
   return entry.client.workspace.files.length > 0

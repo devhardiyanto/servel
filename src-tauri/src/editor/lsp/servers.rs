@@ -1,6 +1,6 @@
 use super::{json, Path, PathBuf, Value};
 
-// ---------- menemukan server
+// Menemukan server
 
 /// Cari program di PATH (Windows: ikut PATHEXT, mis. `.cmd` dari npm global).
 pub fn which(name: &str) -> Option<PathBuf> {

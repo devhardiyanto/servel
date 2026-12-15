@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// Panel terminal Kova Editor (spike 3, MVP 4/5): beberapa terminal di folder
-// jendela ini. xterm.js dimuat saat terminal pertama dibuka. Task (MVP 4)
-// membuka terminal baru yang langsung menjalankan perintahnya. Terminal bisa
-// diganti nama (dobel klik atau menu) dan dihentikan (Kill).
+// Panel terminal. xterm.js dimuat saat terminal pertama dibuka.
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef } from 'vue'
 import { Channel, invoke } from '@tauri-apps/api/core'
 import type { Terminal } from '@xterm/xterm'

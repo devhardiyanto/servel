@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// Tab Tinker (KE1 K6): scratch PHP per project di kiri, hasil per run di kanan.
-// Ctrl Enter / Run mengirim pilihan (atau seluruh isi tab) ke `php artisan
-// tinker` project ini lewat Rust; tidak ada yang dijalankan tanpa aksi itu.
-// Isi scratch disimpan di storage jendela, bukan sebagai file di project.
+// Tab Tinker: kode hanya dijalankan lewat Run; scratch disimpan di storage jendela.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { EditorState, Prec, StateEffect } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection } from '@codemirror/view'
@@ -211,7 +208,7 @@ defineExpose({ focus: () => view.value?.focus(), run })
 .tk-tab .n { min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--surface3); color: var(--text); font-size: 11px; text-align: center; }
 .tk-tab .x { width: 20px; height: 20px; border: 0; border-radius: 4px; background: none; color: var(--muted); cursor: pointer; }
 .tk-tab .x:hover { background: var(--surface3); color: var(--text); }
-.tk-badge { padding: 0 5px; border-radius: 4px; background: rgba(111, 195, 234, .16); color: var(--accent); font-size: 11px; font-weight: 600; }
+.tk-badge { padding: 0 5px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-size: 11px; font-weight: 600; }
 .tk-bar { height: 32px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 14px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); }
 .tk-bar .sp { flex: 1; }
 .tk-bar kbd { margin-left: 4px; font: 11px var(--font-sans); opacity: .8; }
@@ -232,7 +229,7 @@ defineExpose({ focus: () => view.value?.focus(), run })
 .tk-out, .tk-val { margin: 2px 0 0; white-space: pre-wrap; word-break: break-word; font: inherit; }
 .tk-out { color: var(--muted); }
 .tk-val { color: var(--text); }
-.tk-e { margin-top: 2px; padding: 4px 8px; border-left: 2px solid var(--red); background: rgba(241, 154, 154, .08); }
+.tk-e { margin-top: 2px; padding: 4px 8px; border-left: 2px solid var(--red); background: color-mix(in srgb, var(--red) 8%, transparent); }
 .tk-e .m { color: var(--red); white-space: pre-wrap; word-break: break-word; }
 .tk-e .w { color: var(--muted); font: 11px var(--font-sans); }
 .lnk { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }

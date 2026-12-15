@@ -6,7 +6,6 @@ pub(super) fn loaded_set() -> &'static Mutex<HashSet<String>> {
     S.get_or_init(|| Mutex::new(HashSet::new()))
 }
 
-// ---------------------------------------------------------------------------
 // Probe PHP project
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -65,7 +64,6 @@ pub(super) async fn probe(path: &str) -> Result<Probe, String> {
     parse_probe(&String::from_utf8_lossy(&out.stdout), |p| p.is_file()).ok_or_else(|| "Could not read the PHP version.".to_string())
 }
 
-// ---------------------------------------------------------------------------
 // File milik Kova
 
 /// String PHP berkutip tunggal yang aman untuk path apa pun.

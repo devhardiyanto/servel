@@ -1,7 +1,4 @@
-// Dev server project untuk chip di title bar Kova Editor (KE1 K1). Memakai
-// command Kova yang sudah ada (`site_start`, `site_restart`, `site_stop`,
-// `site_open`) dan status dari `sites_runtime` / event `site-status-changed`.
-// Satu jendela editor = satu folder utama = paling banyak satu project.
+// Dev server untuk chip title bar. Satu jendela editor = paling banyak satu project.
 import { reactive } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
