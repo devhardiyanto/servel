@@ -50,7 +50,6 @@ export function useConnectionRows() {
   function pushConnChildren(out: Row[], c: Connection, filtering: boolean): void {
     const l = live(c.id)
     const k = (s: string) => `${c.id}:${s}`
-    if (c.kind === 'redis' && l.status === 'connected') return
     if (l.status === 'connecting') { out.push({ type: 'note', key: k('conn'), level: 2, text: 'Connecting…', tone: 'loading', conn: c }); return }
     if (l.status === 'error') { out.push({ type: 'note', key: k('err'), level: 2, text: l.error?.message ?? 'Could not connect.', tone: 'err', conn: c }); return }
     if (l.status !== 'connected') { out.push({ type: 'note', key: k('idle'), level: 2, text: 'Not connected. Press Enter to connect.', tone: 'muted', conn: c }); return }

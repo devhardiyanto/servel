@@ -78,7 +78,7 @@ pub(super) async fn credentials(app: &AppHandle, target: &mut session::Target, s
     let id = if c.id.starts_with(crate::db::project::TAB_PREFIX) {
         app.state::<DbState>().project_tabs.lock().map_err(query::io)?
             .get(&c.id).ok_or_else(super::not_found)?.linked_id.clone()
-    } else { c.id.clone() };
+    } else { crate::db::redis_databases::split(&c.id).0.to_string() };
     let local = local_password(c);
     let ssh = c.tunnel.as_ref().is_some_and(|t| t.has_secret);
     let (pw, tunnel) = blocking(move || {

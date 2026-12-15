@@ -253,6 +253,9 @@ watch(selectedId, () => (actions.detailTab.value = 'overview'))
 .pv-detail {
   flex: none;
   max-width: 60%;
+  min-width: 0;
+  /* Isi yang lebih lebar dari panel tidak boleh menggeser panel ke samping. */
+  overflow-x: hidden;
   overflow-y: auto;
   padding: 16px;
   background: var(--surface);
@@ -274,8 +277,8 @@ watch(selectedId, () => (actions.detailTab.value = 'overview'))
 @container pv-list (max-width: 560px) {
   .pv-add-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
-/* Daftar sangat sempit: Search pindah ke baris sendiri. */
-@container pv-list (max-width: 420px) {
+/* Daftar sempit: Search pindah ke baris sendiri supaya tombol tidak terpotong. */
+@container pv-list (max-width: 560px) {
   .pv-bar { flex-wrap: wrap; row-gap: var(--space-2); }
   .pv-search { order: 5; flex: 1 1 100%; }
 }

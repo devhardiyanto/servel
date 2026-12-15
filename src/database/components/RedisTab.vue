@@ -8,10 +8,13 @@ import { connect, connById, confirm, live, tabCommands, toast, withWriteLock, ty
 import RedisKeyTree from './RedisKeyTree.vue'
 
 const props = defineProps<{ tab: Tab }>()
-const id = props.tab.connId!
-const conn = computed(() => connById(id))
-const status = computed(() => live(id))
-const database = computed(() => conn.value?.database.trim() || '0')
+// Koneksi asal (status, kunci production) dan id perintah: database bernomor
+// dari pohon memakai sesi turunan `<id>#db<N>` di backend.
+const base = props.tab.connId!
+const id = props.tab.redisDb != null ? `${base}#db${props.tab.redisDb}` : base
+const conn = computed(() => connById(base))
+const status = computed(() => live(base))
+const database = computed(() => props.tab.redisDb ?? (conn.value?.database.trim() || '0'))
 const pattern = ref('')
 const appliedPattern = ref('')
 const kind = ref('')
@@ -94,7 +97,7 @@ async function setExpiry(value: number | null): Promise<void> {
   if (!key || writeBusy.value) return
   writeBusy.value = true
   try {
-    if (await withWriteLock(id, () => dbRedisExpiry(id, key.token, value).then(() => true)) === null) return
+    if (await withWriteLock(base, () => dbRedisExpiry(id, key.token, value).then(() => true)) === null) return
     if (active.value?.token === key.token) await inspect(key)
     toast(value === null ? 'Expiry removed.' : 'TTL updated.')
   } catch (error) { detailError.value = errorMessage(asDbError(error)) }
@@ -113,7 +116,7 @@ async function remove(): Promise<void> {
     body: names.join('\n'), action: 'Delete keys', danger: true })) return
   writeBusy.value = true
   try {
-    const count = await withWriteLock(id, () => dbRedisDelete(id, tokens))
+    const count = await withWriteLock(base, () => dbRedisDelete(id, tokens))
     if (count === null) return
     if (active.value && tokens.includes(active.value.token)) {
       ++valueSequence
@@ -132,7 +135,7 @@ async function runConsole(): Promise<void> {
   if (!input || consoleBusy.value) return
   consoleBusy.value = true
   try {
-    const result = await withWriteLock(id, () => dbRedisConsole(id, input).then((data) => ({ data })))
+    const result = await withWriteLock(base, () => dbRedisConsole(id, input).then((data) => ({ data })))
     if (result === null) return
     history.value.push({ command: input, result: JSON.stringify(result.data, null, 2), failed: false })
     command.value = ''
@@ -167,7 +170,7 @@ tabCommands.set(props.tab.id, { running: () => writeBusy.value || consoleBusy.va
       <template v-else>
         <p v-if="status.error" role="alert">{{ status.error.message }}</p>
         <p v-else>Connect to browse Redis keys.</p>
-        <button type="button" class="kd-btn sm pri" @click="connect(id)">Connect</button>
+        <button type="button" class="kd-btn sm pri" @click="connect(base)">Connect</button>
       </template>
     </div>
     <div v-else-if="view === 'keys'" class="nr-split">

@@ -164,6 +164,12 @@ export function openConnectionTab(connId: string): void {
   if (c) openTab({ id: `c:${connId}`, kind: c.kind === 'redis' ? 'redis' : 'connection', title: c.name, connId })
 }
 
+/** Database Redis bernomor; backend memakai sesi turunan `<id>#db<N>`. */
+export function openRedisDatabase(connId: string, index: string): void {
+  const c = connById(connId)
+  if (c) openTab({ id: `c:${connId}#db${index}`, kind: 'redis', title: `${c.name} · db${index}`, connId, redisDb: index })
+}
+
 export function openMongoCollection(connId: string, path: string[]): void {
   openTab({ id: `mongo:${nodeId(connId, path)}`, kind: 'mongo', title: path[1], connId, path })
 }

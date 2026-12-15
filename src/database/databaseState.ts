@@ -25,6 +25,8 @@ export interface Tab {
   connId: string | null
   /** Tab `object`: path node di pohon (database, schema, grup). */
   path?: string[]
+  /** Tab `redis`: nomor database yang dibuka dari pohon (kosong = bawaan koneksi). */
+  redisDb?: string
   table?: TableRef
   foundText?: string
   foundFilters?: Filter[]

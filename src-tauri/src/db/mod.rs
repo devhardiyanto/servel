@@ -40,6 +40,7 @@ mod db_dump;
 
 mod mongo_browser;
 mod redis_browser;
+mod redis_databases;
 
 #[cfg(test)]
 mod nosql_tests;

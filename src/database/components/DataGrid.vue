@@ -341,7 +341,15 @@ mark.current { outline: 2px solid var(--accent); outline-offset: 1px; }
 .dg th .so { color: var(--accent); font-weight: 700; }
 .dg th .so sub { font-size: 9px; }
 .dg th.hl, .dg td.hl { box-shadow: inset 0 -2px 0 rgba(124, 199, 232, .5); }
-.dg .rn { position: sticky; left: 0; z-index: 1; width: 48px; min-width: 48px; text-align: right; color: var(--faint); background: var(--surface); cursor: pointer; }
+/* Nomor baris menempel di kiri: latarnya harus selalu penuh, warna baris
+   (genap, terpilih, baru, hapus) dilapis di atas --surface supaya isi kolom
+   yang digulir ke samping tidak terlihat menembus. */
+.dg .rn { position: sticky; left: 0; z-index: 1; width: 48px; min-width: 48px; text-align: right; color: var(--faint); cursor: pointer; }
+.dg tbody tr td.rn, .dg thead tr th.rn { background: linear-gradient(var(--rn-tint, transparent), var(--rn-tint, transparent)) var(--surface) !important; }
+.dg tbody tr:nth-child(even) { --rn-tint: rgba(255, 255, 255, .015); }
+.dg tr.sel { --rn-tint: rgba(124, 199, 232, .09); }
+.dg tr.new { --rn-tint: rgba(127, 214, 164, .08); }
+.dg tr.del { --rn-tint: rgba(241, 154, 154, .08); }
 .dg th.rn { z-index: 3; cursor: default; }
 .dg td { padding: 0 10px; height: 26px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); white-space: nowrap; max-width: 360px; overflow: hidden; text-overflow: ellipsis; user-select: text; outline: none; }
 .dg tbody tr:nth-child(even) td { background: rgba(255, 255, 255, .015); }

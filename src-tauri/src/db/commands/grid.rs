@@ -8,6 +8,7 @@ pub async fn db_tree(app: AppHandle, state: State<'_, DbState>, id: String, path
         let path = path.clone();
         async move {
             if s.conn.kind == DbKind::Mongodb { crate::db::mongo_browser::tree(&s, &path).await }
+            else if s.conn.kind == DbKind::Redis { crate::db::redis_databases::tree(&s).await }
             else { catalog::tree(&s, &path).await }
         }
     })
