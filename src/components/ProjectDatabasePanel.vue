@@ -5,16 +5,24 @@ import { openEditor } from '@/editor/api'
 import type { Project } from '@/types/mise'
 import type { Connection } from '@/database/api'
 import { address, kindLabel } from '@/database/connections'
-import { tableId, tableName } from '@/database/databaseTools'
 import { db } from '@/database/store'
 import SshPrompt from '@/database/components/SshPrompt.vue'
 import EnvLinkDialog from '@/database/components/EnvLinkDialog.vue'
 import ProjectConnectionDialog from '@/components/ProjectConnectionDialog.vue'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import QueryPlanTree from '@/database/components/QueryPlanTree.vue'
 import ConfirmDialog from '@/database/components/ConfirmDialog.vue'
 import Modal from '@/database/components/Modal.vue'
 import { useProjectDatabase } from '@/database/useProjectDatabase'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiChip from '@/components/ui/UiChip.vue'
+import UiInput from '@/components/ui/UiInput.vue'
+import UiMenu from '@/components/ui/UiMenu.vue'
+import { connectionMenu, sectionOptions, tableOptions, type ConnectionMenuAction, type DatabaseSection } from '@/database/projectDatabaseOptions'
+import UiStatusNotice from '@/components/ui/UiStatusNotice.vue'
+import UiTable from '@/components/ui/UiTable.vue'
+import UiSegmented from '@/components/ui/UiSegmented.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 
 const props = defineProps<{ project: Project }>()
 const emit = defineEmits<{ environment: []; inspector: [] }>()
@@ -31,6 +39,17 @@ function edit(): void {
   if (selectedLink.value?.source === 'saved') manual.value = selectedLink.value
   else { editing.value = selectedLink.value; adding.value = true }
 }
+const sections = computed(() => sectionOptions(!!table.value, !!(plan.value || planError.value || planLoading.value)))
+const tableChoices = computed(() => tableOptions(tables.value))
+const sourceColumns = [{ key: 'key', label: 'Variable', mono: true }, { key: 'value', label: 'Value', mono: true }, { key: 'source', label: 'Source' }]
+const menuItems = computed(() => connectionMenu(!!selectedLink.value, switching.value || loading.value))
+function onMenu(id: string): void {
+  const action = id as ConnectionMenuAction
+  if (action === 'edit') edit()
+  else if (action === 'env') adding.value = true
+  else if (action === 'manual') manual.value = true
+  else emit('environment')
+}
 </script>
 
 <template>
@@ -41,66 +60,55 @@ function edit(): void {
       @saved="(c, connect) => { manual = false; linked(c, connect) }" @close="manual = false"
     />
     <SshPrompt />
-    <header class="dq-toolbar">
-      <label v-if="links.length">Connection
-        <select class="kd-input" :title="connection?.name" :value="connectionId" :disabled="switching || loading"
-          @change="(event) => { const select = event.target as HTMLSelectElement; const id = select.value; select.value = connectionId; void switchTarget(id) }">
-          <option v-for="entry in links" :key="entry.id" :value="entry.id">{{ entry.name }}</option>
-        </select>
-      </label>
-      <button v-if="selectedLink" type="button" class="kd-btn sm" :disabled="switching || loading"
-        @click="edit">Edit connection…</button>
-      <button type="button" class="kd-btn sm" :disabled="switching || loading" @click="adding = true">Add connection from env…</button>
-      <button type="button" class="kd-btn sm" :disabled="switching || loading" @click="manual = true">Add connection manually…</button>
-      <span v-if="connection" class="kd-help" :title="address(connection)">{{ kindLabel(connection.kind) }} · {{ address(connection) }}</span>
-      <span v-if="profile?.remote" class="kd-tag warn">Remote</span>
-      <span v-if="profile?.guarded" class="kd-tag" :class="{ err: locked }">{{ locked ? 'Read-only' : 'Writes allowed for this tab' }}</span>
-      <button v-if="profile?.guarded && locked && !awaitingConnection && !loading && !error" type="button" class="kd-btn sm" @click="confirmation = ''; unlockError = ''; unlockedDialog = true">Allow writes</button>
-      <button v-else-if="profile?.guarded && !locked" type="button" class="kd-btn sm" @click="lockWrites">Lock writes</button>
-      <span class="kd-sp"></span>
-      <button type="button" class="kd-btn sm" @click="emit('environment')">Open Environment tab</button>
-      <button type="button" class="kd-btn sm pri" :disabled="!connection" @click="openDatabase">Open in Kova Database</button>
-    </header>
-    <details v-if="profile?.sources.length" class="project-db-sources" :open="awaitingConnection || undefined">
-      <summary>Where this connection comes from</summary>
-      <table class="bd-grid"><thead><tr><th>Variable</th><th>Value</th><th>Source</th></tr></thead>
-        <tbody><tr v-for="source in profile.sources" :key="source.key"><td>{{ source.key }}</td><td>{{ source.value ?? 'Configured' }}</td><td>{{ source.source }}</td></tr></tbody>
-      </table>
-    </details>
-    <div v-if="awaitingConnection && connection" class="dq-toolbar">
-      <button type="button" class="kd-btn sm pri" @click="connectTarget">Connect to {{ profile?.environment === 'Manual' ? connection.name : profile?.environment }}</button>
-      <span v-if="profile?.remote" class="kd-help">This host is outside Kova.</span>
-    </div>
-    <p v-else-if="loading" class="dq-summary" role="status">Loading connection…</p>
-    <div v-else-if="error" class="dq-notice" role="alert">
-      <p>{{ error }}</p><button type="button" class="kd-btn sm" @click="connection ? connectTarget() : prepare()">Try again</button>
-    </div>
-    <p v-else-if="!connection" class="dq-summary">No database linked to this project. Add one from the project env, or enter the connection details manually.</p>
-    <template v-else>
-      <div v-if="loadedStore === 'sql'" class="dq-toolbar">
-        <button v-for="view in ['data', 'query', 'structure'] as const" :key="view" type="button" class="kd-btn sm"
-          :aria-pressed="section === view" :disabled="view === 'structure' && !table" @click="section = view">{{ { data: 'Data', query: 'Query', structure: 'Structure' }[view] }}</button>
-        <button v-if="plan || planError || planLoading" type="button" class="kd-btn sm" :aria-pressed="section === 'plan'" @click="section = 'plan'">Explain</button>
-        <label v-if="tables.length && section !== 'query'">Table
-          <select v-model="picked" class="kd-input" aria-label="Table">
-            <optgroup label="Tables"><option v-for="item in tables.filter((entry) => entry.kind === 'table')" :key="tableId(item)" :value="tableId(item)">{{ tableName(item) }}</option></optgroup>
-            <optgroup v-if="tables.some((entry) => entry.kind === 'view')" label="Views"><option v-for="item in tables.filter((entry) => entry.kind === 'view')" :key="tableId(item)" :value="tableId(item)">{{ tableName(item) }}</option></optgroup>
-          </select>
-        </label>
-        <button v-if="section === 'query'" type="button" class="kd-btn sm" @click="loadHistory">History</button>
-        <button v-if="model" type="button" class="kd-btn sm" @click="openEditor(project.path, model).catch((cause) => { unlockError = String(cause) })">Open model</button>
+    <header class="pdb-head">
+      <div class="pdb-row">
+        <UiInput v-if="links.length" as="select" width="220px" aria-label="Connection" :model-value="connectionId"
+          :options="links.map((entry) => ({ value: entry.id, label: entry.name }))" :disabled="switching || loading"
+          @update:model-value="(id) => void switchTarget(id)" />
+        <UiChip v-if="profile?.remote" tone="warn">Remote</UiChip>
+        <UiChip v-if="profile?.guarded" :tone="locked ? 'err' : 'ok'">{{ locked ? 'Read-only' : 'Writes allowed for this tab' }}</UiChip>
+        <span class="pdb-sp"></span>
+        <UiButton v-if="profile?.guarded && locked && !awaitingConnection && !loading && !error" @click="confirmation = ''; unlockError = ''; unlockedDialog = true">Allow writes</UiButton>
+        <UiButton v-else-if="profile?.guarded && !locked" variant="quiet" @click="lockWrites">Lock writes</UiButton>
+        <UiMenu v-if="links.length" :items="menuItems" label="Connection actions" @select="onMenu" />
+        <UiButton v-if="connection" variant="primary" @click="openDatabase">Open in Kova Database</UiButton>
       </div>
-      <label v-if="loadedStore === 'mongodb' && collections.length" class="dq-toolbar">Collection
-        <select v-model="collection" class="kd-input" aria-label="Collection">
-          <option v-for="item in collections" :key="item.name" :value="item.name">{{ item.name }} {{ item.detail ?? '' }}</option>
-        </select>
-      </label>
+      <p v-if="connection" class="pdb-addr" :title="address(connection)">{{ kindLabel(connection.kind) }} · {{ address(connection) }}</p>
+    </header>
+    <details v-if="profile?.sources.length" class="pdb-sources" :open="awaitingConnection || undefined">
+      <summary>Where this connection comes from</summary>
+      <UiTable caption="Variables used by this connection" row-key="key" :columns="sourceColumns"
+        :rows="profile.sources.map((source) => ({ key: source.key, value: source.value ?? 'Configured', source: source.source }))" />
+    </details>
+    <div v-if="awaitingConnection && connection" class="pdb-row">
+      <UiButton variant="primary" @click="connectTarget">Connect to {{ profile?.environment === 'Manual' ? connection.name : profile?.environment }}</UiButton>
+      <span v-if="profile?.remote" class="pdb-addr">This host is outside Kova.</span>
+    </div>
+    <p v-else-if="loading" class="pdb-addr" role="status">Loading connection…</p>
+    <UiStatusNotice v-else-if="error" tone="err" title="Could not open the connection" :detail="error" retryable retry-label="Try again" @retry="connection ? connectTarget() : prepare()" />
+    <EmptyState v-else-if="!connection" icon="database" title="No database linked to this project">
+      Add one from the project env, or enter the connection details yourself.
+      <template #actions>
+        <UiButton variant="primary" @click="adding = true">Add connection from env…</UiButton>
+        <UiButton @click="manual = true">Add connection manually…</UiButton>
+      </template>
+    </EmptyState>
+    <template v-else>
+      <div v-if="loadedStore === 'sql'" class="pdb-row">
+        <UiSegmented label="Database view" :model-value="section" :options="sections" @update:model-value="(v) => (section = v as DatabaseSection)" />
+        <UiInput v-if="tables.length && section !== 'query'" v-model="picked" as="select" width="220px" aria-label="Table" :options="tableChoices" />
+        <span class="pdb-sp"></span>
+        <UiButton v-if="section === 'query'" variant="quiet" @click="loadHistory">History</UiButton>
+        <UiButton v-if="model" variant="quiet" @click="openEditor(project.path, model).catch((cause) => { unlockError = String(cause) })">Open model</UiButton>
+      </div>
+      <UiInput v-if="loadedStore === 'mongodb' && collections.length" v-model="collection" as="select" width="260px" aria-label="Collection"
+        :options="collections.map((item) => ({ value: item.name, label: `${item.name} ${item.detail ?? ''}`.trim() }))" />
       <div v-if="loadedStore === 'sql' && section === 'plan'" class="project-db-plan">
         <p v-if="planLoading" role="status">Loading the estimated plan…</p>
-        <p v-else-if="planError" class="dq-notice" role="alert">{{ planError }}</p>
+        <UiStatusNotice v-else-if="planError" tone="err" title="Could not load the plan" :detail="planError" />
         <template v-else-if="plan">
-          <div class="kd-row"><p>Estimated execution plan · {{ plan.ms }} ms</p>
-            <button type="button" class="kd-btn sm quiet" @click="emit('inspector')">Back to Inspector</button>
+          <div class="pdb-row"><p>Estimated execution plan · {{ plan.ms }} ms</p><span class="pdb-sp"></span>
+            <UiButton variant="quiet" @click="emit('inspector')">Back to Inspector</UiButton>
           </div>
           <pre>{{ planSql }}</pre>
           <QueryPlanTree :nodes="plan.nodes"  :can-suggest="(node) => !!planIndex(node)" @suggest="openIndex" />
@@ -112,11 +120,11 @@ function edit(): void {
           <component v-if="component && active" :is="component" :key="childKey" :tab="active"
             @structure="section = 'structure'" @data="section = 'data'" @query="useSql" @draft="saveDraft" />
         </KeepAlive>
-        <p v-if="!component" class="dq-summary">{{ loadedStore === 'mongodb' ? 'This database has no visible collections.' : 'This database has no tables.' }}</p>
+        <EmptyState v-if="!component" icon="database" :title="loadedStore === 'mongodb' ? 'This database has no visible collections' : 'This database has no tables'" />
       </div>
     </template>
-    <p v-if="unlockError && !unlockedDialog" class="dq-notice" role="alert">{{ unlockError }}</p>
-    <p v-if="db.toast" class="dq-summary" role="status">{{ db.toast.text }}</p>
+    <UiStatusNotice v-if="unlockError && !unlockedDialog" tone="err" title="Action failed" :detail="unlockError" />
+    <p v-if="db.toast" class="pdb-addr" role="status">{{ db.toast.text }}</p>
     <Modal v-if="history" title="Project query history" @close="history = null">
       <div class="kd-dbody">
         <p v-if="!history.length">No queries for this connection.</p>
@@ -141,8 +149,13 @@ function edit(): void {
 </template>
 
 <style scoped>
-.project-db { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.project-db { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.pdb-head { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.pdb-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; min-width: 0; }
+.pdb-sp { flex: 1; }
+.pdb-addr { margin: 0; color: var(--faint); font: var(--text-xs) var(--font-mono); overflow-wrap: anywhere; }
+.pdb-sources > summary { cursor: pointer; color: var(--muted); font-size: var(--text-sm); padding: var(--space-1) 0; }
 .project-db-child { display: flex; flex-direction: column; min-height: 370px; height: min(58vh, 680px); }
-.project-db-sources, .project-db-plan { padding: 8px 10px; min-width: 0; overflow: auto; }
+.project-db-plan { padding: 8px 10px; min-width: 0; overflow: auto; }
 .project-db-plan pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
