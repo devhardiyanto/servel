@@ -64,10 +64,7 @@ impl WingetSplitter {
     }
 }
 
-/// Pasang mise satu klik lewat winget (Windows). Output masuk ke Logs
-/// (sumber MISE) baris per baris saat winget berjalan, dan progresnya lewat
-/// event `mise-install-progress`. Setelah berhasil, folder shim winget
-/// ditambahkan ke PATH proses ini supaya mise langsung terdeteksi tanpa restart.
+/// Pasang mise lewat winget; shim ditambahkan ke PATH proses supaya terdeteksi tanpa restart.
 #[tauri::command]
 pub async fn mise_install_winget(app: AppHandle) -> Result<String, String> {
     use tokio::io::AsyncReadExt;

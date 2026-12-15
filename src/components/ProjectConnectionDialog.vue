@@ -1,7 +1,5 @@
 <script setup lang="ts">
-// Tab Database project: koneksi manual (tanpa env) untuk project ini, atau
-// Edit connection pada koneksi manual. Nilainya disimpan seperti koneksi
-// Kova Database biasa; password di keyring OS.
+// Koneksi manual project, disimpan seperti koneksi biasa; password di keyring OS.
 import { computed, ref } from 'vue'
 import TypePicker from '@/database/components/TypePicker.vue'
 import ConnectionForm from '@/database/components/ConnectionForm.vue'

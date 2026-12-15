@@ -85,11 +85,8 @@ pub struct OpenAt {
     pub note: Option<String>,
 }
 
-/// Buka folder di Kova Editor, atau fokuskan jendela yang sudah membukanya.
-/// `file` dan `line` (opsional) membuka file itu di baris tersebut; `origin`
-/// dan `note` (opsional) mengisi baris "Opened from ..." dengan tombol Show in
-/// Laravel log. `async` karena membuat jendela dari command sinkron bisa macet
-/// di Windows.
+/// Buka folder di Kova Editor atau fokuskan jendelanya. `async` karena membuat
+/// jendela dari command sinkron bisa macet di Windows.
 #[tauri::command]
 pub async fn editor_open(
     app: AppHandle,

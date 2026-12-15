@@ -54,10 +54,8 @@ fn state() -> std::sync::MutexGuard<'static, State> {
     STATE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Posisi kiri-atas popup berukuran `size` di dekat `icon`, di dalam `work`.
-/// Sisi taskbar ditebak dari letak ikon terhadap work area: ikon di luar work
-/// area di bawah = taskbar bawah, dan seterusnya. Ikon di dalam work area
-/// (mis. taskbar disembunyikan otomatis) diperlakukan seperti taskbar bawah.
+/// Posisi popup dekat ikon; sisi taskbar ditebak dari letak ikon terhadap work area
+/// (ikon di dalam work area = taskbar bawah).
 pub fn place(icon: Box2, work: Box2, size: (f64, f64), margin: f64) -> (f64, f64) {
     let (w, h) = size;
     let cx = icon.x + icon.w / 2.0;

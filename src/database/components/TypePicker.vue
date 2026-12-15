@@ -103,8 +103,8 @@ function go(): void {
 .tp-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 13px var(--font-sans); outline: none; height: 28px; }
 .tp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; }
 .tp-ty { display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--bg); color: var(--text); text-align: left; font: inherit; }
-.tp-ty:hover { border-color: rgba(124, 199, 232, .5); }
-.tp-ty.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: rgba(124, 199, 232, .06); }
+.tp-ty:hover { border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+.tp-ty.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .tp-ty:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tp-ty.later { opacity: .55; }
 .tp-ty .ini { width: 30px; height: 30px; border-radius: var(--radius-xs); background: var(--surface3); display: flex; align-items: center; justify-content: center; font: 700 11px var(--font-sans); flex: none; }

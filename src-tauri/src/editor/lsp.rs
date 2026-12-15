@@ -121,7 +121,7 @@ pub struct LspSessions {
     map: Mutex<HashMap<u64, Arc<Session>>>,
 }
 
-// ---------- menjalankan proses
+// Menjalankan proses
 
 fn spawn(sess: &Arc<Session>, spec: &Spec, side: Side) -> Result<Proc, String> {
     let mut cmd = crate::commands::util::silent_command(&spec.program.to_string_lossy());
@@ -173,7 +173,7 @@ fn spawn(sess: &Arc<Session>, spec: &Spec, side: Side) -> Result<Proc, String> {
     Ok(Proc { tx, pid })
 }
 
-// ---------- perintah
+// Perintah
 
 #[derive(serde::Serialize)]
 pub struct Started {

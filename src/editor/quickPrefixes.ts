@@ -1,7 +1,4 @@
-// Quick Open (KE1 K2): prefix `%` (cari teks di workspace dengan mesin search
-// yang sama dengan side bar Search), `k ` (aksi Kova: start/stop/restart
-// project, Logs, service, Tinker), dan daftar prefix saat kotak kosong atau `?`.
-// Prefix `>`, `@`, `:` tetap ditangani EditorApp.
+// Prefix Quick Open `%`, `k ` dan `?`; prefix `>`, `@`, `:` ditangani EditorApp.
 import { computed, ref, watch, type Ref } from 'vue'
 import type { PickItem } from './QuickPick.vue'
 import { cancelSearch, searchWorkspace } from './api'

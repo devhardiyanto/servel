@@ -122,7 +122,7 @@ export function useEditorViews(model: EditorModel, callbacks: Callbacks) {
     if (focus) g.view?.focus()
   }
 
-  // ---------- simbol (Quick Open @, breadcrumbs)
+  // Simbol (Quick Open @, breadcrumbs)
   const symCache = new Map<string, { doc: Text; tree: Sym[] | null }>()
   const symTick = ref(0)
   const symTimers = new Map<string, number>()

@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// View Outline (KE1 K1): simbol file aktif dari LSP `textDocument/documentSymbol`
-// (pohon yang sama dengan breadcrumbs dan Quick Open `@`). Mengikuti kursor:
-// simbol terdalam di posisi kursor disorot. Keadaan kosong, memuat, dan
-// tanpa language server menyebut penyebab dan langkah berikutnya (K8).
+// Outline dari `textDocument/documentSymbol`; simbol terdalam di kursor disorot.
 import { computed, nextTick, reactive, ref } from 'vue'
 import { chainAt, kindName, type Pos, type Sym } from './symbols'
 
@@ -166,7 +163,7 @@ defineExpose({ focus: focusRow })
 .ko-tree { flex: 1; min-height: 0; overflow: auto; padding-bottom: 12px; }
 .ko-row { display: flex; align-items: center; gap: 6px; height: 22px; padding-right: 8px; cursor: pointer; white-space: nowrap; user-select: none; }
 .ko-row:hover { background: var(--surface2); }
-.ko-row.on { background: rgba(111, 195, 234, .12); box-shadow: inset 0 0 0 1px rgba(111, 195, 234, .35); }
+.ko-row.on { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
 .ko-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .ko-caret { width: 12px; flex: none; color: var(--muted); font-size: 10px; }
 .ko-g { width: 14px; flex: none; text-align: center; font: 600 11px var(--font-mono); }

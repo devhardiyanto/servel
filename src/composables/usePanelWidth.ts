@@ -1,7 +1,4 @@
-// Lebar dan status tutup panel detail, diingat per layar. Disimpan di
-// localStorage jendela ini: preferensi tampilan saja, bukan config, jadi kalau
-// hilang panel kembali ke lebar bawaan. Satu state per nama, supaya palet
-// perintah bisa menutup panel yang sama dengan layar Projects.
+// Lebar panel per layar di localStorage: preferensi tampilan, bukan config.
 import { effectScope, ref, watch, type Ref } from 'vue'
 
 function read(key: string): string | null {

@@ -119,7 +119,7 @@ export function formatBinding(v: unknown): string {
   return String(v)
 }
 
-// ---------- NB1: penanda query lambat, duplikat, N+1
+// NB1: penanda query lambat, duplikat, N+1
 
 export const SLOW_DEFAULT_MS = 100
 
@@ -191,7 +191,7 @@ export function batchMarks(b: InspectBatch, slowMs = SLOW_DEFAULT_MS): { slow: n
   return { slow: m.slow.size, dup: Math.max(0, ...m.dup.values()), nPlusOne: Math.max(0, ...m.nPlusOne.values()) }
 }
 
-// ---------- NB3: timeline
+// NB3: timeline
 
 export interface Segment {
   kind: 'boot' | 'route' | 'query' | 'view' | 'mail' | 'job' | 'log' | 'exception' | 'response'
@@ -228,7 +228,7 @@ export function timelineNote(b: InspectBatch): string | null {
   return null
 }
 
-// ---------- NB4: Copy as curl
+// NB4: Copy as curl
 
 function shq(s: string): string {
   return `'${s.replace(/'/g, `'\\''`)}'`

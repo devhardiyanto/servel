@@ -1,8 +1,6 @@
 use super::*;
 
-// ---------------------------------------------------------------------------
 // Runtimes di distro WSL
-// ---------------------------------------------------------------------------
 
 /// `~/.config/mise` dan `~/.tool-versions` milik pengguna di distro.
 pub(super) async fn wsl_global_roots(distro: &str) -> Vec<String> {

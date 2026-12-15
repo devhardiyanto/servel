@@ -14,7 +14,7 @@ export function useEditorSession(model: EditorModel, views: EditorViews, files: 
   const { openFile } = files
   const { closeGroup } = callbacks
 
-  // ---------- cadangan file belum disimpan dan hot exit
+  // Cadangan file belum disimpan dan hot exit
   let backupTimer = 0
   function scheduleBackup(): void {
     window.clearTimeout(backupTimer)

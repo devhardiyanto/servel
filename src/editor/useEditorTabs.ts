@@ -11,7 +11,7 @@ export function useEditorTabs(model: EditorModel, views: EditorViews, persistenc
   const { emptyState, stash, activate } = views
   const { save } = persistence
 
-  // ---------- tutup tab dan jendela
+  // Tutup tab dan jendela
   interface Ask { title: string; body: string; files: string[]; resolve: (r: 'save' | 'discard' | 'cancel') => void }
   const asking = ref<Ask | null>(null)
   function askSave(title: string, body: string, files: string[]): Promise<'save' | 'discard' | 'cancel'> {

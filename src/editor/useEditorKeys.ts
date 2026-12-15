@@ -23,7 +23,7 @@ export function useEditorKeys(
   const { focusTree, showSearch, openTinkerHere } = panels
   const { openQuick } = palette
 
-  // ---------- pintasan jendela (fase bubble, setelah CodeMirror)
+  // Pintasan jendela (fase bubble, setelah CodeMirror)
   let chordK = 0
   /** Pintasan jendela. Dipanggil dari window (fokus di luar editor) dan dari
    * keymap CodeMirror berprioritas tertinggi, supaya CodeMirror tidak lebih

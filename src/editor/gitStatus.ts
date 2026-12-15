@@ -1,7 +1,4 @@
-// Status git untuk Explorer (KE1 K1). Rust (`editor_git_status`) menjalankan
-// `git status --porcelain=v1 -z --ignored` per folder; di sini path-nya
-// dicari cepat, termasuk file di dalam folder yang belum dilacak atau
-// diabaikan (git meringkasnya sebagai satu folder).
+// Folder yang belum dilacak atau diabaikan diringkas git jadi satu entri; isinya ikut dicocokkan.
 // Tanpa import supaya bisa diuji langsung dengan `node --test`.
 
 export type GitLetter = 'M' | 'U' | 'A' | 'D' | 'R' | 'C' | 'I'

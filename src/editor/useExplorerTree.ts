@@ -66,7 +66,7 @@ export function useExplorerTree(props: { roots: string[]; rootLabel?: string }) 
   /** Folder, atau file dengan file nesting di bawahnya. */
   const hasKids = (r: Row) => r.e.dir || r.nested.length > 0
 
-  // ---------- status git (huruf di kanan nama, file .gitignore redup)
+  // Status git (huruf di kanan nama, file .gitignore redup)
   const git = shallowRef<GitFolder[]>([])
   const lookup = computed(() => gitLookup(git.value))
   let gitTimer = 0
@@ -110,7 +110,7 @@ export function useExplorerTree(props: { roots: string[]; rootLabel?: string }) 
     window.clearTimeout(gitTimer)
   })
 
-  // ---------- refresh dari watcher
+  // Refresh dari watcher
   const pending = new Set<string>()
   let flushTimer = 0
   function refresh(paths: string[]): void {

@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// UX-08 / UX-11: Open yang gagal. Tahap service, dev server dan browser,
-// penyebabnya, lalu View log dan satu aksi pemulihan (Use <port> atau Retry).
-// Ganti port memakai dialog Services › Change port yang sudah ada, jadi
-// pengguna mengonfirmasi dan peringatan env tetap tampil. Env tidak diubah.
+// Open yang gagal. Ganti port lewat dialog Change port yang ada; env tidak diubah.
 import { computed, ref } from 'vue'
 import UiBanner from '@/components/ui/UiBanner.vue'
 import UiButton from '@/components/ui/UiButton.vue'

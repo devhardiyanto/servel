@@ -209,11 +209,7 @@ mod tests {
     }
 }
 
-// ---------------------------------------------------------------------------
-// S3, S4: folder di luar Kova dan "Add folder to workspace" dari editor.
-// Perubahan config dikerjakan jendela utama (sama dengan Add project biasa),
-// jadi editor hanya meneruskan permintaan.
-// ---------------------------------------------------------------------------
+// S3, S4: perubahan config dikerjakan jendela utama; editor hanya meneruskan.
 
 /// Folder jendela ini yang bukan project Kova (untuk banner S3).
 #[tauri::command]

@@ -243,7 +243,7 @@ const levelTone = (l: string) => (ERROR_LEVELS.includes(l) ? 'err' : l === 'WARN
 .ll-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
 .ll-item + .ll-item { border-top: 1px solid var(--border); }
 .ll-head { width: 100%; display: flex; gap: var(--space-2); align-items: baseline; padding: 6px 10px; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; font-size: var(--text-sm); }
-.ll-head:hover { background: var(--hover, rgba(255, 255, 255, 0.04)); }
+.ll-head:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
 .ll-time { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--muted); flex: none; }
 .ll-lvl { font-family: var(--font-mono); font-size: 11px; font-weight: 600; flex: none; }
 .ll-lvl--err { color: var(--red); }

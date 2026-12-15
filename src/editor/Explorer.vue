@@ -1,10 +1,5 @@
 <script setup lang="ts">
-// Explorer Kova Editor (MVP 1): pohon folder, buat, rename, pindah (seret
-// atau Ctrl X / Ctrl V), salin, hapus ke Recycle Bin, dan undo (Ctrl Z).
-// Seret memakai pointer event, bukan drag HTML5: penangan drop file Tauri
-// di Windows menelan drag HTML5 di dalam webview.
-// KE1 K1: ikon jenis file, huruf status git (M, U, D), file dari .gitignore
-// redup, dan file nesting (lockfile di bawah manifest, .env.* di bawah .env).
+// Seret memakai pointer event: penangan drop file Tauri di Windows menelan drag HTML5.
 import { reactive, ref } from 'vue'
 import ContextMenu, { type MenuItem } from './ContextMenu.vue'
 import { baseName, dirName, isInside, relPath } from './paths'
@@ -33,7 +28,7 @@ function rootOf(p: string): string {
   return props.roots.find((r) => isInside(p, r)) ?? props.roots[0]
 }
 
-// ---------- menu konteks
+// Menu konteks
 function openMenu(ev: MouseEvent | null, r: Row | undefined): void {
   if (r) focusPath.value = r.e.path
   const el = r ? treeEl.value?.querySelector<HTMLElement>(`[data-path="${CSS.escape(r.e.path)}"]`) : null
@@ -64,7 +59,7 @@ function closeMenu(): void {
   focusRow()
 }
 
-// ---------- keyboard
+// Keyboard
 function treeKey(ev: KeyboardEvent): void {
   if (edit.value) return
   const list = rows.value
@@ -107,7 +102,7 @@ function treeKey(ev: KeyboardEvent): void {
   }
 }
 
-// ---------- seret untuk memindah
+// Seret untuk memindah
 const drag = reactive({ from: '' as string, active: false, x: 0, y: 0, over: '' as string, startX: 0, startY: 0 })
 function rowDown(ev: PointerEvent, r: Row): void {
   if (ev.button !== 0 || r.root || edit.value) return
@@ -268,10 +263,10 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
 .kx-tree { flex: 1; min-height: 0; overflow: auto; padding-bottom: 12px; }
 .kx-row { display: flex; align-items: center; gap: 4px; height: 22px; padding-right: 8px; color: var(--text); cursor: pointer; white-space: nowrap; user-select: none; }
 .kx-row:hover { background: var(--surface2); }
-.kx-row.sel { background: rgba(111, 195, 234, .12); }
+.kx-row.sel { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .kx-row.root { font-weight: 600; font-size: 12px; }
 .kx-row.cut .kx-name { opacity: .55; }
-.kx-row.drop { background: rgba(111, 195, 234, .2); box-shadow: inset 0 0 0 1px var(--accent); }
+.kx-row.drop { background: color-mix(in srgb, var(--accent) 20%, transparent); box-shadow: inset 0 0 0 1px var(--accent); }
 .kx-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .kx-caret { width: 12px; flex: none; color: var(--muted); font-size: 10px; }
 .kx-caret.nest { cursor: pointer; }

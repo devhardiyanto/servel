@@ -188,10 +188,8 @@ pub fn init_records<R: Runtime>(app: &AppHandle<R>, path: std::path::PathBuf) {
     *app.state::<SiteProcs>().records_path.lock_or_recover() = Some(path);
 }
 
-/// Matikan dev server sisa sesi sebelumnya yang tidak berhenti bersih
-/// (Kova crash atau dimatikan paksa). PID hanya dimatikan bila waktu mulai
-/// prosesnya sama dengan catatan, jadi proses lain yang kebetulan mendapat
-/// PID yang sama tidak tersentuh. Mengembalikan jumlah proses yang dimatikan.
+/// Matikan dev server sisa sesi sebelumnya; PID hanya dimatikan bila waktu mulainya
+/// cocok dengan catatan. Mengembalikan jumlah yang dimatikan.
 pub async fn cleanup_leftovers<R: Runtime>(app: &AppHandle<R>) -> usize {
     let procs = app.state::<SiteProcs>();
     let Some(path) = procs.records_path.lock_or_recover().clone() else { return 0 };

@@ -4,7 +4,7 @@ import type { EditorView } from '@codemirror/view'
 import type { Server } from './lspProtocol'
 import { setDiagnostics, type Diagnostic } from '@codemirror/lint'
 
-// ---------- diagnostics (panel Problems)
+// Diagnostics (panel Problems)
 export interface LspDiag {
   range: { start: { line: number; character: number }; end: { line: number; character: number } }
   severity?: number

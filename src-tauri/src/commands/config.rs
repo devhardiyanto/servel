@@ -50,12 +50,8 @@ impl Default for ConfigState {
     }
 }
 
-/// Tulis config ke `path` secara atomik + durable terhadap hard restart PC.
-///
-/// Urutan: tulis ke `.tmp` → `sync_all()` (fsync isi file ke disk) → `rename` →
-/// fsync direktori parent (best-effort) agar entri rename ikut durable.
-/// Tanpa fsync file, pada hard power-loss isi bisa belum ter-flush walau rename
-/// sudah ter-journal → config.json kosong/truncated.
+/// Tulis atomik dan tahan hard restart: `.tmp`, fsync, rename, fsync direktori.
+/// Tanpa fsync file, power loss bisa menyisakan config.json kosong.
 fn write_config_atomic(path: &Path, json: &str) -> Result<(), String> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)

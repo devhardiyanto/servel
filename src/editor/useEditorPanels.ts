@@ -50,7 +50,7 @@ export function useEditorPanels(model: EditorModel, views: EditorViews, files: E
     void nextTick(() => explorer.value?.focus())
   }
 
-  // ---------- Outline (KE1 K1): pohon simbol yang sama dengan breadcrumbs
+  // Outline (KE1 K1): pohon simbol yang sama dengan breadcrumbs
   const outlineView = useTemplateRef<InstanceType<typeof OutlineView>>('outlineView')
   function showOutline(): void {
     side.value = 'outline'
@@ -109,7 +109,7 @@ export function useEditorPanels(model: EditorModel, views: EditorViews, files: E
     }
   }
 
-  // ---------- workspace dan Kova (MVP 4)
+  // Workspace dan Kova (MVP 4)
   interface WsPreview { title: string; name: string; source: string; folders: WsFolder[]; ignored: string[] }
   const wsPreview = ref<WsPreview | null>(null)
   const usableFolders = computed(() => wsPreview.value?.folders.filter((f) => f.exists && !f.unsupported) ?? [])
@@ -125,7 +125,7 @@ export function useEditorPanels(model: EditorModel, views: EditorViews, files: E
     if (g) wsPreview.value = { title: `Open ${g.name} as a workspace`, name: g.name, source: 'Kova project group', folders: g.folders, ignored: [] }
   }
 
-  // ---------- W1/W10: setting dari .vscode/settings.json dan .code-workspace
+  // W1/W10: setting dari .vscode/settings.json dan .code-workspace
   const applied = ref<AppliedSettings | null>(null)
   const showApplied = ref(false)
   async function loadApplied(): Promise<void> {
@@ -146,7 +146,7 @@ export function useEditorPanels(model: EditorModel, views: EditorViews, files: E
     }
   }
 
-  // ---------- S3, S4: folder di luar Kova dan Add folder to workspace
+  // S3, S4: folder di luar Kova dan Add folder to workspace
   const notInKova = ref<string[]>([])
   const kovaHintDismissed = ref(false)
   const makeWs = ref<{ name: string; folder: string; error: string } | null>(null)

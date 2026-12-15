@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-// ---------- pemilihan blok dan pemecahan pernyataan
+// Pemilihan blok dan pemecahan pernyataan
 
 /// Kode yang dijalankan: pilihan (offset UTF-16 dari CodeMirror) atau seluruh
 /// isi tab bila tidak ada pilihan. Mengembalikan kode dan nomor baris awalnya
@@ -71,10 +71,8 @@ fn word_at(b: &[char], i: usize) -> String {
     b[i..].iter().take_while(|c| is_ident(**c)).collect::<String>().to_lowercase()
 }
 
-/// Pecah kode menjadi pernyataan tingkat atas: `;` di luar kurung, string,
-/// dan komentar; atau `}` penutup blok `if`/`foreach`/`function`/... Tag
-/// `<?php` di awal dibuang. Kurung atau string yang belum ditutup → error
-/// dengan nomor baris, tanpa ada yang dijalankan.
+/// Pecah per `;` atau `}` tingkat atas di luar kurung, string, dan komentar. Kurung atau
+/// string terbuka menghasilkan error dengan nomor baris, tanpa ada yang dijalankan.
 pub fn split_statements(code: &str, first_line: u32) -> Result<Vec<Stmt>, String> {
     let b: Vec<char> = code.chars().collect();
     let mut out = Vec::new();

@@ -39,10 +39,8 @@ fn size(cols: u16, rows: u16) -> PtySize {
     PtySize { rows: rows.max(2), cols: cols.max(10), pixel_width: 0, pixel_height: 0 }
 }
 
-/// Buka terminal di folder jendela ini (atau `cwd`, folder lain di workspace
-/// ini). Byte keluaran dikirim ke `on_data` (ArrayBuffer di halaman); saat
-/// shell keluar dikirim `{"exit": kode}`. `command` (task, MVP 4) diketik ke
-/// shell setelah terbuka, jadi shell tetap hidup setelah perintahnya selesai.
+/// Terminal di folder jendela ini. `command` diketik ke shell setelah terbuka,
+/// jadi shell tetap hidup setelah perintahnya selesai.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub fn term_open(

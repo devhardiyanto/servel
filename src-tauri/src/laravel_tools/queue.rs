@@ -29,7 +29,6 @@ pub struct FailedJob {
     pub exception: Option<String>,
 }
 
-// ---------------------------------------------------------------------------
 // Parser queue:failed
 
 fn s(v: Option<&Value>) -> Option<String> {
@@ -111,7 +110,6 @@ pub fn parse_failed_text(out: &str) -> Vec<FailedJob> {
     jobs
 }
 
-// ---------------------------------------------------------------------------
 // Queue connection
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -159,7 +157,6 @@ fn connection(site: &crate::commands::config::Project, dir: &Path) -> Connection
     Connection { name: None, source: None }
 }
 
-// ---------------------------------------------------------------------------
 // Commands: failed jobs
 
 #[derive(Debug, Clone, Serialize)]

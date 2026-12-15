@@ -67,5 +67,5 @@ async function apply(): Promise<void> {
 <style scoped>
 .cp-sql { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); max-height: 360px; overflow: auto; white-space: pre; }
 .cp-sql:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
-.cp-err { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid rgba(241, 154, 154, .4); border-radius: var(--radius-sm); background: rgba(241, 154, 154, .07); color: var(--red); font-size: 12.5px; user-select: text; }
+.cp-err { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--red) 40%, transparent); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--red) 7%, transparent); color: var(--red); font-size: 12.5px; user-select: text; }
 </style>

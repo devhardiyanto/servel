@@ -285,7 +285,7 @@ onBeforeUnmount(() => { window.clearTimeout(timer); runId++ })
 .ks-lbl .ks-in:focus { border-color: var(--accent); }
 .ks-opt { height: 20px; min-width: 22px; padding: 0 4px; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--muted); font: 600 11px var(--font-sans); cursor: pointer; }
 .ks-opt.wide { padding: 0 6px; font-weight: 500; }
-.ks-opt[aria-pressed="true"] { color: var(--text); background: rgba(111, 195, 234, .18); border-color: var(--accent); }
+.ks-opt[aria-pressed="true"] { color: var(--text); background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: var(--accent); }
 .ks-opt:hover:not(:disabled) { color: var(--text); }
 .ks-opt:disabled { opacity: .4; cursor: default; }
 .ks-tg:focus-visible, .ks-opt:focus-visible, .ks-icon:focus-visible, .ks-fb:focus-visible, .ks-hb:focus-visible, .ks-x:focus-visible, .ks-cb:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -305,8 +305,8 @@ onBeforeUnmount(() => { window.clearTimeout(timer); runId++ })
 .ks-hb { padding-left: 18px; }
 .ks-ln { flex: none; min-width: 24px; color: var(--faint); font-size: 11px; text-align: right; }
 .ks-pv { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
-.ks-pv mark { background: rgba(240, 198, 116, .3); color: var(--text); border-radius: 2px; }
-.ks-pv del { background: rgba(241, 154, 154, .25); color: var(--text); }
-.ks-pv ins { background: rgba(130, 200, 150, .25); color: var(--text); text-decoration: none; }
+.ks-pv mark { background: color-mix(in srgb, var(--amber) 30%, transparent); color: var(--text); border-radius: 2px; }
+.ks-pv del { background: color-mix(in srgb, var(--red) 25%, transparent); color: var(--text); }
+.ks-pv ins { background: color-mix(in srgb, var(--green) 25%, transparent); color: var(--text); text-decoration: none; }
 .ks-more { margin: 2px 0 4px 44px; color: var(--muted); font-size: 12px; }
 </style>

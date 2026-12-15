@@ -37,10 +37,10 @@ defineProps<{ applied: AppliedSettings }>()
 
 <style scoped>
 .as { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
-.as-dim { margin: 0; color: var(--muted, #a2a6b2); font-size: 12px; }
+.as-dim { margin: 0; color: var(--muted); font-size: 12px; }
 .as-h { margin: 6px 0 0; font-size: 12px; font-weight: 600; }
 .as-list { margin: 0; display: grid; grid-template-columns: minmax(140px, max-content) 1fr; gap: 2px 12px; max-height: 240px; overflow: auto; }
 .as-list dt { font-family: var(--font-mono, monospace); font-size: 12px; word-break: break-all; }
 .as-list dd { margin: 0; font-family: var(--font-mono, monospace); font-size: 12px; word-break: break-all; }
-.as-why { font-family: inherit; color: var(--muted, #a2a6b2); }
+.as-why { font-family: inherit; color: var(--muted); }
 </style>

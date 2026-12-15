@@ -1,10 +1,6 @@
 <script setup lang="ts">
-// Tombol ⋯ dengan menu aksi. Panah atas/bawah berpindah, Enter menjalankan,
-// Esc menutup dan mengembalikan fokus ke tombol. Item destruktif diletakkan
-// terakhir oleh pemanggil; `separator` menggambar garis di atas item.
-// Item dengan `children` membuka submenu di tempat yang sama (panah kanan atau
-// Enter); panah kiri atau "Back" kembali. Lebih mudah dipakai dengan keyboard
-// dan pembaca layar daripada submenu melayang di samping.
+// Submenu dibuka di tempat (panah kanan/Enter, kiri/Back kembali), bukan melayang,
+// supaya bisa dipakai dengan keyboard dan pembaca layar.
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 
 export interface MenuItem {

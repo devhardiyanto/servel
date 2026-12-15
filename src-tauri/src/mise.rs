@@ -54,9 +54,7 @@ pub use process::*;
 mod context;
 pub use context::*;
 
-// ---------------------------------------------------------------------------
 // Command Tauri
-// ---------------------------------------------------------------------------
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -73,9 +71,7 @@ pub struct MiseContext {
     pub error: Option<String>,
 }
 
-// ---------------------------------------------------------------------------
 // Perintah lama untuk Go dan Python; halaman Runtimes kini memakai `runtime_overview`
-// ---------------------------------------------------------------------------
 
 /// Tool yang diterima `runtime_versions`, `runtime_install`, dan `runtime_use`.
 pub const RUNTIME_TOOLS: &[&str] = &["go", "python"];

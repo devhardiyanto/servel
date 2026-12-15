@@ -59,10 +59,7 @@ const menuItems = computed<MenuItem[]>(() => {
   return items
 })
 
-// Toggle = "dipilih". Dipilih tetapi tidak berjalan (auto-start
-// dilewati, service berhenti sendiri) atau gagal → tampilkan keadaannya dan
-// tombol untuk menyalakan lagi, supaya toggle on + stopped tidak tampak seperti
-// keadaan yang benar.
+// Toggle on tetapi service berhenti atau gagal: tampilkan keadaannya dan tombol start.
 const idle = computed(() => {
   const s = props.state.status
   return s === 'stopped' || s === 'not_created' || s === 'error'

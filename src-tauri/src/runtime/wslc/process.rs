@@ -80,10 +80,8 @@ pub(super) fn emit(app: &AppHandle, source: &str, stream: &str, line: &str) {
     );
 }
 
-/// Nama container yang dicetak ulang wslc setelah `start`/`stop`/`remove`
-/// berhasil. Baris itu tidak ditampilkan di Logs: tanpa konteks, baris
-/// `servel_redis` sendirian membingungkan, dan hasilnya sudah terlihat dari
-/// baris UP/DOWN. Error tetap tampil karena ditulis ke stderr.
+/// Nama container yang dicetak ulang wslc setelah start/stop/remove; disembunyikan
+/// dari Logs karena baris UP/DOWN sudah menunjukkan hasilnya.
 pub(super) fn echoed_target(args: &[String]) -> Option<String> {
     match args.first().map(String::as_str) {
         Some("start" | "stop" | "remove") => args.last().filter(|_| args.len() > 1).cloned(),
@@ -199,9 +197,7 @@ pub fn friendly_error(stderr: &str) -> Option<String> {
     None
 }
 
-// ---------------------------------------------------------------------------
 // Deteksi
-// ---------------------------------------------------------------------------
 
 pub async fn is_installed() -> bool {
     if !cfg!(target_os = "windows") {

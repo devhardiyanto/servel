@@ -156,11 +156,7 @@ pub fn refresh(app: &AppHandle) {
     }
 }
 
-/// Baca daftar versi PHP & Node lalu bangun ulang menu. Async karena listing
-/// versi menjalankan mise.
-///
-/// Penanda aktif (●) diambil dari `php_get_active()` / `node_get_active()`,
-/// sumber yang sama dengan frontend.
+/// Bangun ulang submenu versi PHP/Node (async: listing menjalankan mise).
 pub(crate) async fn refresh_version_submenus(app: &AppHandle) {
     if !NATIVE_MENU {
         return;

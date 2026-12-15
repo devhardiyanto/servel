@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// Sidebar (KD-C9, O1, O2): koneksi menurut project, folder, atau tipe
-// dan pohon objek yang dimuat saat dibuka. Satu daftar datar dengan
-// role tree; panah atas/bawah pindah, kanan/kiri buka/lipat, Enter membuka,
-// Shift F10 atau tombol menu membuka menu klik kanan.
+// Pohon koneksi dengan role tree: panah pindah/buka/lipat, Shift F10 membuka menu.
 import { nextTick, ref } from 'vue'
 import { emit as emitEvent } from '@tauri-apps/api/event'
 import ContextMenu, { type MenuItem } from '@/editor/ContextMenu.vue'
@@ -371,8 +368,8 @@ defineExpose({
 .kdt-list { flex: 1; min-height: 0; overflow: auto; padding-bottom: 8px; }
 .kdt-grp { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 3px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .kdt-n { display: flex; align-items: center; gap: 6px; height: 24px; padding-right: 10px; white-space: nowrap; overflow: hidden; font-size: 13px; cursor: pointer; outline: none; }
-.kdt-n:hover { background: rgba(255, 255, 255, .04); }
-.kdt-n.sel { background: rgba(124, 199, 232, .12); }
+.kdt-n:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.kdt-n.sel { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .kdt-n:focus-visible { box-shadow: inset 0 0 0 1px var(--accent); }
 .kdt-n.mu { color: var(--faint); }
 .kdt-n .tw { width: 14px; height: 14px; flex: none; display: inline-flex; color: var(--muted); }

@@ -71,6 +71,6 @@ onMounted(() => applyBtn.value?.focus())
 .ep-l { display: flex; gap: 10px; font: 12px/1.6 'Cascadia Mono', Consolas, monospace; white-space: nowrap; overflow: hidden; }
 .ep-ln { flex: none; min-width: 28px; color: var(--faint); text-align: right; }
 .ep-code { overflow: hidden; text-overflow: ellipsis; }
-.ep-code del { background: rgba(241, 154, 154, .2); color: var(--text); }
-.ep-code ins { margin-left: 8px; background: rgba(130, 200, 150, .2); color: var(--text); text-decoration: none; }
+.ep-code del { background: color-mix(in srgb, var(--red) 20%, transparent); color: var(--text); }
+.ep-code ins { margin-left: 8px; background: color-mix(in srgb, var(--green) 20%, transparent); color: var(--text); text-decoration: none; }
 </style>

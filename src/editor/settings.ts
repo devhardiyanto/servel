@@ -1,7 +1,5 @@
-// Pengaturan Kova Editor (MVP 4: Settings › Editor). Disimpan di
-// localStorage, bukan config Kova, supaya skema config tidak berubah.
-// Jendela utama dan jendela editor satu origin, jadi perubahan di Settings
-// sampai ke editor lewat event `storage`.
+// Disimpan di localStorage supaya skema config tidak berubah; satu origin, jadi
+// perubahan sampai ke editor lewat event `storage`.
 import { reactive } from 'vue'
 
 export type AutoSave = 'off' | 'afterDelay' | 'onFocusChange'

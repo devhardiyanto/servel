@@ -1,10 +1,6 @@
 <script setup lang="ts">
-// Tab bergaris bawah. Panah kiri/kanan berpindah tab; Home/End ke ujung.
-// Panel milik pemanggil memakai `tabPanelAttrs(idBase, value)` supaya
-// relasi tab–panel terbaca pembaca layar.
-//
-// `overflow="menu"`: tab tetap satu baris; yang tidak muat masuk ke menu
-// "More". Tab aktif selalu terlihat (menggantikan tab terakhir yang muat).
+// Panel pemanggil memakai `tabPanelAttrs(idBase, value)`. `overflow="menu"`: tab yang
+// tidak muat masuk ke More, tab aktif selalu terlihat.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import UiMenu, { type MenuItem } from '@/components/ui/UiMenu.vue'
 import { fitTabs } from '@/utils/tabFit'

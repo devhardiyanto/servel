@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// View Kova di activity bar (KE1 K5): status dev server project folder ini
-// (dan semua project di workspace), service profilnya, baris Logs terakhir,
-// tombol Start/Stop/Restart/Open, dan Show in Kova ke jendela utama.
-// Aksi memakai command yang sama dengan jendela utama (`site_start`, `site_stop`, ...).
+// View Kova: memakai command yang sama dengan jendela utama (`site_start`, ...).
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import StatusDot, { type DotState } from '@/components/ui/StatusDot.vue'
 import type { Project } from '@/types/mise'

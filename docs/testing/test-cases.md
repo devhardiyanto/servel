@@ -48,6 +48,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | UX · Kova utama dan regresi | 10 | 0 | 0 | v3.39.3 |
 | UX · Pemulihan dan konsistensi | 11 | 0 | 0 | v3.39.4 |
 | UX · Panel sempit, Routes, grid dan Redis | 5 | 0 | 0 | v3.39.5 |
+| UX · Warna dari token | 2 | 0 | 0 | v3.39.6 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -785,6 +786,15 @@ Gunakan jendela Kova selebar 1100 px dan 900 px. Untuk Redis, gunakan server lok
 | TC-UX24 | Di Kova Database buka tabel lebar tanpa primary key. Gulir ke samping, pilih baris, tambah baris, tandai hapus. | Nomor baris selalu terbaca di semua jenis baris dan tidak tertembus angka dari kolom lain. | ⬜ | ⬜ | | mock: Playwright statis |
 | TC-UX25 | Sambungkan koneksi Redis. Buka db0 dan db2 dari pohon, hapus satu key di db2 pada koneksi production setelah membuka kunci. Ulangi pada Redis yang menolak CONFIG. | Pohon menampilkan db0 sampai db15 dengan jumlah key. Tiap DB terbuka di tab sendiri dan hanya berisi key DB itu. Kunci production berlaku sama. Tanpa CONFIG tetap 16 DB. | ⬜ | ⬜ | | mock: cargo test redis_databases |
 | TC-UX26 | Di tabel dengan banyak kolom, buka Columns, ketik `_at`, klik Hide matching, lalu tutup dan buka lagi tab itu. Coba sembunyikan semua kolom. | Kolom yang cocok tersembunyi dan pilihan bertahan setelah tab dibuka lagi. Minimal satu kolom tetap tampil. Edit sel tetap bekerja. | ⬜ | ⬜ | | mock: vitest columnFilter |
+
+## UX · Warna dari token (v3.39.6)
+
+Bandingkan dengan v3.39.5 di jendela yang sama. Untuk tema terang, pilih Settings › General › Theme: Light di Kova Database.
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-UX27 | Di Kova Database tema gelap lalu terang, buka tabel: pilih baris genap dan ganjil, tambah baris, tandai hapus, ubah satu sel. Lihat juga tombol hapus, tag status dan banner galat. | Tema gelap tampak sama dengan v3.39.5. Di tema terang semua warna status mengikuti palet terang dan teks tetap terbaca. Baris genap yang dipilih memakai warna terpilih. | ⬜ | ⬜ | | |
+| TC-UX28 | Di Kova Editor buka Search dengan Replace, Outline, Explorer (pilih dan seret), Tinker dengan galat, dan chip dev server berjalan. | Warna sorotan, pilihan dan status sama dengan v3.39.5. | ⬜ | ⬜ | | |
 
 ## W · Khusus Windows
 

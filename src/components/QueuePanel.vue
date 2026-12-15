@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// Tab Queue (BA N-D4): job gagal dari `php artisan queue:failed` dengan Retry
-// dan Forget per job serta Retry all, lalu `php artisan schedule:list` dengan
-// Run now (schedule:test --name). Membaca saat tab dibuka atau Refresh; semua
-// yang mengubah data hanya dari klik, aksi massal dan Forget dengan konfirmasi.
+// Tab Queue: data hanya berubah dari klik; aksi massal dan Forget dikonfirmasi.
 import { computed, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import UiBanner from '@/components/ui/UiBanner.vue'

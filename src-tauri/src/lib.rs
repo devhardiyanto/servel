@@ -114,10 +114,7 @@ pub fn run() {
     #[cfg(target_os = "windows")]
     suppress_windows_error_popups();
 
-    // Satu Kova saja: bila sudah ada yang berjalan, minta ia menampilkan
-    // jendelanya lalu keluar. Tanpa ini tiap klik ikon membuat proses, ikon
-    // tray, dan dev server kedua.
-    // Link kova:// dari browser: teruskan ke Kova yang sudah berjalan.
+    // Satu instance saja: instance kedua (dan link kova://) diteruskan ke yang berjalan.
     let link = deeplink::url_from_args(std::env::args());
     if let Some(url) = &link {
         if control::forward_url(url) {

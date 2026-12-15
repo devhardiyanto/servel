@@ -22,11 +22,7 @@ impl<T> LockExt<T> for Mutex<T> {
 }
 
 
-/// Build a `tokio::process::Command` pre-configured with:
-/// - CREATE_NO_WINDOW flag on Windows (prevents terminal flicker)
-/// - stdout / stderr set to `Stdio::null()` by default
-///
-/// Caller may override stdio (e.g. `.stdout(Stdio::piped())`) before spawning.
+/// Command with CREATE_NO_WINDOW on Windows and null stdout/stderr; callers may override stdio.
 pub fn silent_command(program: &str) -> Command {
     let mut cmd = Command::new(program);
     cmd.stdout(Stdio::null()).stderr(Stdio::null());
@@ -68,16 +64,7 @@ pub fn emit_log_line(app: &tauri::AppHandle, source: &str, message: &str) {
     );
 }
 
-/// Extract the first semver-like token (`major.minor[.patch]`) from an arbitrary string.
-///
-/// Strips a leading `v` prefix before scanning. Returns `None` if no digit-dot-digit
-/// sequence is found (e.g. warn messages, alias strings, empty input).
-///
-/// Examples:
-///   "PHP 8.3.31 (cli) ..."        → Some("8.3.31")
-///   "Active: 8.3 .31 PHP 8.3.31"  → Some("8.3")   ← first occurrence wins
-///   "v20.14.0\n"                   → Some("20.14.0")
-///   "[warn] No PHP version active" → None
+/// First `major.minor[.patch]` token after an optional `v`: "PHP 8.3.31 (cli)" gives "8.3.31".
 pub fn extract_semver(input: &str) -> Option<String> {
     let s = input.trim().trim_start_matches('v');
     let chars: Vec<char> = s.chars().collect();

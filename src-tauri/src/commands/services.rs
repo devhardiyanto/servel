@@ -183,10 +183,8 @@ pub fn id_from_container_name(name: &str) -> Option<String> {
     name.strip_prefix("servel_").filter(|s| !s.is_empty()).map(|s| s.replace('_', "-"))
 }
 
-/// Gabungkan `requested` dengan id container yang sedang running (dari status),
-/// jaga urutan `requested` dulu lalu running yang belum ada. Dipakai
-/// `docker::start` agar `--remove-orphans` tak menghancurkan service running
-/// yang tidak ikut dikirim frontend.
+/// `requested` lalu container running yang belum ada, supaya `--remove-orphans`
+/// tidak menghapus service running yang tidak dikirim frontend.
 pub fn union_with_running(requested: &[String], statuses: &[ServiceStatus]) -> Vec<String> {
     let mut effective = requested.to_vec();
     for s in statuses {
@@ -197,10 +195,7 @@ pub fn union_with_running(requested: &[String], statuses: &[ServiceStatus]) -> V
     effective
 }
 
-/// True bila host `port` sudah dipakai proses lain (bind gagal = terpakai).
-/// Bind ke `127.0.0.1` — portable lintas-OS (std::net), tak perlu parse `netstat`.
-/// Cukup untuk Docker (compose Kova mem-publish di 127.0.0.1) maupun WSLC (Kova bind
-/// eksplisit ke `127.0.0.1`, dan WSLC mem-publish di loopback Windows).
+/// True bila bind `127.0.0.1:port` gagal. Docker dan WSLC sama-sama publish di loopback.
 pub fn probe_host_port(port: u16) -> bool {
     std::net::TcpListener::bind(("127.0.0.1", port)).is_err()
 }
@@ -270,10 +265,8 @@ pub async fn services_status() -> Result<Vec<ServiceStatus>, String> {
     services_status_internal().await
 }
 
-/// Cek apakah host port service yang akan di-start sudah dipakai proses lain.
-/// Service yang SEDANG running di-exclude (port-nya dipegang container servel
-/// sendiri — bukan konflik). Jika docker down, `services_status` gagal →
-/// anggap tak ada yang running, semua port di-probe apa adanya.
+/// Port host service yang akan di-start dipakai proses lain? Service yang sudah
+/// running dikecualikan; bila engine mati, semua port diperiksa.
 #[tauri::command]
 pub async fn check_port_conflicts(
     app: AppHandle,

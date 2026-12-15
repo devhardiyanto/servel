@@ -1,6 +1,5 @@
 use super::*;
 
-// ---------------------------------------------------------------------------
 // Parser rekaman xhprof
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]

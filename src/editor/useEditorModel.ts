@@ -34,7 +34,7 @@ export function useEditorModel() {
   const loadError = ref('')
   const explorer = useTemplateRef<InstanceType<typeof Explorer>>('explorer')
 
-  // ---------- grup dan tab
+  // Grup dan tab
   // state dan saved diberi markRaw: Vue tidak membungkus objek CodeMirror.
   let groupSeq = 0
   const groups = ref([{ key: ++groupSeq, tabs: [], active: -1, view: null }]) as Ref<Group[]>
@@ -83,12 +83,12 @@ export function useEditorModel() {
 
   const indexStale = ref(false)
 
-  // ---------- side bar
+  // Side bar
   const side = ref<'explorer' | 'search' | 'outline' | 'kova'>('explorer')
 
   const searchPanel = useTemplateRef<InstanceType<typeof SearchPanel>>('searchPanel')
 
-  // ---------- panel bawah: Problems, Output, Terminal
+  // Panel bawah: Problems, Output, Terminal
   type PanelTab = 'problems' | 'output' | 'terminal'
   const panelOpen = ref(false)
   const panelTab = ref<PanelTab>('terminal')
@@ -121,7 +121,7 @@ export function useEditorModel() {
     focused.value.view?.focus()
   }
 
-  // ---------- toast (opsional dengan satu tombol, mis. Undo)
+  // Toast (opsional dengan satu tombol, mis. Undo)
   interface Toast { text: string; action?: { label: string; run: () => void } }
   const toastState = ref<Toast | null>(null)
   let toastTimer = 0
@@ -136,7 +136,7 @@ export function useEditorModel() {
     a?.run()
   }
 
-  // ---------- menu tab
+  // Menu tab
   const menu = ref<{ x: number; y: number; items: MenuItem[] } | null>(null)
 
   const dirtyCount = computed(() => allTabs.value.filter((t) => t.dirty).length)
@@ -145,13 +145,13 @@ export function useEditorModel() {
 
   const settingsOpen = ref(false)
 
-  // ---------- split (dua grup)
+  // Split (dua grup)
   async function ensureGroups(n: number): Promise<void> {
     while (groups.value.length < n) groups.value.push({ key: ++groupSeq, tabs: [], active: -1, view: null })
     await nextTick()
   }
 
-  // ---------- Quick Open, palet, pilihan
+  // Quick Open, palet, pilihan
   const qo = reactive({ open: false, text: '', label: 'Quick Open', placeholder: '', mode: 'quick' as 'quick' | 'pick', items: [] as PickItem[] })
   let pickResolve: ((v: PickItem | null) => void) | null = null
 

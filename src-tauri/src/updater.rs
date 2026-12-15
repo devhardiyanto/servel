@@ -96,10 +96,8 @@ pub async fn update_apply(app: AppHandle) -> Result<(), String> {
         .take()
         .ok_or_else(|| "the update is not downloaded yet".to_string())?;
 
-    // Installer Windows menutup Kova secara paksa, jadi hook "stop saat
-    // keluar" tidak sempat berjalan. Hentikan dev server dan (sesuai setelan
-    // "Stop services when Kova quits") service di sini, supaya tidak ada proses
-    // atau container yang tertinggal memegang port saat Kova dibuka lagi.
+    // Installer Windows menutup Kova paksa sehingga hook keluar tidak jalan:
+    // hentikan dev server dan service di sini supaya port tidak tertahan.
     crate::sites::process::stop_all(&app).await;
     if crate::shutdown::stop_services_enabled(&app) {
         crate::shutdown::stop_services_now(&app, "update").await;

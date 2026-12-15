@@ -100,10 +100,8 @@ pub fn cli_install() -> Result<CliStatus, String> {
     }
 }
 
-// --- Windows -----------------------------------------------------------------
-// Installer NSIS menyalin `cli\` ke folder instalasi dan menambah `cli\bin`
-// ke PATH user. Bila entri PATH hilang (dibersihkan tool lain, profil baru),
-// Settings menawarkan Reinstall: menjalankan `install-path.ps1` yang sama.
+// Windows: installer menaruh `cli\bin` di PATH user; Reinstall di Settings
+// menjalankan `install-path.ps1` yang sama bila entri itu hilang.
 
 #[derive(Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]

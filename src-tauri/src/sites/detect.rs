@@ -126,10 +126,8 @@ fn detect_php_framework(dir: &Path) -> Option<Detection> {
     let requires = |name: &str| composer.as_ref().is_some_and(|c| has_key(c, "require", name));
 
     if requires("laravel/framework") && dir.join("artisan").is_file() {
-        // `php artisan dev` (Laravel 13.16+) menjalankan server, queue, pail dan
-        // Vite sekaligus; port lewat env SERVER_PORT yang selalu di-set Kova.
-        // Di Windows tetap `artisan serve`: pail butuh pcntl yang tidak ada di
-        // PHP Windows, dan artisan dev ditawarkan sebagai pilihan dengan catatan.
+        // `php artisan dev` (Laravel 13.16+) membaca port dari SERVER_PORT. Di Windows tetap
+        // `artisan serve` karena pail butuh pcntl.
         if has_artisan_dev(dir) && !cfg!(windows) {
             return Some(
                 det("laravel", "Laravel", "php artisan dev", 8000)

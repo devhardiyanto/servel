@@ -15,7 +15,7 @@
 .cf-sw label { cursor: pointer; }
 .kd-help.bad { color: var(--red); }
 .cf-tt { gap: 10px; }
-.cf-steps { border: 1px solid rgba(241, 154, 154, .35); border-radius: var(--radius-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.cf-steps { border: 1px solid color-mix(in srgb, var(--red) 35%, transparent); border-radius: var(--radius-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .cf-detail { margin: 0; word-break: break-word; user-select: text; }
 .cf-out { min-width: 0; flex: 1 1 200px; overflow: hidden; }
 .cf-out.linked .kd-res { white-space: normal; overflow-wrap: anywhere; }

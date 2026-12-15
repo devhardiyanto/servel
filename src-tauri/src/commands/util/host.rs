@@ -1,13 +1,8 @@
 #[cfg(not(target_os = "windows"))]
 use tokio::process::Command;
 
-/// Perubahan env agar program yang dijalankan Kova melihat lingkungan sistem,
-/// bukan lingkungan AppImage. AppRun mengarahkan `LD_LIBRARY_PATH`, `PATH`,
-/// `XDG_DATA_DIRS`, variabel GTK/GIO, dan lain-lain ke `$APPDIR` agar Kova
-/// memakai library bawaannya; diwariskan ke mise, `configure`, compiler, atau
-/// dev server, library itu tidak cocok dengan sistem (mis. `./configure` PHP
-/// gagal walau sama persis berhasil dari terminal). Entri di `$APPDIR`
-/// dibuang; variabel yang tinggal kosong dihapus. Di luar AppImage: kosong.
+/// Buang entri `$APPDIR` dari env AppImage supaya program anak memakai library sistem
+/// (mis. `./configure` PHP). Di luar AppImage: kosong.
 #[cfg_attr(target_os = "windows", allow(dead_code))]
 pub fn host_env_changes(vars: &[(String, String)]) -> Vec<(String, Option<String>)> {
     let Some(appdir) = vars.iter().find(|(k, _)| k == "APPDIR").map(|(_, v)| v.trim_end_matches('/').to_string()) else {
@@ -59,14 +54,8 @@ pub fn apply_host_env_std(cmd: &mut std::process::Command) {
     }
 }
 
-/// Windows: tambahkan ke PATH proses ini folder yang muncul di PATH sistem atau
-/// user sejak Kova dibuka (mis. `C:\Program Files\WSL` setelah `wsl --update`).
-///
-/// Proses Windows mewarisi PATH saat dijalankan dan tidak pernah melihat
-/// perubahan sesudahnya, jadi tanpa ini `wslc` atau `docker` yang baru dipasang
-/// tetap "not installed" sampai Kova ditutup paksa. Urutan PATH lama tidak
-/// diubah; folder baru ditambahkan di belakang. Dibaca dari registry paling
-/// sering sekali per 5 detik.
+/// Windows: tambahkan folder baru dari PATH sistem/user (mis. setelah `wsl --update`)
+/// di belakang PATH proses ini; registry dibaca paling sering tiap 5 detik.
 #[cfg(target_os = "windows")]
 pub fn refresh_windows_path() {
     use std::sync::Mutex;

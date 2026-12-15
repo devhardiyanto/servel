@@ -1,8 +1,5 @@
 <script setup lang="ts">
-// Daftar project: kartu ringkas dalam kelompok, dipilih untuk dilihat di panel
-// detail. Aksi project ada di panel detail; di sini hanya urutan dan kelompok.
-// Urutan diubah dengan menyeret pegangan ⋮⋮ (pointer events, karena drag HTML5
-// tidak konsisten di WebView2 dan WebKitGTK) atau Alt+↑/↓ di pegangan itu.
+// Urutan diseret dengan pointer events: drag HTML5 tidak konsisten di WebView2 dan WebKitGTK.
 import { computed, nextTick, ref, watch } from 'vue'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { useProjectReorder } from '@/composables/useProjectReorder'
