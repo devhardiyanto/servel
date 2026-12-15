@@ -14,13 +14,13 @@ import UiSegmented from '@/components/ui/UiSegmented.vue'
 import UiToggle from '@/components/ui/UiToggle.vue'
 import { useProjectActions } from '@/composables/useProjectActions'
 import { useToast } from '@/composables/useToast'
+import { useNewProjectChecks } from '@/composables/useNewProjectChecks'
 import { STARTER_KITS, TEMPLATES, templateInfo, type StarterKitId, type TemplateId } from '@/utils/newProject'
 
 const emit = defineEmits<{ added: [id: string] }>()
 const actions = useProjectActions()
 const toast = useToast()
 
-interface Runtimes { tool: string; mise: boolean; installed: string[]; uv: boolean }
 
 const PARENT_KEY = 'kova.newProject.parent'
 function savedParent(): string {
@@ -35,7 +35,6 @@ const template = ref<TemplateId>('laravel')
 const name = ref('')
 const parent = ref(savedParent())
 const version = ref('')
-const runtimes = ref<Runtimes | null>(null)
 // AU: service Kova untuk project Laravel baru.
 const database = ref<'' | 'mysql' | 'postgres'>('')
 const cache = ref<'' | 'redis'>('')
@@ -52,10 +51,11 @@ const cacheOptions = [
   { value: '', label: 'None' },
   { value: 'redis', label: 'Redis' },
 ]
-const nameError = ref('')
-const target = ref('')
 
 // UX-10: job dimiliki useScaffoldJob, jadi Hide dan pindah layar tidak menghentikannya.
+const { target, nameError, runtimes, loadRuntimes, scheduleCheck, dispose: disposeChecks } = useNewProjectChecks({
+  template, name, parent, version, fallbackTool: () => info.value.tool,
+})
 const job = useScaffoldJob()
 const { output, step, failure, notes, created, cancelling, cancelled, cancelError } = job
 type Phase = 'form' | 'running' | 'done' | 'failed' | 'cancelled'
@@ -93,33 +93,6 @@ watch([kit, template], () => {
 })
 const canCreate = computed(() => phase.value === 'form' && !!name.value.trim() && !!parent.value && !nameError.value && !!target.value && !kitOffline.value)
 
-async function loadRuntimes(): Promise<void> {
-  runtimes.value = null
-  version.value = ''
-  try {
-    runtimes.value = await invoke<Runtimes>('scaffold_runtimes', { template: template.value })
-  } catch {
-    runtimes.value = { tool: info.value.tool, mise: false, installed: [], uv: false }
-  }
-}
-
-let checkTimer: ReturnType<typeof setTimeout> | undefined
-function scheduleCheck(): void {
-  clearTimeout(checkTimer)
-  target.value = ''
-  nameError.value = ''
-  const n = name.value.trim()
-  if (!n || !parent.value) return
-  checkTimer = setTimeout(async () => {
-    try {
-      target.value = await invoke<string>('scaffold_check', { template: template.value, parent: parent.value, name: n })
-      nameError.value = ''
-    } catch (e) {
-      target.value = ''
-      nameError.value = String(e)
-    }
-  }, 200)
-}
 watch([name, parent, template], scheduleCheck)
 watch(template, () => void loadRuntimes())
 watch(
@@ -149,7 +122,7 @@ async function chooseParent(): Promise<void> {
   }
 }
 
-onBeforeUnmount(() => clearTimeout(checkTimer))
+onBeforeUnmount(disposeChecks)
 
 async function create(): Promise<void> {
   if (!canCreate.value) return
