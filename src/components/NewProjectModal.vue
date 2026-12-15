@@ -57,7 +57,7 @@ const target = ref('')
 
 // UX-10: job dimiliki useScaffoldJob, jadi Hide dan pindah layar tidak menghentikannya.
 const job = useScaffoldJob()
-const { output, step, failure, notes, created, cancelling } = job
+const { output, step, failure, notes, created, cancelling, cancelled, cancelError } = job
 type Phase = 'form' | 'running' | 'done' | 'failed' | 'cancelled'
 const phase = computed<Phase>(() => (job.phase.value === 'idle' ? 'form' : job.phase.value))
 const logEl = useTemplateRef<HTMLElement>('logEl')
@@ -284,9 +284,10 @@ const title = computed(() => {
       <p v-if="phase === 'running'" class="np-step" role="status">
         {{ jobStatus('running', step) }}
       </p>
+      <UiBanner v-if="phase === 'running' && cancelError" tone="err" title="Cancel did not reach the job">{{ cancelError }}</UiBanner>
       <progress v-if="phase === 'running' && step" class="np-progress" :max="step.total" :value="step.index + 1" :aria-label="jobStatus('running', step)" />
       <UiBanner v-else-if="phase === 'failed'" tone="err" title="A command failed">{{ failure }}</UiBanner>
-      <UiBanner v-else-if="phase === 'cancelled'" tone="warn" title="Creation cancelled">The folder was kept. Kova does not start it again by itself.</UiBanner>
+      <UiBanner v-else-if="phase === 'cancelled'" tone="warn" title="Creation cancelled">{{ failure }}</UiBanner>
       <UiBanner v-else tone="ok" :title="`Added ${created?.name ?? ''} to Projects`">
         {{ created?.command ? `Start runs ${created.command} on localhost:${created.port}.` : 'Kova did not find a start command; set one in Project settings.' }}
       </UiBanner>
@@ -301,7 +302,7 @@ const title = computed(() => {
         <UiButton variant="primary" size="md" :disabled="!canCreate" @click="create">Create project</UiButton>
       </template>
       <template v-else-if="phase === 'running'">
-        <UiButton size="md" :loading="cancelling" :disabled="cancelling" @click="job.cancel()">Cancel</UiButton>
+        <UiButton size="md" :loading="cancelling || cancelled" :disabled="cancelling || cancelled" @click="job.cancel()">{{ cancelError ? 'Try cancel again' : 'Cancel' }}</UiButton>
         <UiButton variant="primary" size="md" @click="hide">Hide</UiButton>
       </template>
       <template v-else-if="phase === 'failed' || phase === 'cancelled'">

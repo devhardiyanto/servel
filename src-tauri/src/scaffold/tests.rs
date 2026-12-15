@@ -124,6 +124,23 @@ fn generated_files_are_detected() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// CR-02: cancel yang tiba sebelum `run` dimulai tidak dihapus; folder tidak dibuat.
+#[tokio::test]
+async fn cancel_before_run_is_honoured() {
+    let app = tauri::test::mock_app();
+    app.manage(Jobs::default());
+    let h = app.handle().clone();
+    let parent = std::env::temp_dir().join(format!("kova-scaffold-cancel-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&parent);
+    std::fs::create_dir_all(&parent).unwrap();
+    lock(&h.state::<Jobs>().cancelled).insert("early".into());
+    let r = run(&h, "early".into(), Template::Go, StarterKit::None, parent.to_string_lossy().into_owned(), "billing-worker".into(), None, vec![]).await;
+    assert_eq!(r.err().as_deref(), Some("Cancelled."));
+    assert!(!parent.join("billing-worker").exists());
+    assert!(!lock(&h.state::<Jobs>().cancelled).contains("early"), "penanda dipakai sekali");
+    let _ = std::fs::remove_dir_all(&parent);
+}
+
 /// Jalankan template Go dan Python sungguhan bila tool-nya ada (tanpa jaringan).
 #[tokio::test]
 async fn go_and_python_templates_run_end_to_end() {

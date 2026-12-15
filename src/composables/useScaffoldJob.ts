@@ -20,6 +20,10 @@ const failure = ref('')
 const notes = ref<string[]>([])
 const created = ref<Project | null>(null)
 const cancelling = ref(false)
+/** Cancel dikonfirmasi backend; hanya dengan ini hasil gagal dilaporkan sebagai cancelled. */
+const cancelled = ref(false)
+/** Cancel gagal terkirim; tombol Cancel bisa dicoba lagi. */
+const cancelError = ref('')
 /** Dialog disembunyikan saat job berjalan. */
 const hidden = ref(false)
 let offs: UnlistenFn[] = []
@@ -32,20 +36,30 @@ function release(): void {
   offs = []
 }
 
+/** Pasang listener satu per satu; bila satu gagal, yang sudah terpasang dilepas. */
 async function attach(job: string): Promise<void> {
   release()
-  offs = await Promise.all([
-    listen<{ job: string; line: string; kind: string }>('scaffold://output', ({ payload }) => {
+  try {
+    offs.push(await listen<{ job: string; line: string; kind: string }>('scaffold://output', ({ payload }) => {
       if (payload.job !== id.value) return
       output.value.push({ line: payload.line, kind: payload.kind })
       if (output.value.length > 2000) output.value.splice(0, output.value.length - 2000)
-    }),
-    listen<{ job: string; index: number; total: number; label: string }>('scaffold://step', ({ payload }) => {
+    }))
+    offs.push(await listen<{ job: string; index: number; total: number; label: string }>('scaffold://step', ({ payload }) => {
       if (payload.job === id.value) step.value = payload
-    }),
-  ])
+    }))
+  } catch (e) {
+    release()
+    throw e
+  }
   // Job lain dimulai selama listener dipasang.
   if (id.value !== job) release()
+}
+
+function finishCancelled(projectName: string, detail: string): void {
+  phase.value = 'cancelled'
+  failure.value = detail
+  if (hidden.value) notify?.(`${projectName} was cancelled`, true)
 }
 
 /** Status singkat untuk baris progres di Projects. */
@@ -69,8 +83,15 @@ async function run(projectName: string, args: Record<string, unknown>): Promise<
   notes.value = []
   created.value = null
   cancelling.value = false
+  cancelled.value = false
+  cancelError.value = ''
   try {
     await attach(job)
+    // Cancel ditekan selama listener dipasang: scaffold_run tidak dijalankan.
+    if (cancelled.value || cancelling.value) {
+      if (id.value === job) finishCancelled(projectName, 'Nothing was created.')
+      return
+    }
     const r = await invoke<Created>('scaffold_run', { job, ...args })
     if (id.value !== job || added.has(job)) return
     added.add(job)
@@ -85,18 +106,28 @@ async function run(projectName: string, args: Record<string, unknown>): Promise<
     if (hidden.value) notify?.(`${projectName} is ready in Projects`, false)
   } catch (e) {
     if (id.value !== job) return
-    phase.value = cancelling.value ? 'cancelled' : 'failed'
-    failure.value = cancelling.value ? 'Creation cancelled. The folder was kept.' : String(e)
-    if (hidden.value) notify?.(phase.value === 'cancelled' ? `${projectName} was cancelled` : `${projectName} was not created`, true)
+    if (cancelled.value) return finishCancelled(projectName, 'The folder was kept. Kova does not start it again by itself.')
+    phase.value = 'failed'
+    failure.value = String(e)
+    if (hidden.value) notify?.(`${projectName} was not created`, true)
   } finally {
     if (id.value === job) release()
   }
 }
 
+/** Gagal terkirim = job tetap berjalan, pesan tampil, Cancel bisa dicoba lagi. */
 async function cancel(): Promise<void> {
-  if (phase.value !== 'running' || cancelling.value) return
+  if (phase.value !== 'running' || cancelling.value || cancelled.value) return
   cancelling.value = true
-  await invoke('scaffold_cancel', { job: id.value }).catch(() => {})
+  cancelError.value = ''
+  try {
+    await invoke('scaffold_cancel', { job: id.value })
+    cancelled.value = true
+  } catch (e) {
+    cancelError.value = `Could not cancel. The job is still running. ${String(e)}`
+  } finally {
+    cancelling.value = false
+  }
 }
 
 /** Tutup hasil yang sudah selesai; job berjalan tidak bisa ditutup, hanya disembunyikan. */
@@ -108,7 +139,7 @@ function dismiss(): void {
 
 export function useScaffoldJob() {
   return {
-    id, name, folder, phase, output, step, failure, notes, created, cancelling, hidden,
+    id, name, folder, phase, output, step, failure, notes, created, cancelling, cancelled, cancelError, hidden,
     run, cancel, dismiss,
     /** App.vue: pemberitahuan saat job tersembunyi selesai. */
     onNotify(fn: (text: string, failed: boolean) => void) { notify = fn },
