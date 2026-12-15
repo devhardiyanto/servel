@@ -20,7 +20,8 @@ it('CR-01: addProject yang gagal tidak menghapus project lain yang tersimpan ses
   failFirst(new Error('disk full'))
   expect(await a).toBe('failed')
   await b
-  const last = vi.mocked(invoke).mock.calls.filter((c) => c[0] === 'config_write').at(-1)?.[1] as { config: { projects: { name: string }[] } }
+  const writesMade = vi.mocked(invoke).mock.calls.filter((c) => c[0] === 'config_write')
+  const last = writesMade[writesMade.length - 1][1] as { config: { projects: { name: string }[] } }
   expect(cfg.config.value.projects.map((p) => p.name)).toEqual(['acme-shop'])
   expect(last.config.projects.map((p) => p.name)).toEqual(['acme-shop'])
 })

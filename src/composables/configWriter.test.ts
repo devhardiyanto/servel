@@ -45,7 +45,7 @@ describe('createConfigWriter', () => {
     t.pending[1].resolve()
     await b
     expect(t.mem().projects).toEqual(['acme-shop'])
-    expect(t.writes.at(-1)?.projects).toEqual(['acme-shop'])
+    expect(t.writes[t.writes.length - 1].projects).toEqual(['acme-shop'])
   })
 
   it('simpan tertunda yang gagal tidak membuang perubahan yang dibuat sesudahnya', async () => {
