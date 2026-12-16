@@ -2,13 +2,14 @@
 
 Aturan kerja (perintah uji, alur PR, versi, larangan): [AGENTS.md](../../AGENTS.md). Baca itu dulu.
 
-## Serah terima setelah v3.39.3
+## Serah terima setelah v3.39.7
 
-P0 dan UX-01 sampai UX-07 sudah masuk main lewat #115. Mulai dari [brief v3.39.4](v3.39.4-recovery.md). Gunakan satu penugasan per PR. Setelah pemilik menggabungkan PR sebelumnya, ambil main terbaru dan gunakan baris berikutnya.
+v3.39.4 sampai v3.39.7 sudah masuk main (#117 sampai #120). v3.39.8 memperbaiki temuan review CR-01 sampai CR-08. Sebelum mulai, baca juga [CLAUDE.md](../../CLAUDE.md), [docs/coding-architecture.md](../coding-architecture.md) dan [docs/development-pattern.md](../development-pattern.md). Gunakan satu penugasan per PR. Setelah pemilik menggabungkan PR sebelumnya, ambil main terbaru dan gunakan baris berikutnya.
+
+Berikutnya, menunggu persetujuan pemilik: kesesuaian Kova Database dengan artboard KD-C sampai KD-X (dimulai dari alur membuka tabel langsung), lalu driver MSSQL. Keduanya belum punya file tugas.
 
 | Target | Branch | Penugasan siap salin |
 |---|---|---|
-| v3.39.4 | `codex/patch-3394` | Kerjakan docs/tasks/v3.39.4-recovery.md sesuai AGENTS.md. Uji UX-08 sampai UX-12 terhadap K-UX08 sampai K-UX12, N-A6 dan N-C4. Buka PR ke main tanpa merge atau release. |
 | v3.40.0 | `codex/be-source-control` | Kerjakan docs/tasks/v3.40-BE-source-control.md sesuai AGENTS.md. Ikuti WS-K3 dan SB-K3, uji operasi Git di repo sementara dan buka PR ke main tanpa merge atau release. |
 | v3.41.0 | `codex/bf-extensions` | Kerjakan docs/tasks/v3.41-BF-extensions.md sesuai AGENTS.md. Ikuti WS-K4 dan SB-K4, uji siklus instalasi dan batas dukungan ekstensi, lalu buka PR ke main tanpa merge atau release. |
 | v3.42.0 | `codex/bg-templates` | Kerjakan docs/tasks/v3.42-BG-templates-phone-sleep.md sesuai AGENTS.md. Ikuti N-G1 sampai N-G5, uji template, akses ponsel dan sleep idle, lalu buka PR ke main tanpa merge atau release. |
@@ -29,8 +30,9 @@ Setiap versi mengikuti checklist masing-masing, batas 400 baris, pengujian dan d
 | v3.39.4 | Kova utama · pemulihan dan konsistensi | [UX-08 sampai UX-12](v3.39.4-recovery.md) | selesai | v3.39.3 |
 | v3.39.5 | Patch: panel sempit, Routes, grid, Redis, Columns | [catatan rilis](../releases/v3.39.5.md) | selesai | v3.39.4 |
 | v3.39.6 | Patch: warna dari token, komentar ringkas | [catatan rilis](../releases/v3.39.6.md) | selesai | v3.39.5 |
-| v3.39.7 | Patch: env health check, tab Database, Kova Database, progres update | [catatan rilis](../releases/v3.39.7.md) | dikerjakan | v3.39.6 |
-| v3.40.0 | BE · Kova Editor: Source Control | [v3.40-BE-source-control.md](v3.40-BE-source-control.md) | menunggu | v3.39.7 |
+| v3.39.7 | Patch: env health check, tab Database, Kova Database, progres update | [catatan rilis](../releases/v3.39.7.md) | selesai | v3.39.6 |
+| v3.39.8 | Patch: temuan review CR-01 sampai CR-08 | [catatan rilis](../releases/v3.39.8.md) | dikerjakan | v3.39.7 |
+| v3.40.0 | BE · Kova Editor: Source Control | [v3.40-BE-source-control.md](v3.40-BE-source-control.md) | menunggu | v3.39.8 |
 | v3.41.0 | BF · Kova Editor: extensions | [v3.41-BF-extensions.md](v3.41-BF-extensions.md) | menunggu | BE |
 | v3.42.0 | BG · Template, Open on phone, Sleep idle | [v3.42-BG-templates-phone-sleep.md](v3.42-BG-templates-phone-sleep.md) | menunggu | BF |
 | patch | Sisa kecil | [backlog.md](backlog.md) | kapan saja | - |

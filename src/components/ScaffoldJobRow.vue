@@ -20,9 +20,9 @@ function details(): void {
 
 <template>
   <UiBanner v-if="visible" :tone="tone" :title="`New project · ${job.name.value}`" class="sjr">
-    {{ jobStatus(job.phase.value, job.step.value) }}
+    {{ job.cancelError.value || jobStatus(job.phase.value, job.step.value) }}
     <template #actions>
-      <UiButton v-if="job.phase.value === 'running'" :disabled="job.cancelling.value" @click="job.cancel()">Cancel</UiButton>
+      <UiButton v-if="job.phase.value === 'running'" :disabled="job.cancelling.value || job.cancelled.value" @click="job.cancel()">{{ job.cancelError.value ? 'Try cancel again' : 'Cancel' }}</UiButton>
       <UiButton variant="accent" @click="details">View details</UiButton>
     </template>
   </UiBanner>

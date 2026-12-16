@@ -75,3 +75,43 @@ it('gagal: pesan dari perintah, tanpa project', async () => {
   expect(addProject).not.toHaveBeenCalled()
   expect(jobStatus('failed', null)).toBe('Creation failed')
 })
+
+it('CR-02: Cancel selama listener dipasang tidak menjalankan scaffold_run', async () => {
+  const gate = deferred()
+  vi.mocked(listen).mockImplementation(async (name, h) => { await gate.promise; handlers[name] = h as unknown as Handler; return unlisten })
+  vi.mocked(invoke).mockResolvedValue(undefined)
+  const pending = job.run('acme-shop', {})
+  await job.cancel()
+  gate.resolve(undefined)
+  await pending
+  expect(vi.mocked(invoke).mock.calls.map((c) => c[0])).toEqual(['scaffold_cancel'])
+  expect(job.phase.value).toBe('cancelled')
+  expect(job.failure.value).toBe('Nothing was created.')
+  expect(unlisten).toHaveBeenCalledTimes(2)
+})
+
+it('CR-05: listener yang sudah terpasang dilepas bila listener berikutnya gagal', async () => {
+  const off = vi.fn()
+  vi.mocked(listen).mockResolvedValueOnce(off).mockRejectedValueOnce(new Error('listen failed'))
+  await job.run('acme-shop', {})
+  expect(off).toHaveBeenCalledTimes(1)
+  expect(job.phase.value).toBe('failed')
+  expect(invoke).not.toHaveBeenCalled()
+})
+
+it('CR-07: Cancel yang gagal terkirim tidak tertahan dan tidak dilaporkan sebagai cancelled', async () => {
+  const run = deferred()
+  vi.mocked(invoke).mockImplementation(async (cmd) => {
+    if (cmd === 'scaffold_cancel') throw new Error('ipc down')
+    return run.promise as never
+  })
+  const pending = job.run('acme-shop', {})
+  await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith('scaffold_run', expect.anything()))
+  await job.cancel()
+  expect(job.cancelling.value).toBe(false)
+  expect(job.cancelled.value).toBe(false)
+  expect(job.cancelError.value).toContain('ipc down')
+  run.reject('`npm install` failed')
+  await pending
+  expect(job.phase.value).toBe('failed')
+})

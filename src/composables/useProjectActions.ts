@@ -1,6 +1,7 @@
 // Aksi project yang dipakai daftar, panel detail, palet, dan dialog.
 // State dibagi (singleton) supaya error dan status sibuk satu project terlihat
 // sama di daftar dan di panel detail.
+import { claimOpen, claimedIds, releaseOpen, type ClaimResult } from './openClaim'
 import { inject, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { openLocalhost, unavailable } from './openLocalhost'
@@ -41,8 +42,6 @@ export interface OpeningState {
   browse: boolean
 }
 const opening = ref<Record<string, OpeningState>>({})
-/** Open yang sudah diklaim di Rust (`site_open_claim`). */
-const claimed = new Set<string>()
 /** Batas tunggu port menjawab sebelum Open dibatalkan. */
 const OPEN_TIMEOUT_MS = 180_000
 /** Project yang harus dipilih saat layar Projects dibuka (dari Logs). */
@@ -169,7 +168,15 @@ export function useProjectActions() {
     setError(p.id, '')
     outcome.clear(p.id)
     if (state === 'running') {
-      if (wantBrowse) await browse(p)
+      if (!wantBrowse) return
+      // CR-03: Open ganda pada project yang sudah berjalan tetap satu browser.
+      const claim = await claimOpen(p.id)
+      if (!claim.ok) return claimFailed(p, claim)
+      try {
+        await browse(p)
+      } finally {
+        releaseOpen(p.id)
+      }
       return
     }
     if (state === 'unresponsive') {
@@ -183,12 +190,11 @@ export function useProjectActions() {
     }
     opening.value = { ...opening.value, [p.id]: { since: Date.now(), browse: wantBrowse } }
     // UX-11: satu Open per project untuk jendela utama dan tray.
-    if ((await invoke<boolean>('site_open_claim', { id: p.id }).catch(() => true)) === false) {
+    const claim = await claimOpen(p.id)
+    if (!claim.ok) {
       clearOpening(p.id)
-      toast.show(`${p.name} is already opening from the tray`)
-      return
+      return claimFailed(p, claim)
     }
-    claimed.add(p.id)
     announce(`Starting ${p.name} before opening localhost:${p.port}`)
     try {
       if (state !== 'starting') {
@@ -220,14 +226,22 @@ export function useProjectActions() {
       }
     } finally {
       clearOpening(p.id)
-      claimed.delete(p.id)
-      void invoke('site_open_release', { id: p.id }).catch(() => {})
+      releaseOpen(p.id)
     }
+  }
+
+  /** CR-06: klaim gagal tidak menyalakan apa pun; penyebabnya tampil. */
+  function claimFailed(p: Project, claim: Exclude<ClaimResult, { ok: true }>): void {
+    if (claim.reason === 'elsewhere') toast.show(`${p.name} is already opening from the tray`)
+    if (claim.reason !== 'error') return
+    const cause = `Kova could not reserve Open for ${p.name}, so nothing was started. Try again. ${claim.error}`
+    setError(p.id, cause)
+    toast.error(cause)
   }
 
   /** `site-opening-changed`: Cancel dari tray juga membatalkan penantian di sini. */
   function syncOpening(ids: string[]): void {
-    for (const id of claimed) if (!ids.includes(id)) clearOpening(id)
+    for (const id of claimedIds()) if (!ids.includes(id)) clearOpening(id)
     for (const id of ids) outcome.clear(id)
   }
 

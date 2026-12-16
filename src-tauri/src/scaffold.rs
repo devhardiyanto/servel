@@ -129,14 +129,20 @@ pub async fn scaffold_run(
     let kit = if template == Template::Laravel { kit.unwrap_or_default() } else { StarterKit::None };
     let connect = connect.unwrap_or_default();
     connect.validate(template)?;
-    let mut created = run(&app, job.clone(), template, kit, parent, name.clone(), version.clone(), taken).await?;
-    if connect.any() {
-        let target = PathBuf::from(&created.path);
-        created.notes = connect_services(&app, &job, &target, &name, version.as_deref(), &connect)
-            .await
-            .map_err(|e| kept(&target, &e))?;
+    let result = async {
+        let mut created = run(&app, job.clone(), template, kit, parent, name.clone(), version.clone(), taken).await?;
+        if connect.any() {
+            let target = PathBuf::from(&created.path);
+            created.notes = connect_services(&app, &job, &target, &name, version.as_deref(), &connect)
+                .await
+                .map_err(|e| kept(&target, &e))?;
+        }
+        Ok(created)
     }
-    Ok(created)
+    .await;
+    // Penanda cancel milik job ini dibuang saat job berakhir, apa pun hasilnya.
+    lock(&app.state::<Jobs>().cancelled).remove(&job);
+    result
 }
 
 pub async fn run<R: Runtime>(
@@ -160,7 +166,10 @@ pub async fn run<R: Runtime>(
     }
     let uv = resolve("uv", None).is_some();
     let steps = plan(template, kit, &name, version.as_deref(), uv);
-    lock(&app.state::<Jobs>().cancelled).remove(&job);
+    // Cancel yang tiba sebelum job mulai (frontend masih memasang listener) tetap berlaku.
+    if lock(&app.state::<Jobs>().cancelled).remove(&job) {
+        return Err("Cancelled.".into());
+    }
 
     // PATH dan env dari mise di folder induk (versi global).
     let base_env = if mise { crate::mise::env_for(Path::new(&parent)).await.unwrap_or_default() } else { HashMap::new() };

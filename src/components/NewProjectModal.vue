@@ -14,13 +14,13 @@ import UiSegmented from '@/components/ui/UiSegmented.vue'
 import UiToggle from '@/components/ui/UiToggle.vue'
 import { useProjectActions } from '@/composables/useProjectActions'
 import { useToast } from '@/composables/useToast'
+import { useNewProjectChecks } from '@/composables/useNewProjectChecks'
 import { STARTER_KITS, TEMPLATES, templateInfo, type StarterKitId, type TemplateId } from '@/utils/newProject'
 
 const emit = defineEmits<{ added: [id: string] }>()
 const actions = useProjectActions()
 const toast = useToast()
 
-interface Runtimes { tool: string; mise: boolean; installed: string[]; uv: boolean }
 
 const PARENT_KEY = 'kova.newProject.parent'
 function savedParent(): string {
@@ -35,7 +35,6 @@ const template = ref<TemplateId>('laravel')
 const name = ref('')
 const parent = ref(savedParent())
 const version = ref('')
-const runtimes = ref<Runtimes | null>(null)
 // AU: service Kova untuk project Laravel baru.
 const database = ref<'' | 'mysql' | 'postgres'>('')
 const cache = ref<'' | 'redis'>('')
@@ -52,12 +51,13 @@ const cacheOptions = [
   { value: '', label: 'None' },
   { value: 'redis', label: 'Redis' },
 ]
-const nameError = ref('')
-const target = ref('')
 
 // UX-10: job dimiliki useScaffoldJob, jadi Hide dan pindah layar tidak menghentikannya.
+const { target, nameError, runtimes, loadRuntimes, scheduleCheck, dispose: disposeChecks } = useNewProjectChecks({
+  template, name, parent, version, fallbackTool: () => info.value.tool,
+})
 const job = useScaffoldJob()
-const { output, step, failure, notes, created, cancelling } = job
+const { output, step, failure, notes, created, cancelling, cancelled, cancelError } = job
 type Phase = 'form' | 'running' | 'done' | 'failed' | 'cancelled'
 const phase = computed<Phase>(() => (job.phase.value === 'idle' ? 'form' : job.phase.value))
 const logEl = useTemplateRef<HTMLElement>('logEl')
@@ -93,33 +93,6 @@ watch([kit, template], () => {
 })
 const canCreate = computed(() => phase.value === 'form' && !!name.value.trim() && !!parent.value && !nameError.value && !!target.value && !kitOffline.value)
 
-async function loadRuntimes(): Promise<void> {
-  runtimes.value = null
-  version.value = ''
-  try {
-    runtimes.value = await invoke<Runtimes>('scaffold_runtimes', { template: template.value })
-  } catch {
-    runtimes.value = { tool: info.value.tool, mise: false, installed: [], uv: false }
-  }
-}
-
-let checkTimer: ReturnType<typeof setTimeout> | undefined
-function scheduleCheck(): void {
-  clearTimeout(checkTimer)
-  target.value = ''
-  nameError.value = ''
-  const n = name.value.trim()
-  if (!n || !parent.value) return
-  checkTimer = setTimeout(async () => {
-    try {
-      target.value = await invoke<string>('scaffold_check', { template: template.value, parent: parent.value, name: n })
-      nameError.value = ''
-    } catch (e) {
-      target.value = ''
-      nameError.value = String(e)
-    }
-  }, 200)
-}
 watch([name, parent, template], scheduleCheck)
 watch(template, () => void loadRuntimes())
 watch(
@@ -149,7 +122,7 @@ async function chooseParent(): Promise<void> {
   }
 }
 
-onBeforeUnmount(() => clearTimeout(checkTimer))
+onBeforeUnmount(disposeChecks)
 
 async function create(): Promise<void> {
   if (!canCreate.value) return
@@ -284,9 +257,10 @@ const title = computed(() => {
       <p v-if="phase === 'running'" class="np-step" role="status">
         {{ jobStatus('running', step) }}
       </p>
+      <UiBanner v-if="phase === 'running' && cancelError" tone="err" title="Cancel did not reach the job">{{ cancelError }}</UiBanner>
       <progress v-if="phase === 'running' && step" class="np-progress" :max="step.total" :value="step.index + 1" :aria-label="jobStatus('running', step)" />
       <UiBanner v-else-if="phase === 'failed'" tone="err" title="A command failed">{{ failure }}</UiBanner>
-      <UiBanner v-else-if="phase === 'cancelled'" tone="warn" title="Creation cancelled">The folder was kept. Kova does not start it again by itself.</UiBanner>
+      <UiBanner v-else-if="phase === 'cancelled'" tone="warn" title="Creation cancelled">{{ failure }}</UiBanner>
       <UiBanner v-else tone="ok" :title="`Added ${created?.name ?? ''} to Projects`">
         {{ created?.command ? `Start runs ${created.command} on localhost:${created.port}.` : 'Kova did not find a start command; set one in Project settings.' }}
       </UiBanner>
@@ -301,7 +275,7 @@ const title = computed(() => {
         <UiButton variant="primary" size="md" :disabled="!canCreate" @click="create">Create project</UiButton>
       </template>
       <template v-else-if="phase === 'running'">
-        <UiButton size="md" :loading="cancelling" :disabled="cancelling" @click="job.cancel()">Cancel</UiButton>
+        <UiButton size="md" :loading="cancelling || cancelled" :disabled="cancelling || cancelled" @click="job.cancel()">{{ cancelError ? 'Try cancel again' : 'Cancel' }}</UiButton>
         <UiButton variant="primary" size="md" @click="hide">Hide</UiButton>
       </template>
       <template v-else-if="phase === 'failed' || phase === 'cancelled'">

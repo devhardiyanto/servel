@@ -50,6 +50,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | UX · Panel sempit, Routes, grid dan Redis | 5 | 0 | 0 | v3.39.5 |
 | UX · Warna dari token | 2 | 0 | 0 | v3.39.6 |
 | UX · Env health check, tab Database dan Kova Database | 8 | 0 | 0 | v3.39.7 |
+| UX · Perbaikan review kode | 5 | 0 | 0 | v3.39.8 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -811,6 +812,18 @@ Gunakan project Laravel dengan `.env.example` yang punya key lebih banyak dari `
 | TC-UX34 | Redis: buka db0, pindah ke Command console, jalankan `SCAN 0 COUNT 100`, lalu `KEYS *`. | Keadaan kosong rapi di atas. SCAN menampilkan hasil. KEYS ditolak dengan arahan ke Browse keys. | ⬜ | ⬜ | | |
 | TC-UX35 | Saat update tersedia: Update, Hide di tengah unduhan, klik progres di status bar, tunggu sampai siap. | Panel kecil di kanan bawah, tidak menutupi tombol panel detail. Hide tidak menghentikan unduhan; status bar menampilkan persen dan membuka panel lagi. Restart now muncul setelah selesai. | ⬜ | ⬜ | | mock: vitest updateProgress, Playwright |
 | TC-UX36 | Aktifkan Start Kova at login, log out lalu login (Kova mulai di tray). Saat update tersedia: Update, lalu Restart now. Ulangi dengan Kova yang dibuka biasa. | Setelah restart jendela Kova terbuka dan mendapat fokus pada kedua cara. Login biasa tanpa update tetap mulai di tray. | ⬜ | ⬜ | | mock: cargo test reopen |
+
+## UX · Perbaikan review kode (v3.39.8)
+
+Skenario ini memeriksa perilaku yang sebelumnya salah. Untuk menahan penulisan config, buat `config.json` hanya-baca sementara (Windows: Properties › Read-only; Linux: `chmod a-w`).
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-UX37 | Buat config hanya-baca, tambah project, lalu kembalikan izin tulis dan tambah project lain. Tutup dan buka Kova. | Project pertama ditolak dengan pesan. Project kedua tetap ada di daftar dan setelah Kova dibuka lagi; daftar di layar sama dengan isi config. | ⬜ | ⬜ | | mock: vitest configWriter, useConfig |
+| TC-UX38 | New project, klik Create lalu langsung Cancel. Ulangi dengan Cancel di tengah `composer install`. | Cancel awal: "Nothing was created", tidak ada folder. Cancel di tengah: proses berhenti, folder dipertahankan, status Creation cancelled. | ⬜ | ⬜ | | mock: vitest useScaffoldJob, cargo test cancel_before_run_is_honoured |
+| TC-UX39 | Project berjalan: klik Open localhost dua kali cepat, lalu Open dari tray dan jendela utama hampir bersamaan. | Hanya satu tab browser terbuka setiap kali. | ⬜ | ⬜ | | mock: vitest useProjectActions |
+| TC-UX40 | New project: ketik nama folder yang sudah ada lalu cepat ubah ke nama baru; ganti template beberapa kali dengan cepat. | Pesan dan folder tujuan selalu sesuai nama terakhir; daftar versi sesuai template terakhir. | ⬜ | ⬜ | | mock: vitest useNewProjectChecks |
+| TC-UX41 | New project berjalan, Hide, lalu Cancel dari baris progres di Projects. | Baris berubah ke Creation cancelled; bila cancel gagal, pesan dan Try cancel again tampil dan job tetap berjalan. | ⬜ | ⬜ | | mock: vitest useScaffoldJob |
 
 ## W · Khusus Windows
 
