@@ -193,7 +193,7 @@ function tableMenu(c: Connection, n: TreeNode): MenuItem[] {
   const what = n.kind === 'view' ? 'view' : 'table'
   const items: MenuItem[] = [
     { label: 'Open data', keys: 'Enter', run: () => openTable(c.id, ref) },
-    { label: `New query on ${n.name}`, run: () => openQueryTab(selectTableSql(ref, c.kind === 'mysql' || c.kind === 'mariadb'), c.id, ref.database) },
+    { label: `New query on ${n.name}`, run: () => openQueryTab(selectTableSql(ref, c.kind === 'mysql' || c.kind === 'mariadb', c.kind === 'mssql'), c.id, ref.database) },
     { label: '', sep: true },
     { label: 'Export…', run: () => { openTable(c.id, ref); db.tabs.find((t) => t.id === tableTabId(c.id, ref))!.openExport = true } },
     { label: 'Copy name', run: () => copyText(n.name, `Copied ${n.name}.`) },
