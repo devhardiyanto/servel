@@ -12,6 +12,8 @@ import {
   type Tab, type FormSection, type DatabaseTool,
 } from './databaseState'
 import { refreshLock } from './productionLocks'
+import { pinTab, placeTab } from './tabPlacement'
+import { findDefault } from './openFlow'
 
 export * from './databaseState'
 export * from './productionLocks'
@@ -114,16 +116,44 @@ export async function selectConnection(id: string): Promise<void> {
   }
   db.selected = nodeId(id, [])
   db.expanded[nodeId(id, [])] = true
-  openConnectionTab(id)
-  await connect(id)
+  const kind = connById(id)?.kind
+  if (!kind || !isBrowsable(kind)) {
+    openConnectionTab(id)
+    await connect(id)
+  } else if (await connect(id)) await revealDefault(id)
+  else openConnectionTab(id)
+}
+
+/** Koneksi SQL: buka pohon sampai Tables dan tampilkan ringkasan database (OT-02). */
+export async function revealDefault(id: string): Promise<void> {
+  const view = await findDefault(async (path) => {
+    await loadChildren(id, path)
+    return db.nodes[nodeId(id, path)]?.items ?? null
+  }, connById(id)?.database || null)
+  for (const p of view.expand) db.expanded[nodeId(id, p)] = true
+  if (!view.overview) return
+  db.selected = nodeId(id, view.overview.path)
+  openObjectTab(id, view.overview.path, view.overview.name)
 }
 
 // --- pohon ------------------------------------------------------------------
 
-export async function loadChildren(connId: string, path: string[], force = false): Promise<void> {
+const inflight = new Map<string, Promise<void>>()
+
+/** Muat anak node. Pemanggil kedua selagi memuat menunggu hasil yang sama. */
+export function loadChildren(connId: string, path: string[], force = false): Promise<void> {
   const key = nodeId(connId, path)
   const cur = db.nodes[key]
-  if (cur && !force && (cur.loading || cur.items)) return
+  const running = inflight.get(key)
+  if (running && !force) return running
+  if (cur && !force && cur.items) return Promise.resolve()
+  const p = fetchChildren(connId, path, key).finally(() => { if (inflight.get(key) === p) inflight.delete(key) })
+  inflight.set(key, p)
+  return p
+}
+
+async function fetchChildren(connId: string, path: string[], key: string): Promise<void> {
+  const cur = db.nodes[key]
   db.nodes[key] = { loading: true, items: cur?.items ?? null, error: null }
   try {
     const kind = connById(connId)?.kind
@@ -152,11 +182,27 @@ export function tableRefFrom(node: TreeNode): TableRef {
 
 // --- tab --------------------------------------------------------------------
 
+/** Tab tanpa perubahan atau operasi berjalan boleh diganti tab pratinjau. */
+function replaceable(id: string): boolean {
+  const cmd = tabCommands.get(id)
+  return !(db.pending[id] || cmd?.pending?.() || cmd?.running?.())
+}
+
 export function openTab(tab: Tab): void {
-  const i = db.tabs.findIndex((t) => t.id === tab.id)
-  if (i < 0) db.tabs.push(tab)
-  else db.tabs.splice(i, 1, { ...db.tabs[i], ...tab })
-  db.active = tab.id
+  const r = placeTab(db.tabs, tab, replaceable)
+  db.tabs.splice(0, db.tabs.length, ...r.tabs)
+  db.active = r.active
+  if (r.replaced) {
+    tabCommands.get(r.replaced)?.dispose?.()
+    tabCommands.delete(r.replaced)
+    delete db.pending[r.replaced]
+    delete db.rowCounts[r.replaced]
+  }
+}
+
+/** Jadikan tab pratinjau tetap (dobel klik judul, edit data). */
+export function pinTabById(id: string): void {
+  pinTab(db.tabs, id)
 }
 
 export function openConnectionTab(connId: string): void {
@@ -182,8 +228,9 @@ export function tableTabId(connId: string, t: TableRef): string {
   return `t:${connId}\u0000${t.database}\u0000${t.schema ?? ''}\u0000${t.name}`
 }
 
-export function openTable(connId: string, table: TableRef, focusColumn?: string): void {
-  openTab({ id: tableTabId(connId, table), kind: 'table', title: table.name, connId, table, focusColumn })
+/** `preview`: klik tunggal di pohon (OT-03); tab diganti oleh pratinjau berikutnya. */
+export function openTable(connId: string, table: TableRef, focusColumn?: string, preview = false): void {
+  openTab({ id: tableTabId(connId, table), kind: 'table', title: table.name, connId, table, focusColumn, preview })
 }
 
 export function openStructure(connId: string, table: TableRef, suggestedIndex?: Tab['suggestedIndex']): void {
@@ -245,6 +292,7 @@ export async function closeTab(id: string): Promise<void> {
   db.tabs.splice(i, 1)
   tabCommands.delete(id)
   delete db.pending[id]
+  delete db.rowCounts[id]
   if (db.active === id) db.active = (db.tabs[i] ?? db.tabs[i - 1] ?? WELCOME).id
   if (!db.tabs.length) { db.tabs.push(WELCOME); db.active = WELCOME.id }
 }

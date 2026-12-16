@@ -45,10 +45,11 @@ import ConfirmDialog from './components/ConfirmDialog.vue'
 import ProductionLockDialog from './components/ProductionLockDialog.vue'
 import Modal from './components/Modal.vue'
 import LockChip from './components/LockChip.vue'
+import StatusBar from './components/StatusBar.vue'
 import Icon from './components/Icon.vue'
-import { colorCss, isBrowsable, kindLabel, matchesConnection } from './connections'
+import { colorCss, kindLabel, matchesConnection } from './connections'
 import {
-  openFindData, openConnectionTab, disconnect, upsertConnection, activeTab, closeDialog, closeTab, connById, currentConn, db, live, loadConnections, openSearchTab, openQueryTab, openDatabaseTool, openDatabaseSettings, openStructure, refreshConnection, selectConnection, startClock,
+  openFindData, openConnectionTab, pinTabById, disconnect, upsertConnection, activeTab, closeDialog, closeTab, connById, currentConn, db, live, loadConnections, openSearchTab, openQueryTab, openDatabaseTool, openDatabaseSettings, openStructure, refreshConnection, selectConnection, startClock,
   tabCommands, toast, type TabCommands,
 } from './store'
 import { hitWhere, openHit, useObjectSearch } from './useSearch'
@@ -210,7 +211,6 @@ function tabIcon(kind: string): string {
 
 // --- status bar ------------------------------------------------------------------
 const cur = computed(() => currentConn())
-const curLive = computed(() => (cur.value ? live(cur.value.id) : null))
 const curDb = computed(() => tab.value.queryDatabase || (tab.value.table?.database ?? tab.value.path?.[0] ?? cur.value?.database ?? ''))
 
 let stopClock: (() => void) | null = null
@@ -303,10 +303,10 @@ function unlockDone(ok: boolean): void {
         <div v-for="(t, i) in db.tabs" :key="t.id" class="da-tab" :class="{ on: t.id === db.active, prod: t.connId && connById(t.connId)?.production }">
           <button
             type="button" role="tab" class="tl" :aria-selected="t.id === db.active" :tabindex="t.id === db.active ? 0 : -1" :aria-controls="`panel-${i}`"
-            @click="db.active = t.id" @keydown="tabKey($event, i)" @auxclick.prevent="$event.button === 1 && closeTab(t.id)"
+            @click="db.active = t.id" @dblclick="pinTabById(t.id)" @keydown="tabKey($event, i)" @auxclick.prevent="$event.button === 1 && closeTab(t.id)"
           >
             <Icon :name="tabIcon(t.kind)" />
-            <span>{{ t.title }}</span>
+            <span :class="{ pv: t.preview }" :title="t.preview ? 'Preview tab. Double-click to keep it open.' : undefined">{{ t.title }}</span>
             <span v-if="t.connId && connById(t.connId)?.production" class="kd-tag err">production</span>
             <span v-if="db.pending[t.id]" class="dot" :title="`${db.pending[t.id]} unsaved changes`">●</span>
           </button>
@@ -337,22 +337,7 @@ function unlockDone(ok: boolean): void {
       </div>
     </main>
 
-    <footer class="da-st">
-      <template v-if="cur">
-        <span class="it"><span class="kd-sw" :style="{ background: colorCss(cur.color, cur.id) }" aria-hidden="true"></span>{{ cur.name }}</span>
-        <span class="it">{{ curLive?.serverVersion ?? cur.serverVersion ?? kindLabel(cur.kind) }}</span>
-        <span v-if="curDb" class="it">{{ curDb }}</span>
-        <span v-if="curLive?.status === 'error'" class="it bad">Connection failed</span>
-        <span v-else-if="curLive?.status === 'connecting'" class="it">Connecting…</span>
-        <span v-else-if="curLive?.status !== 'connected' && isBrowsable(cur.kind)" class="it">Not connected</span>
-        <span v-if="cur.production" class="kd-tag err">production</span>
-        <LockChip v-if="cur.production" :conn-id="cur.id" />
-      </template>
-      <span v-else class="it">No connection selected</span>
-      <span class="kd-sp"></span>
-      <span class="it">{{ db.connections.length }} connection{{ db.connections.length === 1 ? '' : 's' }}</span>
-      <span class="it">Kova Database</span>
-    </footer>
+    <StatusBar :db-name="curDb" />
 
     <EnvLinkDialog v-if="db.dialog?.kind === 'env'" :project-id="db.dialog.projectId" :existing="db.dialog.existing" @saved="linkSaved" @close="closeDialog" />
     <ConnectionDialog
