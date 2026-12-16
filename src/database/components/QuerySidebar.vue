@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { historyTime } from '../historyFormat'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { asDbError, dbQueryHistory, dbQueryHistoryClear, type DbError, type QueryHistoryEntry, type QuerySnippet } from '../api'
@@ -129,7 +130,7 @@ async function removeSnippet(): Promise<void> {
       <template v-for="(row, index) in visible" :key="`${row.time}:${index}`">
         <button type="button" class="dq-history-entry" :aria-expanded="selected === row" @click="selected = selected === row ? undefined : row">
           <span class="dq-history-sql">{{ row.sql }}</span>
-          <small>{{ row.ok ? 'OK' : 'Failed' }} · {{ new Date(row.time).toLocaleString() }} · {{ row.ms }} ms<span v-if="row.rows !== null"> · {{ row.rows }} rows</span></small>
+          <small><span :class="row.ok ? 'dq-ok' : 'dq-bad'">{{ row.ok ? 'OK' : 'Failed' }}</span> · <span :title="new Date(row.time).toLocaleString()">{{ historyTime(row.time) }}</span> · {{ row.ms }} ms<span v-if="row.rows !== null"> · {{ row.rows }} rows</span></small>
         </button>
         <div v-if="selected === row" class="dq-side-fields">
           <small>{{ connById(row.connectionId)?.name }} · {{ row.database || 'Default database' }}</small>

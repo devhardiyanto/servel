@@ -361,3 +361,6 @@ mod tests {
 
 mod completion;
 pub use completion::completion;
+
+mod stats;
+pub use stats::{table_stats, TableStat};
