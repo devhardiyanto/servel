@@ -52,6 +52,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | UX · Env health check, tab Database dan Kova Database | 8 | 0 | 0 | v3.39.7 |
 | UX · Perbaikan review kode | 5 | 0 | 0 | v3.39.8 |
 | KD · Buka tabel langsung | 5 | 0 | 0 | v3.39.9 |
+| KD · Ringkasan, query, history, struktur | 4 | 0 | 0 | v3.39.10 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -837,6 +838,15 @@ Pakai koneksi MySQL atau PostgreSQL dengan beberapa tabel, misalnya `acme_shop`.
 | TC-KD-OT3 | Di tab tabel ukuran jendela 1280 px: periksa toolbar, tekan Ctrl F, ketik teks, lalu Esc. | Toolbar satu baris (WHERE, ORDER BY, Refresh, Columns, Search, Row, Delete, Import, Export, Structure). Kotak Search muncul dengan Ctrl F dan hilang setelah Esc. | ⬜ | ⬜ | | |
 | TC-KD-OT4 | Ubah data di tabel dari tool lain, lalu klik Refresh di toolbar tabel. | Baris dimuat ulang dan menampilkan data terbaru. | ⬜ | ⬜ | | sebelumnya tidak melakukan apa pun |
 | TC-KD-OT5 | Ringkasan database: klik New query dan ER diagram. Lihat status bar saat tab tabel aktif. | Tab query terbuka pada database itu; ER diagram terbuka. Status bar menampilkan `nama_tabel · N rows`. Angka di pohon memakai pemisah ribuan. | ⬜ | ⬜ | | |
+
+## KD · Ringkasan, query, history, struktur (v3.39.10)
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-KD-AB1 | Buka ringkasan database MySQL dan PostgreSQL dengan beberapa tabel berisi data. | Kolom rows, size (`64 KB`, `1.2 MB`) dan indexes terisi. Bila server menolak query ukuran, daftar tabel tetap tampil dengan kolom size kosong. | ⬜ | ⬜ | | |
+| TC-KD-AB2 | Buka tab query pada jendela 1280 px. | Run, Run selection, Format, Explain, Preview changes, Analyze, koneksi dan database dalam satu baris. Run all ada di menu Query. | ⬜ | ⬜ | | |
+| TC-KD-AB3 | Jalankan satu query sukses dan satu gagal, buka panel History. | Waktu pendek (`10:42`); OK hijau, Failed merah; tooltip waktu menampilkan tanggal lengkap. | ⬜ | ⬜ | | mock: historyFormat.test |
+| TC-KD-AB4 | Buka Structure sebuah tabel ber-PK dengan index dan foreign key. | Satu baris toolbar; tag PK sebaris dengan nama kolom; tombol Indexes dan Foreign keys menampilkan jumlahnya. | ⬜ | ⬜ | | |
 
 ## W · Khusus Windows
 
