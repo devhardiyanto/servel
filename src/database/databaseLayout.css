@@ -19,13 +19,11 @@
 .da-tab.on.prod { box-shadow: inset 0 2px 0 var(--red); }
 .da-tab .tl { display: inline-flex; align-items: center; gap: 7px; height: 100%; padding: 0 4px 0 12px; border: 0; background: none; color: inherit; font: 13px var(--font-sans); white-space: nowrap; }
 .da-tab .tl:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.da-tab .pv { font-style: italic; }
 .da-tab .dot { color: var(--amber); font-size: 10px; }
 .da-tab .x { width: 20px; height: 20px; border: 0; border-radius: 4px; background: none; color: var(--faint); display: inline-flex; align-items: center; justify-content: center; }
 .da-tab .x:hover { background: var(--surface2); color: var(--text); }
 .da-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.da-st { grid-column: 1 / 4; display: flex; align-items: center; gap: 12px; padding: 0 10px; border-top: 1px solid var(--border); background: var(--surface); font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; }
-.da-st .it { display: inline-flex; align-items: center; gap: 6px; }
-.da-st .it.bad { color: var(--red); }
 .da-keys { border-collapse: collapse; width: 100%; font-size: 13px; }
 .da-keys td { padding: 5px 8px; border-bottom: 1px solid var(--border); }
 .da-keys td:first-child { width: 170px; white-space: nowrap; }

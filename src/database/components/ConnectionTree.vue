@@ -8,13 +8,14 @@ import { isSystemDatabase, selectTableSql, systemPath } from '../mysqlTree'
 import {
   asDbError, dbDdl, dbDrop, dbTruncate, type Connection, type NodeKind, type TreeNode,
 } from '../api'
-import { colorCss, connectionUrl, isRemote, kindLabel } from '../connections'
+import { colorCss, connectionUrl, isBrowsable, isRemote, kindLabel } from '../connections'
 import {
   closeTab, confirm, connect, copyText, db, disconnect, editConnection, live, loadChildren, loadConnections, nodeId, openConnectionTab,
-  duplicate, remove, openTab, openFindData, openDatabaseTool, openDiagram, openMongoCollection, openRedisDatabase, openObjectTab, openQueryTab, openStructure, openTable, refreshConnection, requestUnlock, tableRefFrom, tableTabId, tabCommands, toast, withWriteLock, writesLocked,
+  duplicate, remove, openTab, openFindData, openDatabaseTool, openDiagram, openMongoCollection, openRedisDatabase, openObjectTab, openQueryTab, openStructure, openTable, refreshConnection, requestUnlock, selectConnection, tableRefFrom, tableTabId, tabCommands, toast, withWriteLock, writesLocked,
 } from '../store'
 import { showMain } from '@/editor/api'
 import { useConnectionRows, type Row } from './useConnectionRows'
+import { formatDetail } from '../treeFormat'
 
 const emit = defineEmits<{ newConnection: []; importConnections: [] }>()
 const {
@@ -53,6 +54,11 @@ async function toggle(r: Extract<Row, { type: 'conn' | 'node' }>, open?: boolean
 async function activate(r: Extract<Row, { type: 'conn' | 'node' }>, how: 'click' | 'enter' | 'dbl'): Promise<void> {
   db.selected = r.id
   if (r.type === 'conn') {
+    // SQL: langsung ke daftar tabel (OT-02); Redis dan MongoDB membuka tab koneksi.
+    if (isBrowsable(r.conn.kind)) {
+      if (!r.expanded || live(r.conn.id).status !== 'connected') await selectConnection(r.conn.id)
+      return
+    }
     openConnectionTab(r.conn.id)
     if (how !== 'click' || !r.expanded) await toggle(r, true)
     else if (live(r.conn.id).status === 'error') await connect(r.conn.id)
@@ -64,7 +70,7 @@ async function activate(r: Extract<Row, { type: 'conn' | 'node' }>, how: 'click'
     return
   }
   if (n.kind === 'table' || n.kind === 'view') {
-    if (how !== 'click') openTable(r.conn.id, tableRefFrom(n))
+    openTable(r.conn.id, tableRefFrom(n), undefined, how === 'click')
     return
   }
   if (n.kind === 'database' && r.conn.kind === 'redis') {
@@ -74,6 +80,8 @@ async function activate(r: Extract<Row, { type: 'conn' | 'node' }>, how: 'click'
   if (n.kind === 'database' || n.kind === 'schema') {
     if (r.conn.kind !== 'mongodb') openObjectTab(r.conn.id, n.path, n.name)
     if (!r.expanded) await toggle(r, true)
+    const tables = db.nodes[r.id]?.items?.find((c) => c.kind === 'group' && /^tables?$/i.test(c.name))
+    if (tables) { db.expanded[nodeId(r.conn.id, tables.path)] = true; void loadChildren(r.conn.id, tables.path) }
     return
   }
   if (n.hasChildren) await toggle(r)
@@ -157,7 +165,7 @@ function connMenu(c: Connection): MenuItem[] {
   const items: MenuItem[] = [
     on
       ? { label: 'Refresh', keys: 'F5', run: () => { if (c.kind === 'redis') tabCommands.get(`c:${c.id}`)?.refresh?.(); void refreshConnection(c.id) } }
-      : { label: 'Connect', run: () => { db.expanded[nodeId(c.id, [])] = true; openConnectionTab(c.id); void connect(c.id) } },
+      : { label: 'Connect', run: () => void selectConnection(c.id) },
     { label: 'Disconnect', disabled: !on, run: () => disconnect(c.id) },
     { label: '', sep: true },
     { label: 'Edit connection…', run: () => editConnection(c.id) },
@@ -165,6 +173,7 @@ function connMenu(c: Connection): MenuItem[] {
     { label: 'Copy as URL', run: () => copyText(connectionUrl(c), 'Connection URL copied. It does not include the password.') },
   ]
   if (c.source === 'linked' && c.projectId) items.push({ label: 'Open project in Kova', run: () => openProject(c) })
+  if (isBrowsable(c.kind)) items.push({ label: 'Connection details', run: () => openConnectionTab(c.id) })
   if (c.kind === 'redis' && c.link) items.push({ label: 'Connection details', run: () => openTab({ id: 'details:' + c.id, title: c.name, kind: 'connection', connId: c.id }) })
   items.push({ label: '', sep: true }, { label: 'Remove connection…', run: () => remove(c) })
   return items
@@ -340,7 +349,7 @@ defineExpose({
           <span v-else class="tw"></span>
           <span class="ic"><Icon :name="ICON[r.node.kind]" /></span>
           <span class="t">{{ r.node.name }}</span>
-          <span v-if="r.node.detail" class="c">{{ r.node.detail }}</span>
+          <span v-if="r.node.detail" class="c">{{ formatDetail(r.node.detail) }}</span>
         </div>
 
         <div v-else class="kdt-note" :class="r.tone" role="presentation" :style="{ paddingLeft: 8 + (r.level - 1) * 14 + 20 + 'px' }">

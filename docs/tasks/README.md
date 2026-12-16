@@ -4,7 +4,7 @@ Aturan kerja (perintah uji, alur PR, versi, larangan): [AGENTS.md](../../AGENTS.
 
 ## Serah terima setelah v3.39.7
 
-v3.39.4 sampai v3.39.7 sudah masuk main (#117 sampai #120). v3.39.8 memperbaiki temuan review CR-01 sampai CR-08. Sebelum mulai, baca juga [CLAUDE.md](../../CLAUDE.md), [docs/coding-architecture.md](../coding-architecture.md) dan [docs/development-pattern.md](../development-pattern.md). Gunakan satu penugasan per PR. Setelah pemilik menggabungkan PR sebelumnya, ambil main terbaru dan gunakan baris berikutnya.
+v3.39.4 sampai v3.39.8 sudah masuk main (#117 sampai #121). v3.39.9 merapikan alur buka tabel di Kova Database. Sebelum mulai, baca juga [CLAUDE.md](../../CLAUDE.md), [docs/coding-architecture.md](../coding-architecture.md) dan [docs/development-pattern.md](../development-pattern.md). Gunakan satu penugasan per PR. Setelah pemilik menggabungkan PR sebelumnya, ambil main terbaru dan gunakan baris berikutnya.
 
 Berikutnya, menunggu persetujuan pemilik: kesesuaian Kova Database dengan artboard KD-C sampai KD-X (dimulai dari alur membuka tabel langsung), lalu driver MSSQL. Keduanya belum punya file tugas.
 
@@ -31,8 +31,9 @@ Setiap versi mengikuti checklist masing-masing, batas 400 baris, pengujian dan d
 | v3.39.5 | Patch: panel sempit, Routes, grid, Redis, Columns | [catatan rilis](../releases/v3.39.5.md) | selesai | v3.39.4 |
 | v3.39.6 | Patch: warna dari token, komentar ringkas | [catatan rilis](../releases/v3.39.6.md) | selesai | v3.39.5 |
 | v3.39.7 | Patch: env health check, tab Database, Kova Database, progres update | [catatan rilis](../releases/v3.39.7.md) | selesai | v3.39.6 |
-| v3.39.8 | Patch: temuan review CR-01 sampai CR-08 | [catatan rilis](../releases/v3.39.8.md) | dikerjakan | v3.39.7 |
-| v3.40.0 | BE · Kova Editor: Source Control | [v3.40-BE-source-control.md](v3.40-BE-source-control.md) | menunggu | v3.39.8 |
+| v3.39.8 | Patch: temuan review CR-01 sampai CR-08 | [catatan rilis](../releases/v3.39.8.md) | selesai | v3.39.7 |
+| v3.39.9 | Patch: Kova Database, buka tabel langsung | [v3.39.9-kova-database-open-table.md](v3.39.9-kova-database-open-table.md) | dikerjakan | v3.39.8 |
+| v3.40.0 | BE · Kova Editor: Source Control | [v3.40-BE-source-control.md](v3.40-BE-source-control.md) | menunggu | v3.39.9 |
 | v3.41.0 | BF · Kova Editor: extensions | [v3.41-BF-extensions.md](v3.41-BF-extensions.md) | menunggu | BE |
 | v3.42.0 | BG · Template, Open on phone, Sleep idle | [v3.42-BG-templates-phone-sleep.md](v3.42-BG-templates-phone-sleep.md) | menunggu | BF |
 | patch | Sisa kecil | [backlog.md](backlog.md) | kapan saja | - |

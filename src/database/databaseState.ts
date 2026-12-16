@@ -45,6 +45,8 @@ export interface Tab {
   queryPartial?: boolean
   querySavedText?: string
   suggestedIndex?: { name: string; column: string }
+  /** Tab pratinjau (klik tunggal di pohon): diganti oleh pratinjau berikutnya. */
+  preview?: boolean
 }
 
 export interface NodeState { loading: boolean; items: TreeNode[] | null; error: DbError | null }
@@ -101,6 +103,8 @@ export const db = reactive({
   now: Date.now(),
   /** Jumlah perubahan grid yang belum disimpan per tab (titik di tab). */
   pending: {} as Record<string, number>,
+  /** Jumlah baris tab tabel untuk status bar (OT-09); null bila tidak dihitung. */
+  rowCounts: {} as Record<string, number | null>,
 })
 
 /** Tidak reaktif: fungsi, bukan data tampilan. */

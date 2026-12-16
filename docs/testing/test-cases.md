@@ -51,6 +51,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | UX · Warna dari token | 2 | 0 | 0 | v3.39.6 |
 | UX · Env health check, tab Database dan Kova Database | 8 | 0 | 0 | v3.39.7 |
 | UX · Perbaikan review kode | 5 | 0 | 0 | v3.39.8 |
+| KD · Buka tabel langsung | 5 | 0 | 0 | v3.39.9 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -824,6 +825,18 @@ Skenario ini memeriksa perilaku yang sebelumnya salah. Untuk menahan penulisan c
 | TC-UX39 | Project berjalan: klik Open localhost dua kali cepat, lalu Open dari tray dan jendela utama hampir bersamaan. | Hanya satu tab browser terbuka setiap kali. | ⬜ | ⬜ | | mock: vitest useProjectActions |
 | TC-UX40 | New project: ketik nama folder yang sudah ada lalu cepat ubah ke nama baru; ganti template beberapa kali dengan cepat. | Pesan dan folder tujuan selalu sesuai nama terakhir; daftar versi sesuai template terakhir. | ⬜ | ⬜ | | mock: vitest useNewProjectChecks |
 | TC-UX41 | New project berjalan, Hide, lalu Cancel dari baris progres di Projects. | Baris berubah ke Creation cancelled; bila cancel gagal, pesan dan Try cancel again tampil dan job tetap berjalan. | ⬜ | ⬜ | | mock: vitest useScaffoldJob |
+
+## KD · Buka tabel langsung (v3.39.9)
+
+Pakai koneksi MySQL atau PostgreSQL dengan beberapa tabel, misalnya `acme_shop`.
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-KD-OT1 | Buka Kova Database, klik satu koneksi SQL di sidebar. | Tersambung, pohon terbuka sampai Tables, ringkasan database tampil di satu tab. Tab Welcome hilang, tidak ada tab koneksi. Gagal sambung membuka tab koneksi dengan pesan galat. | ⬜ | ⬜ | | mock: openFlow.test |
+| TC-KD-OT2 | Klik tunggal satu tabel, lalu klik tabel lain, lalu dobel klik tabel itu. | Klik pertama membuka tab miring (pratinjau); klik kedua mengganti tab yang sama; dobel klik membuat judul tegak dan tab tetap. Mengedit sel juga membuat tab tetap. | ⬜ | ⬜ | | mock: tabPlacement.test |
+| TC-KD-OT3 | Di tab tabel ukuran jendela 1280 px: periksa toolbar, tekan Ctrl F, ketik teks, lalu Esc. | Toolbar satu baris (WHERE, ORDER BY, Refresh, Columns, Search, Row, Delete, Import, Export, Structure). Kotak Search muncul dengan Ctrl F dan hilang setelah Esc. | ⬜ | ⬜ | | |
+| TC-KD-OT4 | Ubah data di tabel dari tool lain, lalu klik Refresh di toolbar tabel. | Baris dimuat ulang dan menampilkan data terbaru. | ⬜ | ⬜ | | sebelumnya tidak melakukan apa pun |
+| TC-KD-OT5 | Ringkasan database: klik New query dan ER diagram. Lihat status bar saat tab tabel aktif. | Tab query terbuka pada database itu; ER diagram terbuka. Status bar menampilkan `nama_tabel · N rows`. Angka di pohon memakai pemisah ribuan. | ⬜ | ⬜ | | |
 
 ## W · Khusus Windows
 

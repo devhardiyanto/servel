@@ -23,7 +23,11 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ apply: [query?: Search]; stop: []; dismiss: [] }>()
 const input = ref<HTMLInputElement>()
+const host = ref<HTMLElement>()
 const text = ref(props.initial)
+// Tersembunyi sampai Ctrl F atau tombol Search (OT-04); tetap terlihat selama dipakai.
+const open = ref(!!props.initial)
+const visible = computed(() => open.value || !!text.value || !!props.applied || !!props.error)
 const highlight = ref(false)
 const sensitive = ref(false)
 const current = ref(0)
@@ -51,7 +55,13 @@ const matches = computed(() => highlight.value && text.value
 watch(matches, () => { current.value = 0 })
 const marks = computed(() => markedCells(matches.value, current.value))
 watch(marks, () => nextTick(() => props.grid?.revealMatch()))
-defineExpose({ marks })
+async function show() {
+  open.value = true
+  await nextTick()
+  input.value?.focus()
+  input.value?.select()
+}
+defineExpose({ marks, show })
 
 function move(reverse: boolean) {
   if (matches.value.length) current.value = nextMatch(current.value, matches.value.length, reverse)
@@ -68,19 +78,19 @@ function clear() {
   if (props.running) emit('stop')
   text.value = ''
   replacing.value = false
+  open.value = false
   emit('dismiss')
   if (props.applied) emit('apply')
 }
 function keydown(e: KeyboardEvent) {
-  if (!input.value?.isConnected || props.modal || e.isComposing || document.querySelector('.ke-scrim')) return
+  if (!host.value?.isConnected || props.modal || e.isComposing || document.querySelector('.ke-scrim')) return
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'f') {
     e.preventDefault()
-    input.value.focus()
-    input.value.select()
+    void show()
   } else if (e.key === 'F3' && highlight.value) {
     e.preventDefault()
     move(e.shiftKey)
-  } else if (e.key === 'Escape' && (picking.value || e.target === input.value || (text.value && !(e.target instanceof HTMLInputElement)))) {
+  } else if (e.key === 'Escape' && visible.value && (picking.value || e.target === input.value || (text.value && !(e.target instanceof HTMLInputElement)))) {
     e.preventDefault()
     clear()
   }
@@ -103,7 +113,7 @@ watch(() => props.readOnly, locked => { if (locked) replacing.value = false })
 </script>
 
 <template>
-  <div class="ts">
+  <div ref="host" class="ts-host"><div v-if="visible" class="ts">
     <div class="ts-line">
       <div class="ts-field">
         <Icon name="search" />
@@ -111,7 +121,7 @@ watch(() => props.readOnly, locked => { if (locked) replacing.value = false })
           spellcheck="false" @keydown.enter.prevent="submit" />
         <span v-if="highlight && text" class="kd-help" role="status">{{ matches.length ? current + 1 : 0 }} of {{ matches.length }}</span>
         <span v-else-if="applied" class="kd-help" role="status" :title="'Filtered by ' + applied.text">{{ total ?? rows }} {{ total === null ? 'on page' : 'rows' }}</span>
-        <button v-if="text || applied" type="button" class="kd-ib" aria-label="Clear search" @click="clear">×</button>
+        <button type="button" class="kd-ib" :aria-label="text || applied ? 'Clear search' : 'Close search'" @click="clear">×</button>
       </div>
       <template v-if="highlight">
         <button class="kd-btn sm quiet" title="Previous match (Shift F3)" aria-label="Previous match" :disabled="!matches.length" @click="move(true)">↑</button>
@@ -154,10 +164,11 @@ watch(() => props.readOnly, locked => { if (locked) replacing.value = false })
       <code>NULL</code><span><code>TODAY 2026-12</code> dates</span><span><code>a b</code> both</span><span><code>a, b</code> either</span>
       <button class="kd-ib" aria-label="Hide syntax" @click="syntax = false">×</button>
     </div>
-  </div>
+  </div></div>
 </template>
 
 <style scoped>
+.ts-host { display: contents; }
 .ts { border-bottom: 1px solid var(--border); font-size: 12px; }
 .ts-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 12px; }
 .ts-field, .ts-mode, label { display: flex; align-items: center; gap: 4px; }

@@ -21,7 +21,7 @@ import {
   addInsert, emptyBuffer, isDeleted, keyId, markDeleted, removeInsert, rowKey, setCell, setInsertCell, summaryText, toChanges, toggleDelete, changesLabel,
 } from '../editBuffer'
 import { formatWhere, quoteValue, toggleSort, withFilter } from '../filterText'
-import { copyText, db, openDatabaseTool, openQueryTab, openStructure, requestUnlock, tabCommands, toast, type Tab } from '../store'
+import { copyText, db, openDatabaseTool, openQueryTab, openStructure, pinTabById, requestUnlock, tabCommands, toast, type Tab } from '../store'
 import { MAX_RETRIES } from '../timing'
 import { useTableRows } from './useTableRows'
 
@@ -219,7 +219,9 @@ onActivated(() => {
   register()
   if (props.tab.openExport && page.value) { exporting.value = true; props.tab.openExport = false }
 })
-watch(() => summary.value.total, (n) => { db.pending[props.tab.id] = n }, { immediate: true })
+// Mengedit data menjadikan tab pratinjau tetap (OT-03).
+watch(() => summary.value.total, (n) => { db.pending[props.tab.id] = n; if (n) pinTabById(props.tab.id) }, { immediate: true })
+watch(total, (n) => { db.rowCounts[props.tab.id] = n }, { immediate: true })
 
 function onEsc(e: KeyboardEvent): void {
   if (viewer.value && e.key === 'Escape') { e.stopPropagation(); viewer.value = null; grid.value?.focus() }
@@ -228,10 +230,6 @@ function onEsc(e: KeyboardEvent): void {
 
 <template>
   <div class="tt" @keydown="onEsc">
-    <div v-if="table.kind === 'table'" class="dq-toolbar">
-      <strong>Data</strong>
-      <button class="kd-btn quiet sm" type="button" @click="tab.embedded ? emit('structure') : openStructure(connId, table)">Structure</button>
-    </div>
     <div v-if="conn?.production && locked" class="kd-banner err">
       <div class="bx">
         <span class="bt">{{ conn.name }} is a production connection. Writes are locked.</span>
@@ -265,13 +263,15 @@ function onEsc(e: KeyboardEvent): void {
         <b>ORDER BY</b>
         <input v-model="orderText" type="text" spellcheck="false" aria-label="ORDER BY" placeholder="id DESC" :aria-invalid="!!orderError" @keydown.enter.prevent="applyWhere" />
       </label>
-      <button type="button" class="kd-btn sm" title="Run again (F5)" @click="tab.embedded ? load() : applyWhere"><Icon name="refresh" />Refresh</button>
+      <button type="button" class="kd-btn sm" title="Run again (F5)" @click="tab.embedded ? load() : applyWhere()"><Icon name="refresh" />Refresh</button>
       <ColumnFilter v-model="hidden" :columns="columns" :storage-key="columnStorageKey(connId, table)" />
+      <button type="button" class="kd-ib" aria-label="Search rows" title="Search rows (Ctrl F)" @click="searchBar?.show()"><Icon name="search" /></button>
       <span class="kd-sp"></span>
       <button type="button" class="kd-btn sm quiet" :disabled="readOnly || !page" :title="locked ? 'Writes are locked on production' : readOnlyReason ?? 'Add a row'" @click="addRow"><Icon name="plus" />Row</button>
       <button type="button" class="kd-btn sm quiet" :disabled="readOnly || !page" :title="locked ? 'Writes are locked on production' : 'Mark selected rows for delete (Delete)'" @click="deleteRows"><Icon name="trash" />Delete</button>
-      <button v-if="table.kind === 'table' && !tab.embedded" type="button" class="kd-btn sm quiet" :disabled="!page" @click="openDatabaseTool('tabularImport', { connectionId: connId, database: table.database }, null, table)">Import…</button>
+      <button v-if="table.kind === 'table' && !tab.embedded" type="button" class="kd-ib" aria-label="Import CSV or Excel" title="Import CSV or Excel" :disabled="!page" @click="openDatabaseTool('tabularImport', { connectionId: connId, database: table.database }, null, table)"><Icon name="import" /></button>
       <button type="button" class="kd-btn sm quiet" :disabled="!page" @click="exporting = true"><Icon name="export" />Export</button>
+      <button v-if="table.kind === 'table'" type="button" class="kd-btn sm quiet" title="Structure (Ctrl D)" @click="tab.embedded ? emit('structure') : openStructure(connId, table)"><Icon name="column" />Structure</button>
     </div>
     <p v-if="whereError || orderError" class="tt-err" role="alert">{{ whereError || orderError }}</p>
     <p v-if="readOnlyReason" class="tt-note"><Icon name="lock" :size="12" />Read-only: {{ readOnlyReason }}</p>

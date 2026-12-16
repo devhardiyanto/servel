@@ -5,9 +5,10 @@
 import { computed, onActivated, onMounted, ref, watch } from 'vue'
 import ErrorState from './ErrorState.vue'
 import { columnMatches } from '../columnFilter'
+import { formatDetail } from '../treeFormat'
 import Icon from './Icon.vue'
 import type { TreeNode } from '../api'
-import { connById, db, loadChildren, nodeId, openObjectTab, openTable, tableRefFrom, tabCommands } from '../store'
+import { connById, db, loadChildren, nodeId, openDiagram, openObjectTab, openQueryTab, openTable, tableRefFrom, tabCommands } from '../store'
 
 const props = defineProps<{ tabId: string; connId: string; path: string[]; title: string }>()
 const conn = computed(() => connById(props.connId))
@@ -24,10 +25,9 @@ const tables = computed<TreeNode[]>(() => {
   const g = tableGroup.value
   return g ? db.nodes[nodeId(props.connId, g.path)]?.items ?? [] : []
 })
-const tablesLoading = computed(() => {
-  const g = tableGroup.value
-  return !!g && !db.nodes[nodeId(props.connId, g.path)]?.items
-})
+const groupState = computed(() => tableGroup.value ? db.nodes[nodeId(props.connId, tableGroup.value.path)] : undefined)
+// Grup Tables yang gagal dimuat menampilkan galat, bukan memuat tanpa akhir (OT-07).
+const tablesLoading = computed(() => !!tableGroup.value && !groupState.value?.items && !groupState.value?.error)
 
 // Filter nama tabel di daftar: aturan pencocokan sama dengan panel Columns.
 const filter = ref('')
@@ -61,6 +61,8 @@ onActivated(() => tabCommands.set(props.tabId, { refresh: () => void load(true) 
       <span class="kd-sp"></span>
       <input v-if="tables.length" v-model="filter" type="search" class="kd-input ot-filter" placeholder="Filter tables" aria-label="Filter tables by name"
         @keydown.esc.stop="filter = ''" />
+      <button type="button" class="kd-btn sm" title="New query on this database" @click="openQueryTab('', connId, path[0])"><Icon name="code" />New query</button>
+      <button type="button" class="kd-btn sm" @click="openDiagram(connId, path[0])"><Icon name="schema" />ER diagram</button>
       <button type="button" class="kd-btn sm" title="Refresh (F5)" @click="load(true)"><Icon name="refresh" />Refresh</button>
     </div>
 
@@ -88,7 +90,7 @@ onActivated(() => tabCommands.set(props.tabId, { refresh: () => void load(true) 
         </table>
       </div>
       <p v-if="tables.length" class="kd-help" role="status">
-        {{ filtering ? `${shown.length} of ${tables.length} tables match` : `${tables.length} tables` }}. Click a name to open its data; in the sidebar, Enter or double-click does the same.
+        {{ filtering ? `${shown.length} of ${tables.length} tables match` : `${tables.length} tables` }}. Click a name to open its data. In the sidebar, a click opens a preview tab; Enter or double-click keeps it open.
       </p>
       <div v-if="tables.length && shown.length" class="kd-card ot-card">
         <table class="ot-t">
@@ -97,12 +99,13 @@ onActivated(() => tabCommands.set(props.tabId, { refresh: () => void load(true) 
             <tr v-for="t in shown" :key="t.name">
               <td><button type="button" class="ot-link" :title="`Open data of ${t.name}`" @click="openTable(connId, tableRefFrom(t))">{{ t.name }}</button></td>
               <td class="kd-faint">{{ t.kind }}</td>
-              <td class="r">{{ t.detail ?? '' }}</td>
+              <td class="r">{{ formatDetail(t.detail) }}</td>
             </tr>
           </tbody>
         </table>
       </div>
       <p v-else-if="tables.length" class="kd-help">No table name contains "{{ filter }}". <button type="button" class="kd-btn sm quiet" @click="filter = ''">Clear filter</button></p>
+      <ErrorState v-else-if="groupState?.error" :error="groupState.error" :subject="`Tables of ${title}`" :context="`Load tables of ${title} on ${conn?.name}`" :conn="conn" @retry="load(true)" />
       <p v-else-if="tablesLoading" class="kd-help kd-row"><span class="kd-spin" aria-hidden="true"></span>Loading tables…</p>
     </template>
   </div>
