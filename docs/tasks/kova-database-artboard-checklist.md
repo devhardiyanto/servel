@@ -1,6 +1,6 @@
 # Checklist artboard Kova Database
 
-Status setiap artboard `KD-*` di [docs/design/artboards/](../design/artboards/) (canvas halaman 8 · Kova Database). Diperbarui setelah rilis v3.39.11 (16 Desember 2026).
+Status setiap artboard `KD-*` di [docs/design/artboards/](../design/artboards/) (canvas halaman 8 · Kova Database). Diperbarui di v3.39.12 (16 Desember 2026).
 
 Ada dua lapis status:
 
@@ -13,28 +13,28 @@ Keterangan: ✅ selesai · 🟡 sebagian, ada selisih terbuka · ⬜ belum.
 
 | Kelompok | Artboard | Dibangun | Audit kesesuaian |
 |---|---|---|---|
-| C · Koneksi | C1 sampai C9 | 9 dari 9 | 1 dari 9 (C1) |
-| O · Objek | O1 sampai O3 | 3 dari 3 | 2 dari 3 (O1, O2) |
-| D · Data | D1 sampai D6 | 6 dari 6 | 5 dari 6 (kecuali D3); D1, D4, D6 masih ada selisih |
+| C · Koneksi | C1 sampai C9 | 9 dari 9 | 7 dari 9 (C1 sampai C7); C9 sebagian |
+| O · Objek | O1 sampai O3 | 3 dari 3 | 3 dari 3 |
+| D · Data | D1 sampai D6 | 6 dari 6 | 6 dari 6; D1, D4, D6 masih ada selisih |
 | Q · Query | Q1 sampai Q5 | 5 dari 5 | 3 dari 5 (Q1, Q2, Q4); Q1 dan Q4 masih ada selisih |
 | S · Schema tools | S1 sampai S5 | 5 dari 5 | 1 dari 5 (S1, masih ada selisih) |
 | R · Redis, MongoDB | R1, R2 | 2 dari 2 | 1 dari 2 (R1) |
 | X · Keadaan khusus | X1 sampai X3 | 3 dari 3 | 1 dari 3 (X1, sebagian) |
-| **Total** | **33** | **33 dari 33** | **14 dari 33** |
+| **Total** | **33** | **33 dari 33** | **22 dari 33** |
 
 ## C · Koneksi
 
 | Artboard | Isi | Dibangun | Audit | Catatan dan selisih terbuka |
 |---|---|---|---|---|
 | C1 | Pertama dibuka (Welcome, Recent) | ✅ v3.36 (BB) | ✅ v3.39.9 | Tab Welcome diganti tab pertama (OT-01). |
-| C2 | New connection: pilih tipe | ✅ v3.36 (BB); SQL Server v3.39.11 | ⬜ | |
-| C3 | Form koneksi: General | ✅ v3.36 (BB) | ⬜ | Petunjuk TLS SQL Server v3.39.11. |
-| C4 | Tunnel / Proxy SSH | ✅ v3.36 (BB) | ⬜ | |
-| C5 | Import dari DBeaver dan Navicat | ✅ v3.36 (BB); SQL Server dari DBeaver v3.39.11 | ⬜ | |
-| C6 | Sidebar koneksi dan menu klik kanan | ✅ v3.36 (BB) | ⬜ | v3.39.9: klik koneksi SQL langsung ke Tables; menu baru Connection details. |
-| C7 | Koneksi dari env project: blok baris | ✅ v3.39.0 (BH) | ⬜ | |
-| C8 | Pilih tipe, cocokkan key | ✅ v3.39.0 (BH); `sqlsrv` v3.39.11 | ⬜ | |
-| C9 | Satu project, beberapa koneksi | ✅ v3.39.0 (BH) | ⬜ | |
+| C2 | New connection: pilih tipe | ✅ v3.36 (BB); SQL Server v3.39.11 | ✅ v3.39.12 | Cari di header. Tipe yang direncanakan (TiDB, Oracle, Elasticsearch) belum ditampilkan. |
+| C3 | Form koneksi: General | ✅ v3.36 (BB) | 🟡 v3.39.12 | Kartu tes hijau saat lulus. Terbuka: bagian Advanced (timeout, charset, init SQL). |
+| C4 | Tunnel / Proxy SSH | ✅ v3.36 (BB) | ✅ v3.39.12 | Tinggi dialog tetap. |
+| C5 | Import dari DBeaver dan Navicat | ✅ v3.36 (BB); SQL Server dari DBeaver v3.39.11 | ✅ v3.39.12 | Tab .env file digantikan alur C7. |
+| C6 | Sidebar koneksi dan menu klik kanan | ✅ v3.36 (BB) | ✅ v3.39.12 | Ikon, pintasan, New query, Remove merah. |
+| C7 | Koneksi dari env project: blok baris | ✅ v3.39.0 (BH); Ctrl+Klik v3.39.12 | ✅ v3.39.12 | |
+| C8 | Pilih tipe, cocokkan key | ✅ v3.39.0 (BH); `sqlsrv` v3.39.11 | ⬜ | Belum terbandingkan dengan data tiruan. |
+| C9 | Satu project, beberapa koneksi | ✅ v3.39.0 (BH) | 🟡 v3.39.12 | Sidebar per project sesuai; tab detail koneksi tertaut belum terbandingkan. |
 
 ## O · Objek
 
@@ -42,7 +42,7 @@ Keterangan: ✅ selesai · 🟡 sebagian, ada selisih terbuka · ⬜ belum.
 |---|---|---|---|---|
 | O1 | Pohon objek dan ringkasan database | ✅ v3.36 (BB) | ✅ v3.39.9, v3.39.10 | Pohon terbuka sampai Tables (OT-02), angka `~1,284`, kolom size dan indexes, New query dan ER diagram. |
 | O2 | Menu klik kanan tabel | ✅ v3.36 (BB) | ✅ v3.39.9 | Sesuai. |
-| O3 | Cari objek di semua koneksi (Ctrl P) | ✅ v3.36 (BB) | ⬜ | |
+| O3 | Cari objek di semua koneksi (Ctrl P) | ✅ v3.36 (BB) | ✅ v3.39.12 | Hasil kolom `tabel.kolom`, ikon per jenis. |
 
 ## D · Data
 
@@ -50,7 +50,7 @@ Keterangan: ✅ selesai · 🟡 sebagian, ada selisih terbuka · ⬜ belum.
 |---|---|---|---|---|
 | D1 | Data tabel: WHERE, ORDER BY, paging | ✅ v3.36 (BB) | 🟡 v3.39.9 | Selesai: tab pratinjau, toolbar satu baris, Refresh, status bar. Terbuka: NULL di kolom angka belum rata kanan; desimal tanpa pemisah ribuan. |
 | D2 | Edit grid, preview SQL, simpan | ✅ v3.36 (BB) | ✅ v3.39.10 | Sesuai. |
-| D3 | Detail sel dan filter cepat dari header | ✅ v3.36 (BB); panel Columns v3.39.5 | ⬜ | Artboard sudah dibaca di v3.39.9, tetapi menu header dan panel sel belum dibandingkan di aplikasi. |
+| D3 | Detail sel dan filter cepat dari header | ✅ v3.36 (BB); panel Columns v3.39.5 | ✅ v3.39.12 | Nilai dari baris aktif, judul menu. |
 | D4 | Export hasil | ✅ v3.36 (BB) | 🟡 v3.39.10 | Terbuka: format Markdown dan XLSX, pilihan Selected rows. |
 | D5 | Cari, sorot, ganti di tabel | ✅ v3.39.0 (BH) | ✅ v3.39.9 | Search kini muncul lewat Ctrl F atau tombol Search (OT-04). |
 | D6 | Cari di seluruh database | ✅ v3.39.0 (BH) | 🟡 v3.39.10 | Isian sesuai; progres dan hasil belum dibandingkan (butuh server sungguhan). |
@@ -92,7 +92,7 @@ Keterangan: ✅ selesai · 🟡 sebagian, ada selisih terbuka · ⬜ belum.
 
 ## Urutan audit berikutnya
 
-1. **v3.39.12**: C2 sampai C9, O3, D3, ditambah perapian kecil D1 dan Q1.
+1. **Berikutnya**: C8, sisa C9, perapian D1 dan Q1, bagian Advanced C3.
 2. S1 (index dan FK sebagai kartu), Q3, Q5.
 3. S2 sampai S5, R2, X2, X3.
 4. Fitur baru: Export Markdown/XLSX/Selected rows (D4), Open in grid (Q1).

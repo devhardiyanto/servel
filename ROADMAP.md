@@ -787,7 +787,7 @@ Disepakati 1 Desember 2026 setelah UAT v3.29.0.
 
 ## Status per 24 November 2026
 
-Versi terbaru: **v3.39.11**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
+Versi terbaru: **v3.39.12**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
 
 ### Uji di perangkat (prioritas tinggi)
 
@@ -910,6 +910,7 @@ Dikerjakan di sela fitur, per nomor yang disetujui pemilik.
 - [x] **Patch v3.39.10 · Kova Database: ringkasan, query, history, struktur**. [Audit AB-01 sampai AB-10](docs/tasks/v3.39.10-kova-database-artboard.md): size dan indexes di ringkasan, toolbar query satu baris, waktu history, toolbar struktur. Uji: TC-KD-AB1 sampai TC-KD-AB4.
 - [ ] **Kova Database · sisa artboard**. Export Markdown, XLSX dan Selected rows (D4); Open in grid dan Ln/Col (Q1); index dan foreign key sebagai kartu di Structure (S1).
 - [x] **Patch v3.39.11 · Kova Database: SQL Server**. [Driver tiberius](docs/tasks/v3.39.11-kova-database-mssql.md): koneksi, pohon, ringkasan, grid dengan edit, query editor, Export, `DB_CONNECTION=sqlsrv`. Diuji terhadap SQL Server 2022. Uji: TC-KD-MS1 sampai TC-KD-MS5.
+- [x] **Patch v3.39.12 · Kova Database: alur koneksi**. [Audit CN-01 sampai CN-12](docs/tasks/v3.39.12-kova-database-connections.md): kartu tes hijau saat lulus, Ctrl+Klik baris env, menu dengan ikon, hasil cari `tabel.kolom`, filter cepat dari baris aktif. Uji: TC-KD-CN1 sampai TC-KD-CN5.
 - [ ] **SQL Server · lanjutan**. TLS (pilih rustls dengan aws-lc-rs atau native-tls), Explain (SHOWPLAN), edit struktur, schema diff, data compare, transfer, database export.
 - [ ] Lanjutkan milestone berikutnya setelah pekerjaan di atas diverifikasi. Nomor patch disesuaikan dengan urutan rilis aktual.
 
