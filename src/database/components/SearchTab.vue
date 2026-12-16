@@ -5,7 +5,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import Icon from './Icon.vue'
 import { db, live } from '../store'
-import { hitWhere, openHit, useObjectSearch } from '../useSearch'
+import { hitIcon, hitLabel, hitWhere, openHit, useObjectSearch } from '../useSearch'
 
 const text = ref('')
 const input = ref<HTMLInputElement | null>(null)
@@ -57,7 +57,7 @@ defineExpose({ focus: () => input.value?.focus() })
         v-for="(r, i) in results" :id="`st-o-${i}`" :key="r.connId + r.hit.path.join('/') + i" role="option" :aria-selected="i === sel"
         class="kd-hl-row" :class="{ on: i === sel }" @mousedown.prevent="openHit(r)" @mousemove="sel = i"
       >
-        <b class="kd-mono">{{ r.hit.match }}</b>
+        <Icon :name="hitIcon(r)" /><b class="kd-mono">{{ hitLabel(r) }}</b>
         <span class="kd-faint w">{{ hitWhere(r) }}</span>
         <span class="kd-sp"></span>
         <span class="kd-tag">{{ r.hit.kind === 'routine' ? 'function' : r.hit.kind }}</span>

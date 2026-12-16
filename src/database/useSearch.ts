@@ -34,6 +34,16 @@ export function useObjectSearch(text: Ref<string>, delay = 180) {
 }
 
 /** `acme_shop · acme-shop · Default`: database (atau schema) dan koneksi. */
+/** Nama hasil cari; kolom memakai `tabel.kolom` seperti KD-O3. */
+export function hitLabel(r: SearchResult): string {
+  return r.hit.kind === 'column' ? `${r.hit.table.name}.${r.hit.match}` : r.hit.match
+}
+
+/** Ikon per jenis objek. */
+export function hitIcon(r: SearchResult): string {
+  return ({ column: 'column', view: 'view', routine: 'func', trigger: 'trigger' } as Record<string, string>)[r.hit.kind] ?? 'table'
+}
+
 export function hitWhere(r: SearchResult): string {
   const t = r.hit.table
   const place = t.schema ? `${t.database}.${t.schema}` : t.database

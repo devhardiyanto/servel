@@ -362,7 +362,7 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
           <p v-else class="kd-help c6">Turn this on when the database is only reachable through a bastion host, for example a server in a private network.</p>
         </template>
 
-        <div v-if="result && resultFor === 'all' && (!result.ok || env)" class="c6 cf-steps">
+        <div v-if="result && resultFor === 'all' && (!result.ok || env)" class="c6 cf-steps" :class="{ err: !result.ok }">
           <TestSteps :result="result" :tunnel="form.tunnel" :host="env ? '' : isFile ? form.database : `${form.host}${form.port ? ':' + form.port : ''}`" :user="env ? '' : form.user" />
           <p v-if="result.error?.detail" class="kd-help kd-mono cf-detail">{{ result.error.detail }}</p>
         </div>

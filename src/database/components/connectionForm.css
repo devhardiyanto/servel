@@ -1,4 +1,4 @@
-.cf { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+.cf { flex: 1; min-height: min(470px, 70vh); display: flex; overflow: hidden; }
 .cf-ini { width: 26px; height: 26px; border-radius: var(--radius-xs); background: var(--surface3); display: flex; align-items: center; justify-content: center; font: 700 11px var(--font-sans); flex: none; }
 .cf-tabs { width: 150px; flex: none; border-right: 1px solid var(--border); padding: 10px 8px; display: flex; flex-direction: column; gap: 2px; }
 .cf-tabs button { height: 30px; border: 0; border-radius: var(--radius-xs); background: none; color: var(--muted); text-align: left; padding: 0 10px; font: 13px var(--font-sans); display: flex; align-items: center; justify-content: space-between; }
@@ -15,7 +15,8 @@
 .cf-sw label { cursor: pointer; }
 .kd-help.bad { color: var(--red); }
 .cf-tt { gap: 10px; }
-.cf-steps { border: 1px solid color-mix(in srgb, var(--red) 35%, transparent); border-radius: var(--radius-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.cf-steps.err { border-color: color-mix(in srgb, var(--red) 35%, transparent); }
+.cf-steps { border: 1px solid color-mix(in srgb, var(--green) 35%, transparent); border-radius: var(--radius-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .cf-detail { margin: 0; word-break: break-word; user-select: text; }
 .cf-out { min-width: 0; flex: 1 1 200px; overflow: hidden; }
 .cf-out.linked .kd-res { white-space: normal; overflow-wrap: anywhere; }

@@ -23,7 +23,7 @@ export const DB_TYPES: DbType[] = [
   { kind: 'mariadb', id: 'mariadb', label: 'MariaDB', initials: 'Ma', category: 'relational', hint: 'Kova service', available: true, defaultPort: 3306 },
   { kind: 'postgres', id: 'postgres', label: 'PostgreSQL', initials: 'Pg', category: 'relational', hint: 'Kova service', available: true, defaultPort: 5432 },
   { kind: 'sqlite', id: 'sqlite', label: 'SQLite', initials: 'SL', category: 'relational', hint: 'file .sqlite / .db', available: true, defaultPort: null },
-  { kind: 'mssql', id: 'sqlserver', label: 'SQL Server', initials: 'MS', category: 'relational', hint: 'host:1433, no TLS yet', available: true, defaultPort: 1433 },
+  { kind: 'mssql', id: 'sqlserver', label: 'SQL Server', initials: 'MS', category: 'relational', hint: 'host:1433', available: true, defaultPort: 1433 },
   { kind: 'redis', id: 'redis', label: 'Redis', initials: 'Rd', category: 'keyValue', hint: 'host:6379', available: true, defaultPort: 6379 },
   { kind: 'mongodb', id: 'mongodb', label: 'MongoDB', initials: 'Mg', category: 'document', hint: 'host:27017', available: true, defaultPort: 27017 },
   { kind: null, id: 'duckdb', label: 'DuckDB', initials: 'Dk', category: 'analytical', hint: 'later', available: false, defaultPort: null },

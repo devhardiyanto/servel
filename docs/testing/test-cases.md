@@ -54,6 +54,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KD · Buka tabel langsung | 5 | 0 | 0 | v3.39.9 |
 | KD · Ringkasan, query, history, struktur | 4 | 0 | 0 | v3.39.10 |
 | KD · SQL Server | 5 | 0 | 0 | v3.39.11 |
+| KD · Alur koneksi dan filter cepat | 5 | 0 | 0 | v3.39.12 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -860,6 +861,16 @@ Server uji: `docker run -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=<password> -p 1433
 | TC-KD-MS3 | Edit status satu baris, tambah satu baris, Save changes; lalu hapus baris baru. | SQL preview memakai `[dbo].[invoices]`; tersimpan dalam satu transaksi; galat menyebut pesan server. | ⬜ | ⬜ | | |
 | TC-KD-MS4 | New query: `SELECT TOP 3 * FROM dbo.invoices`, lalu `UPDATE dbo.invoices SET status = 'void' WHERE id = 1` dengan Preview changes. Format. | Hasil tiga baris dengan tanggal terbaca; preview menampilkan 1 baris; Format memakai gaya T-SQL. | ⬜ | ⬜ | | |
 | TC-KD-MS5 | Project Laravel dengan `DB_CONNECTION=sqlsrv`: buka tab Database. Di Kova Database klik Structure dan Explain. | Koneksi project terbaca sebagai SQL Server. Structure dan Explain menampilkan pesan belum tersedia, tanpa crash. | ⬜ | ⬜ | | |
+
+## KD · Alur koneksi dan filter cepat (v3.39.12)
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-KD-CN1 | Add connection from env, pilih blok, Test connection sampai lulus; lalu ubah host sampai gagal dan tes lagi. | Kartu langkah berbingkai hijau saat lulus dan merah saat gagal. | ⬜ | ⬜ | | |
+| TC-KD-CN2 | Di pemilih baris env: klik satu baris, Ctrl+Klik dua baris lain, Ctrl+Klik salah satunya lagi, lalu Choose type. | Panel menampilkan `Lines a, b`; Ctrl+Klik kedua melepas baris; pemetaan hanya memakai baris terpilih. Klik biasa atau Shift+Klik kembali ke mode blok. | ⬜ | ⬜ | | mock: envLink.test, env_link tests |
+| TC-KD-CN3 | New connection: ketik di kolom cari header; pilih SQL Server; pindah General ke Tunnel / Proxy. | Kolom cari di header; kartu SQL Server `host:1433`; tinggi dialog tetap. | ⬜ | ⬜ | | |
+| TC-KD-CN4 | Klik kanan koneksi dan tabel di sidebar. | Ikon di setiap item, pintasan (Ctrl T, F5, Enter, Ctrl D), Remove/Truncate/Drop merah, New query di menu koneksi. | ⬜ | ⬜ | | |
+| TC-KD-CN5 | Ctrl P ketik nama kolom; buka tabel, klik satu sel, klik kanan header kolom lain. | Hasil kolom `tabel.kolom`; menu berjudul "Filter kolom" dengan `= 'nilai'` dari baris aktif. | ⬜ | ⬜ | | |
 
 ## W · Khusus Windows
 

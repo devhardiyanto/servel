@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { asDbError, dbEnvGuess, dbEnvPreview, dbEnvProjects, dbEnvSources,
   type Connection, type ConnectionInput, type EnvLine, type EnvLink, type EnvProject, type EnvSource, type Secrets } from '../api'
 import { blankInput, inputFrom } from '../connections'
-import { editLines, lineRange, mappedKeys, selectedLines } from '../envLink'
+import { editLines, isPicked, lineRange, mappedKeys, pickBounds, selectedLines, selectionLabel, togglePick } from '../envLink'
 import ConnectionForm from './ConnectionForm.vue'
 import Modal from './Modal.vue'
 
@@ -29,12 +29,25 @@ watch(step, async value => {
 const anchor = ref(0)
 const cursor = ref(0)
 const range = computed(() => lineRange(anchor.value, cursor.value))
-const selected = computed(() => selectedLines(lines.value, range.value))
+// Ctrl+Klik memilih baris lepas; kosong = blok anchor sampai cursor.
+const picks = ref<number[]>([])
+const selected = computed(() => selectedLines(lines.value, range.value, picks.value))
 const used = computed(() => [...new Set(selected.value.map(row => row.usedBy).filter(Boolean))])
 const title = computed(() => props.existing ? 'Edit connection · ' + props.existing.name : project.value ? 'Add connection from ' + project.value.name + ' env' : 'Add connection from env')
 let revision = 0
 
+function pick(line: number): void {
+  picks.value = togglePick(picks.value, range.value, line)
+  cursor.value = line
+}
+
+function press(e: MouseEvent | KeyboardEvent, line: number): void {
+  if (e.ctrlKey || e.metaKey) pick(line)
+  else move(line, e.shiftKey)
+}
+
 function move(line: number, extend: boolean, focus = false): void {
+  picks.value = []
   if (!extend) anchor.value = line
   else if (!anchor.value) anchor.value = lines.value[0]?.line ?? line
   cursor.value = line
@@ -63,6 +76,7 @@ async function preview(item: EnvSource): Promise<boolean> {
     const last = result[result.length - 1]?.line ?? 0
     anchor.value = previous ? Math.min(existing.lines[0], last) : 0
     cursor.value = previous ? Math.min(existing.lines[1], last) : 0
+    picks.value = previous ? (existing.picks ?? []).filter(line => line <= last) : []
     if (previous) void nextTick(() => list.value?.querySelector('[tabindex="0"]')?.scrollIntoView({ block: 'nearest' }))
     return true
   } catch (e) {
@@ -121,16 +135,17 @@ async function chooseType(): Promise<void> {
   busy.value = 'guess'
   error.value = ''
   try {
-    const bounds = range.value
+    const bounds = pickBounds(range.value, picks.value)
+    const chosen = [...picks.value]
     const last = draft.value?.link.projectId === projectId.value ? draft.value : undefined
     if (!last || last.link.source.name !== source.value.name || last.link.source.kind !== source.value.kind ||
-      last.link.lines.join() !== bounds.join()) {
-      const guess = await dbEnvGuess(projectId.value, source.value, bounds)
+      last.link.lines.join() !== bounds.join() || (last.link.picks ?? []).join() !== chosen.join()) {
+      const guess = await dbEnvGuess(projectId.value, source.value, bounds, chosen)
       const input = last?.input ?? { ...blankInput(guess.kind), id: props.existing?.id ?? null,
         name: props.existing?.name ?? guess.name, group: props.existing?.group ?? null, color: props.existing?.color ?? 'amber',
         production: !!props.existing?.production || guess.production }
       draft.value = { pending: last?.pending, input: { ...input, production: input.production || guess.production }, rows: selected.value,
-        link: { projectId: projectId.value, source: source.value, lines: bounds,
+        link: { projectId: projectId.value, source: source.value, lines: bounds, picks: chosen.length ? chosen : undefined,
           overrides: last?.link.overrides, keys: mappedKeys(guess.keys, selected.value) } }
     }
     step.value = 2
@@ -168,9 +183,9 @@ async function chooseType(): Promise<void> {
     <div v-else class="env-block" :inert="!!busy">
       <div ref="list" role="listbox" aria-label="Env lines" aria-multiselectable="true" class="env-list">
         <div v-for="(row, i) in lines" :key="row.line" role="option" class="env-line" :class="{ used: row.usedBy }"
-          :tabindex="(cursor || lines[0].line) === row.line ? 0 : -1" :aria-selected="row.line >= range[0] && row.line <= range[1]"
-          @mousedown.left="move(row.line, $event.shiftKey)" @mouseenter="$event.buttons === 1 && move(row.line, true)"
-          @keydown="onKey($event, i)" @keydown.space.prevent="move(row.line, $event.shiftKey)" @keydown.enter.prevent="move(row.line, $event.shiftKey)">
+          :tabindex="(cursor || lines[0].line) === row.line ? 0 : -1" :aria-selected="(!!anchor || picks.length > 0) && isPicked(row.line, range, picks)"
+          @mousedown.left="press($event, row.line)" @mouseenter="$event.buttons === 1 && !$event.ctrlKey && !$event.metaKey && move(row.line, true)"
+          @keydown="onKey($event, i)" @keydown.space.prevent="press($event, row.line)" @keydown.enter.prevent="press($event, row.line)">
           <span class="line-no">{{ row.line }}</span>
           <span v-if="row.key">{{ row.key }}=</span><span class="kd-faint">{{ row.secret ? '••••••••' : row.value }}</span>
           <span v-if="row.usedBy" class="used-by">{{ row.usedBy }}</span>
@@ -178,10 +193,10 @@ async function chooseType(): Promise<void> {
       </div>
       <aside class="selection">
         <b>Selected</b>
-        <span v-if="anchor">{{ range[0] === range[1] ? 'Line ' + range[0] : 'Lines ' + range[0] + ' to ' + range[1] }} · {{ selected.length }} {{ selected.length === 1 ? 'key' : 'keys' }}</span>
+        <span v-if="anchor || picks.length">{{ selectionLabel(range, picks) }} · {{ selected.length }} {{ selected.length === 1 ? 'key' : 'keys' }}</span>
         <div class="kd-row chips"><code v-for="row in selected" :key="row.line">{{ row.key }}</code></div>
         <p v-if="used.length" class="warning">Some lines are already used by {{ used.join(', ') }}. You can link them again.</p>
-        <span class="kd-help">Drag across lines, or click one and Shift-click another. Each block becomes one connection.</span>
+        <span class="kd-help">Drag across lines, or click one and Shift-click another. Ctrl-click adds or removes single lines. The selection becomes one connection.</span>
       </aside>
     </div>
     <div v-if="error" role="alert" class="err">{{ error }}</div>

@@ -35,6 +35,11 @@ fn akhiran_dan_jenis_koneksi_ditebak_dari_blok_terpilih() {
     let values = store::parse_dotenv("REDIS_HOST=localhost\nREDIS_DB=3\nREDIS_PASSWORD=null");
     let block = Block { rows: values.clone().into_iter().collect() };
     let guess = block.guess(&Project::default(), [1, 3]).unwrap();
+    // Ctrl+Klik: hanya baris yang dipilih ikut dipetakan.
+    let host_line = block.rows.iter().position(|(k, _)| k == "REDIS_HOST").unwrap() + 1;
+    let picked = block.guess_picked(&Project::default(), [1, 3], &[host_line]).unwrap();
+    assert_eq!(picked.keys.host.as_deref(), Some("REDIS_HOST"));
+    assert!(picked.keys.password.is_none() && picked.keys.database.is_none());
     assert_eq!(guess.kind, DbKind::Redis);
     let (input, pw, _) = assemble(guess.kind, &guess.keys, &values, dir.path(), ".env").unwrap();
     assert_eq!(input.database, "3");
@@ -74,7 +79,7 @@ fn redis_azure_memakai_tls_dan_menyamarkan_passwd() {
     assert_eq!(input.tls, TlsMode::Require);
     input.tls = TlsMode::Off;
     let mut conn = store::from_input(&input, "test".into(), Source::Linked, None);
-    conn.link = Some(EnvLink { overrides: EnvOverrides::default(), project_id: project.id.clone(), source, keys: guess.keys, lines: [1, 3] });
+    conn.link = Some(EnvLink { overrides: EnvOverrides::default(), project_id: project.id.clone(), source, keys: guess.keys, lines: [1, 3], picks: vec![] });
     let target = resolve(&project, conn.clone()).unwrap().target;
     assert_eq!(target.conn.tls, TlsMode::Require);
     assert_eq!(target.conn.database, "0");
@@ -106,7 +111,7 @@ fn azure_postgres_with_group_after_field_and_explicit_tls() {
     assert_eq!(pw, "example");
     input.tls = TlsMode::Require;
     let mut conn = store::from_input(&input, "test".into(), Source::Linked, None);
-    conn.link = Some(EnvLink { overrides: EnvOverrides::default(), project_id: project.id.clone(), source, keys: guess.keys, lines: [1, 5] });
+    conn.link = Some(EnvLink { overrides: EnvOverrides::default(), project_id: project.id.clone(), source, keys: guess.keys, lines: [1, 5], picks: vec![] });
     assert_eq!(resolve(&project, conn).unwrap().target.conn.tls, TlsMode::Require);
     assert_eq!(azure_driver("SHOP.POSTGRES.DATABASE.AZURE.COM."), Some(DbKind::Postgres));
     assert_eq!(azure_driver("shop.postgres.database.azure.com.example.test"), None);

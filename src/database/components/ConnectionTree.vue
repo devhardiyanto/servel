@@ -4,18 +4,19 @@ import { nextTick, ref } from 'vue'
 import { emit as emitEvent } from '@tauri-apps/api/event'
 import ContextMenu, { type MenuItem } from '@/editor/ContextMenu.vue'
 import Icon from './Icon.vue'
-import { isSystemDatabase, selectTableSql, systemPath } from '../mysqlTree'
+import { isSystemDatabase, systemPath } from '../mysqlTree'
 import {
   asDbError, dbDdl, dbDrop, dbTruncate, type Connection, type NodeKind, type TreeNode,
 } from '../api'
-import { colorCss, connectionUrl, isBrowsable, isRemote, kindLabel } from '../connections'
+import { colorCss, isBrowsable, isRemote, kindLabel } from '../connections'
 import {
-  closeTab, confirm, connect, copyText, db, disconnect, editConnection, live, loadChildren, loadConnections, nodeId, openConnectionTab,
-  duplicate, remove, openTab, openFindData, openDatabaseTool, openDiagram, openMongoCollection, openRedisDatabase, openObjectTab, openQueryTab, openStructure, openTable, refreshConnection, requestUnlock, selectConnection, tableRefFrom, tableTabId, tabCommands, toast, withWriteLock, writesLocked,
+  closeTab, confirm, connect, copyText, db, live, loadChildren, loadConnections, nodeId, openConnectionTab,
+  openFindData, openDatabaseTool, openDiagram, openMongoCollection, openRedisDatabase, openObjectTab, openStructure, openTable, requestUnlock, selectConnection, tableRefFrom, tableTabId, tabCommands, toast, withWriteLock, writesLocked,
 } from '../store'
 import { showMain } from '@/editor/api'
 import { useConnectionRows, type Row } from './useConnectionRows'
 import { formatDetail } from '../treeFormat'
+import { connectionMenu, tableMenu } from './treeMenus'
 
 const emit = defineEmits<{ newConnection: []; importConnections: [] }>()
 const {
@@ -132,8 +133,8 @@ function onContext(e: MouseEvent, r: Extract<Row, { type: 'conn' | 'node' }>): v
 }
 
 function openMenu(r: Extract<Row, { type: 'conn' | 'node' }>, x: number, y: number): void {
-  if (r.type === 'conn') menu.value = { x, y, items: connMenu(r.conn), label: r.conn.name }
-  else if (r.node.kind === 'table' || r.node.kind === 'view') menu.value = { x, y, items: tableMenu(r.conn, r.node), label: r.node.name }
+  if (r.type === 'conn') menu.value = { x, y, items: connectionMenu(r.conn, openProject), label: r.conn.name }
+  else if (r.node.kind === 'table' || r.node.kind === 'view') menu.value = { x, y, items: tableMenu(r.conn, r.node, { truncate, drop, copyDdl }), label: r.node.name }
   else if (r.node.kind === 'collection') menu.value = { x, y, label: r.node.name, items: [
     { label: 'Open collection', run: () => openMongoCollection(r.conn.id, r.node.path) },
   ] }
@@ -160,25 +161,6 @@ function closeMenu(): void {
   if (db.selected) focusRow(db.selected)
 }
 
-function connMenu(c: Connection): MenuItem[] {
-  const on = live(c.id).status === 'connected'
-  const items: MenuItem[] = [
-    on
-      ? { label: 'Refresh', keys: 'F5', run: () => { if (c.kind === 'redis') tabCommands.get(`c:${c.id}`)?.refresh?.(); void refreshConnection(c.id) } }
-      : { label: 'Connect', run: () => void selectConnection(c.id) },
-    { label: 'Disconnect', disabled: !on, run: () => disconnect(c.id) },
-    { label: '', sep: true },
-    { label: 'Edit connection…', run: () => editConnection(c.id) },
-    { label: c.link ? 'Copy values to a saved connection' : 'Duplicate', run: () => duplicate(c) },
-    { label: 'Copy as URL', run: () => copyText(connectionUrl(c), 'Connection URL copied. It does not include the password.') },
-  ]
-  if (c.source === 'linked' && c.projectId) items.push({ label: 'Open project in Kova', run: () => openProject(c) })
-  if (isBrowsable(c.kind)) items.push({ label: 'Connection details', run: () => openConnectionTab(c.id) })
-  if (c.kind === 'redis' && c.link) items.push({ label: 'Connection details', run: () => openTab({ id: 'details:' + c.id, title: c.name, kind: 'connection', connId: c.id }) })
-  items.push({ label: '', sep: true }, { label: 'Remove connection…', run: () => remove(c) })
-  return items
-}
-
 async function openProject(c: Connection): Promise<void> {
   try {
     await emitEvent('kova-editor-show', { screen: 'projects', projectId: c.projectId })
@@ -186,29 +168,6 @@ async function openProject(c: Connection): Promise<void> {
   } catch (e) {
     toast(asDbError(e).message)
   }
-}
-
-function tableMenu(c: Connection, n: TreeNode): MenuItem[] {
-  const ref = tableRefFrom(n)
-  const what = n.kind === 'view' ? 'view' : 'table'
-  const items: MenuItem[] = [
-    { label: 'Open data', keys: 'Enter', run: () => openTable(c.id, ref) },
-    { label: `New query on ${n.name}`, run: () => openQueryTab(selectTableSql(ref, c.kind === 'mysql' || c.kind === 'mariadb', c.kind === 'mssql'), c.id, ref.database) },
-    { label: '', sep: true },
-    { label: 'Export…', run: () => { openTable(c.id, ref); db.tabs.find((t) => t.id === tableTabId(c.id, ref))!.openExport = true } },
-    { label: 'Copy name', run: () => copyText(n.name, `Copied ${n.name}.`) },
-    { label: 'Copy CREATE statement', run: () => copyDdl(c, n) },
-    { label: '', sep: true },
-  ]
-  if (n.kind === 'table') {
-    items.splice(1, 0, { label: 'Structure', keys: 'Ctrl D', run: () => openStructure(c.id, ref) },
-      { label: 'ER diagram', run: () => openDiagram(c.id, ref.database, ref) },
-      { label: 'Import CSV / Excel…', run: () => openDatabaseTool('tabularImport', { connectionId: c.id, database: ref.database }, null, ref) },
-      { label: 'Compare data…', run: () => openDatabaseTool('dataCompare', { connectionId: c.id, database: ref.database }, null, ref) })
-    items.push({ label: 'Truncate…', run: () => truncate(c, n) })
-  }
-  items.push({ label: `Drop ${what}…`, run: () => drop(c, n) })
-  return items
 }
 
 async function copyDdl(c: Connection, n: TreeNode): Promise<void> {
@@ -361,7 +320,9 @@ defineExpose({
       </template>
     </div>
 
-    <ContextMenu v-if="menu" :items="menu.items" :x="menu.x" :y="menu.y" :label="menu.label" @close="closeMenu" />
+    <ContextMenu v-if="menu" :items="menu.items" :x="menu.x" :y="menu.y" :label="menu.label" @close="closeMenu">
+      <template #icon="{ item }"><Icon v-if="item.icon" :name="item.icon" :size="13" /></template>
+    </ContextMenu>
   </aside>
 </template>
 
