@@ -32,10 +32,10 @@ pub fn db_env_preview(app: AppHandle, project_id: String, source: EnvSource) -> 
 }
 
 #[tauri::command]
-pub fn db_env_guess(app: AppHandle, project_id: String, source: EnvSource, lines: [usize; 2]) -> DbResult<EnvGuess> {
+pub fn db_env_guess(app: AppHandle, project_id: String, source: EnvSource, lines: [usize; 2], picks: Option<Vec<usize>>) -> DbResult<EnvGuess> {
     let list = projects(&app);
     let item = project(&list, &project_id)?;
-    Block::read(item, &source)?.guess(item, lines)
+    Block::read(item, &source)?.guess_picked(item, lines, &picks.unwrap_or_default())
 }
 
 fn form(app: &AppHandle, input: &ConnectionInput, link: EnvLink) -> DbResult<env_link::Resolved> {

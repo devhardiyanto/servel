@@ -105,12 +105,19 @@ impl Block {
         }).collect()
     }
 
-    pub fn guess(&self, project: &Project, [start, end]: [usize; 2]) -> DbResult<EnvGuess> {
+    #[cfg(test)]
+    pub fn guess(&self, project: &Project, lines: [usize; 2]) -> DbResult<EnvGuess> {
+        self.guess_picked(project, lines, &[])
+    }
+
+    /// `picks` (Ctrl+Klik) membatasi baris di dalam blok; kosong = seluruh blok.
+    pub fn guess_picked(&self, project: &Project, [start, end]: [usize; 2], picks: &[usize]) -> DbResult<EnvGuess> {
         if start == 0 || end < start || end > self.rows.len() { return Err(invalid("Select a block of env lines.")); }
         let mut keys = EnvKeys::default();
         let mut kind = None;
         let mut prefix = String::new();
-        for (key, value) in &self.rows[start-1..end] {
+        let rows = self.rows[start-1..end].iter().enumerate().filter(|(i, _)| picks.is_empty() || picks.contains(&(start + i)));
+        for (_, (key, value)) in rows {
             let upper = key.to_ascii_uppercase();
             let Some((base, suffix)) = field_parts(&upper) else { continue };
             let slot = match suffix {
@@ -266,7 +273,7 @@ pub fn legacy(project: &Project) -> DbResult<Option<Connection>> {
     }).map(|(i, _)| i + 1);
     let first = lines.next().unwrap_or(1);
     let last = lines.next_back().unwrap_or(first);
-    conn.link = Some(EnvLink { overrides: EnvOverrides::default(), project_id: project.id.clone(), source, keys, lines: [first, last] });
+    conn.link = Some(EnvLink { overrides: EnvOverrides::default(), project_id: project.id.clone(), source, keys, lines: [first, last], picks: vec![] });
     conn.project_id = Some(project.id.clone());
     conn.project_name = Some(project.name.clone());
     conn.env_file = Some(".env".into());

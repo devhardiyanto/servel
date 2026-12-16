@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest'
-import { editLines, lineRange, mappedKeys, previewValue, remoteMapping, selectedLines } from './envLink'
+import { describe, expect, it } from 'vitest'
+import { editLines, isPicked, lineRange, mappedKeys, pickBounds, previewValue, remoteMapping, selectedLines, selectionLabel, togglePick } from './envLink'
 
 const lines = ['DB_HOST', '', 'DB_PASSWORD', 'REDIS_HOST'].map((key, i) => ({
   key, line: i + 1, secret: i === 2, comment: !key, usedBy: i ? null : 'main', value: '••••••••',
@@ -34,4 +34,21 @@ it('pemetaan ulang host mengaktifkan production untuk server jauh dan URL tersam
 it('edit tetap menemukan key yang bergeser keluar dari blok lama', () => {
   expect(editLines(lines, [1, 2], { host: 'REDIS_HOST', password: 'DB_PASSWORD' }))
     .toEqual([lines[0], lines[2], lines[3]])
+})
+
+describe('Ctrl+Click picks', () => {
+  it('starts from the current block and toggles single lines', () => {
+    const picks = togglePick([], [3, 4], 7)
+    expect(picks).toEqual([3, 4, 7])
+    expect(togglePick(picks, [3, 4], 4)).toEqual([3, 7])
+    expect(togglePick([], [0, 0], 5)).toEqual([5])
+  })
+  it('reports bounds, membership and a label', () => {
+    expect(pickBounds([2, 9], [3, 7])).toEqual([3, 7])
+    expect(pickBounds([2, 9], [])).toEqual([2, 9])
+    expect(isPicked(5, [3, 7], [3, 7])).toBe(false)
+    expect(isPicked(5, [3, 7], [])).toBe(true)
+    expect(selectionLabel([3, 7], [3, 7])).toBe('Lines 3, 7')
+    expect(selectionLabel([4, 4], [])).toBe('Line 4')
+  })
 })

@@ -47,6 +47,9 @@ pub struct EnvLink {
     pub source: EnvSource,
     pub keys: EnvKeys,
     pub lines: [usize; 2],
+    /// Baris lepas yang dipilih dengan Ctrl+Klik di dalam `lines`; kosong = seluruh blok.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub picks: Vec<usize>,
 }
 
 #[derive(Serialize)]
