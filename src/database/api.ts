@@ -207,6 +207,9 @@ export const dbImportApply = (candidates: ImportCandidate[]) => invoke<Connectio
 
 // Objek (KD-O1–O3)
 export const dbTree = (id: string, path: string[]) => invoke<TreeNode[]>('db_tree', { id, path })
+/** Ukuran (byte data + index) dan jumlah index per tabel untuk ringkasan database. */
+export interface TableStat { name: string; bytes: number | null; indexes: number }
+export const dbTableStats = (id: string, path: string[]) => invoke<TableStat[]>('db_table_stats', { id, path })
 export const dbSearchObjects = (id: string, query: string) => invoke<ObjectHit[]>('db_search_objects', { id, query })
 export const dbDdl = (id: string, table: TableRef) => invoke<string>('db_ddl', { id, table })
 export const dbTruncate = (id: string, table: TableRef) => invoke<void>('db_truncate', { id, table })

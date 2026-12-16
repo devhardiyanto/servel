@@ -5,9 +5,9 @@
 import { computed, onActivated, onMounted, ref, watch } from 'vue'
 import ErrorState from './ErrorState.vue'
 import { columnMatches } from '../columnFilter'
-import { formatDetail } from '../treeFormat'
+import { formatBytes, formatDetail } from '../treeFormat'
 import Icon from './Icon.vue'
-import type { TreeNode } from '../api'
+import { dbTableStats, type TableStat, type TreeNode } from '../api'
 import { connById, db, loadChildren, nodeId, openDiagram, openObjectTab, openQueryTab, openTable, tableRefFrom, tabCommands } from '../store'
 
 const props = defineProps<{ tabId: string; connId: string; path: string[]; title: string }>()
@@ -38,7 +38,15 @@ const summary = computed(() => groups.value.map((g) => `${g.detail ?? '?'} ${g.n
 const empty = computed(() => !!st.value?.items && !schemas.value.length && !tablesLoading.value && !tables.value.length
   && groups.value.every((g) => !g.detail || g.detail === '0'))
 
+// Ukuran dan index (KD-O1). Gagal tidak menghalangi daftar tabel: kolomnya kosong.
+const stats = ref<Map<string, TableStat> | null>(null)
+async function loadStats(): Promise<void> {
+  try { stats.value = new Map((await dbTableStats(props.connId, props.path)).map((x) => [x.name, x])) }
+  catch { stats.value = null }
+}
+
 async function load(force = false): Promise<void> {
+  void loadStats()
   await loadChildren(props.connId, props.path, force)
   const g = tableGroup.value
   if (g) await loadChildren(props.connId, g.path, force)
@@ -94,12 +102,13 @@ onActivated(() => tabCommands.set(props.tabId, { refresh: () => void load(true) 
       </p>
       <div v-if="tables.length && shown.length" class="kd-card ot-card">
         <table class="ot-t">
-          <thead><tr><th>table</th><th>type</th><th class="r">rows</th></tr></thead>
+          <thead><tr><th>table</th><th class="r">rows</th><th class="r">size</th><th class="r">indexes</th></tr></thead>
           <tbody>
             <tr v-for="t in shown" :key="t.name">
               <td><button type="button" class="ot-link" :title="`Open data of ${t.name}`" @click="openTable(connId, tableRefFrom(t))">{{ t.name }}</button></td>
-              <td class="kd-faint">{{ t.kind }}</td>
               <td class="r">{{ formatDetail(t.detail) }}</td>
+              <td class="r">{{ formatBytes(stats?.get(t.name)?.bytes) }}</td>
+              <td class="r">{{ t.kind === 'view' ? '' : stats?.get(t.name)?.indexes ?? '' }}</td>
             </tr>
           </tbody>
         </table>
@@ -115,7 +124,7 @@ onActivated(() => tabCommands.set(props.tabId, { refresh: () => void load(true) 
 .ot { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; overflow: auto; min-height: 0; flex: 1; }
 .ot-h { flex-wrap: wrap; }
 .ot-h h2 { margin: 0; font-size: 15px; font-weight: 600; }
-.ot-card { max-width: 720px; overflow: hidden; }
+.ot-card { max-width: 960px; overflow: hidden; }
 .ot-t { width: 100%; border-collapse: collapse; font: 12px var(--font-mono); }
 .ot-t th { text-align: left; font: 600 12px var(--font-sans); color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--border-strong); background: var(--surface); }
 .ot-t td { padding: 5px 10px; border-bottom: 1px solid var(--border); }

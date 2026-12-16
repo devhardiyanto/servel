@@ -103,9 +103,9 @@ html.kova-db, html.kova-db body, html.kova-db #app { height: 100%; margin: 0; ov
 .kova-db .dq-toolbar, .kova-db .dq-result-tabs, .kova-db .dq-summary {
   display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--surface);
 }
-.kova-db .dq-toolbar { flex-wrap: wrap; }
+.kova-db .dq-toolbar { flex-wrap: wrap; gap: 6px; }
 .kova-db .dq-target { display: flex; align-items: center; gap: 6px; }
-.kova-db .dq-toolbar select { width: auto; max-width: 150px; height: 26px; }
+.kova-db .dq-toolbar select, .kova-db .dq-target select.kd-input { width: auto; max-width: 130px; height: 26px; }
 .kova-db .dq-toolbar kbd { font: 10px var(--font-mono); opacity: .75; }
 .kova-db .dq-editor { flex: 1; min-height: 100px; overflow: hidden; }
 .kova-db .dq-results { display: flex; flex-direction: column; flex: 1; min-height: 100px; border-top: 1px solid var(--border); }
@@ -125,6 +125,8 @@ html.kova-db, html.kova-db body, html.kova-db #app { height: 100%; margin: 0; ov
 .kova-db .dq-history-entry { display: grid; text-align: left; width: 100%; gap: 4px; padding: 8px 10px; background: none; border: 0; border-bottom: 1px solid var(--border); color: var(--text); }
 .kova-db .dq-history-entry:hover, .kova-db .dq-history-entry[aria-expanded="true"] { background: var(--surface2); }
 .kova-db .dq-history-entry:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.kova-db .dq-history-entry .dq-ok { color: var(--green); }
+.kova-db .dq-history-entry .dq-bad { color: var(--red); }
 .kova-db .dq-history-entry small { color: var(--muted); }
 .kova-db .dq-history-sql { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono); }
 .kova-db .dq-side-fields pre { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
@@ -154,6 +156,8 @@ html.kova-db, html.kova-db body, html.kova-db #app { height: 100%; margin: 0; ov
 .kova-db .bs-grid { flex: 1; overflow: auto; }
 .kova-db .bs-grid table { width: 100%; border-collapse: collapse; }
 .kova-db .bs-grid th, .kova-db .bs-grid td { padding: 5px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+.kova-db .bs-grid td.bs-name { display: flex; align-items: center; gap: 6px; }
+.kova-db .bs-count { margin-left: 5px; }
 .kova-db .bs-grid th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
 .kova-db .bs-grid input:not([type=checkbox]), .kova-db .bs-grid select { min-width: 92px; }
 .kova-db .bs-grid tr.changed { background: color-mix(in srgb,var(--amber) 17%,var(--bg)); }
@@ -217,4 +221,4 @@ html.kova-db, html.kova-db body, html.kova-db #app { height: 100%; margin: 0; ov
 .kova-db .bd-wizard { flex: 1 0 auto; align-content: start; }
 
 .kova-db .dq-toolbar .kd-btn.pri kbd { color: inherit; opacity: 1; border-color: currentColor; }
-.kova-db .dq-target select[aria-label="Connection"] { max-width: 245px; min-width: min(155px, 30vw); }
+.kova-db .dq-target select[aria-label="Connection"] { max-width: 170px; min-width: min(130px, 30vw); }

@@ -133,14 +133,9 @@ onMounted(() => {
   <div class="bs-shell">
     <div class="dq-toolbar">
       <button class="kd-btn sm" type="button" @click="tab.embedded ? emit('data') : openTable(id, table)">Data</button>
-      <strong>{{ table.name }} · Structure</strong>
-      <span class="kd-sp"></span>
-      <LockChip v-if="conn?.production" :conn-id="id" compact />
-      <button v-if="!tab.embedded" class="kd-btn sm" type="button" @click="openDiagram(id, table.database, table)">ER diagram</button>
-    </div>
-    <div class="dq-toolbar">
+      <strong>{{ table.name }}</strong>
       <div class="kd-seg" role="group" aria-label="Structure sections">
-        <button v-for="item in sections" :key="item" type="button" :aria-pressed="section === item" @click="section = item">{{ item }}</button>
+        <button v-for="item in sections" :key="item" type="button" :aria-pressed="section === item" @click="section = item">{{ item }}<span v-if="item !== 'Columns'" class="kd-faint bs-count">{{ item === 'Indexes' ? indexes.length : foreignKeys.length }}</span></button>
       </div>
       <button class="kd-btn sm" type="button" :disabled="!base || busy || loading" @click="add">
         {{ section === 'Columns' ? 'Add column' : section === 'Indexes' ? 'Add index' : 'Add foreign key' }}
@@ -149,6 +144,8 @@ onMounted(() => {
       <span class="kd-sp"></span>
       <button v-if="projects.length" class="kd-btn sm" type="button" :disabled="!changes || busy" @click="migrationOpen = true">Create migration instead</button>
       <button class="kd-btn sm pri" type="button" :disabled="!changes || busy || loading" @click="review">Review DDL</button>
+      <LockChip v-if="conn?.production" :conn-id="id" compact />
+      <button v-if="!tab.embedded" class="kd-btn sm quiet" type="button" @click="openDiagram(id, table.database, table)">ER diagram</button>
     </div>
     <p v-if="error" class="dq-notice" role="alert">{{ error }}</p>
     <p v-if="loading" class="dq-summary" role="status">Loading structure…</p>
@@ -158,7 +155,7 @@ onMounted(() => {
         <thead><tr><th>Name</th><th>Type</th><th>Null</th><th>Default</th><th>Auto increment</th><th>Comment</th><th>Action</th></tr></thead>
         <tbody>
           <tr v-for="(r,i) in columns" :key="r.key" :class="changeState(r)">
-            <td><span v-if="r.value.primaryKey" class="kd-tag">PK</span><input v-model="r.value.name" class="kd-input" :aria-label="`Column ${i+1} name`" :disabled="r.deleted || !r.value.editable"></td>
+            <td class="bs-name"><span v-if="r.value.primaryKey" class="kd-tag">PK</span><input v-model="r.value.name" class="kd-input" :aria-label="`Column ${i+1} name`" :disabled="r.deleted || !r.value.editable"></td>
             <td><input v-model="r.value.dataType" class="kd-input" aria-label="Column type" :disabled="r.deleted || !r.value.editable"></td>
             <td><input v-model="r.value.nullable" type="checkbox" aria-label="Allow null" :disabled="r.deleted || !r.value.editable || r.value.primaryKey"></td>
             <td><input :value="r.value.default ?? ''" class="kd-input mono" aria-label="Default expression" placeholder="No default"

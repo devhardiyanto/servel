@@ -296,7 +296,6 @@ onBeforeUnmount(() => {
     <div class="dq-toolbar" role="toolbar" aria-label="Query">
       <button type="button" class="kd-btn pri sm" :disabled="busy || !ready" @click="run('cursor')">Run <kbd>{{ shortcutKey('run', queryPreferences.shortcuts).split('+').join(' ') }}</kbd></button>
       <button type="button" class="kd-btn sm" :disabled="busy || !ready || !hasSelection" @click="run('selection')">Run selection</button>
-      <button type="button" class="kd-btn sm" :disabled="busy || !ready" @click="run('all')">Run all</button>
       <button v-if="busy" type="button" class="kd-btn sm" :disabled="stop" @click="cancel">Cancel query</button>
       <button type="button" class="kd-btn sm" :disabled="!text || tab.queryPartial" @click="formatSql">Format</button>
       <button type="button" class="kd-btn sm" :disabled="busy || !ready || !text" @click="explain">Explain</button>

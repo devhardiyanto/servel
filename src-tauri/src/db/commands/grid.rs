@@ -15,6 +15,16 @@ pub async fn db_tree(app: AppHandle, state: State<'_, DbState>, id: String, path
     .await
 }
 
+/// Ukuran dan jumlah index tabel untuk ringkasan database (KD-O1).
+#[tauri::command]
+pub async fn db_table_stats(app: AppHandle, state: State<'_, DbState>, id: String, path: Vec<String>) -> DbResult<Vec<catalog::TableStat>> {
+    read(&app, &state, &id, |s| {
+        let path = path.clone();
+        async move { catalog::table_stats(&s, &path).await }
+    })
+    .await
+}
+
 #[tauri::command]
 pub async fn db_search_objects(app: AppHandle, state: State<'_, DbState>, id: String, query: String) -> DbResult<Vec<ObjectHit>> {
     if query.trim().is_empty() {

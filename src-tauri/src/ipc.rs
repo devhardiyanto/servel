@@ -21,6 +21,7 @@ pub(super) fn register(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<ta
             db::commands::db_import_scan,
             db::commands::db_import_apply,
             db::commands::db_tree,
+            db::commands::db_table_stats,
             db::commands::db_search_objects,
             db::commands::db_ddl,
             db::commands::db_truncate,
