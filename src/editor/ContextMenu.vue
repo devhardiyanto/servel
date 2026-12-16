@@ -3,9 +3,11 @@
 // Panah atas/bawah memindah fokus, Enter menjalankan, Esc menutup.
 import { nextTick, onMounted, ref } from 'vue'
 
-export interface MenuItem { label: string; keys?: string; run?: () => void | Promise<void>; disabled?: boolean; sep?: boolean }
+/** `icon`: nama ikon untuk slot `icon`; `danger`: aksi merusak (merah). */
+export interface MenuItem { label: string; keys?: string; run?: () => void | Promise<void>; disabled?: boolean; sep?: boolean; icon?: string; danger?: boolean }
 
-const props = defineProps<{ items: MenuItem[]; x: number; y: number; label?: string }>()
+/** `title`: judul kecil yang terlihat di atas item. */
+const props = defineProps<{ items: MenuItem[]; x: number; y: number; label?: string; title?: string }>()
 const emit = defineEmits<{ close: [] }>()
 const el = ref<HTMLElement | null>(null)
 const pos = ref({ left: props.x, top: props.y })
@@ -45,10 +47,11 @@ onMounted(async () => {
 <template>
   <div class="km-scrim" @mousedown.self="emit('close')" @contextmenu.prevent.self="emit('close')">
     <div ref="el" class="km" role="menu" :aria-label="label ?? 'Menu'" :style="{ left: pos.left + 'px', top: pos.top + 'px' }" @keydown="key">
+      <div v-if="title" class="km-title">{{ title }}</div>
       <template v-for="(it, i) in items" :key="i">
         <div v-if="it.sep" class="km-sep" role="separator"></div>
-        <button v-else type="button" role="menuitem" class="km-item" :disabled="it.disabled" @click="pick(it)">
-          <span>{{ it.label }}</span><span v-if="it.keys" class="km-k">{{ it.keys }}</span>
+        <button v-else type="button" role="menuitem" class="km-item" :class="{ danger: it.danger }" :disabled="it.disabled" @click="pick(it)">
+          <span v-if="$slots.icon" class="km-ic"><slot name="icon" :item="it" /></span><span>{{ it.label }}</span><span v-if="it.keys" class="km-k">{{ it.keys }}</span>
         </button>
       </template>
     </div>
@@ -62,6 +65,10 @@ onMounted(async () => {
 .km-item:hover:not(:disabled), .km-item:focus-visible { background: var(--surface3); outline: none; }
 .km-item:focus-visible { box-shadow: inset 0 0 0 1px var(--accent); }
 .km-item:disabled { color: var(--faint); cursor: default; }
+.km-item.danger:not(:disabled) { color: var(--red); }
+.km-ic { display: inline-flex; width: 14px; margin-right: -16px; color: var(--muted); }
+.km-item.danger .km-ic { color: inherit; }
 .km-k { margin-left: auto; color: var(--muted); font-size: 12px; }
+.km-title { padding: 4px 10px 2px; color: var(--muted); font: 12px var(--font-sans); }
 .km-sep { height: 1px; margin: 4px 6px; background: var(--border); }
 </style>

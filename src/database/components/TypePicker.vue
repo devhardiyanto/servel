@@ -53,7 +53,12 @@ function go(): void {
 <template>
   <Modal title="New connection" @close="emit('close')">
     <template #head><span class="kd-help">Step 1 of 2 · Manual</span>
-      <button class="kd-btn sm" type="button" @click="db.dialog = { kind: 'env' }">Add connection from env…</button></template>
+      <button class="kd-btn sm" type="button" @click="db.dialog = { kind: 'env' }">Add connection from env…</button>
+      <span class="kd-sp"></span>
+      <label class="tp-search">
+        <Icon name="search" />
+        <input v-model="query" data-autofocus type="text" spellcheck="false" :placeholder="`Search ${DB_TYPES.length} types`" aria-label="Search database types" @keydown="searchKey" />
+      </label></template>
     <div class="tp">
       <nav class="tp-cat" aria-label="Categories">
         <button
@@ -62,10 +67,6 @@ function go(): void {
         >{{ c.label }}<span>{{ count(c.id) }}</span></button>
       </nav>
       <div class="tp-main">
-        <label class="tp-search">
-          <Icon name="search" />
-          <input v-model="query" data-autofocus type="text" spellcheck="false" placeholder="Search database types" aria-label="Search database types" @keydown="searchKey" />
-        </label>
         <div v-if="shown.length" ref="grid" class="tp-grid" role="radiogroup" aria-label="Database type" @keydown="cardKey">
           <button
             v-for="t in shown" :key="t.id" type="button" role="radio" class="tp-ty" :class="{ on: picked === t.id, later: !t.available }"
@@ -98,7 +99,7 @@ function go(): void {
 .tp-cat button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .tp-cat button span { font: 11px var(--font-mono); color: var(--faint); }
 .tp-main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 12px 14px; gap: 10px; overflow: auto; }
-.tp-search { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: var(--radius-xs); border: 1px solid var(--border-strong); background: var(--bg); color: var(--muted); }
+.tp-search { width: 220px; display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: var(--radius-xs); border: 1px solid var(--border-strong); background: var(--bg); color: var(--muted); }
 .tp-search:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
 .tp-search input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 13px var(--font-sans); outline: none; height: 28px; }
 .tp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-content: start; }

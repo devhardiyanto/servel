@@ -143,7 +143,8 @@ function headerMenu(column: string, x: number, y: number): void {
   const a = active.value
   const visible = columns.value.filter((c) => !hidden.value.includes(c.name))
   let value: CellValue | undefined
-  if (a && visible[a.col]?.name === column) {
+  // Nilai dari baris aktif, juga bila sel aktif ada di kolom lain (KD-D3).
+  if (a && visible.some((c) => c.name === column)) {
     const vr = grid.value?.viewRow(a.row)
     const ci = columns.value.findIndex((c) => c.name === column)
     if (vr && ci >= 0) value = grid.value?.cellValue(a.row, ci)
@@ -173,7 +174,7 @@ function headerMenu(column: string, x: number, y: number): void {
   )
   if (hidden.value.length) items.push({ label: `Show ${hidden.value.length} hidden column${hidden.value.length === 1 ? '' : 's'}`, run: () => { hidden.value = [] } })
   items.push({ label: 'Copy column values', run: () => copyColumn(column) })
-  menu.value = { x, y, items, label: `Column ${column}` }
+  menu.value = { x, y, items, label: `Filter ${column}` }
 }
 
 /** Tulis kondisi ke WHERE dan taruh kursor di dalam tanda kutip. */
@@ -378,7 +379,7 @@ function onEsc(e: KeyboardEvent): void {
         <button type="submit" class="kd-btn sm pri">Apply filter</button>
       </form>
     </Modal>
-    <ContextMenu v-if="menu" :items="menu.items" :x="menu.x" :y="menu.y" :label="menu.label" @close="closeMenu" />
+    <ContextMenu v-if="menu" :items="menu.items" :x="menu.x" :y="menu.y" :label="menu.label" :title="menu.label.startsWith('Filter ') ? menu.label : undefined" @close="closeMenu" />
   </div>
 </template>
 <style scoped src="./tableTab.css"></style>

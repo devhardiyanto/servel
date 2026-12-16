@@ -52,7 +52,7 @@ import {
   openFindData, openConnectionTab, pinTabById, disconnect, upsertConnection, activeTab, closeDialog, closeTab, connById, currentConn, db, live, loadConnections, openSearchTab, openQueryTab, openDatabaseTool, openDatabaseSettings, openStructure, refreshConnection, selectConnection, startClock,
   tabCommands, toast, type TabCommands,
 } from './store'
-import { hitWhere, openHit, useObjectSearch } from './useSearch'
+import { hitLabel, hitWhere, openHit, useObjectSearch } from './useSearch'
 
 const tree = ref<InstanceType<typeof ConnectionTree> | null>(null)
 const view = ref<'connections' | 'search' | 'history' | 'snippets'>('connections')
@@ -70,7 +70,7 @@ const quickItems = computed<PickItem[]>(() => {
   const conns: PickItem[] = db.connections.filter((c) => matchesConnection(c, q)).slice(0, q ? 8 : 20)
     .map((c) => ({ id: `c:${c.id}`, kind: 'connection', label: c.name, detail: `${kindLabel(c.kind)} · ${c.host || c.database}`, run: () => selectConnection(c.id) }))
   const hits: PickItem[] = quickSearch.results.value.slice(0, 60).map((r) => ({
-    id: `h:${r.connId}:${r.hit.path.join('/')}`, kind: r.hit.kind === 'routine' ? 'function' : r.hit.kind, label: r.hit.match, detail: hitWhere(r), run: () => openHit(r),
+    id: `h:${r.connId}:${r.hit.path.join('/')}`, kind: r.hit.kind === 'routine' ? 'function' : r.hit.kind, label: hitLabel(r), detail: hitWhere(r), run: () => openHit(r),
   }))
   return [...conns, ...hits]
 })
