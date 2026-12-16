@@ -2,7 +2,7 @@
 //! Konstruksi hanya memakai fragmen SQL pengguna dan identifier terkutip.
 use super::{query, sql::Dialect};
 use sqlparser::ast::{AssignmentTarget, Expr, FromTable, ObjectName, Statement, TableFactor, TableWithJoins};
-use sqlparser::dialect::{MySqlDialect, PostgreSqlDialect, SQLiteDialect};
+use sqlparser::dialect::{MsSqlDialect, MySqlDialect, PostgreSqlDialect, SQLiteDialect};
 use sqlparser::parser::Parser;
 use sqlparser::tokenizer::{Token, Tokenizer};
 
@@ -19,6 +19,7 @@ pub fn parser_dialect(d: Dialect) -> &'static dyn sqlparser::dialect::Dialect {
         Dialect::Mysql => &MySqlDialect {},
         Dialect::Postgres => &PostgreSqlDialect {},
         Dialect::Sqlite => &SQLiteDialect {},
+        Dialect::Mssql => &MsSqlDialect {},
     }
 }
 

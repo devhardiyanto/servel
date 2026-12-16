@@ -5,14 +5,14 @@ use super::sql::{classify_type, ColumnMeta, Dialect, Param, Stmt};
 use super::types::*;
 
 pub(super) fn stmt(d: Dialect, sql: &str, params: Vec<Param>) -> Stmt {
-    // Placeholder ditulis `?`; untuk Postgres diganti `$n` berurutan.
-    let sql = if d == Dialect::Postgres {
+    // Placeholder ditulis `?`; Postgres `$n`, SQL Server `@Pn` berurutan.
+    let sql = if d == Dialect::Postgres || d == Dialect::Mssql {
         let mut out = String::new();
         let mut n = 0;
         for ch in sql.chars() {
             if ch == '?' {
                 n += 1;
-                out.push_str(&format!("${}", n));
+                out.push_str(&if d == Dialect::Mssql { format!("@P{}", n) } else { format!("${}", n) });
             } else {
                 out.push(ch);
             }
@@ -66,6 +66,7 @@ pub async fn current_db(s: &Session) -> DbResult<String> {
         Dialect::Sqlite => "main".into(),
         Dialect::Postgres => s.query_text(&stmt(d, "SELECT CAST(current_database() AS text)", vec![])).await?.first().and_then(|r| r[0].clone()).unwrap_or_default(),
         Dialect::Mysql => s.conn.database.clone(),
+        Dialect::Mssql => s.query_text(&stmt(d, "SELECT DB_NAME()", vec![])).await?.first().and_then(|r| r[0].clone()).unwrap_or_default(),
     })
 }
 
@@ -95,6 +96,7 @@ async fn group_counts(s: &Session, d: Dialect, db: &str, schema: &str) -> DbResu
              (SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger')",
             vec![],
         ),
+        Dialect::Mssql => mssql::counts_sql(db, schema),
     };
     let r = s.query_text(&q).await?;
     let row = r.into_iter().next().unwrap_or_default();
@@ -136,6 +138,10 @@ async fn group_objects(s: &Session, d: Dialect, prefix: Vec<String>, db: &str, s
         (Dialect::Postgres, "triggers") => stmt(d, "SELECT CAST(g.tgname AS text), CAST(c.relname AS text) FROM pg_trigger g JOIN pg_class c ON c.oid = g.tgrelid JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = ? AND NOT g.tgisinternal ORDER BY 1", vec![t(schema)]),
         (Dialect::Sqlite, "tables") => stmt(d, "SELECT name, NULL FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name", vec![]),
         (Dialect::Sqlite, "views") => stmt(d, "SELECT name, NULL FROM sqlite_master WHERE type = 'view' ORDER BY name", vec![]),
+        (Dialect::Mssql, _) => match mssql::objects_sql(db, schema, group) {
+            Some(q) => q,
+            None => return Ok(vec![]),
+        },
         (Dialect::Sqlite, "triggers") => stmt(d, "SELECT name, tbl_name FROM sqlite_master WHERE type = 'trigger' ORDER BY name", vec![]),
         _ => return Ok(vec![]),
     };
@@ -187,6 +193,7 @@ pub async fn columns(s: &Session, table: &TableRef) -> DbResult<Vec<ColumnMeta>>
              FROM pragma_table_info(?) ORDER BY cid",
             vec![t(&table.name)],
         ),
+        Dialect::Mssql => mssql::columns_sql(table),
     };
     let rows = s.query_text(&q).await?;
     let pk_count = rows.iter().filter(|r| r.get(4).and_then(|v| v.as_deref()) == Some("PRI")).count();
@@ -244,6 +251,7 @@ async fn indexes(s: &Session, table: &TableRef) -> DbResult<Vec<(String, String,
              FROM pragma_index_list(?) l ORDER BY l.name",
             vec![t(&table.name)],
         ),
+        Dialect::Mssql => mssql::indexes_sql(table),
     };
     Ok(s.query_text(&q)
         .await?
@@ -304,6 +312,7 @@ pub async fn tree(s: &Session, path: &[String]) -> DbResult<Vec<TreeNode>> {
                 _ => Ok(vec![]),
             }
         }
+        Dialect::Mssql => mssql::tree(s, path).await,
         Dialect::Sqlite => match path.len() {
             0 => Ok(vec![node(vec!["main".into()], "main", NodeKind::Database, None, true)]),
             1 => group_nodes(s, d, path.to_vec(), "main", "").await,
@@ -361,6 +370,8 @@ mod tests {
 
 mod completion;
 pub use completion::completion;
+
+mod mssql;
 
 mod stats;
 pub use stats::{table_stats, TableStat};

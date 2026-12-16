@@ -6,6 +6,7 @@ async fn metadata(s: &Session, t: &TableRef, mysql: &str, pg: &str, sqlite: &str
         Dialect::Mysql => (mysql, vec![t.database.clone(), t.name.clone()]),
         Dialect::Postgres => (pg, vec![t.schema.as_deref().unwrap_or("public").into(), t.name.clone()]),
         Dialect::Sqlite => (sqlite, vec![t.name.clone()]),
+        Dialect::Mssql => return Err(DbError::new(DbErrorKind::Unsupported, "Editing the structure is not available for SQL Server yet. Use a query to run ALTER TABLE.")),
     };
     s.query_text(&catalog::stmt(d, sql, params.into_iter().map(Param::Text).collect())).await
 }

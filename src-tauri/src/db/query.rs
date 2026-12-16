@@ -123,6 +123,12 @@ impl Collector {
         }).collect();
     }
 
+    fn named(&mut self, columns: Vec<(String, String)>) {
+        self.columns = columns.into_iter().map(|(name, ty)| Column {
+            name, r#type: ty, nullable: true, primary_key: false, auto_increment: false, default: None, editable: false,
+        }).collect();
+    }
+
     fn row(&mut self, row: QueryRow) -> DbResult<()> {
         if self.retain {
             if self.file.is_none() { self.file = Some(ResultFile::new()?); }
@@ -172,6 +178,7 @@ pub enum QueryConnection {
     My(sqlx::pool::PoolConnection<sqlx::MySql>, sqlx::MySqlPool, u64),
     Pg(sqlx::pool::PoolConnection<sqlx::Postgres>, sqlx::PgPool, i32),
     Lite(sqlx::pool::PoolConnection<sqlx::Sqlite>),
+    Ms(Box<super::mssql::MsClient>),
 }
 
 impl Session {
@@ -197,6 +204,7 @@ impl Session {
                 if self.conn.database != ":memory:" { conn.close_on_drop(); }
                 Ok(QueryConnection::Lite(conn))
             }
+            Pool::Ms(pool) => Ok(QueryConnection::Ms(Box::new(pool.dedicated(database).await?))),
             _ => Err(DbError::new(DbErrorKind::Unsupported, "Choose a SQL connection.")),
         }
     }
@@ -220,7 +228,7 @@ impl QueryConnection {
         Box::pin(async move {
             let started = Instant::now();
             let dialect = match &self {
-                Self::My(..) => Dialect::Mysql, Self::Pg(..) => Dialect::Postgres, Self::Lite(..) => Dialect::Sqlite,
+                Self::My(..) => Dialect::Mysql, Self::Pg(..) => Dialect::Postgres, Self::Lite(..) => Dialect::Sqlite, Self::Ms(..) => Dialect::Mssql,
             };
             let mut out = Collector::new(run.retain, run.page_size.clamp(1, 1000));
             if stop.stopped() { return Err(canceled()); }
@@ -308,6 +316,18 @@ impl QueryConnection {
             }
 
             match self {
+                Self::Ms(client) => {
+                    use super::mssql::run::{run as ms_run, Mode};
+                    let mode = Mode { read_only: run.read_only, transaction: run.transaction, rollback: run.rollback };
+                    let work = ms_run(client, run.sql, mode, |row| out.row(row), |n| changed(run.expected, n));
+                    let outcome = tokio::select! {
+                        biased;
+                        _ = stop.clone().wait() => return Err(canceled()),
+                        done = work => done?,
+                    };
+                    out.affected = outcome.affected;
+                    out.named(outcome.columns);
+                }
                 Self::My(conn, pool, pid) => network!(conn, pool, pid, my_value, false,
                     run.read_only.then_some("START TRANSACTION READ ONLY"), kill_mysql),
                 Self::Pg(conn, pool, pid) => network!(conn, pool, pid, pg_value, true,

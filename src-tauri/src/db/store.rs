@@ -126,6 +126,7 @@ pub fn default_port(kind: DbKind) -> Option<u16> {
         DbKind::Postgres => Some(5432),
         DbKind::Redis => Some(6379),
         DbKind::Mongodb => Some(27017),
+        DbKind::Mssql => Some(1433),
         DbKind::Sqlite => None,
     }
 }
@@ -174,6 +175,7 @@ pub fn from_env(vars: &BTreeMap<String, String>, project_dir: &Path) -> Option<(
         "mariadb" => DbKind::Mariadb,
         "pgsql" | "postgres" | "postgresql" => DbKind::Postgres,
         "sqlite" => DbKind::Sqlite,
+        "sqlsrv" => DbKind::Mssql,
         _ => return None,
     };
     let production = get("APP_ENV").is_some_and(|e| e.eq_ignore_ascii_case("production"));
@@ -260,7 +262,8 @@ mod tests {
         assert_eq!(Path::new(&i.database), Path::new("/home/dev/analytics/database/database.sqlite"));
         let (i, _) = from_env(&vars("DB_CONNECTION=sqlite\nDB_DATABASE=/var/data/app.db\n"), Path::new("/home/dev/analytics")).unwrap();
         assert_eq!(i.database, "/var/data/app.db");
-        assert!(from_env(&vars("DB_CONNECTION=sqlsrv\n"), Path::new("/x")).is_none());
+        assert_eq!(from_env(&vars("DB_CONNECTION=sqlsrv\nDB_HOST=db\n"), Path::new("/x")).unwrap().0.kind, DbKind::Mssql);
+        assert!(from_env(&vars("DB_CONNECTION=oracle\n"), Path::new("/x")).is_none());
         assert!(from_env(&vars("APP_NAME=x\n"), Path::new("/x")).is_none());
     }
 

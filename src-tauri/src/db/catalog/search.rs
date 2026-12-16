@@ -47,6 +47,21 @@ pub async fn search(s: &Session, query: &str) -> DbResult<Vec<ObjectHit>> {
                 vec![t(&pat)],
             ),
         ),
+        Dialect::Mssql => (
+            stmt(
+                d,
+                "SELECT TOP 200 DB_NAME(), s.name, o.name, CASE WHEN o.type = 'V' THEN 'view' ELSE 'table' END, '' FROM sys.objects o \
+                 JOIN sys.schemas s ON s.schema_id = o.schema_id WHERE o.type IN ('U','V') AND o.is_ms_shipped = 0 AND o.name LIKE ? ESCAPE '\\' ORDER BY o.name",
+                vec![t(&pat)],
+            ),
+            stmt(
+                d,
+                "SELECT TOP 200 DB_NAME(), s.name, o.name, CASE WHEN o.type = 'V' THEN 'view' ELSE 'table' END, c.name FROM sys.columns c \
+                 JOIN sys.objects o ON o.object_id = c.object_id JOIN sys.schemas s ON s.schema_id = o.schema_id \
+                 WHERE o.type IN ('U','V') AND o.is_ms_shipped = 0 AND c.name LIKE ? ESCAPE '\\' ORDER BY c.name",
+                vec![t(&pat)],
+            ),
+        ),
         Dialect::Sqlite => (
             stmt(d, "SELECT 'main', '', name, type, '' FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' AND name LIKE ? ESCAPE '\\' ORDER BY name LIMIT 200", vec![t(&pat)]),
             stmt(
@@ -67,7 +82,7 @@ pub async fn search(s: &Session, query: &str) -> DbResult<Vec<ObjectHit>> {
             let col = txt(&r[4]);
             let group = if kind == "view" { "views" } else { "tables" };
             let mut path = match d {
-                Dialect::Postgres => vec![db.clone(), schema.clone(), group.into(), name.clone()],
+                Dialect::Postgres | Dialect::Mssql => vec![db.clone(), schema.clone(), group.into(), name.clone()],
                 _ => vec![db.clone(), group.into(), name.clone()],
             };
             if is_col {
@@ -75,7 +90,7 @@ pub async fn search(s: &Session, query: &str) -> DbResult<Vec<ObjectHit>> {
             }
             let _ = &cur;
             hits.push(ObjectHit {
-                table: TableRef { database: db, schema: if d == Dialect::Postgres { Some(schema) } else { None }, name: name.clone(), kind: kind.clone() },
+                table: TableRef { database: db, schema: if matches!(d, Dialect::Postgres | Dialect::Mssql) { Some(schema) } else { None }, name: name.clone(), kind: kind.clone() },
                 path,
                 kind: if is_col { NodeKind::Column } else if kind == "view" { NodeKind::View } else { NodeKind::Table },
                 r#match: if is_col { col } else { name },

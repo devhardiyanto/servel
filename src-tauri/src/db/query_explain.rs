@@ -115,6 +115,7 @@ pub fn parse(d: Dialect, rows: &[Vec<CellValue>], ms: u64, analyzed: bool) -> Db
     let json = serde_json::from_str::<Value>(&raw);
     let (mut nodes, time) = match d {
         Dialect::Sqlite => (sqlite(rows), None),
+        Dialect::Mssql => (vec![], None),
         Dialect::Postgres => json.ok().and_then(|j| {
             let block = j.get(0)?;
             Some((vec![pg(block.get("Plan")?)], value(block, "Execution Time")))

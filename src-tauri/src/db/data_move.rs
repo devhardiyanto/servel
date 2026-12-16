@@ -222,6 +222,9 @@ pub async fn compare(
     input: &DataCompareInput,
     delete: bool,
 ) -> DbResult<Compared> {
+    if source.conn.kind == DbKind::Mssql || target.conn.kind == DbKind::Mssql {
+        return Err(DbError::new(DbErrorKind::Unsupported, "Data compare is not available for SQL Server yet."));
+    }
     check_table(&input.tables.source, &input.pair.source.database)?;
     check_table(&input.tables.target, &input.pair.target.database)?;
     let (left_cols, right_cols) = tokio::try_join!(

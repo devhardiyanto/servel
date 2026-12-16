@@ -8,6 +8,7 @@ pub(super) fn driver(name: &str) -> Option<DbKind> {
         "mariadb" => Some(DbKind::Mariadb),
         "postgres" | "postgresql" | "pgsql" => Some(DbKind::Postgres),
         "sqlite" => Some(DbKind::Sqlite),
+        "sqlsrv" | "mssql" | "sqlserver" => Some(DbKind::Mssql),
         "redis" | "rediss" => Some(DbKind::Redis),
         "mongodb" | "mongodb+srv" => Some(DbKind::Mongodb),
         _ => None,
