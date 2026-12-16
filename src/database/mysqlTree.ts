@@ -11,7 +11,8 @@ export function groupMysqlDatabases(nodes: TreeNode[]): TreeNode[] {
   }] : nodes
 }
 
-export function selectTableSql(table: TableRef, mysql: boolean): string {
+export function selectTableSql(table: TableRef, mysql: boolean, mssql = false): string {
+  if (mssql) return `SELECT TOP (200) * FROM ${[table.schema ?? 'dbo', table.name].map((part) => `[${part.split(']').join(']]')}]`).join('.')};`
   const quote = mysql ? '`' : '"'
   const names = [mysql ? table.database : table.schema, table.name].filter((part): part is string => !!part)
   return `SELECT * FROM ${names.map((part) => quote + part.split(quote).join(quote + quote) + quote).join('.')};`

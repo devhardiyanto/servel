@@ -45,6 +45,7 @@ impl Session {
             Pool::My(p) => run!(p, my_value),
             Pool::Pg(p) => run!(p, pg_value),
             Pool::Lite(p) => run!(p, lite_value),
+            Pool::Ms(p) => Rows { rows: p.query(stmt).await? },
             _ => unreachable!(),
         })
     }
@@ -69,6 +70,17 @@ impl Session {
             }
         };
         tokio::pin!(interrupted);
+        // SQL Server: koneksi sendiri; Stop atau batas waktu cukup menutupnya.
+        if let Pool::Ms(pool) = &self.pool {
+            return tokio::select! {
+                biased;
+                reason = &mut interrupted => Err(reason),
+                rows = async {
+                    let mut client = pool.dedicated("").await?;
+                    crate::db::mssql::query_on(&mut client, stmt).await
+                } => rows.map(|rows| Rows { rows }),
+            };
+        }
         let mut conn = tokio::select! {
             biased;
             reason = &mut interrupted => return Err(reason),
@@ -108,6 +120,7 @@ impl Session {
         match &mut conn {
             QueryConnection::My(c, pool, pid) => network!(c, pool, pid, "START TRANSACTION READ ONLY", my_value, kill_mysql),
             QueryConnection::Pg(c, pool, pid) => network!(c, pool, pid, "BEGIN READ ONLY", pg_value, kill_postgres),
+            QueryConnection::Ms(_) => Err(DbError::new(DbErrorKind::Unsupported, "Unexpected SQL Server connection.")),
             QueryConnection::Lite(c) => {
                 let signal = stop.clone();
                 c.lock_handle().await.map_err(|e| from_sqlx(&e))?.set_progress_handler(500, move || {
@@ -148,6 +161,7 @@ impl Session {
             Pool::My(p) => scan!(p,my_value),
             Pool::Pg(p) => scan!(p,pg_value),
             Pool::Lite(p) => scan!(p,lite_value),
+            Pool::Ms(p) => p.scan(stmt, consume).await?,
             _ => unreachable!(),
         }
         Ok(())
@@ -213,6 +227,7 @@ impl Session {
             Pool::My(p) => tx!(p),
             Pool::Pg(p) => tx!(p),
             Pool::Lite(p) => tx!(p),
+            Pool::Ms(p) => p.transaction(stmts).await?,
             _ => unreachable!(),
         })
     }
@@ -225,6 +240,7 @@ impl Session {
             Pool::My(p) => p.execute(sql).await.map(|_| ()).map_err(|e| from_sqlx(&e)),
             Pool::Pg(p) => p.execute(sql).await.map(|_| ()).map_err(|e| from_sqlx(&e)),
             Pool::Lite(p) => p.execute(sql).await.map(|_| ()).map_err(|e| from_sqlx(&e)),
+            Pool::Ms(p) => p.execute_raw(sql).await,
             _ => unreachable!(),
         }
     }

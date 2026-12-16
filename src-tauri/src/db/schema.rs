@@ -177,6 +177,7 @@ pub fn plan(d: Dialect, t: &TableRef, base: &TableSchema, input: &SchemaChanges)
             Dialect::Mysql => alter.push(format!("DROP INDEX {name}")),
             Dialect::Postgres => statements.push(format!("DROP INDEX {}.{name}", d.quote(schema_name))),
             Dialect::Sqlite => statements.push(format!("DROP INDEX {name}")),
+            Dialect::Mssql => return Err(unsupported("Editing the structure is not available for SQL Server yet.")),
         }
     }
     for c in &ch.columns {

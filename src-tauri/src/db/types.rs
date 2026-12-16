@@ -11,6 +11,7 @@ pub enum DbKind {
     Sqlite,
     Redis,
     Mongodb,
+    Mssql,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]

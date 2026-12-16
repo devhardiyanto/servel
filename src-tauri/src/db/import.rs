@@ -99,6 +99,8 @@ pub fn parse_dbeaver(data_sources: &str, creds: Option<&Value>) -> DbResult<Vec<
             Some(DbKind::Mysql)
         } else if provider == "postgresql" || provider == "postgres" {
             Some(DbKind::Postgres)
+        } else if provider == "sqlserver" || provider == "mssql" || driver.contains("sqlserver") {
+            Some(DbKind::Mssql)
         } else if provider == "sqlite" || driver.contains("sqlite") {
             Some(DbKind::Sqlite)
         } else if provider.contains("redis") {

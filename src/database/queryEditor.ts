@@ -2,13 +2,14 @@ import { queryPreferences } from './queryState'
 import { autocompletion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete'
 import { history, historyKeymap } from '@codemirror/commands'
 import { bracketMatching, defaultHighlightStyle, syntaxHighlighting, syntaxTree } from '@codemirror/language'
-import { MySQL, PostgreSQL, SQLite, sql, type SQLNamespace } from '@codemirror/lang-sql'
+import { MSSQL, MySQL, PostgreSQL, SQLite, sql, type SQLNamespace } from '@codemirror/lang-sql'
 import { EditorView, highlightActiveLine, keymap } from '@codemirror/view'
 import { kovaHighlight, kovaTheme } from '@/editor/theme'
 import type { CompletionTable, DbKind, QueryStatement } from './api'
 
 const quote = (name: string, kind: DbKind) => {
   if (/^[a-z_][a-z0-9_]*$/i.test(name) && (kind !== 'postgres' || name === name.toLowerCase())) return name
+  if (kind === 'mssql') return `[${name.split(']').join(']]')}]`
   const q = kind === 'mysql' || kind === 'mariadb' ? '`' : '"'
   return q + name.split(q).join(q + q) + q
 }
@@ -37,7 +38,7 @@ function aliasCompletion(context: CompletionContext, tables: CompletionTable[], 
 }
 
 export function queryLanguage(kind: DbKind, tables: CompletionTable[]) {
-  const dialect = kind === 'postgres' ? PostgreSQL : kind === 'sqlite' ? SQLite : MySQL
+  const dialect = kind === 'postgres' ? PostgreSQL : kind === 'sqlite' ? SQLite : kind === 'mssql' ? MSSQL : MySQL
   const schema: Record<string, SQLNamespace> = Object.create(null)
   const schemas = new Map<string, Record<string, SQLNamespace>>()
   for (const table of tables) {

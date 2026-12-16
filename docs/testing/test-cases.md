@@ -53,6 +53,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | UX · Perbaikan review kode | 5 | 0 | 0 | v3.39.8 |
 | KD · Buka tabel langsung | 5 | 0 | 0 | v3.39.9 |
 | KD · Ringkasan, query, history, struktur | 4 | 0 | 0 | v3.39.10 |
+| KD · SQL Server | 5 | 0 | 0 | v3.39.11 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -847,6 +848,18 @@ Pakai koneksi MySQL atau PostgreSQL dengan beberapa tabel, misalnya `acme_shop`.
 | TC-KD-AB2 | Buka tab query pada jendela 1280 px. | Run, Run selection, Format, Explain, Preview changes, Analyze, koneksi dan database dalam satu baris. Run all ada di menu Query. | ⬜ | ⬜ | | |
 | TC-KD-AB3 | Jalankan satu query sukses dan satu gagal, buka panel History. | Waktu pendek (`10:42`); OK hijau, Failed merah; tooltip waktu menampilkan tanggal lengkap. | ⬜ | ⬜ | | mock: historyFormat.test |
 | TC-KD-AB4 | Buka Structure sebuah tabel ber-PK dengan index dan foreign key. | Satu baris toolbar; tag PK sebaris dengan nama kolom; tombol Indexes dan Foreign keys menampilkan jumlahnya. | ⬜ | ⬜ | | |
+
+## KD · SQL Server (v3.39.11)
+
+Server uji: `docker run -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=<password> -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest`, lalu jalankan [mssql-seed.sql](mssql-seed.sql).
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-KD-MS1 | New connection › SQL Server, host 127.0.0.1, port 1433, user sa, database acme_shop, SSL Off. Test connection, lalu Save and connect. | Langkah connect, auth, query hijau; versi `SQL Server 2022`. Pohon terbuka sampai acme_shop › dbo › Tables. SSL Require ditolak dengan pesan TLS. | ⬜ | ⬜ | | mock: live_tests |
+| TC-KD-MS2 | Buka invoices: sort amount, filter number starts with INV-00, Ctrl F `INV-012`, halaman berikutnya. | 250 rows; filter 99 rows; Search 10 rows; Next menampilkan id 51 dan seterusnya. | ⬜ | ⬜ | | |
+| TC-KD-MS3 | Edit status satu baris, tambah satu baris, Save changes; lalu hapus baris baru. | SQL preview memakai `[dbo].[invoices]`; tersimpan dalam satu transaksi; galat menyebut pesan server. | ⬜ | ⬜ | | |
+| TC-KD-MS4 | New query: `SELECT TOP 3 * FROM dbo.invoices`, lalu `UPDATE dbo.invoices SET status = 'void' WHERE id = 1` dengan Preview changes. Format. | Hasil tiga baris dengan tanggal terbaca; preview menampilkan 1 baris; Format memakai gaya T-SQL. | ⬜ | ⬜ | | |
+| TC-KD-MS5 | Project Laravel dengan `DB_CONNECTION=sqlsrv`: buka tab Database. Di Kova Database klik Structure dan Explain. | Koneksi project terbaca sebagai SQL Server. Structure dan Explain menampilkan pesan belum tersedia, tanpa crash. | ⬜ | ⬜ | | |
 
 ## W · Khusus Windows
 

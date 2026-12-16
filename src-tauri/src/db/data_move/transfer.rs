@@ -48,6 +48,9 @@ pub async fn transfer(
     authorize: impl Fn() -> DbResult<()> + Send + Sync,
     progress: impl Fn(TransferProgress) -> DbResult<()> + Send + Sync,
 ) -> DbResult<TransferSummary> {
+    if source.conn.kind == DbKind::Mssql || target.conn.kind == DbKind::Mssql {
+        return Err(DbError::new(DbErrorKind::Unsupported, "Transfer is not available for SQL Server yet."));
+    }
     let mut summary = TransferSummary::default();
     for transfer in tables {
         if stop.stopped() {

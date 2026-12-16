@@ -15,3 +15,9 @@ describe('pohon MySQL dan MariaDB', () => {
     expect(selectTableSql({database:'db', schema:'audit', name:'odd"name', kind:'table'}, false)).toBe('SELECT * FROM "audit"."odd""name";')
   })
 })
+
+describe('selectTableSql for SQL Server', () => {
+  it('brackets names and limits with TOP', () => {
+    expect(selectTableSql({ database: 'acme', schema: 'sales', name: 'or]ders', kind: 'table' }, false, true)).toBe('SELECT TOP (200) * FROM [sales].[or]]ders];')
+  })
+})

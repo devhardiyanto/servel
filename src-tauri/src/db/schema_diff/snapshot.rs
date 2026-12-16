@@ -61,6 +61,7 @@ async fn routine_definition(s: &Session, t: &TableRef) -> DbResult<String> {
              FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = ? AND p.proname = ? ORDER BY 1",
             vec![Param::Text(t.schema.clone().unwrap_or_else(|| "public".into())),name]),
         Dialect::Sqlite => return Ok(String::new()),
+        Dialect::Mssql => return Err(DbError::new(DbErrorKind::Unsupported, "Schema tools are not available for SQL Server yet.")),
     };
     let rows = s.query_text(&q).await?;
     if rows.is_empty()

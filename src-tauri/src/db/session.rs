@@ -18,6 +18,7 @@ pub enum Pool {
     Lite(SqlitePool),
     Redis(redis::aio::MultiplexedConnection),
     Mongo(mongodb::Client),
+    Ms(Box<super::mssql::MsPool>),
 }
 
 pub struct Session {
@@ -45,6 +46,7 @@ impl Session {
             Pool::Lite(p) => p.close().await,
             Pool::Redis(_) => {}
             Pool::Mongo(c) => c.clone().shutdown().await,
+            Pool::Ms(_) => {}
         }
     }
 }
@@ -86,6 +88,7 @@ fn version_label(kind: DbKind, raw: &str) -> String {
         DbKind::Sqlite => format!("SQLite {}", raw),
         DbKind::Redis => format!("Redis {}", raw),
         DbKind::Mongodb => format!("MongoDB {}", raw),
+        DbKind::Mssql => raw.to_string(),
     }
 }
 
@@ -229,6 +232,12 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
                     .map_err(|e| from_sqlx(&e))?;
                 Pool::Lite(p)
             }
+            DbKind::Mssql => {
+                if c.tls == TlsMode::Require {
+                    return Err(DbError::new(DbErrorKind::Tls, "Kova does not support TLS for SQL Server yet. Set TLS to Off or Prefer, or connect through an SSH tunnel."));
+                }
+                Pool::Ms(Box::new(super::mssql::MsPool::open(super::mssql::config(&host, port, &c.user, &pw, &c.database)).await?))
+            }
             DbKind::Redis => {
                 use redis::IntoConnectionInfo;
                 let addr = if c.tls == TlsMode::Off {
@@ -308,6 +317,7 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
             Pool::My(p) => sqlx::query_scalar::<_, String>("SELECT CAST(VERSION() AS CHAR)").fetch_one(p).await.map_err(|e| from_sqlx(&e))?,
             Pool::Pg(p) => sqlx::query_scalar::<_, String>("SHOW server_version").fetch_one(p).await.map_err(|e| from_sqlx(&e))?,
             Pool::Lite(p) => sqlx::query_scalar::<_, String>("SELECT sqlite_version()").fetch_one(p).await.map_err(|e| from_sqlx(&e))?,
+            Pool::Ms(p) => p.version().await?,
             Pool::Redis(con) => {
                 let mut con = con.clone();
                 let info: String = redis::cmd("INFO").arg("server").query_async(&mut con).await.map_err(|e| from_detail(e.to_string()))?;

@@ -300,6 +300,7 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
               </button>
             </div>
             <span v-if="autoTls" class="kd-help">Auto follows the environment, including Azure Cache on port 6380 and secure URLs. Require always uses TLS.</span>
+            <span v-else-if="form.kind === 'mssql'" class="kd-help">Kova connects to SQL Server without encryption for now. Use an SSH tunnel for remote servers; servers that require encryption refuse the connection.</span>
             <span v-else class="kd-help">
               {{ form.tls === 'off' ? 'Data travels unencrypted. Fine for a database on this computer.'
                 : form.tls === 'prefer' ? 'Encrypt when the server supports it, otherwise connect without SSL.'

@@ -52,7 +52,7 @@ pub fn push_where(b: &mut SqlBuf, d: Dialect, cols: &[ColumnMeta], filters: &[Fi
                         b.param(Param::Text(pat), None);
                         b.raw(" ESCAPE '\\'");
                     }
-                    Dialect::Sqlite => {
+                    Dialect::Sqlite | Dialect::Mssql => {
                         b.raw(&format!("{} {negation}LIKE ", qc));
                         b.param(Param::Text(pat), None);
                         b.raw(" ESCAPE '\\'");
@@ -92,7 +92,8 @@ pub fn push_where(b: &mut SqlBuf, d: Dialect, cols: &[ColumnMeta], filters: &[Fi
 pub const MAX_LIMIT: u64 = 5000;
 
 /// ORDER BY dari sort grid; tanpa sort, urut PK supaya paging stabil.
-pub fn push_order(b: &mut SqlBuf, d: Dialect, cols: &[ColumnMeta], sort: &[Sort], prefix: &str) -> DbResult<()> {
+/// Mengembalikan true bila ORDER BY ditulis (SQL Server butuh untuk paging).
+pub fn push_order(b: &mut SqlBuf, d: Dialect, cols: &[ColumnMeta], sort: &[Sort], prefix: &str) -> DbResult<bool> {
     let mut parts = Vec::new();
     for s in sort {
         let c = find(cols, &s.column)?;
@@ -107,7 +108,7 @@ pub fn push_order(b: &mut SqlBuf, d: Dialect, cols: &[ColumnMeta], sort: &[Sort]
         b.raw(" ORDER BY ");
         b.raw(&parts.join(", "));
     }
-    Ok(())
+    Ok(!parts.is_empty())
 }
 
 /// Ekspresi SELECT untuk satu kolom (CAST ke teks untuk tipe non-native).
@@ -118,6 +119,7 @@ pub fn select_expr(d: Dialect, c: &ColumnMeta, prefix: &str) -> String {
         (Dialect::Mysql, ValueClass::CastText) => format!("CAST({} AS CHAR) AS {}", q, d.quote(&c.name)),
         (Dialect::Mysql, ValueClass::UInt) if base == "bit" => format!("CAST({} AS UNSIGNED) AS {}", q, d.quote(&c.name)),
         (Dialect::Postgres, ValueClass::CastText) => format!("CAST({} AS text) AS {}", q, d.quote(&c.name)),
+        (Dialect::Mssql, ValueClass::CastText) => format!("{} AS {}", super::mssql::cast_text(&q), d.quote(&c.name)),
         _ => q,
     }
 }
@@ -129,16 +131,20 @@ pub fn select_rows(d: Dialect, t: &TableRef, cols: &[ColumnMeta], q: &RowsQuery,
     b.raw(&format!("SELECT {} FROM {} AS t", list.join(", "), d.table(t)));
     push_where(&mut b, d, cols, &q.filters, "t.")?;
     crate::db::search_filter::push(&mut b, d, cols, q, "t.")?;
-    push_order(&mut b, d, cols, &q.sort, "t.")?;
-    b.raw(&format!(" LIMIT {} OFFSET {}", limit, offset));
+    let ordered = push_order(&mut b, d, cols, &q.sort, "t.")?;
+    b.raw(&paging(d, ordered, limit, offset));
 
     let mut disp = SqlBuf::new(d);
     disp.raw(&format!("SELECT * FROM {}", d.table(t)));
     push_where(&mut disp, d, cols, &q.filters, "")?;
     crate::db::search_filter::push(&mut disp, d, cols, q, "")?;
-    push_order(&mut disp, d, cols, &q.sort, "")?;
-    disp.raw(&format!(" LIMIT {} OFFSET {}", limit, offset));
+    let ordered = push_order(&mut disp, d, cols, &q.sort, "")?;
+    disp.raw(&paging(d, ordered, limit, offset));
     Ok((b.finish(), disp.finish().display))
+}
+
+fn paging(d: Dialect, ordered: bool, limit: u64, offset: u64) -> String {
+    if d == Dialect::Mssql { super::mssql::page(ordered, limit, offset) } else { format!(" LIMIT {} OFFSET {}", limit, offset) }
 }
 
 /// Batas hitung total; lebih dari ini total = None (terlalu mahal).
@@ -147,9 +153,11 @@ pub const COUNT_CAP: u64 = 1_000_000;
 /// COUNT(*) dengan batas, supaya tabel raksasa tidak dipindai penuh.
 pub fn count_rows_capped(d: Dialect, t: &TableRef, cols: &[ColumnMeta], q: &RowsQuery) -> DbResult<Stmt> {
     let mut b = SqlBuf::new(d);
-    b.raw(&format!("SELECT COUNT(*) FROM (SELECT 1 FROM {} AS t", d.table(t)));
+    // SQL Server: TOP sebagai batas, dan kolom tabel turunan wajib bernama.
+    let one = if d == Dialect::Mssql { format!("TOP ({}) 1 AS x", COUNT_CAP + 1) } else { "1".into() };
+    b.raw(&format!("SELECT COUNT(*) FROM (SELECT {} FROM {} AS t", one, d.table(t)));
     push_where(&mut b, d, cols, &q.filters, "t.")?;
     crate::db::search_filter::push(&mut b, d, cols, q, "t.")?;
-    b.raw(&format!(" LIMIT {}) AS c", COUNT_CAP + 1));
+    if d == Dialect::Mssql { b.raw(") AS c"); } else { b.raw(&format!(" LIMIT {}) AS c", COUNT_CAP + 1)); }
     Ok(b.finish())
 }

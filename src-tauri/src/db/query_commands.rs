@@ -201,6 +201,7 @@ pub async fn db_query_explain(app: AppHandle, state: State<'_, DbState>, key: St
     let safe_select = query::read_candidate(d, &sql);
     let analyze = analyze && d != Dialect::Sqlite && (!conn.production || safe_select);
     let prefix = match (d, analyze, conn.kind) {
+        (Dialect::Mssql, _, _) => return Err(DbError::new(DbErrorKind::Unsupported, "Explain is not available for SQL Server yet.")),
         (Dialect::Sqlite, _, _) => "EXPLAIN QUERY PLAN",
         (Dialect::Postgres, true, _) => "EXPLAIN (ANALYZE, BUFFERS, VERBOSE, FORMAT JSON)",
         (Dialect::Postgres, false, _) => "EXPLAIN (VERBOSE, FORMAT JSON)",

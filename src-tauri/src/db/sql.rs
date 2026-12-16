@@ -9,6 +9,7 @@ pub enum Dialect {
     Mysql,
     Postgres,
     Sqlite,
+    Mssql,
 }
 
 impl Dialect {
@@ -17,6 +18,7 @@ impl Dialect {
             DbKind::Mysql | DbKind::Mariadb => Some(Dialect::Mysql),
             DbKind::Postgres => Some(Dialect::Postgres),
             DbKind::Sqlite => Some(Dialect::Sqlite),
+            DbKind::Mssql => Some(Dialect::Mssql),
             _ => None,
         }
     }
@@ -24,6 +26,7 @@ impl Dialect {
     pub fn quote(self, ident: &str) -> String {
         match self {
             Dialect::Mysql => format!("`{}`", ident.replace('`', "``")),
+            Dialect::Mssql => format!("[{}]", ident.replace(']', "]]")),
             _ => format!("\"{}\"", ident.replace('"', "\"\"")),
         }
     }
@@ -33,6 +36,10 @@ impl Dialect {
         match self {
             Dialect::Mysql if !t.database.is_empty() => format!("{}.{}", self.quote(&t.database), self.quote(&t.name)),
             Dialect::Postgres => format!("{}.{}", self.quote(t.schema.as_deref().unwrap_or("public")), self.quote(&t.name)),
+            Dialect::Mssql => {
+                let tail = format!("{}.{}", self.quote(t.schema.as_deref().unwrap_or("dbo")), self.quote(&t.name));
+                if t.database.is_empty() { tail } else { format!("{}.{}", self.quote(&t.database), tail) }
+            }
             _ => self.quote(&t.name),
         }
     }
@@ -104,6 +111,7 @@ pub fn classify_type(d: Dialect, base: &str, full: &str) -> ValueClass {
             "bytea" => ValueClass::Binary,
             _ => ValueClass::CastText,
         },
+        Dialect::Mssql => mssql::classify(&b),
         Dialect::Sqlite => {
             // Afinitas SQLite (aturan 3.1 di dokumentasi SQLite).
             if b.contains("int") {
@@ -140,7 +148,7 @@ pub fn render_literal(d: Dialect, p: &Param) -> String {
         Param::Float(f) if f.is_finite() => format!("{}", f),
         Param::Float(f) => format!("'{}'", f),
         Param::Bool(b) => match d {
-            Dialect::Sqlite => if *b { "1".into() } else { "0".into() },
+            Dialect::Sqlite | Dialect::Mssql => if *b { "1".into() } else { "0".into() },
             _ => if *b { "TRUE".into() } else { "FALSE".into() },
         },
         Param::Text(s) => {
@@ -148,10 +156,11 @@ pub fn render_literal(d: Dialect, p: &Param) -> String {
             if d == Dialect::Mysql {
                 s = s.replace('\\', "\\\\");
             }
-            format!("'{}'", s)
+            if d == Dialect::Mssql { format!("N'{}'", s) } else { format!("'{}'", s) }
         }
         Param::Bytes(b) => match d {
             Dialect::Postgres => format!("'\\x{}'::bytea", hex::encode(b)),
+            Dialect::Mssql => format!("0x{}", hex::encode(b)),
             _ => format!("X'{}'", hex::encode(b)),
         },
     }
@@ -186,6 +195,7 @@ impl SqlBuf {
         self.s.params.push(p);
         let ph = match self.d {
             Dialect::Postgres => format!("${}", self.s.params.len()),
+            Dialect::Mssql => format!("@P{}", self.s.params.len()),
             _ => "?".to_string(),
         };
         match (self.d, pg_type) {
@@ -240,6 +250,8 @@ pub fn like_escape(v: &str) -> String {
 
 mod selection;
 pub use selection::*;
+
+pub mod mssql;
 
 /// CellValue dari UI → parameter. Nilai terpotong/biner tidak bisa ditulis.
 pub fn cell_param(v: &CellValue) -> DbResult<Option<Param>> {
@@ -353,11 +365,13 @@ pub fn select_cell(d: Dialect, t: &TableRef, cols: &[ColumnMeta], key: &Key, col
     let expr = match (d, col.class) {
         (Dialect::Postgres, ValueClass::CastText) => format!("CAST({} AS text)", d.quote(&col.name)),
         (Dialect::Mysql, ValueClass::CastText) => format!("CAST({} AS CHAR)", d.quote(&col.name)),
+        (Dialect::Mssql, ValueClass::CastText) => mssql::cast_text(&d.quote(&col.name)),
         _ => d.quote(&col.name),
     };
-    b.raw(&format!("SELECT {} FROM {}", expr, d.table(t)));
+    let top = if d == Dialect::Mssql { "TOP 2 " } else { "" };
+    b.raw(&format!("SELECT {}{} FROM {}", top, expr, d.table(t)));
     push_key(&mut b, d, cols, key)?;
-    b.raw(" LIMIT 2");
+    if d != Dialect::Mssql { b.raw(" LIMIT 2"); }
     Ok(b.finish())
 }
 

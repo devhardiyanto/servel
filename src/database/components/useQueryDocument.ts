@@ -115,7 +115,7 @@ export function useQueryDocument(props: { tab: Tab }, id: string) {
 
   async function formatSql(): Promise<void> {
     if (props.tab.queryPartial) return
-    const dialect = kind.value === 'postgres' ? 'postgresql' : kind.value
+    const dialect = kind.value === 'postgres' ? 'postgresql' : kind.value === 'mssql' ? 'transactsql' : kind.value
     try {
       const { format } = await import('sql-formatter')
       replaceText(format(text.value, { language: dialect === 'redis' || dialect === 'mongodb' ? 'sql' : dialect }))

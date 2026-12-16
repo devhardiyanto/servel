@@ -300,7 +300,7 @@ onBeforeUnmount(() => {
       <button type="button" class="kd-btn sm" :disabled="!text || tab.queryPartial" @click="formatSql">Format</button>
       <button type="button" class="kd-btn sm" :disabled="busy || !ready || !text" @click="explain">Explain</button>
       <button type="button" class="kd-btn sm" :disabled="busy || !ready || !text" @click="manualPreview">Preview changes</button>
-      <label v-if="connection && kind !== 'sqlite' && !tab.embedded" class="dq-check"><input v-model="analyze" type="checkbox" :disabled="busy"> Analyze</label>
+      <label v-if="connection && kind !== 'sqlite' && kind !== 'mssql' && !tab.embedded" class="dq-check"><input v-model="analyze" type="checkbox" :disabled="busy"> Analyze</label>
       <span class="kd-sp"></span>
       <div class="dq-target">
         <select v-model="tab.connId" class="kd-input" aria-label="Connection" :title="connection?.name" :disabled="busy || tab.embedded">

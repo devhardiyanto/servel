@@ -38,6 +38,7 @@ mod data_move;
 mod tabular;
 mod db_dump;
 
+pub mod mssql;
 mod mongo_browser;
 mod redis_browser;
 mod redis_databases;

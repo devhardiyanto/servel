@@ -10,6 +10,26 @@ pub async fn ddl(s: &Session, table: &TableRef) -> DbResult<String> {
             let r = s.query_text(&stmt(d, &format!("SHOW CREATE {} {}", kw, d.table(table)), vec![])).await?;
             Ok(r.first().and_then(|row| row.get(1).cloned().flatten()).unwrap_or_default() + ";")
         }
+        Dialect::Mssql => {
+            if table.kind == "view" {
+                let r = s.query_text(&stmt(d, "SELECT OBJECT_DEFINITION(OBJECT_ID(?))", vec![t(&d.table(table))])).await?;
+                return Ok(r.first().and_then(|row| row[0].clone()).unwrap_or_default().trim_end().to_string());
+            }
+            let cols = columns(s, table).await?;
+            let mut lines: Vec<String> = cols
+                .iter()
+                .map(|c| {
+                    let mut l = format!("  {} {}", d.quote(&c.name), c.full_type);
+                    if c.auto_increment { l.push_str(" IDENTITY(1,1)"); }
+                    l.push_str(if c.nullable { " NULL" } else { " NOT NULL" });
+                    if let Some(df) = &c.default { l.push_str(&format!(" DEFAULT {}", df)); }
+                    l
+                })
+                .collect();
+            let pk: Vec<String> = cols.iter().filter(|c| c.primary_key).map(|c| d.quote(&c.name)).collect();
+            if !pk.is_empty() { lines.push(format!("  PRIMARY KEY ({})", pk.join(", "))); }
+            Ok(format!("CREATE TABLE {} (\n{}\n);", d.table(table), lines.join(",\n")))
+        }
         Dialect::Sqlite => {
             let r = s
                 .query_text(&stmt(d, "SELECT sql FROM sqlite_master WHERE (name = ? OR tbl_name = ?) AND sql IS NOT NULL ORDER BY CASE type WHEN 'table' THEN 0 WHEN 'view' THEN 0 WHEN 'index' THEN 1 ELSE 2 END, name", vec![t(&table.name), t(&table.name)]))

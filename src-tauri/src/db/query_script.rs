@@ -117,7 +117,7 @@ impl Splitter {
                     self.context = Context::Block(1);
                     i += 2;
                 }
-                Context::Sql if matches!(b[i], b'\'' | b'"' | b'`') || self.dialect == Dialect::Sqlite && b[i] == b'[' => {
+                Context::Sql if matches!(b[i], b'\'' | b'"' | b'`') || matches!(self.dialect, Dialect::Sqlite | Dialect::Mssql) && b[i] == b'[' => {
                     let pg_escape = self.dialect == Dialect::Postgres && b[i] == b'\'' && i > 0
                         && matches!(b[i - 1], b'e' | b'E') && (i == 1 || !word(b[i - 2]));
                     self.context = Context::Quote(if b[i] == b'[' { b']' } else { b[i] }, pg_escape || self.dialect == Dialect::Mysql);

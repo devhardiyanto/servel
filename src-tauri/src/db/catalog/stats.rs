@@ -35,6 +35,7 @@ pub fn stats_stmt(d: Dialect, path: &[String]) -> Option<Stmt> {
              FROM sqlite_master m WHERE m.type = 'table' AND m.name NOT LIKE 'sqlite_%' ORDER BY m.name",
             vec![],
         ),
+        Dialect::Mssql => super::mssql::stats_sql(first, path.get(1)?),
     })
 }
 

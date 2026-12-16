@@ -3,7 +3,7 @@
 // argumen dan hasil harus sama dengan `src-tauri/src/db/types.rs`.
 import { Channel, invoke } from '@tauri-apps/api/core'
 
-export type DbKind = 'mysql' | 'mariadb' | 'postgres' | 'sqlite' | 'redis' | 'mongodb'
+export type DbKind = 'mysql' | 'mariadb' | 'postgres' | 'sqlite' | 'redis' | 'mongodb' | 'mssql'
 
 export interface EnvSource { kind: 'file' | 'environment'; name: string }
 export interface EnvProject { id: string; name: string }

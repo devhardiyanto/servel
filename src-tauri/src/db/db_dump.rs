@@ -67,6 +67,9 @@ pub async fn dump(
     mode: DumpMode,
 ) -> DbResult<DumpResult> {
     let d = s.dialect()?;
+    if d == Dialect::Mssql {
+        return Err(DbError::new(DbErrorKind::Unsupported, "Database export is not available for SQL Server yet."));
+    }
     if d == Dialect::Sqlite {
         let input = std::fs::canonicalize(&s.conn.database).ok();
         if input.is_some() && input == std::fs::canonicalize(path).ok() {

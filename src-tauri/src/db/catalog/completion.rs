@@ -14,6 +14,13 @@ pub async fn completion(s: &Session, database: &str) -> DbResult<Vec<CompletionT
              WHERE a.attnum > 0 AND NOT a.attisdropped AND c.relkind IN ('r','p','v','m','f')
              AND n.nspname NOT IN ('pg_catalog','information_schema') AND has_schema_privilege(n.oid,'USAGE')
              AND has_column_privilege(c.oid,a.attnum,'SELECT') ORDER BY n.nspname,c.relname,a.attnum", vec![])).await?,
+        Dialect::Mssql => {
+            let q = d.quote(&db);
+            s.query_text(&stmt(d, &format!(
+                "SELECT o.name, c.name, ty.name, s.name FROM {q}.sys.columns c JOIN {q}.sys.objects o ON o.object_id = c.object_id AND o.type IN ('U','V') \
+                 JOIN {q}.sys.schemas s ON s.schema_id = o.schema_id JOIN {q}.sys.types ty ON ty.user_type_id = c.user_type_id \
+                 WHERE o.is_ms_shipped = 0 ORDER BY s.name, o.name, c.column_id"), vec![])).await?
+        }
         Dialect::Sqlite => s.query_text(&stmt(d,
             "SELECT m.name, p.name, p.type, '' FROM sqlite_schema m JOIN pragma_table_xinfo(m.name) p
              WHERE m.type IN ('table','view') AND m.name NOT GLOB 'sqlite_*' ORDER BY m.name,p.cid", vec![])).await?,

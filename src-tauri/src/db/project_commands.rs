@@ -339,6 +339,7 @@ fn explain_statement(
         Dialect::Sqlite => "EXPLAIN QUERY PLAN",
         Dialect::Postgres => "EXPLAIN (VERBOSE, FORMAT JSON)",
         Dialect::Mysql => "EXPLAIN FORMAT=JSON",
+        Dialect::Mssql => return Err(DbError::new(DbErrorKind::Unsupported, "Explain is not available for SQL Server yet.")),
     };
     Ok(Stmt {
         sql: format!("{prefix} {statement}"),

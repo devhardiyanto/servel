@@ -82,7 +82,7 @@ impl Candidate {
     fn select(&self, d: Dialect, token: &Token, limit: usize) -> Stmt {
         let mut b = SqlBuf::new(d);
         let cast = |col: &ColumnMeta| {
-            let ty = if d == Dialect::Mysql { "CHAR" } else { "TEXT" };
+            let ty = match d { Dialect::Mysql => "CHAR", Dialect::Mssql => "nvarchar(max)", _ => "TEXT" };
             format!("CAST({} AS {ty})", d.quote(&col.name))
         };
         b.raw("SELECT ");
