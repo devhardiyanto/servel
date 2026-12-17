@@ -167,6 +167,8 @@ pub enum ExportFormat {
     Csv,
     Json,
     Insert,
+    Markdown,
+    Xlsx,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -177,6 +179,9 @@ pub struct ExportOptions {
     pub scope: String,
     pub query: RowsQuery,
     pub path: String,
+    /// Scope `page`: hanya baris halaman dengan indeks ini (baris terpilih).
+    #[serde(default)]
+    pub rows: Option<Vec<u64>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

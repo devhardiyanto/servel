@@ -1,5 +1,5 @@
 // Export halaman grid ke clipboard (KD-D4). Export ke file ditulis backend
-// (`dbExport`); di sini hanya baris yang sudah ada di layar.
+// (`dbExport`); di sini hanya baris yang sudah ada di layar. XLSX hanya ke file.
 import type { CellValue, Column, ExportFormat } from './api'
 
 function plain(v: CellValue): string | number | boolean | null {
@@ -41,6 +41,23 @@ export function toInsert(table: string, columns: Column[], rows: CellValue[][], 
   return rows.map((r) => `INSERT INTO ${q(table)} (${cols}) VALUES (${r.map(sqlLiteral).join(', ')});`).join('\n')
 }
 
+function mdField(v: CellValue): string {
+  const p = plain(v)
+  if (p === null) return 'NULL'
+  return String(p).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r\n|\r|\n/g, '<br>')
+}
+
+/** Tabel Markdown. Sama dengan export file dari backend. */
+export function toMarkdown(columns: Column[], rows: CellValue[][]): string {
+  const head = `| ${columns.map((c) => mdField(c.name)).join(' | ')} |\n|${' --- |'.repeat(columns.length)}`
+  return [head, ...rows.map((r) => `| ${r.map(mdField).join(' | ')} |`)].join('\n')
+}
+
+/** Indeks tampilan grid menjadi indeks baris halaman. Baris baru (di atas) dilewati. */
+export function pageRowIndices(selected: number[], insertCount: number): number[] {
+  return selected.filter((i) => i >= insertCount).map((i) => i - insertCount).sort((a, b) => a - b)
+}
+
 /** Baris berisi nilai yang tidak lengkap (biner, terpotong): export file memuat nilai penuh. */
 export function hasPartialValues(rows: CellValue[][]): boolean {
   return rows.some((r) => r.some((v) => v !== null && typeof v === 'object'))
@@ -49,9 +66,12 @@ export function hasPartialValues(rows: CellValue[][]): boolean {
 export function formatPage(format: ExportFormat, table: string, columns: Column[], rows: CellValue[][], quote: '`' | '"'): string {
   if (format === 'csv') return toCsv(columns, rows)
   if (format === 'json') return toJson(columns, rows)
+  if (format === 'markdown') return toMarkdown(columns, rows)
   return toInsert(table, columns, rows, quote)
 }
 
 export function fileExtension(format: ExportFormat): string {
-  return format === 'insert' ? 'sql' : format
+  if (format === 'insert') return 'sql'
+  if (format === 'markdown') return 'md'
+  return format
 }

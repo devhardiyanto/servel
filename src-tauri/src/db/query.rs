@@ -1,7 +1,7 @@
 //! Eksekusi SQL pengguna. Koneksi jaringan dipakai eksklusif selama query,
 //! sehingga Cancel menargetkan sesi yang tepat dan perubahan sesi tidak bocor.
 use super::errors::from_sqlx;
-use super::export::Exporter;
+use super::export::{picked, FileExporter};
 use super::session::{lite_value, my_value, pg_value, to_cell, Pool, Session, STEP_TIMEOUT};
 use super::sql::{Dialect, Param, ValueClass};
 use super::types::*;
@@ -84,16 +84,22 @@ impl StoredResult {
             .map(|line| serde_json::from_str::<QueryRow>(&line.map_err(io)?).map(|row| cells(row, true)).map_err(io)).collect()
     }
 
-    pub fn export(&self, path: &Path, format: ExportFormat, table: &str) -> DbResult<()> {
+    /// `rows`: indeks baris hasil yang diekspor (baris terpilih); `None` = semua.
+    pub fn export(&self, path: &Path, format: ExportFormat, table: &str, rows: &Option<Vec<u64>>) -> DbResult<()> {
         let Some(file) = &self.file else {
             return Err(DbError::new(DbErrorKind::Unsupported, "This statement has no result to export."));
         };
         let mut file = file.lock().map_err(io)?;
         file.data.seek(SeekFrom::Start(0)).map_err(io)?;
-        let out = BufWriter::new(std::fs::File::create(path).map_err(io)?);
-        let mut export = Exporter::new(out, format, self.dialect, self.dialect.quote(table), self.result.columns.iter().map(|c| c.name.clone()).collect()).map_err(io)?;
-        for line in BufReader::new(file.data.get_mut()).lines() {
-            let row: QueryRow = serde_json::from_str(&line.map_err(io)?).map_err(io)?;
+        let columns = self.result.columns.iter().map(|c| c.name.clone()).collect();
+        let mut export = FileExporter::create(&path.to_string_lossy(), format, self.dialect, self.dialect.quote(table), table, columns).map_err(io)?;
+        let keep = picked(rows);
+        for (i, line) in BufReader::new(file.data.get_mut()).lines().enumerate() {
+            let line = line.map_err(io)?;
+            if !keep(i as u64) {
+                continue;
+            }
+            let row: QueryRow = serde_json::from_str(&line).map_err(io)?;
             export.row(&row).map_err(io)?;
         }
         export.finish().map_err(io)?;

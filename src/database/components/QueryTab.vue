@@ -9,6 +9,7 @@ import { confirm, db, openStructure, tabCommands, withWriteLock, type Tab } from
 import { queryEditorExtensions, queryLanguage } from '../queryEditor'
 import DataGrid, { type CellPos } from './DataGrid.vue'
 import ExportModal from './ExportModal.vue'
+import { pageRowIndices } from '../exportText'
 import LockChip from './LockChip.vue'
 import QueryPlanTree from './QueryPlanTree.vue'
 import { shortcutKey } from '../databaseShortcuts'
@@ -364,6 +365,6 @@ onBeforeUnmount(() => {
     </div>
     <ExportModal v-if="exportOpen && result?.data && connection" :result-key="result.key" :conn-id="connection.id" :kind="result.kind ?? kind"
       :table="{ name: 'query_result', database, schema: null, kind: 'table' }" :columns="result.data.columns"
-      :rows="result.data.rows" :total="result.data.count" @close="exportOpen = false" />
+      :rows="result.data.rows" :total="result.data.count" :selected="pageRowIndices(selection, 0)" @close="exportOpen = false" />
   </section>
 </template>
