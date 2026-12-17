@@ -2,7 +2,7 @@
 // Grid data tabel. Baris baru di atas, lalu satu halaman baris dari backend.
 import { computed, nextTick, ref, watch } from 'vue'
 import type { CellValue, Column, Sort } from '../api'
-import { alignRight, cellKind, cellText, editText, needsViewer, parseInput } from '../cells'
+import { alignRight, cellKind, cellText, displayText, editText, needsViewer, parseInput } from '../cells'
 import type { MarkedCells, SearchCell } from '../tableSearch'
 import { selectGridRow } from '../gridSelection'
 import { isDeleted, pendingValue, type EditBuffer } from '../editBuffer'
@@ -308,12 +308,12 @@ defineExpose({
             />
             <template v-else>
               <template v-for="s in [cellState(vr, x.i)]" :key="0">
-                <span v-if="s.changed" class="old">{{ cellText(s.old) }}</span>
+                <span v-if="s.changed" class="old">{{ displayText(s.old, x.c.type) }}</span>
                 <span v-if="s.unset" class="def">{{ x.c.autoIncrement ? 'auto' : x.c.default !== null ? 'default' : 'NULL' }}</span>
                 <span v-else-if="marks?.has(ri + ':' + ci)" :class="cellKind(s.value)">
                   <template v-for="(part, i) in marks.get(ri + ':' + ci)" :key="i"><mark v-if="part.hit" :class="{ current: part.current }">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template>
                 </span>
-                <span v-else :class="cellKind(s.value)">{{ cellText(s.value) }}</span>
+                <span v-else :class="cellKind(s.value)">{{ displayText(s.value, x.c.type) }}</span>
                 <span v-if="s.changed" class="sr-only"> (changed)</span>
               </template>
             </template>

@@ -58,9 +58,31 @@ export function isBoolType(type: string): boolean {
   return BOOL.test(type.trim())
 }
 
-/** Rata kanan di grid. */
+/** Rata kanan di grid. NULL di kolom angka ikut rata kanan supaya kolomnya tetap lurus. */
 export function alignRight(type: string, v: CellValue): boolean {
-  return typeof v === 'number' || (isNumericType(type) && !isBoolType(type) && v !== null)
+  return typeof v === 'number' || (isNumericType(type) && !isBoolType(type))
+}
+
+const PLAIN_NUMBER = /^-?\d+(\.\d+)?$/
+
+/** `1200.50` menjadi `1,200.50`. Digit tidak dibulatkan. */
+export function groupDigits(s: string): string {
+  const [whole, fraction] = s.split('.')
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  return fraction === undefined ? grouped : `${grouped}.${fraction}`
+}
+
+/**
+ * Teks sel untuk tampilan grid. Kolom desimal dan float memakai pemisah
+ * ribuan; id dan bilangan bulat lain ditampilkan apa adanya.
+ */
+export function displayText(v: CellValue, type: string): string {
+  const t = type.trim()
+  if ((typeof v === 'number' || typeof v === 'string') && (DECIMAL.test(t) || FLOAT.test(t))) {
+    const s = String(v)
+    if (PLAIN_NUMBER.test(s)) return groupDigits(s)
+  }
+  return cellText(v)
 }
 
 /** Teks awal editor sel. NULL menjadi kosong (tombol Set NULL terpisah). */
