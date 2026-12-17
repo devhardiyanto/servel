@@ -55,7 +55,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KD · Ringkasan, query, history, struktur | 4 | 0 | 0 | v3.39.10 |
 | KD · SQL Server | 5 | 0 | 0 | v3.39.11 |
 | KD · Alur koneksi dan filter cepat | 5 | 0 | 0 | v3.39.12 |
-| KD · Angka, export, Open in grid, struktur | 5 | 0 | 0 | v3.39.13 |
+| KD · Angka, export, Open in grid, struktur | 6 | 0 | 0 | v3.39.13 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -882,6 +882,7 @@ Server uji: `docker run -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=<password> -p 1433
 | TC-KD-DQ3 | Di query editor jalankan `SELECT * FROM invoices WHERE status = 'open' ORDER BY due_at DESC`, klik Open in grid. Lalu jalankan query dengan JOIN. | Tab tabel baru dengan WHERE dan ORDER BY yang sama dan bisa diedit. Untuk JOIN tombol nonaktif dengan penjelasan. | ⬜ | ⬜ | | mock: gridSource.test |
 | TC-KD-DQ4 | Gerakkan kursor di query editor; jalankan dua statement. | Status bar `Ln x, Col y` mengikuti kursor dan `2 statements ran`; tab `Result 1 · n rows`; ringkasan dan Export sebaris dengan tab. | ⬜ | ⬜ | | |
 | TC-KD-DQ5 | Buka Structure tabel dengan PK, index unik satu kolom, dan foreign key. | Kolom Key berisi PK, UNI, FK; kartu Indexes dan Foreign keys di bawah daftar kolom; klik judul kartu pindah ke bagian edit. | ⬜ | ⬜ | | mock: structureKeys.test |
+| TC-UX42 | Project › Environment: pilih environment selain Default, lalu klik ikon tong sampah di samping dropdown. Ubah satu variabel tanpa menyimpan, lalu arahkan kursor ke ikon itu. | Dialog Delete muncul dari atas daftar, tanpa scroll. Saat ada perubahan belum disimpan, ikon nonaktif dengan tooltip "Save or undo your changes first". Default tidak punya ikon hapus. | ⬜ | ⬜ | | |
 
 ## W · Khusus Windows
 

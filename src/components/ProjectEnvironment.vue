@@ -35,6 +35,14 @@ const {
           :title="envDirty ? 'Save or undo your changes first' : undefined"
           @update:model-value="selectEnv"
         />
+        <UiButton
+          v-if="activeName"
+          variant="quiet"
+          :disabled="envDirty"
+          :aria-label="`Delete ${activeName}`"
+          :title="envDirty ? 'Save or undo your changes first' : `Delete ${activeName}`"
+          @click="deleteEnvOpen = true"
+        ><UiIcon name="trash" /></UiButton>
         <UiButton variant="quiet" :disabled="envDirty" @click="openNewEnv"><UiIcon name="plus" />New environment</UiButton>
         <span class="pd-sp"></span>
         <UiButton variant="quiet" @click="textMode ? toRows() : toText()">{{ textMode ? 'Edit as rows' : 'Edit as .env' }}</UiButton>
@@ -135,9 +143,6 @@ const {
         <div><UiButton @click="addRow"><UiIcon name="plus" />Add variable</UiButton></div>
       </template>
       <UiBanner v-if="envError" tone="err" title="Check the variables">{{ envError }}</UiBanner>
-      <div v-if="activeName" class="pd-env-actions">
-        <UiButton variant="quiet" class="pd-env-del" @click="deleteEnvOpen = true"><UiIcon name="trash" />Delete {{ activeName }}</UiButton>
-      </div>
     <UiModal :open="newEnvOpen" title="New environment" size="sm" @close="newEnvOpen = false">
       <div class="pd-modal">
         <UiInput
@@ -178,12 +183,9 @@ const {
 .pd-envbar { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .pd-modal { display: flex; flex-direction: column; gap: var(--space-4); }
 .pd-text { margin: 0; line-height: 1.6; }
-.pd-env-del { margin-right: auto; }
 .pd-env { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; }
 .pd-env-group { margin: var(--space-2) 0 0; font-size: var(--text-xs); font-weight: 600; color: var(--muted); }
 .pd-env-group span { margin-left: var(--space-2); font-weight: 400; color: var(--faint); }
-.pd-env-actions { display: flex; gap: var(--space-2); align-items: center; justify-content: flex-end; }
-.pd-env-actions .pd-dim { margin-right: auto; }
 .pd-envhelp { display: flex; align-items: center; gap: var(--space-2); }
 .pd-help {
   flex: none;
