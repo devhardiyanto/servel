@@ -17,7 +17,7 @@ export function useTableRows(props: { tab: Tab }) {
 
   const limit = ref(200)
   const offset = ref(0)
-  const sorts = ref<Sort[]>([])
+  const sorts = ref<Sort[]>(props.tab.foundSorts ?? [])
   const filters = ref<Filter[]>(props.tab.foundFilters ?? [])
   const chosenFilter = ref<{ column: string; op: Filter['op']; value: string } | null>(null)
   function applyFilter(): void {
@@ -25,7 +25,7 @@ export function useTableRows(props: { tab: Tab }) {
     chosenFilter.value = null
   }
   const whereText = ref(formatWhere(filters.value))
-  const orderText = ref('')
+  const orderText = ref(formatOrderBy(sorts.value))
   const whereError = ref('')
   const orderError = ref('')
 
