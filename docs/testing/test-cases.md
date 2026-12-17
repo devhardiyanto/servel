@@ -55,6 +55,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KD · Ringkasan, query, history, struktur | 4 | 0 | 0 | v3.39.10 |
 | KD · SQL Server | 5 | 0 | 0 | v3.39.11 |
 | KD · Alur koneksi dan filter cepat | 5 | 0 | 0 | v3.39.12 |
+| KD · Angka, export, Open in grid, struktur | 5 | 0 | 0 | v3.39.13 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -871,6 +872,16 @@ Server uji: `docker run -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=<password> -p 1433
 | TC-KD-CN3 | New connection: ketik di kolom cari header; pilih SQL Server; pindah General ke Tunnel / Proxy. | Kolom cari di header; kartu SQL Server `host:1433`; tinggi dialog tetap. | ⬜ | ⬜ | | |
 | TC-KD-CN4 | Klik kanan koneksi dan tabel di sidebar. | Ikon di setiap item, pintasan (Ctrl T, F5, Enter, Ctrl D), Remove/Truncate/Drop merah, New query di menu koneksi. | ⬜ | ⬜ | | |
 | TC-KD-CN5 | Ctrl P ketik nama kolom; buka tabel, klik satu sel, klik kanan header kolom lain. | Hasil kolom `tabel.kolom`; menu berjudul "Filter kolom" dengan `= 'nilai'` dari baris aktif. | ⬜ | ⬜ | | |
+
+## KD · Angka, export, Open in grid, struktur (v3.39.13)
+
+| ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
+|---|---|---|---|---|---|---|
+| TC-KD-DQ1 | Buka tabel dengan kolom decimal, bigint nullable, dan id. | Desimal tampil `1,200.00`; NULL di kolom angka rata kanan; id tanpa pemisah. Edit sel desimal menampilkan nilai tanpa koma. | ⬜ | ⬜ | | mock: cells.test |
+| TC-KD-DQ2 | Pilih tiga baris dengan Ctrl+Klik, Export › Selected › XLSX, buka file di Excel atau LibreOffice. Ulangi dengan Markdown dan Copy selected to clipboard. | File XLSX berisi header dan tiga baris; Markdown berupa tabel dengan `NULL`; clipboard berisi tiga baris. | ⬜ | ⬜ | | mock: xlsx, export tests |
+| TC-KD-DQ3 | Di query editor jalankan `SELECT * FROM invoices WHERE status = 'open' ORDER BY due_at DESC`, klik Open in grid. Lalu jalankan query dengan JOIN. | Tab tabel baru dengan WHERE dan ORDER BY yang sama dan bisa diedit. Untuk JOIN tombol nonaktif dengan penjelasan. | ⬜ | ⬜ | | mock: gridSource.test |
+| TC-KD-DQ4 | Gerakkan kursor di query editor; jalankan dua statement. | Status bar `Ln x, Col y` mengikuti kursor dan `2 statements ran`; tab `Result 1 · n rows`; ringkasan dan Export sebaris dengan tab. | ⬜ | ⬜ | | |
+| TC-KD-DQ5 | Buka Structure tabel dengan PK, index unik satu kolom, dan foreign key. | Kolom Key berisi PK, UNI, FK; kartu Indexes dan Foreign keys di bawah daftar kolom; klik judul kartu pindah ke bagian edit. | ⬜ | ⬜ | | mock: structureKeys.test |
 
 ## W · Khusus Windows
 
