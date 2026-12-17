@@ -156,8 +156,18 @@ html.kova-db, html.kova-db body, html.kova-db #app { height: 100%; margin: 0; ov
 .kova-db .bs-grid { flex: 1; overflow: auto; }
 .kova-db .bs-grid table { width: 100%; border-collapse: collapse; }
 .kova-db .bs-grid th, .kova-db .bs-grid td { padding: 5px 8px; text-align: left; border-bottom: 1px solid var(--border); }
-.kova-db .bs-grid td.bs-name { display: flex; align-items: center; gap: 6px; }
 .kova-db .bs-count { margin-left: 5px; }
+.kova-db .bs-key { white-space: nowrap; }
+.kova-db .bs-key .kd-tag { margin-right: 4px; }
+.kova-db .bs-key .kd-tag.pk { color: var(--amber); }
+.kova-db .bs-key .kd-tag.fk { color: var(--accent); }
+.kova-db .bs-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; padding: 12px; }
+.kova-db .bs-card { border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; min-width: 0; }
+.kova-db .bs-card header { display: flex; align-items: center; gap: 6px; margin: -2px 0 6px -8px; font-weight: 600; }
+.kova-db .bs-card p { margin: 0; padding: 4px 0; border-top: 1px solid var(--border); font-size: 12px; overflow-wrap: anywhere; }
+.kova-db .bs-card p.added { color: var(--green); }
+.kova-db .bs-card p.deleted { text-decoration: line-through; color: var(--muted); }
+.kova-db .bs-card p .kd-tag { margin-left: 6px; }
 .kova-db .bs-grid th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
 .kova-db .bs-grid input:not([type=checkbox]), .kova-db .bs-grid select { min-width: 92px; }
 .kova-db .bs-grid tr.changed { background: color-mix(in srgb,var(--amber) 17%,var(--bg)); }

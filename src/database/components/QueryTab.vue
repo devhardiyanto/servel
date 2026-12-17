@@ -5,10 +5,12 @@ import { drawSelection, EditorView, keymap, lineNumbers } from '@codemirror/view
 import { asDbError, dbQueryCancel, dbQueryExecute, dbQueryExplain, dbQueryPage, dbQueryPreview, dbQueryPreviewRelease, dbQueryRelease,
   type DbKind, type PlanNode, type QueryPlan, type QueryPreview, type QueryResult } from '../api'
 import { emptyBuffer } from '../editBuffer'
-import { confirm, db, openStructure, tabCommands, withWriteLock, type Tab } from '../store'
+import { confirm, db, openFoundRows, openStructure, tabCommands, withWriteLock, type Tab } from '../store'
+import { gridSource } from '../gridSource'
 import { queryEditorExtensions, queryLanguage } from '../queryEditor'
 import DataGrid, { type CellPos } from './DataGrid.vue'
 import ExportModal from './ExportModal.vue'
+import { pageRowIndices } from '../exportText'
 import LockChip from './LockChip.vue'
 import QueryPlanTree from './QueryPlanTree.vue'
 import { shortcutKey } from '../databaseShortcuts'
@@ -40,7 +42,16 @@ const resultIndex = ref(0)
 const result = computed(() => results.value[resultIndex.value])
 const paging = ref(false)
 const analyze = ref(false)
-const rowLabel = (count: number) => count === 1 ? '1 row' : `${count} rows`
+const rowLabel = (count: number) => count === 1 ? '1 row' : `${count.toLocaleString('en-US')} rows`
+const gridTarget = computed(() => {
+  const item = result.value
+  return item?.data?.columns.length && item.target && !props.tab.embedded ? gridSource(item.sql, item.kind ?? kind.value, item.target.database) : null
+})
+function openInGrid(): void {
+  const g = gridTarget.value
+  const conn = result.value?.target?.id
+  if (g && conn) openFoundRows(conn, g.table, '', g.filters, g.sorts)
+}
 let disposed = false
 let sequence = 0
 const instanceId = crypto.randomUUID()
@@ -101,7 +112,7 @@ async function run(mode: 'cursor' | 'selection' | 'all'): Promise<void> {
     for (const statement of list) {
       if (stop.value || disposed) break
       const key = `${instanceId}:${++sequence}`
-      const item: Result = { key, sql: statement.sql, line: statement.line + (props.tab.queryFirstLine ?? 1) - 1, kind: target.kind, page: 1 }
+      const item: Result = { key, sql: statement.sql, line: statement.line + (props.tab.queryFirstLine ?? 1) - 1, kind: target.kind, page: 1, target: { id: target.id, database: databaseName } }
       job.value = key
       try {
         const approval = (props.tab.embedded || queryPreferences.value.confirmWrites) ? await prepare(key, target.id, databaseName, statement.sql) : null
@@ -125,7 +136,10 @@ async function run(mode: 'cursor' | 'selection' | 'all'): Promise<void> {
       resultIndex.value = results.value.length - 1
     }
   } catch (e) { error.value = asDbError(e).message }
-  finally { busy.value = false }
+  finally {
+    busy.value = false
+    if (db.queryCursor[id]) db.queryCursor[id].ran = results.value.length
+  }
 }
 
 async function explain(): Promise<void> {
@@ -239,6 +253,11 @@ onMounted(() => {
       ]),
       EditorView.updateListener.of((update) => {
         hasSelection.value = !update.state.selection.main.empty
+        if (update.selectionSet || update.docChanged || !db.queryCursor[id]) {
+          const head = update.state.selection.main.head
+          const line = update.state.doc.lineAt(head)
+          db.queryCursor[id] = { line: line.number + (props.tab.queryFirstLine ?? 1) - 1, col: head - line.from + 1, ran: db.queryCursor[id]?.ran ?? 0 }
+        }
         if (update.docChanged) {
           text.value = update.state.doc.toString()
           props.tab.queryText = text.value
@@ -249,6 +268,7 @@ onMounted(() => {
     ] }),
   })
   const view = editor.value
+  db.queryCursor[id] = { line: props.tab.queryFirstLine ?? 1, col: 1, ran: 0 }
   if (props.tab.queryLine) {
     const n = Math.min(view.state.doc.lines, Math.max(1, props.tab.queryLine - (props.tab.queryFirstLine ?? 1) + 1))
     const line = view.state.doc.line(n)
@@ -320,13 +340,16 @@ onBeforeUnmount(() => {
     <div v-show="showResults" class="dq-results">
       <div class="dq-result-tabs" role="tablist" aria-label="Query results">
         <button v-for="(item, index) in results" :key="item.key" type="button" role="tab" class="kd-btn quiet sm"
-          :aria-selected="index === resultIndex && !previewIndex" @click="resultIndex = index; previewIndex = false">{{ item.plan ? 'Explain' : item.error || !item.data?.columns.length ? 'Message' : 'Result' }} {{ index + 1 }}</button>
+          :aria-selected="index === resultIndex && !previewIndex" @click="resultIndex = index; previewIndex = false">{{ item.plan ? 'Explain' : item.error || !item.data?.columns.length ? 'Message' : 'Result' }} {{ index + 1 }}<template v-if="item.data?.columns.length"> · {{ rowLabel(item.data.count) }}</template></button>
         <button v-if="preview" type="button" class="kd-btn quiet sm" role="tab" :aria-selected="previewIndex" @click="previewIndex = true">Preview changes</button>
         <span class="kd-sp"></span>
         <span v-if="busy && !preview" role="status">Running…</span>
         <span v-else-if="targetLoading" role="status">Connecting…</span>
         <span v-else-if="metadataStatus" role="status">{{ metadataStatus }}</span>
+        <span v-else-if="!previewIndex && result?.data" role="status">{{ result.data.columns.length ? (result.data.more ? `${result.data.rows.length} of ${rowLabel(result.data.count)}` : rowLabel(result.data.count)) : `${rowLabel(result.data.affected)} affected` }} · {{ result.data.ms }} ms</span>
         <button v-if="!previewIndex && result?.data?.columns.length" class="kd-btn sm" type="button" @click="exportOpen = true">Export…</button>
+        <button v-if="!previewIndex && result?.data?.columns.length && !tab.embedded" class="kd-btn sm" type="button" :disabled="!gridTarget"
+          :title="gridTarget ? `Open ${gridTarget.table.name} as an editable table with this filter` : 'Works for a SELECT from one table, filtered with AND'" @click="openInGrid">Open in grid</button>
       </div>
       <div v-if="activePreview" class="dq-result-body dq-preview" role="tabpanel" aria-label="Write preview">
         <div class="dq-summary">{{ activePreview.reason || 'Read-only preview. Review the affected rows before running the write.' }}</div>
@@ -348,9 +371,9 @@ onBeforeUnmount(() => {
       <div v-else-if="result?.data" class="dq-result-body" role="tabpanel" :aria-label="`Result ${resultIndex + 1}`">
         <DataGrid v-if="result.data.columns.length" :key="result.key" v-model:active="activeCell" v-model:selected="selection"
           :columns="result.data.columns" :rows="result.data.rows" :buffer="buffer" :sorts="[]" :hidden="[]" :offset="0" read-only />
-        <div class="dq-summary" role="status">
-          <span>{{ result.data.columns.length ? `${result.data.rows.length} of ${rowLabel(result.data.count)}` : `${rowLabel(result.data.affected)} affected` }} · {{ result.data.ms }} ms</span>
-          <button v-if="result.data.more" type="button" class="kd-btn sm" :disabled="paging" @click="loadMore">Load more</button>
+        <div v-if="result.data.more" class="dq-summary">
+          <span>Showing {{ result.data.rows.length.toLocaleString('en-US') }} of {{ rowLabel(result.data.count) }}</span>
+          <button type="button" class="kd-btn sm" :disabled="paging" @click="loadMore">Load more</button>
         </div>
       </div>
       <div v-else-if="result?.plan" class="dq-plan" role="tabpanel" aria-label="Execution plan">
@@ -364,6 +387,6 @@ onBeforeUnmount(() => {
     </div>
     <ExportModal v-if="exportOpen && result?.data && connection" :result-key="result.key" :conn-id="connection.id" :kind="result.kind ?? kind"
       :table="{ name: 'query_result', database, schema: null, kind: 'table' }" :columns="result.data.columns"
-      :rows="result.data.rows" :total="result.data.count" @close="exportOpen = false" />
+      :rows="result.data.rows" :total="result.data.count" :selected="pageRowIndices(selection, 0)" @close="exportOpen = false" />
   </section>
 </template>

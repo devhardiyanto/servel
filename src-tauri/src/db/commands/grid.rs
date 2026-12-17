@@ -204,8 +204,8 @@ pub async fn export(s: &Session, table: &TableRef, o: &ExportOptions) -> DbResul
     let cols = table_columns(s, table).await?;
     let classes: Vec<ValueClass> = cols.iter().map(|c| c.class).collect();
     let io = |e: std::io::Error| other("The export file could not be written.", e);
-    let file = std::fs::File::create(&o.path).map_err(io)?;
-    let mut ex = Exporter::new(std::io::BufWriter::new(file), o.format, d, d.table(table), cols.iter().map(|c| c.name.clone()).collect()).map_err(io)?;
+    let mut ex = FileExporter::create(&o.path, o.format, d, d.table(table), &table.name, cols.iter().map(|c| c.name.clone()).collect()).map_err(io)?;
+    let keep = picked(&o.rows);
     let (mut offset, page, all) = if o.scope == "all" {
         (0, EXPORT_PAGE, true)
     } else {
@@ -215,8 +215,10 @@ pub async fn export(s: &Session, table: &TableRef, o: &ExportOptions) -> DbResul
         let (stmt, _) = sql::select_rows(d, table, &cols, &o.query, page, offset)?;
         let r = s.query(&stmt, Some(&classes)).await?;
         let n = r.rows.len() as u64;
-        for row in r.rows {
-            ex.row(&row).map_err(io)?;
+        for (i, row) in r.rows.into_iter().enumerate() {
+            if all || keep(i as u64) {
+                ex.row(&row).map_err(io)?;
+            }
         }
         if !all || n < page {
             break;

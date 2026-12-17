@@ -7,6 +7,7 @@ pub mod commands;
 mod env_link;
 pub mod errors;
 pub mod export;
+mod xlsx;
 pub mod import;
 pub mod lock;
 pub mod secret;

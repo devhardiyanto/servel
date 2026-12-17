@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Status bar Kova Database: koneksi aktif, server, database, dan tabel aktif
-// dengan jumlah barisnya (KD-D1, OT-09).
+// Status bar Kova Database: koneksi aktif, server, database, tabel aktif
+// dengan jumlah barisnya (KD-D1, OT-09), dan posisi kursor tab query (KD-Q1).
 import { computed } from 'vue'
 import LockChip from './LockChip.vue'
 import { colorCss, isBrowsable, kindLabel } from '../connections'
@@ -15,6 +15,12 @@ const tableInfo = computed(() => {
   const n = db.rowCounts[t.id]
   return n == null ? t.table.name : `${t.table.name} · ${n.toLocaleString('en-US')} row${n === 1 ? '' : 's'}`
 })
+const queryInfo = computed(() => {
+  const t = activeTab()
+  const c = t.kind === 'query' ? db.queryCursor[t.id] : undefined
+  if (!c) return null
+  return { cursor: `Ln ${c.line}, Col ${c.col}`, ran: c.ran ? `${c.ran} statement${c.ran === 1 ? '' : 's'} ran` : '' }
+})
 </script>
 
 <template>
@@ -24,6 +30,7 @@ const tableInfo = computed(() => {
       <span class="it">{{ curLive?.serverVersion ?? cur.serverVersion ?? kindLabel(cur.kind) }}</span>
       <span v-if="dbName" class="it">{{ dbName }}</span>
       <span v-if="tableInfo" class="it">{{ tableInfo }}</span>
+      <template v-if="queryInfo"><span class="it">{{ queryInfo.cursor }}</span><span v-if="queryInfo.ran" class="it">{{ queryInfo.ran }}</span></template>
       <span v-if="curLive?.status === 'error'" class="it bad">Connection failed</span>
       <span v-else-if="curLive?.status === 'connecting'" class="it">Connecting…</span>
       <span v-else-if="curLive?.status !== 'connected' && isBrowsable(cur.kind)" class="it">Not connected</span>

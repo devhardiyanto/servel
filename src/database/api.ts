@@ -176,8 +176,9 @@ export type Change =
 
 export interface ApplyResult { affected: number; ms: number; statements: number }
 
-export type ExportFormat = 'csv' | 'json' | 'insert'
-export interface ExportOptions { format: ExportFormat; scope: 'page' | 'all'; query: RowsQuery; path: string }
+export type ExportFormat = 'csv' | 'json' | 'insert' | 'markdown' | 'xlsx'
+/** `rows`: indeks baris halaman yang diekspor (Selected rows, scope `page`). */
+export interface ExportOptions { format: ExportFormat; scope: 'page' | 'all'; query: RowsQuery; path: string; rows?: number[] }
 export interface ExportResult { rows: number; bytes: number; path: string }
 
 /** Kunci production (KD-X1): tulis ke koneksi production butuh izin berbatas waktu. */
@@ -243,8 +244,8 @@ export const dbQueryExecute = (key: string, id: string, database: string, sql: s
   invoke<QueryResult>('db_query_execute', { key, id, database, sql, approval })
 export const dbQueryCancel = (key: string) => invoke<void>('db_query_cancel', { key })
 export const dbQueryPage = (key: string, page: number) => invoke<CellValue[][]>('db_query_page', { key, page })
-export const dbQueryExport = (key: string, path: string, format: ExportFormat, table: string) =>
-  invoke<void>('db_query_export', { key, path, format, table })
+export const dbQueryExport = (key: string, path: string, format: ExportFormat, table: string, rows: number[] | null = null) =>
+  invoke<void>('db_query_export', { key, path, format, table, rows })
 export const dbQueryRelease = (keys: string[]) => invoke<void>('db_query_release', { keys })
 
 export interface QueryHistoryEntry {

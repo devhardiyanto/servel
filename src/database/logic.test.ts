@@ -10,7 +10,7 @@ import {
 import { formatOrderBy, formatWhere, parseOrderBy, parseWhere, toggleSort, withFilter } from './filterText'
 import { clockTime, formatCountdown, isLocked, remainingMs, retryDelay, toMs } from './timing'
 import { errorDetails, errorView, stepRows } from './errors'
-import { toCsv, toInsert, toJson } from './exportText'
+import { fileExtension, pageRowIndices, toCsv, toInsert, toJson, toMarkdown } from './exportText'
 
 function conn(p: Partial<Connection> & { id: string; name: string }): Connection {
   return {
@@ -312,5 +312,21 @@ describe('export text', () => {
   it('writes JSON and INSERT', () => {
     expect(JSON.parse(toJson(cols, rows))[1]).toEqual({ id: 2, note: null })
     expect(toInsert('notes', cols, [[1, "it's"]], '"')).toBe(`INSERT INTO "notes" ("id", "note") VALUES (1, 'it''s');`)
+  })
+})
+
+describe('export Markdown and selected rows (KD-D4)', () => {
+  const cols = [{ name: 'id' }, { name: 'note' }] as never[]
+  it('writes a Markdown table like the backend', () => {
+    expect(toMarkdown(cols, [[1, 'a|b\nc'], [2, null]])).toBe('| id | note |\n| --- | --- |\n| 1 | a\\|b<br>c |\n| 2 | NULL |')
+  })
+  it('maps grid rows to page rows', () => {
+    expect(pageRowIndices([3, 0, 1], 1)).toEqual([0, 2])
+    expect(pageRowIndices([2, 0], 0)).toEqual([0, 2])
+  })
+  it('names file extensions', () => {
+    expect(fileExtension('markdown')).toBe('md')
+    expect(fileExtension('xlsx')).toBe('xlsx')
+    expect(fileExtension('insert')).toBe('sql')
   })
 })

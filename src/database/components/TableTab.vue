@@ -12,6 +12,7 @@ import DataGrid, { type RowRef } from './DataGrid.vue'
 import CellViewer from './CellViewer.vue'
 import ChangesPreview from './ChangesPreview.vue'
 import ExportModal from './ExportModal.vue'
+import { pageRowIndices } from '../exportText'
 import ErrorState from './ErrorState.vue'
 import Icon from './Icon.vue'
 import Modal from './Modal.vue'
@@ -362,6 +363,7 @@ function onEsc(e: KeyboardEvent): void {
     />
     <ExportModal
       v-if="exporting && page && conn" :conn-id="connId" :kind="conn.kind" :table="table" :query="query" :columns="columns" :rows="rows" :total="total"
+      :selected="pageRowIndices(selected, buffer.inserts.length)"
       @close="exporting = false"
     />
     <Modal v-if="chosenFilter" :title="`Filter ${chosenFilter.column}`" @close="chosenFilter = null">

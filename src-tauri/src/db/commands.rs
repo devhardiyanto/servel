@@ -15,7 +15,7 @@ pub mod env_commands;
 
 use super::catalog;
 use super::errors::is_dropped;
-use super::export::Exporter;
+use super::export::{picked, FileExporter};
 use super::import::{self, CandidateSecrets};
 use super::lock::Locks;
 use super::secret::{self, Which};

@@ -2,7 +2,7 @@
 // tab, kunci production, dialog, dan toast. Satu jendela = satu modul.
 import { reactive } from 'vue'
 import {
-  type Filter, type Connection, type DatabaseTarget, type DbError, type LockState, type SshHost,
+  type Filter, type Sort, type Connection, type DatabaseTarget, type DbError, type LockState, type SshHost,
   type TableRef, type TestResult, type TreeNode,
 } from './api'
 
@@ -30,6 +30,8 @@ export interface Tab {
   table?: TableRef
   foundText?: string
   foundFilters?: Filter[]
+  /** ORDER BY awal tab tabel (Open in grid dari query). */
+  foundSorts?: Sort[]
   embedded?: boolean
   toolSource?: DatabaseTarget
   toolTarget?: DatabaseTarget
@@ -105,6 +107,8 @@ export const db = reactive({
   pending: {} as Record<string, number>,
   /** Jumlah baris tab tabel untuk status bar (OT-09); null bila tidak dihitung. */
   rowCounts: {} as Record<string, number | null>,
+  /** Posisi kursor dan jumlah statement terakhir yang dijalankan per tab query (KD-Q1). */
+  queryCursor: {} as Record<string, { line: number; col: number; ran: number }>,
 })
 
 /** Tidak reaktif: fungsi, bukan data tampilan. */

@@ -1,5 +1,5 @@
 import {
-  type Filter, dbEnvTest, dbDeleteConnection, dbDuplicateConnection, asDbError, dbConnect,
+  type Filter, type Sort, dbEnvTest, dbDeleteConnection, dbDuplicateConnection, asDbError, dbConnect,
   dbConnections, dbDisconnect, dbSearchObjects, dbTestConnection, dbTree, type Connection,
   type DatabaseTarget, type SshHost, type ObjectHit, type TableRef, type TreeNode,
 } from './api'
@@ -238,8 +238,8 @@ export function openStructure(connId: string, table: TableRef, suggestedIndex?: 
 }
 
 let toolNumber = 0
-export function openFoundRows(connId: string, table: TableRef, foundText: string, foundFilters: Filter[]): void {
-  openTab({ id: 'found:' + ++toolNumber, kind: 'table', title: table.name, connId, table, foundText, foundFilters })
+export function openFoundRows(connId: string, table: TableRef, foundText: string, foundFilters: Filter[], foundSorts?: Sort[]): void {
+  openTab({ id: 'found:' + ++toolNumber, kind: 'table', title: table.name, connId, table, foundText, foundFilters, foundSorts })
 }
 
 export function openFindData(connId = currentConn()?.id ?? null, database = ''): void {
@@ -293,6 +293,7 @@ export async function closeTab(id: string): Promise<void> {
   tabCommands.delete(id)
   delete db.pending[id]
   delete db.rowCounts[id]
+  delete db.queryCursor[id]
   if (db.active === id) db.active = (db.tabs[i] ?? db.tabs[i - 1] ?? WELCOME).id
   if (!db.tabs.length) { db.tabs.push(WELCOME); db.active = WELCOME.id }
 }
