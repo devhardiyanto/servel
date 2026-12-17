@@ -6,6 +6,7 @@ import {
 } from '../api'
 import { invalidateCompletion } from '../queryState'
 import { changeState, columnNames, draft, edits, toggleRemoved, type Draft } from '../schemaDraft'
+import { columnKeys, foreignKeyTarget, indexKind } from '../structureKeys'
 import { confirm, connById, db, openDiagram, openTable, refreshConnection, tabCommands, tableTabId, toast, withWriteLock, type Tab } from '../store'
 import LockChip from './LockChip.vue'
 import Modal from './Modal.vue'
@@ -33,6 +34,9 @@ const diff = computed<SchemaChanges>(() => ({ columns: edits(columns.value), ind
 const changes = computed(() => diff.value.columns.length + diff.value.indexes.length + diff.value.foreignKeys.length)
 
 watch(changes, (n) => { db.pending[props.tab.id] = n })
+const live = <T,>(rows: Draft<T>[]) => rows.filter((r) => !r.deleted).map((r) => r.value)
+const keys = computed(() => columnKeys(live(columns.value), live(indexes.value), live(foreignKeys.value)))
+const primary = computed(() => live(columns.value).filter((c) => c.primaryKey).map((c) => c.name))
 
 watch([base, () => props.tab.suggestedIndex], ([data, suggestion]) => {
   if (!data || !suggestion) return
@@ -152,14 +156,15 @@ onMounted(() => {
     <p v-else-if="!base" class="dq-summary">Structure is unavailable.</p>
     <div v-else class="bs-grid">
       <table v-if="section === 'Columns'">
-        <thead><tr><th>Name</th><th>Type</th><th>Null</th><th>Default</th><th>Auto increment</th><th>Comment</th><th>Action</th></tr></thead>
+        <thead><tr><th>Name</th><th>Type</th><th>Null</th><th>Default</th><th>Key</th><th>Auto increment</th><th>Comment</th><th>Action</th></tr></thead>
         <tbody>
           <tr v-for="(r,i) in columns" :key="r.key" :class="changeState(r)">
-            <td class="bs-name"><span v-if="r.value.primaryKey" class="kd-tag">PK</span><input v-model="r.value.name" class="kd-input" :aria-label="`Column ${i+1} name`" :disabled="r.deleted || !r.value.editable"></td>
+            <td><input v-model="r.value.name" class="kd-input" :aria-label="`Column ${i+1} name`" :disabled="r.deleted || !r.value.editable"></td>
             <td><input v-model="r.value.dataType" class="kd-input" aria-label="Column type" :disabled="r.deleted || !r.value.editable"></td>
             <td><input v-model="r.value.nullable" type="checkbox" aria-label="Allow null" :disabled="r.deleted || !r.value.editable || r.value.primaryKey"></td>
             <td><input :value="r.value.default ?? ''" class="kd-input mono" aria-label="Default expression" placeholder="No default"
               :disabled="r.deleted || !r.value.editable" @input="r.value.default = input($event) || null"></td>
+            <td class="bs-key"><span v-for="k in keys[r.value.name] ?? []" :key="k" class="kd-tag" :class="k.toLowerCase()">{{ k }}</span></td>
             <td><input v-model="r.value.autoIncrement" type="checkbox" aria-label="Auto increment" :disabled="r.deleted || !r.value.editable || conn?.kind === 'sqlite'"></td>
             <td><input v-model="r.value.comment" class="kd-input" aria-label="Column comment" :disabled="r.deleted || !r.value.editable || conn?.kind === 'sqlite'"></td>
             <td><button v-if="r.value.editable && !r.value.primaryKey" class="kd-btn sm quiet" type="button" @click="toggleRemoved(columns,r)">{{ r.deleted ? 'Restore' : 'Remove' }}</button><span v-else>Protected</span></td>
@@ -188,6 +193,18 @@ onMounted(() => {
           <td><button v-if="r.value.editable" class="kd-btn sm quiet" type="button" @click="toggleRemoved(foreignKeys,r)">{{ r.deleted ? 'Restore' : 'Remove' }}</button><span v-else>Protected</span></td>
         </tr></tbody>
       </table>
+      <div v-if="section === 'Columns'" class="bs-cards">
+        <section class="bs-card" aria-label="Indexes">
+          <header><button type="button" class="kd-btn quiet sm" @click="section = 'Indexes'">Indexes</button><span class="kd-faint">{{ indexes.length }}</span></header>
+          <p v-for="r in indexes" :key="r.key" :class="changeState(r)"><span class="mono">{{ r.value.name || 'unnamed' }}</span> <span class="kd-faint">({{ r.value.columns.join(', ') }}) · {{ indexKind(r.value, primary) }}</span><span v-if="changeState(r)" class="kd-tag">{{ changeState(r) === 'added' ? 'new' : changeState(r) }}</span></p>
+          <p v-if="!indexes.length" class="kd-faint">No indexes.</p>
+        </section>
+        <section class="bs-card" aria-label="Foreign keys">
+          <header><button type="button" class="kd-btn quiet sm" @click="section = 'Foreign keys'">Foreign keys</button><span class="kd-faint">{{ foreignKeys.length }}</span></header>
+          <p v-for="r in foreignKeys" :key="r.key" :class="changeState(r)"><span class="mono">{{ r.value.name || 'unnamed' }}</span><br><span class="kd-faint">{{ foreignKeyTarget(r.value) }} · ON DELETE {{ r.value.onDelete }}</span></p>
+          <p v-if="!foreignKeys.length" class="kd-faint">No foreign keys.</p>
+        </section>
+      </div>
       <p v-if="section === 'Indexes' && !indexes.length" class="dq-summary">No indexes.</p>
       <p v-if="section === 'Foreign keys' && !foreignKeys.length" class="dq-summary">No foreign keys.</p>
     </div>
