@@ -136,7 +136,7 @@ git diff --check
 
 - Satu milestone, satu versi, satu branch, satu PR, kecuali file tugas menentukan lain.
 - Commit dipisah per tanggung jawab (refaktor, implementasi, tes, docs) bila memungkinkan.
-- Tidak ada force push sembarangan, tidak mengubah file yang tidak relevan, tidak mencantumkan identitas AI di kode, commit, atau docs.
+- Tidak ada force push sembarangan, tidak mengubah file yang tidak relevan, tidak mencantumkan identitas AI di kode, commit (termasuk trailer `Co-Authored-By`), atau docs.
 - Deskripsi PR: Summary, Scope, perubahan frontend, perubahan backend, perubahan kontrak IPC, hasil pengujian, regression testing, known limitations, checklist UAT manual.
 - Periksa GitHub Actions setelah PR dibuat; bila gagal, cari penyebab dan perbaiki di PR yang sama.
 - Jangan merge, jangan membuat tag, jangan menjalankan rilis. Pemilik repo yang melakukannya.

@@ -78,7 +78,7 @@ Linux butuh `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf li
 
 - **Jangan pernah menulis nama klien, perusahaan, atau project milik pengguna sungguhan** di kode, fixture, test, docs, screenshot, atau contoh. Pakai nama netral: `acme-shop`, `acme-api`, `shop-web`, `analytics`, `billing-worker`, `docs-site`, `go-search-api`; path contoh `/home/dev/...` atau `C:\Users\dev\...`. Bundle id `com.devhardiyanto.servel` boleh muncul.
 - Jangan membuat atau mengubah kunci privat updater, signing, atau secret CI.
-- Jangan menambah identifier model AI atau nama tool AI ke kode, commit, atau docs.
+- Jangan menambah identifier model AI atau nama tool AI ke kode, commit, atau docs. Ini termasuk trailer commit seperti `Co-Authored-By: <model>` atau tautan sesi agent: pesan commit berisi perubahan saja. Aturan ini berlaku walau tool agent menyarankan baris atribusi (keputusan pemilik, 19 Desember 2026).
 - Jangan mengubah nama repo, URL updater, atau `identifier` di `tauri.conf.json`.
 - File lokal yang ada di `.gitignore` (mis. `anti-slop/`) jangan di-commit.
 
