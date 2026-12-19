@@ -12,11 +12,13 @@ Kova (dulu Servel) adalah aplikasi desktop **Tauri 2 (Rust) + Vue 3 + TypeScript
 | `src/editor/` | Kova Editor (CodeMirror 6, chunk sendiri, `?view=editor`) |
 | `src/database/` | Kova Database (chunk sendiri, `?view=database`), kontrak backend di `api.ts` |
 | `src-tauri/src/` | Backend Rust; perintah Tauri didaftarkan di `ipc.rs` (`generate_handler!`) |
-| `src-tauri/src/db/` | Kova Database: `types.rs` adalah kontrak, sama persis dengan `src/database/api.ts` |
+| `src-tauri/src/db/` | Kova Database: `types.rs` dan `types/*.rs` adalah kontrak, sama persis dengan `src/database/api.ts` |
 | `docs/releases/` | Catatan rilis per versi (`vX.Y.Z.md`) |
 | `docs/testing/test-cases.md` | Test case manual per milestone (TC-xxx) |
 | `docs/design/artboards/` | Ekspor artboard desain (HTML statis, buka di browser). Sumber kebenaran tata letak dan teks UI |
 | `docs/tasks/` | Tugas per versi untuk dikerjakan agent |
+| `docs/kova-database.md` | Kondisi terkini, peta kode, dan sistem tampilan Kova Database. Baca sebelum mengerjakan Kova Database |
+| `docs/tasks/kova-database-artboard-checklist.md` | Status 33 artboard Kova Database: dibangun, diaudit, selisih terbuka |
 
 ## Perintah
 
@@ -38,29 +40,36 @@ Linux butuh `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf li
 
 ## Alur kerja
 
-1. Satu file tugas di `docs/tasks/` = satu versi = satu branch = satu PR ke `main`. Nama branch: `codex/<milestone>-<ringkas>`, misalnya `codex/bc-query`.
+1. Satu file tugas di `docs/tasks/` = satu versi = satu branch = satu PR ke `main`. Nama branch: `codex/<milestone>-<ringkas>`, misalnya `codex/bc-query`. Bila sesi agent sudah menetapkan branch (mis. `claude/...`), pakai branch itu.
+   Patch kecil memakai nomor patch berikutnya (`v3.39.x`) dan file tugas berisi tabel temuan audit, bukan checklist; lihat `docs/tasks/v3.39.13-kova-database-data-query.md`.
 2. Kerjakan tugas sesuai urutan di file itu. Centang (`- [x]`) item yang selesai di file tugas **dan** di ROADMAP.md bagian milestone yang sama.
 3. Di PR yang sama:
    - naikkan versi: `scripts/bump-version.sh X.Y.Z` (mengubah 5 file: `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.lock`);
    - tambah `docs/releases/vX.Y.Z.md` (format: lihat `docs/releases/v3.35.0.md`: judul, satu paragraf, `## Added` / `## Changed` / `## Fixed`, `## Batasan yang diketahui`, `## Catatan` dengan rentang TC);
-   - tambah bagian test case baru di `docs/testing/test-cases.md` (lihat bagian `## BA · Laravel tools` untuk format; ID `TC-<milestone><n>`) dan baris di tabel Ringkasan;
+   - tambah bagian test case baru di `docs/testing/test-cases.md` (lihat bagian `## BA · Laravel tools` untuk format; ID `TC-<milestone><n>`, untuk patch `TC-<area>-<awalan><n>` seperti `TC-KD-DQ1` atau `TC-UX42`) dan baris di tabel Ringkasan;
    - perbarui baris "Versi terbaru" di ROADMAP.md.
    Job CI `release-ready` gagal bila versi tidak sama di 5 file atau catatan rilis tidak ada.
 4. PR direview (reviewer: Claude, lalu pemilik). Pemilik yang merge dan menjalankan rilis (Actions › release › Run workflow di `main`). Agent **tidak** merge, tidak membuat tag, tidak menjalankan workflow rilis.
 5. Deskripsi PR: ringkasan per item tugas, perintah uji yang dijalankan dengan hasilnya, apa yang belum diuji (mis. butuh Windows/macOS sungguhan atau server MySQL), dan perubahan kontrak/API bila ada.
+6. Setelah rilis: perbarui status di `docs/tasks/README.md` dan bagian "Kondisi sekarang" di `docs/kova-database.md` (untuk patch Kova Database) di PR berikutnya.
+7. Perubahan tampilan dicek di browser sebelum PR (Playwright dengan IPC tiruan dan data netral). Yang tidak bisa dicek dengan cara itu ditulis di PR sebagai belum diuji.
 
 ## Aturan kode
 
 - Batas seluruh kode adalah **400 baris fisik per file** termasuk komentar, baris kosong, template dan style Vue. Berlaku juga untuk tes, skrip dan CLI. Jangan memadatkan kode, menonaktifkan pemeriksaan, atau memecah file secara mekanis demi angka.
 - CI menerapkan [batas 400 baris](docs/tasks/refactor-400.md) pada seluruh kode. Jalankan `npm run check:lines -- --report` untuk melihat file yang perlu dipecah.
 - Jendela utama memakai komponen di `src/components/ui/` (mis. `UiButton`, `UiInput`, `UiTable`, `EmptyState`); kelas `kd-*`/`dq-*` milik Kova Database tidak dipakai untuk tata letak jendela utama.
+- Kova Database memakai kelas bersama di `src/database/db.css` dan komponennya sendiri di `src/database/components/` (`Modal`, `ConfirmDialog`, `Icon`, `ErrorState`, `LockChip`, `DataGrid`), bukan `Ui*`. Rinciannya di [docs/kova-database.md](docs/kova-database.md).
+- File yang sudah di atas 370 baris dipecah dulu (commit refaktor terpisah, perilaku tetap) sebelum ditambah fitur.
 - Vue memakai komponen anak untuk bagian UI, composable untuk state reaktif dan efek yang memiliki satu tanggung jawab, serta fungsi murni untuk transformasi. Pertahankan lingkup state, urutan efek dan cleanup. Rust memakai modul domain dengan antarmuka eksplisit. Pisahkan refaktor dari perubahan perilaku.
 
 - **Jangan jalankan `cargo fmt`** dan jangan memformat ulang file yang tidak diubah. Ikuti gaya kode di sekitarnya.
 - Komentar kode boleh bahasa Indonesia seperti kode yang ada. **Teks UI dalam bahasa Inggris**: kalimat biasa dan spesifik, tanpa em dash (—), tanpa emoji, tanpa kata pemasaran ("seamless", "powerful", "revolutionary"), tanpa tombol yang tidak berfungsi. Fitur yang belum ada: sembunyikan, atau nonaktif dengan tooltip "Coming in a later version".
 - Warna, spasi, radius dari token di `src/assets/styles/tokens.css`. Jangan menambah gradien, glow, atau warna baru tanpa alasan.
 - Setiap layar punya keadaan kosong, memuat, dan gagal. Bisa dipakai penuh dengan keyboard, fokus terlihat, role ARIA yang benar.
-- Logika murni dipisah ke modul TS/Rust kecil dengan unit test. Uji yang baru wajib untuk parser, pembuat SQL, dan konversi data.
+- Logika murni dipisah ke modul TS/Rust kecil dengan unit test. Uji yang baru wajib untuk parser, pembuat SQL, dan konversi data. Di Kova Database fungsi murni diletakkan di `src/database/<nama>.ts` dengan `<nama>.test.ts` di sebelahnya.
+- Field baru di kontrak IPC atau data tersimpan memakai `#[serde(default)]` atau `Option` supaya klien dan data lama tetap terbaca.
+- Angka di UI diformat `en-US`, sesuai teks UI berbahasa Inggris.
 - Perintah Tauri baru: daftarkan di `ipc.rs`; error dikembalikan terstruktur (`DbError` di Kova Database, `String` di tempat lain mengikuti modul itu).
 - Kova Database: nilai SQL **selalu** lewat parameter, tidak pernah disambung ke string; identifier dikutip per dialek. Password hanya di keyring OS (crate `keyring`), tidak pernah di file, log, atau dikirim ke UI. Koneksi `production` menolak tulis kecuali dibuka lewat kunci berbatas waktu (`db/lock.rs`).
 - Perubahan kontrak `src/database/api.ts` harus sama persis dengan `src-tauri/src/db/types.rs` (nama field camelCase di JSON).
