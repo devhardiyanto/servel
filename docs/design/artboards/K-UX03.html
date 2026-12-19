@@ -4,17 +4,34 @@
 <meta charset="utf-8">
 <title>K-UX03 · Open localhost</title>
 <link rel="stylesheet" href="kova.css">
-<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="kux.css">
 </head>
 <body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="kux" style="min-height: 1968px">
+<div class="kux-h"><div class="kux-id"><span class="kux-n">K-UX03</span><span class="kux-t">Open localhost</span><span class="kux-v">v3.39.3 · Angka di layar ini contoh</span></div>
+<p class="kux-a">Aksi: Bandingkan port yang tidak menjawab dengan port alternatif di log. Skenario: Wrong port, Not responding, Ready. Tampilan utama: Wrong port.</p></div>
 <main class="core">
       <header><svg width="28" height="30" viewBox="0 0 28 30" fill="none" stroke-width="4" stroke-linecap="round"><path d="M5 4V26M6 17L22 4" stroke="currentColor"/><path d="M13 12L23 26" stroke="var(--accent)"/></svg>
         <b>Kova</b><span>/</span>Projects<small>v3.39.3</small></header>
-      <div class="bar"><label>Scenario <select aria-label="Scenario"><option value="0" selected>Wrong port</option><option value="1" >Not responding</option><option value="2" >Ready</option></select></label><button data-do="reset" class="" >Reset</button></div>
+      <div class="bar"><label>Scenario <select aria-label="Scenario"><option value="0" selected="selected">Wrong port</option><option value="1" >Not responding</option><option value="2" >Ready</option></select></label><button data-do="reset" class="" >Reset</button></div>
       <section><aside><small>K-UX03</small><h1>Open localhost</h1>
         <p>Wait for a response before opening the browser.</p>
         <div class="steps"><i class=""></i><i class=""></i><i class="here"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></aside>
         <article aria-live="polite"><h2>Project overview</h2><div class="line"><span>acme-shop</span><strong class="">Laravel · localhost:8000</strong></div><div class="notice warn" role="status"><b>Nothing answers on :8000</b><div>The server printed a different port.</div></div><pre>Server running on http://localhost:8001</pre><footer><button data-do="ready" class="" >Simulate server ready</button><button data-do="alt" class="primary" >Open :8001</button></footer></article></section>
       <div class="status"><span>Local simulation</span><span>Sample data only</span></div></main>
+<p class="kux-sub">Keadaan lain</p><div class="kux-grid"><div class="kux-cell"><span class="kux-lab">Scenario · Not responding</span><div class="core kux-mini"><article><h2>Project overview</h2><div class="line"><span>acme-shop</span><strong class="">Laravel · localhost:8000</strong></div><div class="notice warn" role="status"><b>Nothing answers on :8000</b><div>Still checking. The browser stays closed.</div></div><pre>Waiting for localhost:8000…</pre><footer><button data-do="ready" class="" >Simulate server ready</button></footer></article></div></div><div class="kux-cell"><span class="kux-lab">Scenario · Ready</span><div class="core kux-mini"><article><h2>Project overview</h2><div class="line"><span>acme-shop</span><strong class="">Laravel · localhost:8000</strong></div><div class="line"><span>Development server</span><strong class="ok">Running</strong></div><footer><button data-do="run" class="primary" >Open localhost:8000</button></footer></article></div></div><div class="kux-cell"><span class="kux-lab">Scenario · Browser opened</span><div class="core kux-mini"><article><h2>Project overview</h2><div class="line"><span>acme-shop</span><strong class="">Laravel · localhost:8000</strong></div><div class="notice ok" role="status"><b>Browser opened</b><div>http://localhost:8000</div></div></article></div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1140,"height":1968}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
 </body>
 </html>

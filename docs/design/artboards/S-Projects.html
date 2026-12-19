@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Projects · states</title>
+<link rel="stylesheet" href="kova.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+
+<div class="wb board" style="height: 2636px; font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+<div class="board-h"><h1>Projects · states</h1><p>Layar pertama. Kartu ringkas di kiri, panel detail di kanan. Status project dari kode: stopped / starting / running / unresponsive (&quot;not answering&quot;) / exited (kode keluar).</p></div>
+<div class="board-g">
+<div class="k-col" style="gap: 0"><div class="cell-l">Normal <span>panel detail terbuka</span></div><dc-import name="App" screen="projects" mode="normal" variant="" overlay="" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Empty <span>belum ada project</span></div><dc-import name="App" screen="projects" mode="empty" variant="" overlay="" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Loading <span>skeleton, aria-busy</span></div><dc-import name="App" screen="projects" mode="loading" variant="" overlay="" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Error <span>config.json tidak terbaca</span></div><dc-import name="App" screen="projects" mode="error" variant="" overlay="" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Project exited <span>banner error + baris terakhir</span></div><dc-import name="App" screen="projects" mode="normal" variant="c-exited" overlay="" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Project not answering <span>proses hidup, port diam</span></div><dc-import name="App" screen="projects" mode="normal" variant="unresponsive" overlay="" hint-size="1200px,760px"></dc-import></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2536,"height":2636}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+.kux .core,.kux .core *{box-sizing:border-box}
+.kux .core{width:1060px;height:640px;background:var(--bg);color:var(--text);font:16px/1.5 var(--sans);display:flex;flex-direction:column;border:1px solid var(--border2);overflow:hidden}
+.kux .core header,.kux .bar,.kux .core footer,.kux .core .line,.kux .core .status,.kux .core .tabs{display:flex;align-items:center;gap:12px}
+.kux .core header{height:67px;padding:0 30px;border-bottom:1px solid var(--border);font-weight:600}
+.kux .core header b{font-size:22px}
+.kux .core header span,.kux .core p,.kux .core .line span,.kux .core .status{color:var(--muted)}
+.kux .core small{color:var(--accent);font:600 15px var(--mono)}
+.kux .core header small{margin-left:auto}
+.kux .core .bar{padding:16px 30px;justify-content:flex-end;background:var(--surface);border-bottom:1px solid var(--border)}
+.kux .core button,.kux .core input,.kux .core select{font:600 15px var(--sans);color:var(--text);background:var(--surface2);padding:10px 15px;border:1px solid var(--border2);border-radius:var(--r8)}
+.kux .core button,.kux .core select{cursor:pointer}
+.kux .core select{margin-left:10px;min-width:185px}
+.kux .core button:hover{background:var(--surface3)}
+.kux .core button.primary{background:var(--accent);color:var(--accent-ink)}
+.kux .core button.primary:hover{background:var(--accent-hover)}
+.kux .core button:disabled{opacity:.45;cursor:default}
+.kux .core :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.kux .core section{display:grid;grid-template-columns:300px 1fr;gap:42px;align-items:center;padding:0 50px;flex:1}
+.kux .core h1{font-size:32px;line-height:1.18;letter-spacing:-1px;margin:14px 0}
+.kux .core h2{font-size:21px;margin:0 0 10px}
+.kux .core h3{font-size:15px;margin:12px 0 0}
+.kux .core .steps{display:flex;gap:4px;margin-top:32px}
+.kux .core i{height:4px;width:18px;background:var(--surface3)}
+.kux .core i.here{background:var(--accent)}
+.kux .core article{background:var(--surface);border:1px solid var(--border2);border-radius:var(--r12);padding:22px 26px;max-height:435px;overflow:auto;box-shadow:0 14px 38px #0003}
+.kux .core .line{justify-content:space-between;border-bottom:1px solid var(--border);padding:9px 0}
+.kux .core strong{font-size:15px;font-weight:550}
+.kux .core .notice{border-left:3px solid currentColor;padding:11px 15px;background:var(--bg);margin:14px 0 0}
+.kux .core .notice div{font-size:15px;color:var(--text)}
+.kux .core .bad{color:var(--red)}
+.kux .core .ok{color:var(--green)}
+.kux .core .warn{color:var(--amber)}
+.kux .core .info{color:var(--accent)}
+.kux .core pre{font:15px/1.65 var(--mono);background:var(--bg);padding:12px;white-space:pre-wrap;user-select:text}
+.kux .core footer{justify-content:flex-end;margin-top:17px}
+.kux .core .tabs{margin-bottom:12px}
+.kux .core input{display:block;width:100%;margin-top:6px;background:var(--bg);font:16px var(--mono)}
+.kux .core label{font-size:15px;color:var(--muted)}
+.kux .core article label{display:block;margin-top:12px}
+.kux .core progress{width:100%;accent-color:var(--accent);margin-top:10px}
+.kux .core .status{padding:9px 30px;justify-content:space-between;font-size:14px;border-top:1px solid var(--border)}
+
+.kux{width:1140px;box-sizing:border-box;padding:40px;background:#111317;color:#e9eaee;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;gap:28px}
+.kux-h{display:flex;flex-direction:column;gap:8px}
+.kux-id{display:flex;align-items:center;gap:14px}
+.kux-n{font:600 15px var(--mono);color:var(--accent);background:#1b1e24;border:1px solid var(--border2);border-radius:6px;padding:4px 10px}
+.kux-t{font-size:30px;font-weight:650;letter-spacing:-.5px}
+.kux-v{margin-left:auto;font-size:13px;color:var(--muted);border:1px solid var(--border2);border-radius:999px;padding:4px 12px}
+.kux-a{margin:0;font-size:16px;line-height:1.5;color:#b9bcc6;max-width:1000px}
+.kux-sub{margin:0;font-size:15px;font-weight:600;color:#b9bcc6}
+.kux-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.kux-cell{display:flex;flex-direction:column;gap:8px}
+.kux-lab{font:600 13px var(--mono);color:var(--muted)}
+.kux .core.kux-mini{width:auto;height:470px;border:0;background:transparent;display:block;overflow:hidden}
+.kux .kux-mini article{max-height:470px;height:470px;box-shadow:none;overflow:hidden}

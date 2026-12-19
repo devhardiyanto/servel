@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Services · states</title>
+<link rel="stylesheet" href="kova.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+
+<div class="wb board" style="height: 2636px; font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+<div class="board-h"><h1>Services · states</h1><p>Profil dipilih lewat dropdown di header (keputusan 17 Nov). Status service dari kode: not_created / stopped / starting / running / stopping / error; RAM per service baru di v3.</p></div>
+<div class="board-g">
+<div class="k-col" style="gap: 0"><div class="cell-l">Normal <span>Connect panel MySQL</span></div><dc-import name="App" screen="services" mode="normal" variant="" overlay="" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Empty <span>profil tanpa service</span></div><dc-import name="App" screen="services" mode="empty" variant="" overlay="" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Loading <span>menanyakan engine</span></div><dc-import name="App" screen="services" mode="loading" variant="" overlay="" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Error <span>engine tidak merespons</span></div><dc-import name="App" screen="services" mode="error" variant="" overlay="" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Port in use <span>service error</span></div><dc-import name="App" screen="services" mode="normal" variant="svc-port" overlay="" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Starting <span>sebagian service starting</span></div><dc-import name="App" screen="services" mode="normal" variant="d-starting" overlay="" hint-size="1200px,760px"></dc-import></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2536,"height":2636}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

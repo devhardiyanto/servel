@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NE3 · States for Profile</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">NE3</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">State Profile: belum ada xhprof, memasang, belum ada rekaman, gagal</span><span class="step-s">Pemasangan memakai PECL downloader yang sama dengan extension lain, jadi pesan errornya juga sama polanya.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="n-st2">
+    <section class="n-stc" aria-label="Empty: xhprof not installed">
+      <div class="n-stl">Profile · first time<span class="k-chip">Empty</span></div>
+      <div class="n-stb"><div class="k-empty" style="padding: 8px">
+        <div class="ico"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13V8M7 13V4M11 13V9M2 13.5h12"></path></svg></div>
+        <h3>Profiling needs the xhprof extension</h3>
+        <p>Kova installs it for PHP 8.4.14 from PECL and only loads it while a recording runs, so normal requests stay as fast as before.</p>
+        <div class="acts"><button class="k-btn pri">Install xhprof</button></div>
+      </div></div>
+    </section>
+    <section class="n-stc" aria-label="Loading: installing xhprof">
+      <div class="n-stl">Profile · installing<span class="k-chip acc">Loading</span></div>
+      <div class="n-stb">
+        <p class="k-row" role="status" style="margin: 0; gap: 8px"><span class="k-spin" style="color: #6fc3ea"></span><b>Downloading xhprof 2.3.10 (PHP 8.4, NTS, x64)</b></p>
+        <div class="k-prog" aria-hidden="true"><span style="width: 55%"></span></div>
+        <div class="k-out">
+          <div class="k-ol"><span class="x">pecl: found php_xhprof-2.3.10-8.4-nts-vs17-x64.zip</span></div>
+          <div class="k-ol"><span class="x">checking SHA-256</span></div>
+        </div>
+        <span class="k-help">Your php.ini is backed up before Kova adds the extension line.</span>
+      </div>
+    </section>
+    <section class="n-stc" aria-label="Empty: no recording yet">
+      <div class="n-stl">Profile · no recordings<span class="k-chip">Empty</span></div>
+      <div class="n-stb"><div class="k-empty" style="padding: 8px">
+        <div class="ico"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5"></circle><circle cx="8" cy="8" r="2"></circle></svg></div>
+        <h3>No requests recorded yet</h3>
+        <p>Record one request, then open the page you want to measure. Recording slows that request down.</p>
+        <div class="acts"><button class="k-btn pri">Record next request</button></div>
+      </div></div>
+    </section>
+    <section class="n-stc" aria-label="Error: install failed">
+      <div class="n-stl">Profile · install failed<span class="k-chip err">Error</span></div>
+      <div class="n-stb">
+        <div class="k-banner err" role="alert"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M6 6l4 4M10 6l-4 4"></path></svg><div class="bx"><span class="bt">No xhprof build for PHP 8.5.0 yet</span><span class="bm">PECL has Windows builds up to PHP 8.4. Nothing was changed in php.ini.</span><div class="k-row" style="margin-top: 6px"><button class="k-btn sm">Use PHP 8.4 for this project</button><button class="k-btn sm quiet">Open PECL page</button></div></div></div>
+        <div class="k-banner warn"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5L14 13H2zM8 7v2.5M8 11.2h.01"></path></svg><div class="bx"><span class="bt">Recording timed out</span><span class="bm">No request matched /invoices* in 5 minutes. Recording is off again.</span></div></div>
+      </div>
+    </section>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Install sekali per versi PHP. Jika build tidak ada, Kova menawarkan versi PHP yang punya build, bukan memasang dari sumber tak jelas.</p><span class="step-next">→ NF1 · Database browser</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

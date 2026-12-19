@@ -4,17 +4,34 @@
 <meta charset="utf-8">
 <title>K-UX04 · Service · Change port</title>
 <link rel="stylesheet" href="kova.css">
-<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="kux.css">
 </head>
 <body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="kux" style="min-height: 1968px">
+<div class="kux-h"><div class="kux-id"><span class="kux-n">K-UX04</span><span class="kux-t">Service · Change port</span><span class="kux-v">v3.39.3 · Angka di layar ini contoh</span></div>
+<p class="kux-a">Aksi: Ganti port Redis. Coba ulang restart tanpa menulis ulang konfigurasi. Skenario: Stop fails, Port busy, Start fails, Save fails, Success. Tampilan utama: Stop fails.</p></div>
 <main class="core">
       <header><svg width="28" height="30" viewBox="0 0 28 30" fill="none" stroke-width="4" stroke-linecap="round"><path d="M5 4V26M6 17L22 4" stroke="currentColor"/><path d="M13 12L23 26" stroke="var(--accent)"/></svg>
         <b>Kova</b><span>/</span>Services<small>v3.39.3</small></header>
-      <div class="bar"><label>Scenario <select aria-label="Scenario"><option value="0" selected>Stop fails</option><option value="1" >Port busy</option><option value="2" >Start fails</option><option value="3" >Save fails</option><option value="4" >Success</option></select></label><button data-do="reset" class="" >Reset</button></div>
+      <div class="bar"><label>Scenario <select aria-label="Scenario"><option value="0" selected="selected">Stop fails</option><option value="1" >Port busy</option><option value="2" >Start fails</option><option value="3" >Save fails</option><option value="4" >Success</option></select></label><button data-do="reset" class="" >Reset</button></div>
       <section><aside><small>K-UX04</small><h1>Service · Change port</h1>
         <p>Save the port, then restart Redis. Each operation has its own result.</p>
         <div class="steps"><i class=""></i><i class=""></i><i class=""></i><i class="here"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></aside>
         <article aria-live="polite"><h2>Change Redis port</h2><div class="line"><span>Last saved port</span><strong class="">6380</strong></div><div class="line"><span>Configuration writes</span><strong class="">1</strong></div><label>Port on this PC<input id="port" inputmode="numeric" value="6380"></label><div class="notice bad" role="status"><b>Port setting saved. Could not restart Redis.</b><div>Stop failed.</div></div><footer><button data-do="retry" class="primary" >Retry restart</button></footer></article></section>
       <div class="status"><span>Local simulation</span><span>Sample data only</span></div></main>
+<p class="kux-sub">Keadaan lain</p><div class="kux-grid"><div class="kux-cell"><span class="kux-lab">Scenario · Port busy</span><div class="core kux-mini"><article><h2>Change Redis port</h2><div class="line"><span>Last saved port</span><strong class="">6380</strong></div><div class="line"><span>Configuration writes</span><strong class="">1</strong></div><label>Port on this PC<input id="port" inputmode="numeric" value="6380"></label><div class="notice bad" role="status"><b>Port setting saved. Could not restart Redis.</b><div>Port is in use.</div></div><footer><button data-do="retry" class="primary" >Retry restart</button></footer></article></div></div><div class="kux-cell"><span class="kux-lab">Scenario · Start fails</span><div class="core kux-mini"><article><h2>Change Redis port</h2><div class="line"><span>Last saved port</span><strong class="">6380</strong></div><div class="line"><span>Configuration writes</span><strong class="">1</strong></div><label>Port on this PC<input id="port" inputmode="numeric" value="6380"></label><div class="notice bad" role="status"><b>Port setting saved. Could not restart Redis.</b><div>Start failed.</div></div><footer><button data-do="retry" class="primary" >Retry restart</button></footer></article></div></div><div class="kux-cell"><span class="kux-lab">Scenario · Save fails</span><div class="core kux-mini"><article><h2>Change Redis port</h2><div class="line"><span>Last saved port</span><strong class="">6380</strong></div><div class="line"><span>Configuration writes</span><strong class="">1</strong></div><label>Port on this PC<input id="port" inputmode="numeric" value="6380"></label><div class="notice bad" role="status"><b>Could not save the port</b><div>Write permission denied.</div></div><footer><button data-do="retry" class="primary" >Retry restart</button></footer></article></div></div><div class="kux-cell"><span class="kux-lab">Scenario · Success</span><div class="core kux-mini"><article><h2>Change Redis port</h2><div class="line"><span>Last saved port</span><strong class="">6380</strong></div><div class="line"><span>Configuration writes</span><strong class="">1</strong></div><div class="notice ok" role="status"><b>Redis is running</b><div>Update REDIS_PORT=6380 in your project.</div></div></article></div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1140,"height":1968}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
 </body>
 </html>

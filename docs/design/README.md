@@ -2,9 +2,33 @@
 
 Salinan statis artboard dari canvas desain Kova, untuk rujukan saat mengerjakan [docs/tasks/](../tasks/README.md). Buka file `.html` di browser; CSS ada di folder yang sama. Tiap artboard punya judul, ringkasan, layar, dan baris **Aksi** yang menjelaskan interaksi. Angka di layar hanya contoh.
 
+## Sinkron dengan canvas
+
+Ekspor terakhir: 19 Desember 2026, seluruh halaman canvas (1 Sitemap, 2 User flows, 3 Screens & states, 4 Components, 6 Kova Editor, 7 Peta alur UI, 8 Kova Database, 9 Kova UX recovery; canvas tidak punya halaman 5). 241 artboard, ditambah 8 file CSS.
+
+| Halaman canvas | Artboard |
+|---|---|
+| 1 · Sitemap | `Main` |
+| 2 · User flows | `FA*` sampai `FH*`, `FI-Port`, `FJ-Services`, `FK-Container`, `FL-Wsl`, `A4-*`, `N-A*` sampai `N-G*` |
+| 3 · Screens & states | `S-*` (prototipe `App` tidak diekspor, lihat di bawah) |
+| 4 · Components | `C-*` |
+| 6 · Kova Editor | `WS-*` |
+| 7 · Peta alur UI | `FM-*`, `SB-*` |
+| 8 · Kova Database | `KD-*` |
+| 9 · Kova UX recovery | `K-UX01` sampai `K-UX16` |
+
+Cara ekspor: file `<ID>.dc.html` dari canvas disimpan sebagai `<ID>.html` tanpa baris `support.js`. Artboard yang menyisipkan artboard lain (`<dc-import>`, misalnya storyboard `SB-*`) disisipi isi artboard itu sebagai satu baris supaya tampil tanpa runtime canvas dan tetap di bawah batas 400 baris.
+
+Batasan ekspor statis:
+
+- `App` (prototipe yang bisa diklik, 1.149 baris) hanya berjalan di runtime canvas, jadi tidak diekspor. Artboard yang memakai `App` (`FA*` sampai `FH*`, `S-*`, sebagian layar di `SB-K*` dan `FI-*` sampai `FL-*`) menampilkan judul, ringkasan, dan baris Aksi, tetapi area layarnya kosong. Lihat layar itu di canvas.
+- `C-Controls` memakai nilai dinamis dari canvas; teks `{{…}}` tampil apa adanya.
+- `KD-C2`, `KD-C8`, `KD-C9`, dan `kdb3.css` di repo **lebih baru** daripada canvas (diubah di v3.39.2: satu form koneksi untuk manual dan env, Edit connection, Add connection from env di C2, dan kelas simulasi `env-*`). File itu tidak ditimpa. Perbarui canvas bila ingin keduanya sama.
+- `K-UX01` sampai `K-UX12` kini mengikuti canvas (tampilan utama plus "Keadaan lain"). `build-core.mjs` membuat versi lama dari `review/core.js`; jangan dijalankan kecuali ingin kembali ke versi itu.
+
 ## Galeri dan simulasi
 
-[Galeri Artboard Review](artboards/index.html) memuat 61 layar. Gunakan pencarian berdasarkan judul atau ID, panah untuk berpindah layar, dan tombol persentase untuk menyesuaikan lebar. Pilih **Artboard** untuk melihat desain asli atau **Simulasi** untuk mencoba interaksi pada lima layar berikut.
+[Galeri Artboard Review](artboards/index.html) memuat 241 layar. Gunakan pencarian berdasarkan judul atau ID, panah untuk berpindah layar, dan tombol persentase untuk menyesuaikan lebar. Pilih **Artboard** untuk melihat desain asli atau **Simulasi** untuk mencoba interaksi pada lima layar berikut.
 
 | No. | ID | Interaksi dengan data contoh |
 |---|---|---|
@@ -39,6 +63,12 @@ File HTML dan CSS di `artboards/` menjadi sumber kedua mode. Saat menambah layar
 | `N-G*` | Template, Open on phone, Sleep idle (v3.42) |
 | `N-A6`, `N-C4` | Keadaan yang masih tersisa (backlog) |
 | `SB-DB`, `SB-KD*`, `FM-2` | Storyboard dan peta alur Kova Database (diperbarui untuk v3.39) |
-| `C-KovaDB`, `C-Tokens` | Komponen dan token desain |
+| `C-KovaDB`, `C-Tokens`, `C-Controls`, `C-Patterns`, `C-A11y`, `C-TrayPlan`, `C-KovaNew`, `C-Editor` | Komponen, token, aksesibilitas, rencana tray, komponen Kova Editor |
+| `Main`, `S-*` | Sitemap dan layar jendela utama |
+| `FA*`–`FH*`, `FI-Port`, `FJ-Services`, `FK-Container`, `FL-Wsl`, `A4-*` | Alur jendela utama: onboarding, add project, gagal start, services, runtimes, logs, update, port, container, WSL |
+| `N-A*`–`N-E*` | Fitur unggulan: dev server, Inspector, Laravel log, Debug, Mail |
+| `WS-*` | Kova Editor: titik masuk, workspace, editor, file, Source Control, extensions |
+| `SB-K*`, `SB-ED*`, `FM-*` | Storyboard dan peta alur Kova serta Kova Editor |
+| `K-UX01`–`K-UX16` | Kova UX recovery (v3.39.3 sampai v3.39.5) |
 
 Bila desain berbeda dengan file tugas, ikuti file tugas.

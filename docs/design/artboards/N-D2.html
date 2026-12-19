@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step ND2 · Artisan form and output</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">ND2</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Form Artisan dari signature, output di panel</span><span class="step-s">Argumen jadi kolom isian, opsi boolean jadi checkbox, opsi bernilai jadi kolom. Pratinjau perintah selalu terlihat sebelum Run.</span></div></div>
+  <div class="step-scr"><div class="k-app">
+    <div class="k-shell">
+      <nav class="k-rail" aria-label="Main">
+        <div class="k-brand"><svg class="k-logo" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>Kova</div>
+        <button class="k-nav on" aria-current="page"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg>Projects<span class="cnt">4</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="2"></ellipse><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"></path></svg>Services<span class="cnt">3</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Runtimes</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5"></path></svg>Logs</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7M12.5 4h1M2.5 8h2M7.5 8h6M2.5 12h8"></path><circle cx="11" cy="4" r="1.5"></circle><circle cx="6" cy="8" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>Settings</button>
+        <div class="k-rail-foot"><span>Kova 3.31 (plan)</span><span>Engine: WSL containers</span></div>
+      </nav>
+      <div class="k-main"><div class="k-stage"><div class="k-screen">
+        <div class="k-head"><h1 class="k-h1">Projects</h1><span class="k-count">4</span></div>
+        <div class="k-body"><div class="k-list">
+          <button class="k-pcard sel" aria-pressed="true"><span class="k-dot running"></span><span class="k-pc-main"><span class="nm">acme-shop</span><span class="pth">C:\Users\dev\code\acme-shop</span></span><span class="k-chip">Laravel</span><span class="port">8801</span><span class="k-st running">Running</span></button>
+          <button class="k-pcard"><span class="k-dot running"></span><span class="k-pc-main"><span class="nm">acme-api</span><span class="pth">C:\Users\dev\code\acme-api</span></span><span class="k-chip">Laravel</span><span class="port">8802</span><span class="k-st running">Running</span></button>
+        </div></div>
+      </div></div></div>
+    </div>
+    <div class="k-status"><span class="it"><span class="k-dot running"></span>WSL containers</span><span class="it">Services 3</span><span class="k-sp"></span><span class="it">Kova 3.31 (plan)</span></div>
+    <aside class="k-drawer" role="dialog" aria-modal="false" aria-labelledby="nd2-t" style="width: 600px">
+      <div class="k-row" style="padding: 16px 16px 8px; gap: 10px"><div class="k-col" style="gap: 2px; flex: 1; min-width: 0"><h2 id="nd2-t" class="k-h2 k-mono" style="font-size: 16px">artisan make:model</h2><span class="k-help">Create a new Eloquent model class · runs in acme-shop</span></div><button class="k-btn sm quiet icon" aria-label="Close"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"></path></svg></button></div>
+      <div style="padding: 8px 16px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid rgba(255,255,255,.08)">
+        <div class="k-field"><label class="k-label" for="nd2-name">name <span class="k-faint">(argument, required)</span></label><input id="nd2-name" class="k-input mono focus" value="Refund"><span class="k-help">The name of the model</span></div>
+        <fieldset style="margin: 0; padding: 0; border: 0">
+          <legend class="k-label" style="padding-bottom: 8px">Options</legend>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px">
+            <label class="k-check"><input type="checkbox" checked><span class="k-mono">-m --migration</span></label>
+            <label class="k-check"><input type="checkbox" checked><span class="k-mono">-f --factory</span></label>
+            <label class="k-check"><input type="checkbox"><span class="k-mono">-s --seed</span></label>
+            <label class="k-check"><input type="checkbox" checked><span class="k-mono">-c --controller</span></label>
+            <label class="k-check"><input type="checkbox"><span class="k-mono">-r --resource</span></label>
+            <label class="k-check"><input type="checkbox"><span class="k-mono">--policy</span></label>
+            <label class="k-check"><input type="checkbox"><span class="k-mono">--pest</span></label>
+            <label class="k-check"><input type="checkbox"><span class="k-mono">--force</span></label>
+          </div>
+        </fieldset>
+        <div class="k-field"><label class="k-label" for="nd2-p">--path <span class="k-faint">(optional value)</span></label><input id="nd2-p" class="k-input mono" placeholder="app/Models"></div>
+        <div class="k-row" style="gap: 8px"><code class="n-cmd" style="flex: 1">php artisan make:model Refund -m -f -c</code><button class="k-btn sm quiet icon" aria-label="Copy command"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="1.5"></rect><path d="M3 10.5V3h7.5"></path></svg></button></div>
+        <div class="k-row"><span class="k-sp"></span><button class="k-btn quiet">Cancel</button><button class="k-btn pri k-fv"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7-4.5z"></path></svg>Run</button></div>
+      </div>
+      <div style="flex: 1; min-height: 0; padding: 10px 16px; display: flex; flex-direction: column; gap: 8px">
+        <div class="k-row"><span class="k-sect">Output</span><span class="k-chip ok">exit 0 · 1.4 s</span><span class="k-sp"></span><button class="k-btn sm quiet">Copy</button></div>
+        <div class="k-out" style="flex: 1">
+          <div class="k-ol cmd"><span class="x">$ php artisan make:model Refund -m -f -c</span></div>
+          <div class="k-ol"><span class="x">INFO  Model [app/Models/Refund.php] created successfully.</span></div>
+          <div class="k-ol"><span class="x">INFO  Factory [database/factories/RefundFactory.php] created successfully.</span></div>
+          <div class="k-ol"><span class="x">INFO  Migration [database/migrations/2026_12_04_112244_create_refunds_table.php] created successfully.</span></div>
+          <div class="k-ol"><span class="x">INFO  Controller [app/Http/Controllers/RefundController.php] created successfully.</span></div>
+        </div>
+        <div class="k-row" style="gap: 6px; flex-wrap: wrap"><span class="k-help">Open in Kova Editor:</span><button class="k-btn sm">Refund.php</button><button class="k-btn sm">create_refunds_table</button><button class="k-btn sm">RefundController.php</button></div>
+      </div>
+    </aside>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Isi name, centang opsi, cek pratinjau, Run. File baru di output bisa langsung dibuka di Kova Editor.</p><span class="step-next">→ ND3 · Route explorer</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

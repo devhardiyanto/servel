@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step A3</title>
+<link rel="stylesheet" href="kova.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">A3</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Runtimes: mise not installed</span><span class="step-s">Fitur baru: install mise satu klik (syarat zero-config).</span></div></div>
+  <div class="step-scr"><dc-import name="App" screen="onboarding" mode="normal" variant="ob-mise" overlay="" hl="installMise" hint-size="1200px,760px"></dc-import></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Klik Install mise (menjalankan winget install jdx.mise tanpa membuka terminal). Alternatif: I&#x27;ll install it myself → tampil perintah + Check again.</p><span class="step-next">→ A4 · installing</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

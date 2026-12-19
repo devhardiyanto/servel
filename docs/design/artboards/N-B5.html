@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NB5 · States for Inspector</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">NB5</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">State Inspector: kosong, filter kosong, memuat, Replay gagal</span><span class="step-s">Kosong menjelaskan cara menangkap request; filter kosong menawarkan menurunkan ambang; error Replay memberi penyebab dan langkah.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="n-st2">
+    <section class="n-stc" aria-label="Empty: no requests yet">
+      <div class="n-stl">Requests · nothing captured<span class="k-chip">Empty</span></div>
+      <div class="n-stb"><div class="k-empty" style="padding: 8px">
+        <div class="ico"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5"></path></svg></div>
+        <h3>No requests from acme-shop yet</h3>
+        <p>Kova records each request while Catch dumps is on. Open a page of the site and it shows up here with its queries, views and timeline.</p>
+        <div class="acts"><button class="k-btn pri">Open localhost:8801</button></div>
+      </div></div>
+    </section>
+    <section class="n-stc" aria-label="Empty: filter has no match">
+      <div class="n-stl">Requests · Only slow<span class="k-chip">Empty</span></div>
+      <div class="n-stb"><div class="k-empty" style="padding: 8px">
+        <div class="ico"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5L14 14"></path></svg></div>
+        <h3>No query took 100 ms or more</h3>
+        <p>All 14 requests stayed under the threshold. Lower it to see the slowest ones anyway.</p>
+        <div class="acts"><button class="k-btn">Set to 50 ms</button><button class="k-btn quiet">Turn off Only slow</button></div>
+      </div></div>
+    </section>
+    <section class="n-stc" aria-label="Loading: waiting for receiver">
+      <div class="n-stl">Requests · starting<span class="k-chip acc">Loading</span></div>
+      <div class="n-stb">
+        <p class="k-row" role="status" style="margin: 0; gap: 8px"><span class="k-spin" style="color: #6fc3ea"></span>Starting the receiver on port 9913 for acme-shop</p>
+        <span class="k-skel" style="height: 40px"></span><span class="k-skel" style="height: 40px"></span><span class="k-skel" style="height: 40px; width: 70%"></span>
+        <span class="k-help">Requests made before this finishes aren't recorded.</span>
+      </div>
+    </section>
+    <section class="n-stc" aria-label="Error: replay failed">
+      <div class="n-stl">Replay · failed<span class="k-chip err">Error</span></div>
+      <div class="n-stb">
+        <div class="k-banner err" role="alert"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M6 6l4 4M10 6l-4 4"></path></svg><div class="bx"><span class="bt">Couldn't replay POST /invoices/42/send</span><span class="bm">Nothing answers on localhost:8801: acme-shop is stopped. Nothing was sent.</span><div class="k-row" style="margin-top: 6px"><button class="k-btn sm pri">Start and replay</button><button class="k-btn sm quiet">Copy as curl</button></div></div></div>
+        <div class="k-banner warn"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5L14 13H2zM8 7v2.5M8 11.2h.01"></path></svg><div class="bx"><span class="bt">Replay answered 419</span><span class="bm">The captured session expired. Log in again in the browser, then replay a newer request.</span></div></div>
+      </div>
+    </section>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Ikuti tombol utama di tiap state. Tidak ada state yang hanya bertuliskan No data.</p><span class="step-next">→ NC1 · Laravel log</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

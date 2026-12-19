@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NA4 · Self-healing restart</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">NA4</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Self-healing: service crash, restart otomatis</span><span class="step-s">Service atau dev server yang mati sendiri dinyalakan lagi otomatis, maksimal 3 kali dalam 5 menit. Setiap restart tercatat di log dan muncul sebagai toast.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="k-app">
+    <div class="k-shell">
+      <nav class="k-rail" aria-label="Main">
+        <div class="k-brand"><svg class="k-logo" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>Kova</div>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg>Projects<span class="cnt">4</span></button>
+        <button class="k-nav on" aria-current="page"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="2"></ellipse><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"></path></svg>Services<span class="cnt">3</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Runtimes</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5"></path></svg>Logs</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7M12.5 4h1M2.5 8h2M7.5 8h6M2.5 12h8"></path><circle cx="11" cy="4" r="1.5"></circle><circle cx="6" cy="8" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>Settings</button>
+        <div class="k-rail-foot"><span>Kova 3.31 (plan)</span><span>Engine: WSL containers</span></div>
+      </nav>
+      <div class="k-main"><div class="k-stage"><div class="k-screen">
+        <div class="k-head"><h1 class="k-h1">Services</h1><span class="k-count">3</span><span class="k-sp"></span><button class="k-btn pri"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg>Add service</button></div>
+        <div class="k-body">
+          <div class="k-list">
+            <div class="k-scard"><button class="sel-btn"><span class="k-dot running"></span><span class="nm">MySQL</span><span class="meta">8.4 · :3306</span><span class="k-st running">Running</span></button></div>
+            <div class="k-scard sel"><button class="sel-btn" aria-pressed="true"><span class="k-dot running"></span><span class="nm">Redis</span><span class="meta">7.4 · :6379 · restarted 1×</span><span class="k-st running">Running</span></button></div>
+            <div class="k-scard"><button class="sel-btn"><span class="k-dot running"></span><span class="nm">Mailpit</span><span class="meta">:8025 · :1025</span><span class="k-st running">Running</span></button></div>
+          </div>
+          <aside class="k-detail" aria-label="Service details">
+            <div class="k-dh">
+              <div class="k-col" style="gap: 2px"><span class="k-dt">Redis</span><span class="k-st running"><span class="k-dot running"></span>Running · restarted by Kova at 10:51:14</span></div>
+              <div class="k-row"><button class="k-btn sm">Stop</button><button class="k-btn sm">Restart</button><span class="k-sp"></span></div>
+            </div>
+            <div class="k-tabs" role="tablist"><button class="k-tab" role="tab" aria-selected="false">Overview</button><button class="k-tab on" role="tab" aria-selected="true">Logs</button></div>
+            <div class="k-dbody">
+              <div class="k-banner warn" role="status"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5L14 13H2zM8 7v2.5M8 11.2h.01"></path></svg><div class="bx"><span class="bt">Redis stopped by itself at 10:51:12</span><span class="bm">Exit code 137, usually out of memory in WSL. Kova restarted it (1 of 3 tries in 5 minutes).</span></div></div>
+              <div class="k-out" style="flex: 1">
+                <div class="k-ol"><span class="t">10:49:02</span><span class="x">Ready to accept connections tcp</span></div>
+                <div class="k-ol err"><span class="t">10:51:12</span><span class="x">container exited with code 137</span></div>
+                <div class="k-ol warn"><span class="t">10:51:12</span><span class="x">[kova] crash detected, restarting automatically (1 of 3 in 5 min)</span></div>
+                <div class="k-ol"><span class="t">10:51:13</span><span class="x">Server initialized</span></div>
+                <div class="k-ol"><span class="t">10:51:14</span><span class="x">Ready to accept connections tcp</span></div>
+                <div class="k-ol warn"><span class="t">10:51:14</span><span class="x">[kova] back up after 2.1 s; projects using Redis were not restarted</span></div>
+              </div>
+              <div class="k-setgrp">
+                <div class="k-setrow"><div class="lbl"><b>Restart after a crash</b><span>Up to 3 times in 5 minutes, then Kova stops trying and tells you.</span></div><button class="k-tog on" role="switch" aria-checked="true" aria-label="Restart after a crash"></button></div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div></div></div>
+    </div>
+    <div class="k-status"><span class="it"><span class="k-dot running"></span>WSL containers</span><span class="it">Services 3</span><span class="k-sp"></span><span class="it">Kova 3.31 (plan)</span></div>
+    <div class="k-toast" role="status" style="right: 460px"><svg class="k-i k-warn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5L14 13H2zM8 7v2.5M8 11.2h.01"></path></svg><span>Redis crashed and was restarted (1 of 3)</span><button class="k-btn sm quiet">View log</button><button class="k-btn sm quiet icon" aria-label="Dismiss"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"></path></svg></button></div>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Tidak perlu apa-apa. Toast memberi tahu ada restart; View log membuka baris [kova] ini. Saklar Restart after a crash ada per service dan per project.</p><span class="step-next">→ NA5 · port bentrok, Health check</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>U9 · config.json tidak terbaca</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 2520px; height: 1240px; box-sizing: border-box; padding: 40px; background: #0e0f12; color: #e9eaee; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 20px">
+  <div style="display: flex; align-items: baseline; gap: 20px">
+    <h2 style="margin: 0; font-size: 34px; font-weight: 700">U9 · config.json tidak terbaca</h2>
+    <span style="font-size: 18px; color: #9da2ad">S-Projects error</span>
+  </div>
+  <p style="margin: 0; font-size: 20px; color: #c3c6cf; max-width: 2200px">Masalah: Pesan error menyambung tanpa tanda baca; judul Projects hilang.</p>
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <figure style="margin: 0; display: flex; flex-direction: column; gap: 10px">
+      <figcaption style="font-size: 20px; font-weight: 600; color: #f08a8a">Sebelum · v3.26.1</figcaption>
+      <img src="/_blob/7bca874bab66227213f48b9b47767732" alt="U9 sebelum perbaikan" style="width: 1200px; height: 800px; border: 1px solid #2c2f37; border-radius: 6px">
+    </figure>
+    <figure style="margin: 0; display: flex; flex-direction: column; gap: 10px">
+      <figcaption style="font-size: 20px; font-weight: 600; color: #7fd49a">Sesudah · preview v3.26.2</figcaption>
+      <img src="/_blob/779b5de7902238d1a78d540192ab180d" alt="U9 sesudah perbaikan" style="width: 1200px; height: 800px; border: 1px solid #2c2f37; border-radius: 6px">
+    </figure>
+  </div>
+  <ul style="margin: 0; padding-left: 24px; font-size: 20px; line-height: 1.55; color: #e9eaee">
+    <li>Pesan: config.json could not be read: … line 14, column 3. Kova did not change the file.</li>
+    <li>Judul Projects tetap tampil di keadaan error dan loading.</li>
+  </ul>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2520,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
