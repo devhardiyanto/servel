@@ -7,6 +7,7 @@ Dokumen ini melengkapi [AGENTS.md](../AGENTS.md). Bila keduanya berbeda, AGENTS.
 - Periksa `main` terbaru, PR terakhir, dan status CI.
 - Periksa versi aplikasi saat ini (5 file versi, lihat AGENTS.md).
 - Baca: AGENTS.md, ROADMAP.md, `docs/tasks/README.md`, file tugas milestone, `docs/design/artboards/`, `docs/testing/test-cases.md`, catatan rilis terakhir.
+- Baca dokumen pengetahuan area yang disentuh: [kova.md](kova.md) (jendela utama), [kova-editor.md](kova-editor.md), [kova-database.md](kova-database.md).
 - Untuk Kova Database, baca juga [kova-database.md](kova-database.md) (kondisi terkini, peta kode, sistem tampilan) dan [checklist artboard](tasks/kova-database-artboard-checklist.md).
 - Pahami arsitektur dan alur bisnis yang ada, lalu audit implementasinya. Catat selisih antara kode, file tugas, dan artboard. Jangan menulis ulang fitur yang sudah ada.
 - Buat branch dari `main` sesuai file tugas.

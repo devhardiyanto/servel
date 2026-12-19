@@ -17,6 +17,8 @@ Kova (dulu Servel) adalah aplikasi desktop **Tauri 2 (Rust) + Vue 3 + TypeScript
 | `docs/testing/test-cases.md` | Test case manual per milestone (TC-xxx) |
 | `docs/design/artboards/` | Ekspor artboard desain (HTML statis, buka di browser). Sumber kebenaran tata letak dan teks UI |
 | `docs/tasks/` | Tugas per versi untuk dikerjakan agent |
+| `docs/kova.md` | Kondisi terkini, fitur, dan peta kode jendela utama Kova |
+| `docs/kova-editor.md` | Kondisi terkini, fitur, dan peta kode Kova Editor |
 | `docs/kova-database.md` | Kondisi terkini, peta kode, dan sistem tampilan Kova Database. Baca sebelum mengerjakan Kova Database |
 | `docs/tasks/kova-database-artboard-checklist.md` | Status 33 artboard Kova Database: dibangun, diaudit, selisih terbuka |
 
