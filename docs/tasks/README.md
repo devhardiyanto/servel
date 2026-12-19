@@ -36,8 +36,9 @@ Setiap versi mengikuti checklist masing-masing, batas 400 baris, pengujian dan d
 | v3.39.10 | Patch: Kova Database, ringkasan, query, history, struktur | [v3.39.10-kova-database-artboard.md](v3.39.10-kova-database-artboard.md) | selesai | v3.39.9 |
 | v3.39.11 | Kova Database: driver SQL Server | [v3.39.11-kova-database-mssql.md](v3.39.11-kova-database-mssql.md) | selesai | v3.39.10 |
 | v3.39.12 | Kova Database: alur koneksi, cari objek, filter cepat | [v3.39.12-kova-database-connections.md](v3.39.12-kova-database-connections.md) | selesai | v3.39.11 |
-| v3.39.13 | Kova Database: angka, export, Open in grid, struktur | [v3.39.13-kova-database-data-query.md](v3.39.13-kova-database-data-query.md) | dikerjakan | v3.39.12 |
+| v3.39.13 | Kova Database: angka, export, Open in grid, struktur | [v3.39.13-kova-database-data-query.md](v3.39.13-kova-database-data-query.md) | selesai | v3.39.12 |
 | - | Checklist artboard Kova Database | [kova-database-artboard-checklist.md](kova-database-artboard-checklist.md) | acuan | - |
+| - | Kondisi dan peta pengetahuan Kova Database | [../kova-database.md](../kova-database.md) | acuan | - |
 | v3.40.0 | BE · Kova Editor: Source Control | [v3.40-BE-source-control.md](v3.40-BE-source-control.md) | menunggu | v3.39.13 |
 | v3.41.0 | BF · Kova Editor: extensions | [v3.41-BF-extensions.md](v3.41-BF-extensions.md) | menunggu | BE |
 | v3.42.0 | BG · Template, Open on phone, Sleep idle | [v3.42-BG-templates-phone-sleep.md](v3.42-BG-templates-phone-sleep.md) | menunggu | BF |

@@ -64,6 +64,8 @@ Rujukan nyata hasil refaktor v3.39.3:
 | `QueryTab.vue` | `useQueryDocument.ts` |
 | `ProjectDatabasePanel.vue` | `useProjectDatabase.ts` |
 
+Kova Database punya pengecualian lokasi: fungsi murni diletakkan langsung di `src/database/<nama>.ts` (mis. `cells.ts`, `gridSource.ts`, `structureKeys.ts`) dengan tes di sebelahnya, dan komponen serta kelas CSS-nya terpisah dari `src/components/ui/`. Peta lengkapnya di [kova-database.md](kova-database.md).
+
 ## 3. Backend: modul Rust per domain
 
 - Satu modul, satu tanggung jawab utama. `mod.rs` sebagai pintu masuk bila sesuai struktur yang ada; API publik lewat re-export eksplisit.

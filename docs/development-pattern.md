@@ -7,6 +7,7 @@ Dokumen ini melengkapi [AGENTS.md](../AGENTS.md). Bila keduanya berbeda, AGENTS.
 - Periksa `main` terbaru, PR terakhir, dan status CI.
 - Periksa versi aplikasi saat ini (5 file versi, lihat AGENTS.md).
 - Baca: AGENTS.md, ROADMAP.md, `docs/tasks/README.md`, file tugas milestone, `docs/design/artboards/`, `docs/testing/test-cases.md`, catatan rilis terakhir.
+- Untuk Kova Database, baca juga [kova-database.md](kova-database.md) (kondisi terkini, peta kode, sistem tampilan) dan [checklist artboard](tasks/kova-database-artboard-checklist.md).
 - Pahami arsitektur dan alur bisnis yang ada, lalu audit implementasinya. Catat selisih antara kode, file tugas, dan artboard. Jangan menulis ulang fitur yang sudah ada.
 - Buat branch dari `main` sesuai file tugas.
 - Susun checklist dan rencana sebelum menulis kode.
@@ -129,6 +130,7 @@ git diff --check
 - Tulis `docs/releases/vX.Y.Z.md` dengan format rilis sebelumnya. Catatan rilis dan test case berbahasa Indonesia.
 - Naikkan versi hanya lewat `scripts/bump-version.sh`, dan hanya untuk versi yang ditugaskan. Kelima file versi harus konsisten.
 - Bila desain berubah, selaraskan artboard di Git dengan implementasi yang disepakati.
+- Setelah pemilik merilis, perbarui status versi itu di `docs/tasks/README.md` dan bagian "Kondisi sekarang" di `docs/kova-database.md` (bila menyangkut Kova Database) di PR berikutnya.
 
 ## 9. Git dan pull request
 
