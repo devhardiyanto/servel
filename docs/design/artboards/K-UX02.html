@@ -4,17 +4,34 @@
 <meta charset="utf-8">
 <title>K-UX02 · Onboarding · Retry</title>
 <link rel="stylesheet" href="kova.css">
-<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="kux.css">
 </head>
 <body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="kux" style="min-height: 1450px">
+<div class="kux-h"><div class="kux-id"><span class="kux-n">K-UX02</span><span class="kux-t">Onboarding · Retry</span><span class="kux-v">v3.39.3 · Angka di layar ini contoh</span></div>
+<p class="kux-a">Aksi: Selesaikan setup. Coba Retry setelah penyimpanan gagal. Skenario: Write denied, Success. Tampilan utama: Write denied.</p></div>
 <main class="core">
       <header><svg width="28" height="30" viewBox="0 0 28 30" fill="none" stroke-width="4" stroke-linecap="round"><path d="M5 4V26M6 17L22 4" stroke="currentColor"/><path d="M13 12L23 26" stroke="var(--accent)"/></svg>
         <b>Kova</b><span>/</span>Setup<small>v3.39.3</small></header>
-      <div class="bar"><label>Scenario <select aria-label="Scenario"><option value="0" selected>Write denied</option><option value="1" >Success</option></select></label><button data-do="reset" class="" >Reset</button></div>
+      <div class="bar"><label>Scenario <select aria-label="Scenario"><option value="0" selected="selected">Write denied</option><option value="1" >Success</option></select></label><button data-do="reset" class="" >Reset</button></div>
       <section><aside><small>K-UX02</small><h1>Onboarding · Retry</h1>
         <p>Finish setup only after your preferences are saved.</p>
         <div class="steps"><i class=""></i><i class="here"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></aside>
         <article aria-live="polite"><h2>First project</h2><div class="line"><span>acme-shop</span><strong class="">Laravel · localhost:8000</strong></div><div class="line"><span>Projects saved</span><strong class="">1</strong></div><div class="notice bad" role="status"><b>Could not save setup</b><div>Write permission denied. Your project is already saved.</div></div><footer><button data-do="retry" class="primary" >Retry</button></footer></article></section>
       <div class="status"><span>Local simulation</span><span>Sample data only</span></div></main>
+<p class="kux-sub">Keadaan lain</p><div class="kux-grid"><div class="kux-cell"><span class="kux-lab">Scenario · Success</span><div class="core kux-mini"><article><h2>First project</h2><div class="line"><span>acme-shop</span><strong class="">Laravel · localhost:8000</strong></div><div class="line"><span>Projects saved</span><strong class="">1</strong></div><div class="notice ok" role="status"><b>Setup saved</b><div>Projects will open the next time you start Kova.</div></div><footer><button data-do="restart" class="primary" >Reopen Kova</button></footer></article></div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1140,"height":1450}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
 </body>
 </html>

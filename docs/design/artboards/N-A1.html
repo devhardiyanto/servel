@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NA1 · Laravel starter kit</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">NA1</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">New project: Laravel dengan starter kit</span><span class="step-s">Di modal New project yang sudah ada, template Laravel kini punya pilihan starter kit: None, React, Vue, Livewire.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="k-app">
+    <div class="k-shell">
+      <nav class="k-rail" aria-label="Main">
+        <div class="k-brand"><svg class="k-logo" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>Kova</div>
+        <button class="k-nav on" aria-current="page"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg>Projects<span class="cnt">3</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="2"></ellipse><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"></path></svg>Services<span class="cnt">3</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Runtimes</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5"></path></svg>Logs</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7M12.5 4h1M2.5 8h2M7.5 8h6M2.5 12h8"></path><circle cx="11" cy="4" r="1.5"></circle><circle cx="6" cy="8" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>Settings</button>
+        <div class="k-rail-foot"><span>Kova 3.31 (plan)</span><span>Engine: WSL containers</span></div>
+      </nav>
+      <div class="k-main"><div class="k-stage"><div class="k-screen">
+        <div class="k-head"><h1 class="k-h1">Projects</h1><span class="k-count">3</span><span class="k-sp"></span><button class="k-btn">New project</button><button class="k-btn pri"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg>Add project</button></div>
+        <div class="k-body"><div class="k-list">
+          <button class="k-pcard"><span class="k-dot running"></span><span class="k-pc-main"><span class="nm">acme-api</span><span class="pth">C:\Users\dev\code\acme-api</span></span><span class="k-chip">Laravel</span><span class="port">8802</span><span class="k-st running">Running</span></button>
+          <button class="k-pcard"><span class="k-dot stopped"></span><span class="k-pc-main"><span class="nm">billing-worker</span><span class="pth">C:\Users\dev\code\billing-worker</span></span><span class="k-chip">Go</span><span class="port">8803</span><span class="k-st">Stopped</span></button>
+          <button class="k-pcard"><span class="k-dot stopped"></span><span class="k-pc-main"><span class="nm">docs-site</span><span class="pth">C:\Users\dev\code\docs-site</span></span><span class="k-chip">Vite</span><span class="port">8804</span><span class="k-st">Stopped</span></button>
+        </div></div>
+      </div></div></div>
+    </div>
+    <div class="k-status"><span class="it"><span class="k-dot running"></span>WSL containers</span><span class="it">Services 3</span><span class="k-sp"></span><span class="it">Kova 3.31 (plan)</span></div>
+    <div class="k-scrim">
+      <div class="k-modal" role="dialog" aria-modal="true" aria-labelledby="na1-t" style="width: 620px">
+        <div class="k-modal-h"><h2 id="na1-t" class="k-h2">New project</h2></div>
+        <div class="k-modal-b">
+          <div class="k-seg" role="radiogroup" aria-label="Template" style="align-self: flex-start"><button class="on" role="radio" aria-checked="true">Laravel</button><button role="radio" aria-checked="false">Vue</button><button role="radio" aria-checked="false">Nuxt</button><button role="radio" aria-checked="false">Go</button><button role="radio" aria-checked="false">Python</button></div>
+          <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px">
+            <legend class="k-label" style="padding: 0 0 8px">Starter kit</legend>
+            <div class="n-rc" role="radiogroup" aria-label="Starter kit">
+              <label class="n-ro"><input type="radio" name="kit"><b>None</b><span>Plain Laravel, Blade views</span></label>
+              <label class="n-ro on k-fv"><input type="radio" name="kit" checked><b>React</b><span>Inertia, TypeScript, auth pages</span></label>
+              <label class="n-ro"><input type="radio" name="kit"><b>Vue</b><span>Inertia, TypeScript, auth pages</span></label>
+              <label class="n-ro"><input type="radio" name="kit"><b>Livewire</b><span>Livewire, Blade, auth pages</span></label>
+            </div>
+            <span class="k-help">Starter kits come from the official Laravel installer, so this step needs internet.</span>
+          </fieldset>
+          <div class="k-grid2">
+            <div class="k-field"><label class="k-label" for="na1-name">Folder name</label><input id="na1-name" class="k-input mono" value="acme-shop"><span class="k-help">Letters, numbers, dots, - and _.</span></div>
+            <div class="k-field"><label class="k-label" for="na1-php">PHP version</label><div class="k-selw"><select id="na1-php" class="k-input"><option>PHP 8.4.14</option></select><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></div></div>
+          </div>
+          <div class="k-row" style="gap: 12px"><div class="k-col" style="gap: 2px; flex: 1; min-width: 0"><span class="k-label">Location</span><span class="k-mono">C:\Users\dev\code</span></div><button class="k-btn sm">Change</button></div>
+          <div class="k-grid2">
+            <div class="k-field"><label class="k-label" for="na1-db">Database</label><div class="k-selw"><select id="na1-db" class="k-input"><option>MySQL</option></select><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></div></div>
+            <div class="k-field"><label class="k-label" for="na1-c">Cache</label><div class="k-selw"><select id="na1-c" class="k-input"><option>Redis</option></select><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></div></div>
+          </div>
+          <div class="k-col" style="gap: 6px"><span class="k-label">Kova runs</span><div class="n-cmd">laravel new acme-shop --react --database=mysql --no-interaction
+npm install
+npm run build</div></div>
+        </div>
+        <div class="k-modal-f"><button class="k-btn quiet">Cancel</button><button class="k-btn pri">Create project</button></div>
+      </div>
+    </div>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Pilih Laravel, pilih starter kit React, isi nama folder, lalu Create project. Pratinjau perintah ikut berubah sesuai kit yang dipilih.</p><span class="step-next">→ NA2 · project dibuat</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

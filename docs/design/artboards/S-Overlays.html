@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Modals, menus, drawer, palette</title>
+<link rel="stylesheet" href="kova.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+
+<div class="wb board" style="height: 3480px; font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+<div class="board-h"><h1>Modals, menus, drawer, palette</h1><p>Semua overlay di atas layar Projects/Runtimes. Fokus terkunci di dalam modal; Esc menutup; fokus kembali ke tombol pemicu. Palet Ctrl K = v3.1.</p></div>
+<div class="board-g">
+<div class="k-col" style="gap: 0"><div class="cell-l">Add project · detecting <span>memuat</span></div><dc-import name="App" screen="projects" mode="normal" variant="b-before" overlay="add-detect" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Add project · result <span>normal</span></div><dc-import name="App" screen="projects" mode="normal" variant="b-before" overlay="add-result" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Add project · port in use <span>error validasi</span></div><dc-import name="App" screen="projects" mode="normal" variant="b-before" overlay="add-port" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Add project · not detected <span>kosong / manual</span></div><dc-import name="App" screen="projects" mode="normal" variant="b-before" overlay="add-unknown" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Menu ⋯ project <span>menu</span></div><dc-import name="App" screen="projects" mode="normal" variant="" overlay="menu" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Dialog · Remove project <span>konfirmasi destruktif, fokus awal di Cancel</span></div><dc-import name="App" screen="projects" mode="normal" variant="b-running" overlay="confirm" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Drawer · Project settings <span>drawer kanan</span></div><dc-import name="App" screen="projects" mode="normal" variant="" overlay="drawer" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Command palette (v3.1) <span>Ctrl K</span></div><dc-import name="App" screen="projects" mode="normal" variant="" overlay="palette" hint-size="1200px,760px"></dc-import></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2536,"height":3480}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

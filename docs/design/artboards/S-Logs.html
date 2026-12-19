@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Logs · states</title>
+<link rel="stylesheet" href="kova.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+
+<div class="wb board" style="height: 1792px; font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+<div class="board-h"><h1>Logs · states</h1><p>Sumber sebagai tab (All, Projects, MySQL, PostgreSQL, Redis, PHP, Node, mise); tab Projects punya chip per project. Filter teks + level di atas, buffer 500 baris per sumber. Warna sumber jadi token (--src-project / --src-service / --src-app).</p></div>
+<div class="board-g">
+<div class="k-col" style="gap: 0"><div class="cell-l">Normal <span>semua sumber</span></div><dc-import name="App" screen="logs" mode="normal" variant="" overlay="" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Empty <span>sumber belum punya output</span></div><dc-import name="App" screen="logs" mode="empty" variant="" overlay="" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Loading <span>skeleton baris</span></div><dc-import name="App" screen="logs" mode="loading" variant="" overlay="" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Project berhenti <span>exit code + Start, output tetap ada</span></div><dc-import name="App" screen="logs" mode="error" variant="" overlay="" hint-size="1200px,760px"></dc-import></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2536,"height":1792}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

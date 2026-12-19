@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step ND5 · States for Artisan, Routes, Queue</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">ND5</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">State: memuat artisan, app gagal boot, antrean kosong, queue sync</span><span class="step-s">Semua fitur grup ini bergantung pada app yang bisa boot. Jika boot gagal, pesan menunjuk ke Laravel log, bukan ke tabel kosong.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="n-st2">
+    <section class="n-stc" aria-label="Loading: reading artisan list">
+      <div class="n-stl">Artisan palette · reading commands<span class="k-chip acc">Loading</span></div>
+      <div class="n-stb">
+        <p class="k-row" role="status" style="margin: 0; gap: 8px"><span class="k-spin" style="color: #6fc3ea"></span>Running php artisan list --format=json in acme-shop</p>
+        <span class="k-skel" style="height: 34px"></span><span class="k-skel" style="height: 34px"></span><span class="k-skel" style="height: 34px; width: 75%"></span>
+        <span class="k-help">First time per project only. Kova reuses the list until composer.lock changes.</span>
+      </div>
+    </section>
+    <section class="n-stc" aria-label="Error: app failed to boot">
+      <div class="n-stl">Routes · app didn't boot<span class="k-chip err">Error</span></div>
+      <div class="n-stb">
+        <div class="k-banner err" role="alert"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M6 6l4 4M10 6l-4 4"></path></svg><div class="bx"><span class="bt">route:list failed with exit code 1</span><span class="bm k-mono" style="font-size: 12px">Class "App\Http\Controllers\RefundController" does not exist</span><span class="bm">routes/web.php line 31 points at a controller that isn't there yet.</span><div class="k-row" style="margin-top: 6px"><button class="k-btn sm">Open routes/web.php:31</button><button class="k-btn sm quiet">Laravel log</button><button class="k-btn sm quiet">Try again</button></div></div></div>
+      </div>
+    </section>
+    <section class="n-stc" aria-label="Empty: no failed jobs">
+      <div class="n-stl">Queue · Failed<span class="k-chip">Empty</span></div>
+      <div class="n-stb"><div class="k-empty" style="padding: 8px">
+        <div class="ico"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"></path></svg></div>
+        <h3>No failed jobs</h3>
+        <p>Jobs that throw after their last try land here with the exception, so you can retry them.</p>
+        <div class="acts"><button class="k-btn">Show pending</button></div>
+      </div></div>
+    </section>
+    <section class="n-stc" aria-label="Empty: sync queue">
+      <div class="n-stl">Queue · sync driver<span class="k-chip warn">Note</span></div>
+      <div class="n-stb">
+        <div class="k-banner warn"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5L14 13H2zM8 7v2.5M8 11.2h.01"></path></svg><div class="bx"><span class="bt">QUEUE_CONNECTION=sync</span><span class="bm">Jobs run inside the request, so nothing waits in a queue and failures show as request errors in Inspector.</span><div class="k-row" style="margin-top: 6px"><button class="k-btn sm">Use Redis in Environment</button><button class="k-btn sm quiet">Keep sync</button></div></div></div>
+        <span class="k-help">Schedule still lists tasks; Run now works with any driver.</span>
+      </div>
+    </section>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Error boot selalu punya tombol ke file dan baris penyebab. Ganti driver antrean dilakukan lewat tab Environment, bukan diam-diam.</p><span class="step-next">→ NE1 · Profile request</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -4,17 +4,34 @@
 <meta charset="utf-8">
 <title>K-UX09 · Auto-restart · Limit</title>
 <link rel="stylesheet" href="kova.css">
-<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="kux.css">
 </head>
 <body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="kux" style="min-height: 1450px">
+<div class="kux-h"><div class="kux-id"><span class="kux-n">K-UX09</span><span class="kux-t">Auto-restart · Limit</span><span class="kux-v">v3.39.4 · Angka di layar ini contoh</span></div>
+<p class="kux-a">Aksi: Lihat error terakhir lalu coba Start again untuk project atau service. Skenario: Project, Service. Tampilan utama: Project.</p></div>
 <main class="core">
       <header><svg width="28" height="30" viewBox="0 0 28 30" fill="none" stroke-width="4" stroke-linecap="round"><path d="M5 4V26M6 17L22 4" stroke="currentColor"/><path d="M13 12L23 26" stroke="var(--accent)"/></svg>
         <b>Kova</b><span>/</span>Services<small>Preview · v3.39.4</small></header>
-      <div class="bar"><label>Scenario <select aria-label="Scenario"><option value="0" selected>Project</option><option value="1" >Service</option></select></label><button data-do="reset" class="" >Reset</button></div>
+      <div class="bar"><label>Scenario <select aria-label="Scenario"><option value="0" selected="selected">Project</option><option value="1" >Service</option></select></label><button data-do="reset" class="" >Reset</button></div>
       <section><aside><small>K-UX09</small><h1>Auto-restart · Limit</h1>
         <p>Check the last error after automatic retries stop.</p>
         <div class="steps"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="here"></i><i class=""></i><i class=""></i><i class=""></i></div></aside>
         <article aria-live="polite"><h2>Automatic restart</h2><div class="line"><span>acme-shop</span><strong class="">Stopped</strong></div><div class="notice bad" role="status"><b>Automatic restart stopped</b><div>3 attempts failed. Last error: port 8000 is busy.</div></div><footer><button data-do="log" class="" >View log</button><button data-do="retry" class="primary" >Start again</button></footer></article></section>
       <div class="status"><span>Local simulation</span><span>Sample data only</span></div></main>
+<p class="kux-sub">Keadaan lain</p><div class="kux-grid"><div class="kux-cell"><span class="kux-lab">Scenario · Service</span><div class="core kux-mini"><article><h2>Automatic restart</h2><div class="line"><span>Redis</span><strong class="">Stopped</strong></div><div class="notice bad" role="status"><b>Automatic restart stopped</b><div>3 attempts failed. Last error: port 6379 is busy.</div></div><footer><button data-do="log" class="" >View log</button><button data-do="retry" class="primary" >Start again</button></footer></article></div></div><div class="kux-cell"><span class="kux-lab">Scenario · Start again · pulih</span><div class="core kux-mini"><article><h2>Automatic restart</h2><div class="line"><span>acme-shop</span><strong class="">Running</strong></div><div class="notice ok" role="status"><b>Started manually</b><div>The automatic restart counter has reset.</div></div></article></div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1140,"height":1450}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
 </body>
 </html>

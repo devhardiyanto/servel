@@ -4,18 +4,36 @@
 <meta charset="utf-8">
 <title>K-UX12 · Laravel · Large logs</title>
 <link rel="stylesheet" href="kova.css">
-<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="kux.css">
 </head>
 <body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="kux" style="min-height: 1968px">
+<div class="kux-h"><div class="kux-id"><span class="kux-n">K-UX12</span><span class="kux-t">Laravel · Large logs</span><span class="kux-v">v3.39.4 · Angka di layar ini contoh</span></div>
+<p class="kux-a">Aksi: Pilih tanggal, periksa batas baca, atau coba pemulihan log. Skenario: Large file, Empty, Unreadable, Link denied. Tampilan utama: Large file.</p></div>
 <main class="core">
       <header><svg width="28" height="30" viewBox="0 0 28 30" fill="none" stroke-width="4" stroke-linecap="round"><path d="M5 4V26M6 17L22 4" stroke="currentColor"/><path d="M13 12L23 26" stroke="var(--accent)"/></svg>
         <b>Kova</b><span>/</span>Logs<small>Preview · v3.39.4</small></header>
-      <div class="bar"><label>Scenario <select aria-label="Scenario"><option value="0" selected>Large file</option><option value="1" >Empty</option><option value="2" >Unreadable</option><option value="3" >Link denied</option></select></label><button data-do="reset" class="" >Reset</button></div>
+      <div class="bar"><label>Scenario <select aria-label="Scenario"><option value="0" selected="selected">Large file</option><option value="1" >Empty</option><option value="2" >Unreadable</option><option value="3" >Link denied</option></select></label><button data-do="reset" class="" >Reset</button></div>
       <section><aside><small>K-UX12</small><h1>Laravel · Large logs</h1>
         <p>Review recent entries and switch between daily log files.</p>
         <div class="steps"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="here"></i></div></aside>
         <article aria-live="polite"><h2>Laravel log</h2><div class="tabs"><button data-do="today" class="primary" >Today</button><button data-do="older" class="" >Older days</button></div><div class="line"><span>storage/logs</span><strong class="">laravel-2026-12-14.log</strong></div><div class="line"><span>Lines read</span><strong class="">Latest 5,000 · 18 MB file</strong></div><pre>09:41:08   INFO     Request received
 09:41:09   ERROR    Database connection lost</pre><footer><button data-do="editor" class="primary" >Open in Kova Editor</button></footer></article></section>
       <div class="status"><span>Local simulation</span><span>Sample data only</span></div></main>
+<p class="kux-sub">Keadaan lain</p><div class="kux-grid"><div class="kux-cell"><span class="kux-lab">Scenario · Older days</span><div class="core kux-mini"><article><h2>Laravel log</h2><div class="tabs"><button data-do="today" class="" >Today</button><button data-do="older" class="primary" >Older days</button></div><div class="line"><span>storage/logs</span><strong class="">laravel-2026-12-13.log</strong></div><div class="line"><span>Lines read</span><strong class="">122 of 122</strong></div><pre>09:41:08   INFO     Request received
+09:41:09   ERROR    Database connection lost</pre><footer><button data-do="editor" class="primary" >Open in Kova Editor</button></footer></article></div></div><div class="kux-cell"><span class="kux-lab">Scenario · Empty</span><div class="core kux-mini"><article><h2>Laravel log</h2><div class="tabs"><button data-do="today" class="primary" >Today</button><button data-do="older" class="" >Older days</button></div><div class="line"><span>storage/logs</span><strong class="">laravel-2026-12-14.log</strong></div><div class="notice info" role="status"><b>No log entries yet</b><div>Waiting for the first entry.</div></div><footer><button data-do="folder" class="" >Open storage/logs</button></footer></article></div></div><div class="kux-cell"><span class="kux-lab">Scenario · Unreadable</span><div class="core kux-mini"><article><h2>Laravel log</h2><div class="tabs"><button data-do="today" class="primary" >Today</button><button data-do="older" class="" >Older days</button></div><div class="line"><span>storage/logs</span><strong class="">laravel-2026-12-14.log</strong></div><div class="notice bad" role="status"><b>Unable to read log</b><div>Permission denied.</div></div><footer><button data-do="retry" class="primary" >Retry</button></footer></article></div></div><div class="kux-cell"><span class="kux-lab">Scenario · Link denied</span><div class="core kux-mini"><article><h2>Laravel log</h2><div class="tabs"><button data-do="today" class="primary" >Today</button><button data-do="older" class="" >Older days</button></div><div class="line"><span>storage/logs</span><strong class="">laravel-2026-12-14.log</strong></div><div class="notice bad" role="status"><b>Link rejected</b><div>The file is outside the project.</div></div><footer><button data-do="copy" class="" >Copy path</button></footer></article></div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1140,"height":1968}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
 </body>
 </html>

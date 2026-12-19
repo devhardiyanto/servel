@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>U1 · Change port, Add service, Add tool</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 2520px; height: 1240px; box-sizing: border-box; padding: 40px; background: #0e0f12; color: #e9eaee; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 20px">
+  <div style="display: flex; align-items: baseline; gap: 20px">
+    <h2 style="margin: 0; font-size: 34px; font-weight: 700">U1 · Change port, Add service, Add tool</h2>
+    <span style="font-size: 18px; color: #9da2ad">R-32, R-39 · S-Overlays</span>
+  </div>
+  <p style="margin: 0; font-size: 20px; color: #c3c6cf; max-width: 2200px">Masalah: Modal tidak mengambil fokus: Esc tidak menutup dialog, ketikan tidak masuk ke kolom, Tab berjalan di halaman belakang.</p>
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <figure style="margin: 0; display: flex; flex-direction: column; gap: 10px">
+      <figcaption style="font-size: 20px; font-weight: 600; color: #f08a8a">Sebelum · v3.26.1</figcaption>
+      <img src="/_blob/c38f5f18f4a5e27a99d816036c150b5b" alt="U1 sebelum perbaikan" style="width: 1200px; height: 800px; border: 1px solid #2c2f37; border-radius: 6px">
+    </figure>
+    <figure style="margin: 0; display: flex; flex-direction: column; gap: 10px">
+      <figcaption style="font-size: 20px; font-weight: 600; color: #7fd49a">Sesudah · preview v3.26.2</figcaption>
+      <img src="/_blob/7b878085d2b00e5de42bb0919e0ba574" alt="U1 sesudah perbaikan" style="width: 1200px; height: 800px; border: 1px solid #2c2f37; border-radius: 6px">
+    </figure>
+  </div>
+  <ul style="margin: 0; padding-left: 24px; font-size: 20px; line-height: 1.55; color: #e9eaee">
+    <li>Fokus langsung di kolom Port on this PC; isinya terpilih, jadi mengetik 3307 menimpa 3306.</li>
+    <li>Esc menutup dialog (sebelumnya dialog tetap terbuka).</li>
+    <li>Berlaku sama untuk Add service dan Add tool.</li>
+  </ul>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2520,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

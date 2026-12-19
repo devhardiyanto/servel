@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NB4 · Replay confirm</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">NB4</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Replay POST: konfirmasi dulu</span><span class="step-s">GET langsung dikirim ulang. Selain GET (POST, PUT, PATCH, DELETE) Kova menjelaskan efek sampingnya dan menunggu konfirmasi. Fokus awal ada di Cancel.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="k-app">
+    <div class="k-shell">
+      <nav class="k-rail" aria-label="Main">
+        <div class="k-brand"><svg class="k-logo" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>Kova</div>
+        <button class="k-nav on" aria-current="page"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg>Projects<span class="cnt">4</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="2"></ellipse><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"></path></svg>Services<span class="cnt">3</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Runtimes</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5"></path></svg>Logs</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7M12.5 4h1M2.5 8h2M7.5 8h6M2.5 12h8"></path><circle cx="11" cy="4" r="1.5"></circle><circle cx="6" cy="8" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>Settings</button>
+        <div class="k-rail-foot"><span>Kova 3.31 (plan)</span><span>Engine: WSL containers</span></div>
+      </nav>
+      <div class="k-main"><div class="k-stage"><div class="k-screen">
+        <div class="k-head"><h1 class="k-h1">Projects</h1><span class="k-count">4</span><span class="k-sp"></span><button class="k-btn pri"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg>Add project</button></div>
+        <div class="k-body">
+          <div class="n-plist">
+            <button class="n-pmini sel" aria-pressed="true"><span class="k-dot running"></span>acme-shop<span class="pt">8801</span></button>
+            <button class="n-pmini"><span class="k-dot running"></span>acme-api<span class="pt">8802</span></button>
+            <button class="n-pmini"><span class="k-dot stopped"></span>billing-worker<span class="pt">8803</span></button>
+            <button class="n-pmini"><span class="k-dot stopped"></span>docs-site<span class="pt">8804</span></button>
+          </div>
+          <aside class="k-detail" aria-label="Project details" style="width: auto; flex: 1; min-width: 0">
+            <div class="k-dh" style="padding-bottom: 8px"><div class="k-row"><span class="k-dt">acme-shop</span><span class="k-st running"><span class="k-dot running"></span>Running</span></div></div>
+            <div class="k-tabs" role="tablist"><button class="k-tab" role="tab" aria-selected="false">Overview</button><button class="k-tab" role="tab" aria-selected="false">Environment</button><button class="k-tab" role="tab" aria-selected="false">Logs</button><button class="k-tab on" role="tab" aria-selected="true">Dumps <span class="k-badge">14</span></button><button class="k-tab" role="tab" aria-selected="false">Mail</button></div>
+            <div class="k-row" style="padding: 12px 16px; gap: 10px"><span class="n-meth post">POST</span><span class="k-mono" style="font-size: 13px">/invoices/42/send</span><span class="k-chip">302</span><span class="k-sp"></span><button class="k-btn sm">Copy as curl</button><button class="k-btn sm pri">Replay</button></div>
+            <div style="padding: 0 16px; display: flex; flex-direction: column; gap: 8px"><span class="k-label">Copied to clipboard</span><div class="n-cmd">curl -X POST 'http://localhost:8801/invoices/42/send' \
+  -H 'Accept: text/html' -H 'Content-Type: application/x-www-form-urlencoded' \
+  -b 'acme_shop_session=…; XSRF-TOKEN=…' \
+  --data-urlencode '_token=…' --data-urlencode 'note=Second reminder'</div></div>
+          </aside>
+        </div>
+      </div></div></div>
+    </div>
+    <div class="k-status"><span class="it"><span class="k-dot running"></span>WSL containers</span><span class="it">Services 3</span><span class="k-sp"></span><span class="it">Kova 3.31 (plan)</span></div>
+    <div class="k-scrim">
+      <div class="k-modal sm" role="alertdialog" aria-modal="true" aria-labelledby="nb4-t" aria-describedby="nb4-d" style="width: 480px">
+        <div class="k-modal-h"><h2 id="nb4-t" class="k-h2">Replay POST /invoices/42/send?</h2></div>
+        <div class="k-modal-b">
+          <p id="nb4-d" style="margin: 0; color: #a2a6b2">This runs the action again on acme-shop. It can send the invoice email a second time (to Mailpit) and write to the database again.</p>
+          <dl class="k-kv" style="margin: 0">
+            <dt>Method</dt><dd class="k-mono">POST</dd>
+            <dt>Body</dt><dd class="k-mono">_token, note</dd>
+            <dt>Headers</dt><dd class="k-mono">9, same as captured</dd>
+            <dt>Cookies</dt><dd class="k-mono">acme_shop_session, XSRF-TOKEN</dd>
+          </dl>
+          <div class="k-banner info"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M8 7.5v3.5M8 5.2h.01"></path></svg><div class="bx"><span class="bm">If the session has expired, Laravel answers 419. The replay then shows up in Requests like any other.</span></div></div>
+        </div>
+        <div class="k-modal-f"><button class="k-btn k-fv">Cancel</button><button class="k-btn pri">Replay POST</button></div>
+      </div>
+    </div>
+    <div class="k-toast" role="status" style="z-index: 61"><svg class="k-i k-ok" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"></path></svg><span>curl command copied</span></div>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Baca ringkasan lalu pilih Replay POST, atau Esc/Cancel untuk batal. Hasil replay muncul sebagai baris baru di Requests, ditandai replay.</p><span class="step-next">→ NB5 · kosong, memuat, error</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

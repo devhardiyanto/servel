@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kova patterns</title>
+<link rel="stylesheet" href="kova.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb spec" style="width: 1440px; height: 2400px; font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="k-col" style="gap: 6px"><h1>Patterns</h1><p>Komponen gabungan. Semua contoh memakai class yang sama dengan layar di halaman 2–3.</p></div>
+
+  <div class="k-row" style="gap: 32px; align-items: flex-start">
+    <div class="k-col" style="gap: 12px; width: 680px"><h2>Card project · .k-pcard</h2>
+      <div class="spec-box">
+        <button class="k-pcard"><span class="k-dot running"></span><span class="k-pc-main"><span class="nm">acme-api</span><span class="pth">C:\Users\dev\code\acme\acme-api</span></span><span class="k-chip" style="color: #e9eaee; border-color: #FF2D2073; background: #FF2D201f"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" style="flex: none"><path d="M23.642 5.43a.364.364 0 01.014.1v5.149c0 .135-.073.26-.189.326l-4.323 2.49v4.934a.378.378 0 01-.188.326L9.93 23.949a.316.316 0 01-.066.027c-.008.002-.016.008-.024.01a.348.348 0 01-.192 0c-.011-.002-.02-.008-.03-.012-.02-.008-.042-.014-.062-.025L.533 18.755a.376.376 0 01-.189-.326V2.974c0-.033.005-.066.014-.098.003-.012.01-.02.014-.032a.369.369 0 01.023-.058c.004-.013.015-.022.023-.033l.033-.045c.012-.01.025-.018.037-.027.014-.012.027-.024.041-.034H.53L5.043.05a.375.375 0 01.375 0L9.93 2.647h.002c.015.01.027.021.04.033l.038.027c.013.014.02.03.033.045.008.011.02.021.025.033.01.02.017.038.024.058.003.011.01.021.013.032.01.031.014.064.014.098v9.652l3.76-2.164V5.527c0-.033.004-.066.013-.098.003-.01.01-.02.013-.032a.487.487 0 01.024-.059c.007-.012.018-.02.025-.033.012-.015.021-.03.033-.043.012-.012.025-.02.037-.028.014-.01.026-.023.041-.032h.001l4.513-2.598a.375.375 0 01.375 0l4.513 2.598c.016.01.027.021.042.031.012.01.025.018.036.028.013.014.022.03.034.044.008.012.019.021.024.033.011.02.018.04.024.06.006.01.012.021.015.032zm-.74 5.032V6.179l-1.578.908-2.182 1.256v4.283zm-4.51 7.75v-4.287l-2.147 1.225-6.126 3.498v4.325zM1.093 3.624v14.588l8.273 4.761v-4.325l-4.322-2.445-.002-.003H5.04c-.014-.01-.025-.021-.04-.031-.011-.01-.024-.018-.035-.027l-.001-.002c-.013-.012-.021-.025-.031-.04-.01-.011-.021-.022-.028-.036h-.002c-.008-.014-.013-.031-.02-.047-.006-.016-.014-.027-.018-.043a.49.49 0 01-.008-.057c-.002-.014-.006-.027-.006-.041V5.789l-2.18-1.257zM5.23.81L1.47 2.974l3.76 2.164 3.758-2.164zm1.956 13.505l2.182-1.256V3.624l-1.58.91-2.182 1.255v9.435zm11.581-10.95l-3.76 2.163 3.76 2.163 3.759-2.164zm-.376 4.978L16.21 7.087 14.63 6.18v4.283l2.182 1.256 1.58.908zm-8.65 9.654l5.514-3.148 2.756-1.572-3.757-2.163-4.323 2.489-3.941 2.27z" fill="#FF2D20"></path></svg>Laravel</span><span class="port">:8801</span><span class="k-st running">running</span></button>
+        <button class="k-pcard sel"><span class="k-dot starting"></span><span class="k-pc-main"><span class="nm">shop-web</span><span class="pth">C:\Users\dev\code\shop\shop-web</span></span><span class="k-chip" style="color: #e9eaee; border-color: #00DC8273; background: #00DC821f"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" style="flex: none"><path d="M13.4642 19.8295h8.9218c.2834 0 .5618-.0723.8072-.2098a1.5899 1.5899 0 0 0 .5908-.5732 1.5293 1.5293 0 0 0 .216-.783 1.529 1.529 0 0 0-.2167-.7828L17.7916 7.4142a1.5904 1.5904 0 0 0-.5907-.573 1.6524 1.6524 0 0 0-.807-.2099c-.2833 0-.5616.0724-.807.2098a1.5904 1.5904 0 0 0-.5907.5731L13.4642 9.99l-2.9954-5.0366a1.5913 1.5913 0 0 0-.591-.573 1.6533 1.6533 0 0 0-.8071-.2098c-.2834 0-.5617.0723-.8072.2097a1.5913 1.5913 0 0 0-.591.573L.2168 17.4808A1.5292 1.5292 0 0 0 0 18.2635c-.0001.2749.0744.545.216.783a1.59 1.59 0 0 0 .5908.5732c.2454.1375.5238.2098.8072.2098h5.6003c2.219 0 3.8554-.9454 4.9813-2.7899l2.7337-4.5922L16.3935 9.99l4.3944 7.382h-5.8586ZM7.123 17.3694l-3.9083-.0009 5.8586-9.8421 2.9232 4.921-1.9572 3.2892c-.7478 1.1967-1.5972 1.6328-2.9163 1.6328z" fill="#00DC82"></path></svg>Nuxt</span><span class="port">:3001</span><span class="k-st starting">starting</span></button>
+        <button class="k-pcard k-fv"><span class="k-dot exited"></span><span class="k-pc-main"><span class="nm">billing-worker</span><span class="pth">C:\Users\dev\code\acme\billing-worker</span></span><span class="k-chip" style="color: #e9eaee; border-color: #00ADD873; background: #00ADD81f"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" style="flex: none"><path d="M1.811 10.231c-.047 0-.058-.023-.035-.059l.246-.315c.023-.035.081-.058.128-.058h4.172c.046 0 .058.035.035.07l-.199.303c-.023.036-.082.07-.117.07zM.047 11.306c-.047 0-.059-.023-.035-.058l.245-.316c.023-.035.082-.058.129-.058h5.328c.047 0 .07.035.058.07l-.093.28c-.012.047-.058.07-.105.07zm2.828 1.075c-.047 0-.059-.035-.035-.07l.163-.292c.023-.035.07-.07.117-.07h2.337c.047 0 .07.035.07.082l-.023.28c0 .047-.047.082-.082.082zm12.129-2.36c-.736.187-1.239.327-1.963.514-.176.046-.187.058-.34-.117-.174-.199-.303-.327-.548-.444-.737-.362-1.45-.257-2.115.175-.795.514-1.204 1.274-1.192 2.22.011.935.654 1.706 1.577 1.835.795.105 1.46-.175 1.987-.77.105-.13.198-.27.315-.434H10.47c-.245 0-.304-.152-.222-.35.152-.362.432-.97.596-1.274a.315.315 0 01.292-.187h4.253c-.023.316-.023.631-.07.947a4.983 4.983 0 01-.958 2.29c-.841 1.11-1.94 1.8-3.33 1.986-1.145.152-2.209-.07-3.143-.77-.865-.655-1.356-1.52-1.484-2.595-.152-1.274.222-2.419.993-3.424.83-1.086 1.928-1.776 3.272-2.02 1.098-.2 2.15-.07 3.096.571.62.41 1.063.97 1.356 1.648.07.105.023.164-.117.2m3.868 6.461c-1.064-.024-2.034-.328-2.852-1.029a3.665 3.665 0 01-1.262-2.255c-.21-1.32.152-2.489.947-3.529.853-1.122 1.881-1.706 3.272-1.95 1.192-.21 2.314-.095 3.33.595.923.63 1.496 1.484 1.648 2.605.198 1.578-.257 2.863-1.344 3.962-.771.783-1.718 1.273-2.805 1.495-.315.06-.63.07-.934.106zm2.78-4.72c-.011-.153-.011-.27-.034-.387-.21-1.157-1.274-1.81-2.384-1.554-1.087.245-1.788.935-2.045 2.033-.21.912.234 1.835 1.075 2.21.643.28 1.285.244 1.905-.07.923-.48 1.425-1.228 1.484-2.233z" fill="#00ADD8"></path></svg>Go</span><span class="port">:8080</span><span class="k-st exited">exited (1)</span></button>
+        <span class="spec-cap">default · selected (border accent) · focus-visible. Seluruh kartu = satu tombol; aksi ada di panel detail. v3.15: chip framework = logo resmi (simple-icons, CC0) + warna brand (border 45%, latar 12%, teks tetap putih); brand gelap diterangkan sampai kontras ≥ 3:1. Pegangan ⋮⋮ di kiri untuk drag; klik kartu terpilih lagi = tutup detail.</span>
+      </div>
+    </div>
+    <div class="k-col" style="gap: 12px; flex: 1"><h2>Card service · .k-scard</h2>
+      <div class="spec-box">
+        <div class="k-scard sel"><button class="sel-btn"><span class="k-dot running"></span><span class="nm">MySQL 8.0</span><span class="meta">:3306 · 412 MB</span><span class="k-st running">running</span></button><button class="k-btn sm">Stop</button></div>
+        <div class="k-scard"><button class="sel-btn"><span class="k-dot stopped"></span><span class="nm">PostgreSQL 16</span><span class="meta">:5432</span><span class="k-st">stopped</span></button><button class="k-btn sm">Start</button></div>
+        <div class="k-scard"><button class="sel-btn"><span class="k-dot exited"></span><span class="nm">MySQL 8.0</span><span class="meta">:3306</span><span class="k-st exited">error</span></button><button class="k-btn sm">Start</button></div>
+        <span class="spec-cap">Dua target: pilih (buka panel) dan aksi cepat Start/Stop.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="k-col" style="gap: 12px"><h2>Banner · info / warn / error / success</h2>
+    <div class="k-grid2" style="gap: 16px">
+      <div class="k-banner info"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10"></path></svg><div class="bx"><span class="bt">Kova 3.0.1 is available</span><span class="bm">You have 3.0.0.</span></div><div class="ba"><button class="k-btn sm pri">Update</button></div></div>
+      <div class="k-banner warn"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5L14 13H2zM8 7v2.5M8 11.2h.01"></path></svg><div class="bx"><span class="bt">Running, but nothing answers on :3001</span><span class="bm">Add {port} to the command.</span></div><div class="ba"><button class="k-btn sm">Edit command</button></div></div>
+      <div class="k-banner err"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M6 6l4 4M10 6l-4 4"></path></svg><div class="bx"><span class="bt">Stopped with exit code 1</span><code class="k-mono" style="color: #f19a9a">panic: DATABASE_URL is not set</code></div><div class="ba"><button class="k-btn sm">View log</button></div></div>
+      <div class="k-banner ok"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"></path></svg><div class="bx"><span class="bt">Kova 3.0.1 is ready</span><span class="bm">Restart to finish.</span></div><div class="ba"><button class="k-btn sm pri">Restart now</button></div></div>
+    </div>
+    <span class="spec-cap">Ikon + judul + pesan + maksimal 2 aksi. Error memakai role="alert"; lainnya role="status". Warna tidak pernah satu-satunya penanda (ikon berbeda).</span>
+  </div>
+
+  <div class="k-row" style="gap: 32px; align-items: flex-start">
+    <div class="k-col" style="gap: 12px; width: 460px"><h2>Toast · .k-toast</h2>
+      <div class="spec-box">
+        <div class="k-toast static" role="status"><svg class="k-i k-ok" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"></path></svg><span style="flex: 1">Copied .env for Laravel (6 lines)</span><button class="k-btn sm quiet icon" aria-label="Dismiss"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"></path></svg></button></div>
+        <div class="k-toast static" role="status"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true" style="color: #6fc3ea"><circle cx="8" cy="8" r="6"></circle><path d="M8 7.5v3.5M8 5.2h.01"></path></svg><span style="flex: 1">acme-api now uses PHP 8.4.14. Restart it to apply.</span><button class="k-btn sm">Restart</button></div>
+        <span class="spec-cap">Kanan bawah, di atas status bar. Hilang sendiri 5 dtk (tidak saat hover/fokus); toast dengan aksi tetap sampai ditutup. Error tidak pakai toast → banner.</span>
+      </div>
+    </div>
+    <div class="k-col" style="gap: 12px; width: 300px"><h2>Menu ⋯ · .k-menu</h2>
+      <div class="k-menu static" role="menu" aria-label="Project actions">
+        <button class="k-mi" role="menuitem">Open folder</button>
+        <button class="k-mi" role="menuitem">Terminal here</button>
+        <button class="k-mi on" role="menuitem">Open in VS Code</button>
+        <button class="k-mi" role="menuitem">Copy URL<span class="kbd">:8801</span></button>
+        <div class="k-sep"></div>
+        <button class="k-mi" role="menuitem">Project settings…</button>
+        <div class="k-sep"></div>
+        <button class="k-mi danger" role="menuitem">Remove project…</button>
+      </div>
+      <span class="spec-cap">"…" = membuka dialog. Item destruktif selalu terakhir, merah.</span>
+    </div>
+    <div class="k-col" style="gap: 12px; flex: 1"><h2>Nav rail item · .k-nav</h2>
+      <div class="spec-box" style="width: 220px">
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Runtimes</button>
+        <button class="k-nav" style="background: #1c1f25; color: #e9eaee"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7M12.5 4h1M2.5 8h2M7.5 8h6M2.5 12h8"></path></svg>Settings</button>
+        <button class="k-nav on" aria-current="page"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg>Projects<span class="cnt">3</span></button>
+        <button class="k-nav k-fv"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="2"></ellipse><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4"></path></svg>Services<span class="cnt">4/8</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5"></path></svg>Logs<span class="cnt err">4</span></button>
+        <span class="spec-cap">default · hover · active · focus · dengan angka error</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="k-row" style="gap: 32px; align-items: flex-start">
+    <div class="k-col" style="gap: 12px; width: 580px"><h2>Modal / Dialog · .k-modal</h2>
+      <div style="position: relative; height: 300px; border-radius: 12px; overflow: hidden; background: #15171b">
+        <div class="k-scrim">
+          <div class="k-modal sm" role="alertdialog" aria-modal="true" aria-labelledby="pm-t">
+            <div class="k-modal-h"><h2 class="k-h2" id="pm-t">Remove PHP 7.4.33?</h2></div>
+            <div class="k-modal-b"><p class="k-muted" style="margin: 0">No project uses it. mise deletes this version; php.ini backups for it are deleted too.</p></div>
+            <div class="k-modal-f"><button class="k-btn k-fv">Cancel</button><button class="k-btn danger solid">Remove version</button></div>
+          </div>
+        </div>
+      </div>
+      <span class="spec-cap">Judul = pertanyaan dengan objek spesifik; tombol = kata kerja + objek. Fokus awal di Cancel untuk aksi destruktif; Esc = Cancel.</span>
+    </div>
+    <div class="k-col" style="gap: 12px; flex: 1"><h2>Drawer · .k-drawer</h2>
+      <div style="position: relative; height: 300px; border-radius: 12px; overflow: hidden; background: #15171b">
+        <div class="k-drawer" style="bottom: 0; width: 360px" role="dialog" aria-label="Project settings">
+          <div class="k-row" style="padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,.08)"><b style="flex: 1; font-size: 17px">Project settings</b><button class="k-btn sm quiet icon" aria-label="Close"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"></path></svg></button></div>
+          <div class="k-col" style="padding: 16px; gap: 12px"><div class="k-field"><label class="k-label" for="pd-c">Command</label><input id="pd-c" class="k-input mono" value="air"></div><div class="k-field"><label class="k-label" for="pd-p">Port</label><input id="pd-p" class="k-input mono" value="8080" style="width: 120px"></div></div>
+        </div>
+      </div>
+      <span class="spec-cap">Untuk edit yang lebih panjang tanpa meninggalkan konteks daftar. 440px, dari kanan, motion --base.</span>
+    </div>
+  </div>
+
+  <div class="k-row" style="gap: 32px; align-items: flex-start">
+    <div class="k-col" style="gap: 12px; width: 720px"><h2>Log line · .k-ll</h2>
+      <div class="spec-box" style="padding: 8px 0">
+        <div class="k-row" style="gap: 6px; padding: 0 16px 8px" role="group" aria-label="Processes in billing-worker"><span class="k-chip acc">All</span><span class="k-chip">server</span><span class="k-chip">queue</span><span class="k-chip">vite<span style="color: #f19a9a; margin-left: 2px">1</span></span><span class="k-sp"></span><span class="k-row" style="gap: 6px; font-size: 12px; color: #7fd6a4"><span class="k-dot running"></span>Live · Follow</span></div>
+        <div class="k-ll cmd"><span class="t">10:43:40</span><span class="src p">billing-worker</span><span class="x">$ composer run dev</span></div>
+        <div class="k-ll"><span class="t">10:43:41</span><span class="src p">billing-worker</span><span class="x"><span style="color: #6fc3ea">[server]</span> Server running on [http://127.0.0.1:8080]</span></div>
+        <div class="k-ll"><span class="t">10:43:41</span><span class="src p">billing-worker</span><span class="x"><span style="color: #c3a6f0">[queue]</span> Processing jobs from the [default] queue.</span></div>
+        <div class="k-ll"><span class="t">10:41:05</span><span class="src s">MySQL</span><span class="x">[System] mysqld: ready for connections. port: 3306</span></div>
+        <div class="k-ll warn"><span class="t">10:44:10</span><span class="src a">mise</span><span class="x">mise WARN mise.toml is not trusted</span></div>
+        <div class="k-ll err"><span class="t">10:43:44</span><span class="src p">billing-worker</span><span class="x"><span style="color: #f0c674">[vite]</span> error: <mark>DATABASE</mark>_URL is not set</span></div>
+      </div>
+      <span class="spec-cap">cmd · info · proses [server]/[queue]/[vite] (v3.11, chip filter per proses dengan jumlah error) · warn · error · match filter. Baris masuk langsung saat diterima (streaming); Follow menahan baris terbaru di layar, scroll ke atas = Follow mati sendiri. Error/warn punya latar + warna; teks tetap bisa dipilih &amp; disalin.</span>
+    </div>
+    <div class="k-col" style="gap: 12px; flex: 1"><h2>Empty state · .k-empty</h2>
+      <div class="spec-box" style="padding: 0">
+        <div class="k-empty" style="padding: 28px"><div class="ico"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg></div><h3>No projects yet</h3><p>Add a project folder. Kova detects how to run it.</p><div class="acts"><button class="k-btn pri">Add project</button></div></div>
+      </div>
+      <span class="spec-cap">Ikon · judul (apa yang kosong) · satu kalimat (apa yang akan terjadi) · satu aksi utama.</span>
+    </div>
+  </div>
+
+  <div class="k-row" style="gap: 32px; align-items: flex-start">
+    <div class="k-col" style="gap: 12px; width: 720px"><h2>Status bar · .k-status</h2>
+      <div style="position: relative; height: 28px; border-radius: 8px; overflow: hidden; border: 1px solid rgba(255,255,255,.08)">
+        <div class="k-status"><span class="it" role="status"><span class="k-dot running"></span>WSL containers · running</span><span class="it">4/8 services</span><span class="it" aria-live="off" style="font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0">RAM 1.3 GB (services 693 MB + projects 412 MB + Kova 186 MB)</span><span class="k-sp"></span><span class="it">v3.30.0</span></div>
+      </div>
+      <div class="k-menu static" style="width: 460px; padding: 8px 10px; gap: 4px; font-size: 12px" role="tooltip"><span>Services 693 MB · Projects 412 MB · Kova 186 MB, measured at 10:58:14</span></div>
+      <span class="spec-cap">Engine · service berjalan · RAM total dengan rincian (services + projects + Kova; bagian yang nol tidak ditulis, satu bagian saja cukup namanya, perkiraan diberi ~) · versi. Engine tidak menjawab: hitungan jadi –/8 dan RAM disembunyikan. Sejak v3.15: diperbarui tiap 2 detik selama jendela terlihat (sebelumnya 5 detik, 2 detik hanya di Services); berhenti saat jendela tersembunyi. Total = service (container) + dev server project + Kova (aplikasi + WebView). Tooltip memecah ketiganya. Angka memakai tabular-nums agar tidak bergeser, dan aria-live="off" supaya pembaca layar tidak membacakannya tiap 2 detik.</span>
+    </div>
+    <div class="k-col" style="gap: 12px; flex: 1"><h2>Command palette item · .k-pi <span class="k-chip warn" style="vertical-align: middle">v3.15</span></h2>
+      <div class="spec-box" style="padding: 6px">
+        <div class="k-pi on" role="option" aria-selected="true"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5V5h-2.5"></path></svg><span class="k-row" style="gap: 8px"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style="flex: none"><path d="M23.642 5.43a.364.364 0 01.014.1v5.149c0 .135-.073.26-.189.326l-4.323 2.49v4.934a.378.378 0 01-.188.326L9.93 23.949a.316.316 0 01-.066.027c-.008.002-.016.008-.024.01a.348.348 0 01-.192 0c-.011-.002-.02-.008-.03-.012-.02-.008-.042-.014-.062-.025L.533 18.755a.376.376 0 01-.189-.326V2.974c0-.033.005-.066.014-.098.003-.012.01-.02.014-.032a.369.369 0 01.023-.058c.004-.013.015-.022.023-.033l.033-.045c.012-.01.025-.018.037-.027.014-.012.027-.024.041-.034H.53L5.043.05a.375.375 0 01.375 0L9.93 2.647h.002c.015.01.027.021.04.033l.038.027c.013.014.02.03.033.045.008.011.02.021.025.033.01.02.017.038.024.058.003.011.01.021.013.032.01.031.014.064.014.098v9.652l3.76-2.164V5.527c0-.033.004-.066.013-.098.003-.01.01-.02.013-.032a.487.487 0 01.024-.059c.007-.012.018-.02.025-.033.012-.015.021-.03.033-.043.012-.012.025-.02.037-.028.014-.01.026-.023.041-.032h.001l4.513-2.598a.375.375 0 01.375 0l4.513 2.598c.016.01.027.021.042.031.012.01.025.018.036.028.013.014.022.03.034.044.008.012.019.021.024.033.011.02.018.04.024.06.006.01.012.021.015.032zm-.74 5.032V6.179l-1.578.908-2.182 1.256v4.283zm-4.51 7.75v-4.287l-2.147 1.225-6.126 3.498v4.325zM1.093 3.624v14.588l8.273 4.761v-4.325l-4.322-2.445-.002-.003H5.04c-.014-.01-.025-.021-.04-.031-.011-.01-.024-.018-.035-.027l-.001-.002c-.013-.012-.021-.025-.031-.04-.01-.011-.021-.022-.028-.036h-.002c-.008-.014-.013-.031-.02-.047-.006-.016-.014-.027-.018-.043a.49.49 0 01-.008-.057c-.002-.014-.006-.027-.006-.041V5.789l-2.18-1.257zM5.23.81L1.47 2.974l3.76 2.164 3.758-2.164zm1.956 13.505l2.182-1.256V3.624l-1.58.91-2.182 1.255v9.435zm11.581-10.95l-3.76 2.163 3.76 2.163 3.759-2.164zm-.376 4.978L16.21 7.087 14.63 6.18v4.283l2.182 1.256 1.58.908zm-8.65 9.654l5.514-3.148 2.756-1.572-3.757-2.163-4.323 2.489-3.941 2.27z" fill="#FF2D20"></path></svg>Restart <b>acme</b>-api</span><span class="kind">Acme</span><span class="k-kbd">Enter</span></div>
+        <div class="k-pi" role="option" aria-selected="false"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7-4.5z"></path></svg>Start group <b>Acme</b><span class="kind">Group</span></div>
+      </div>
+      <span class="spec-cap">Selected · default. Bagian yang cocok ditebalkan. Kanan = nama grup project (atau Group / Services / Navigate); logo framework di depan perintah project.</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2400}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
