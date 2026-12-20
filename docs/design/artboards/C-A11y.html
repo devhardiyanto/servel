@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tray and accessibility</title>
+<link rel="stylesheet" href="kova.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb spec" style="width: 1440px; height: 1280px; font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="k-col" style="gap: 6px"><h1>Tray, title bar &amp; accessibility</h1><p>Elemen di luar area konten dan aturan aksesibilitas yang berlaku untuk semua komponen.</p></div>
+
+  <div class="k-row" style="gap: 32px; align-items: flex-start">
+    <div class="k-col" style="gap: 12px; width: 680px"><h2>Tray popup</h2>
+      <div class="k-col" style="gap: 0; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,.08)">
+        <div class="k-row" style="padding: 16px; gap: 24px; background: #0d0e11; align-items: flex-start; justify-content: flex-end">
+          <div class="k-col" style="gap: 8px"><span class="k-help">≤ 5 project: semua tampil · &gt; 5: ringkas</span>
+          <div class="k-menu static" role="menu" aria-label="Kova tray, compact" style="width: 300px">
+            <div class="k-row" style="padding: 8px 10px; gap: 8px"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#30353f"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg><b>Kova</b><span class="k-sp"></span><span class="k-help" style="font-family: 'JetBrains Mono', monospace">3.14.1</span></div>
+            <div class="k-sep"></div>
+            <div class="k-row" style="padding: 6px 10px 4px"><span class="k-sect">Projects</span><span class="k-sp"></span><span class="k-help">2 running · 14</span></div>
+            <button class="k-mi" role="menuitem"><span class="k-dot running"></span><span>files-api</span><span class="kbd">:8001</span></button>
+            <button class="k-mi" role="menuitem"><span class="k-dot starting"></span><span style="color: #a2a6b2">shop-admin</span><span class="kbd">starting…</span></button>
+            <button class="k-mi" role="menuitem"><span class="k-dot exited"></span><span>blog-site</span><span class="kbd" style="color: #f28b82">exited (1) · Start</span></button>
+            <button class="k-mi" role="menuitem"><span class="k-dot running"></span><span>billing-svc</span><span class="kbd">:4007</span></button>
+            <button class="k-mi" role="menuitem"><span class="k-dot stopped"></span><span>shop-web</span><span class="kbd">Start</span></button>
+            <button class="k-mi" role="menuitem" aria-expanded="false"><span style="color: #a2a6b2">Show all 14 projects</span><span class="kbd">+9</span></button>
+            <div class="k-sep"></div>
+            <div class="k-row" style="padding: 6px 10px 4px"><span class="k-sect">Services</span><span class="k-sp"></span><span class="k-help">4 running</span></div>
+            <button class="k-mi" role="menuitem"><span class="k-dot running"></span><span>MySQL</span><span class="kbd">Stop</span></button>
+            <button class="k-mi" role="menuitem"><span class="k-dot running"></span><span>Redis</span><span class="kbd">Stop</span></button>
+            <button class="k-mi" role="menuitem">Start selected services<span class="kbd">4 selected</span></button>
+            <button class="k-mi" role="menuitem">Stop all services</button>
+            <div class="k-sep"></div>
+            <div class="k-row" style="padding: 6px 10px 4px"><span class="k-sect">Global versions</span><span class="k-sp"></span><span class="k-help"></span></div>
+            <button class="k-mi" role="menuitem">PHP<span class="kbd">8.5.11 ›</span></button>
+            <button class="k-mi" role="menuitem">Node<span class="kbd">24.21.0 ›</span></button>
+            <div class="k-sep"></div>
+            <button class="k-mi" role="menuitem">Open Kova</button>
+            <button class="k-mi" role="menuitem">Quit Kova</button>
+          </div>
+          </div>
+          <div class="k-col" style="gap: 8px"><span class="k-help">Show all: Find a project + daftar bergulir</span>
+          <div class="k-menu static" role="menu" aria-label="Kova tray, all projects" style="width: 300px">
+            <div class="k-row" style="padding: 8px 10px; gap: 8px"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#30353f"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg><b>Kova</b><span class="k-sp"></span><span class="k-help" style="font-family: 'JetBrains Mono', monospace">3.14.1</span></div>
+            <div class="k-sep"></div>
+            <div class="k-row" style="padding: 6px 10px 4px"><span class="k-sect">Projects</span><span class="k-sp"></span><span class="k-help">2 running · 14</span></div>
+            <div style="padding: 2px 4px 4px"><label class="k-col" style="gap: 0"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Find a project</span><input class="k-input" placeholder="Find a project" style="height: 28px; padding: 0 8px" readonly></label></div>
+            <div class="k-row" style="align-items: stretch; gap: 0; height: 248px; overflow: hidden">
+              <div class="k-col" style="gap: 1px; flex: 1; min-width: 0">
+                <button class="k-mi" role="menuitem"><span class="k-dot running"></span><span>files-api</span><span class="kbd">:8001</span></button>
+                <button class="k-mi" role="menuitem"><span class="k-dot starting"></span><span style="color: #a2a6b2">shop-admin</span><span class="kbd">starting…</span></button>
+                <button class="k-mi" role="menuitem"><span class="k-dot exited"></span><span>blog-site</span><span class="kbd" style="color: #f28b82">exited (1) · Start</span></button>
+                <button class="k-mi" role="menuitem"><span class="k-dot running"></span><span>billing-svc</span><span class="kbd">:4007</span></button>
+                <button class="k-mi" role="menuitem"><span class="k-dot stopped"></span><span>shop-web</span><span class="kbd">Start</span></button>
+                <button class="k-mi" role="menuitem"><span class="k-dot stopped"></span><span>shop-api</span><span class="kbd">Start</span></button>
+                <button class="k-mi" role="menuitem"><span class="k-dot stopped"></span><span>acme-api</span><span class="kbd">Start</span></button>
+                <button class="k-mi" role="menuitem"><span class="k-dot stopped"></span><span>notes-web</span><span class="kbd">Start</span></button>
+              </div>
+              <div aria-hidden="true" style="width: 4px; margin: 2px 0 2px 2px; border-radius: 2px; background: rgba(255,255,255,.05)"><div style="height: 140px; border-radius: 2px; background: rgba(255,255,255,.22)"></div></div>
+            </div>
+            <button class="k-mi" role="menuitem" aria-expanded="true"><span style="color: #a2a6b2">Show fewer</span></button>
+            <div class="k-sep"></div>
+            <div class="k-row" style="padding: 6px 10px 4px"><span class="k-sect">Services</span><span class="k-sp"></span><span class="k-help">4 running</span></div>
+            <button class="k-mi" role="menuitem"><span class="k-dot running"></span><span>MySQL</span><span class="kbd">Stop</span></button>
+            <button class="k-mi" role="menuitem"><span class="k-dot running"></span><span>Redis</span><span class="kbd">Stop</span></button>
+            <button class="k-mi" role="menuitem">Start selected services<span class="kbd">4 selected</span></button>
+            <button class="k-mi" role="menuitem">Stop all services</button>
+            <div class="k-sep"></div>
+            <div class="k-row" style="padding: 6px 10px 4px"><span class="k-sect">Global versions</span><span class="k-sp"></span><span class="k-help"></span></div>
+            <button class="k-mi" role="menuitem">PHP<span class="kbd">8.5.11 ›</span></button>
+            <button class="k-mi" role="menuitem">Node<span class="kbd">24.21.0 ›</span></button>
+            <div class="k-sep"></div>
+            <button class="k-mi" role="menuitem">Open Kova</button>
+            <button class="k-mi" role="menuitem">Quit Kova</button>
+          </div>
+          </div>
+        </div>
+        <div class="k-row" style="height: 40px; padding: 0 12px; background: #202329; justify-content: flex-end; gap: 14px"><span class="k-help">ENG</span><svg viewBox="0 0 20 20" width="18" height="18" role="img" aria-label="Kova tray icon"><rect width="20" height="20" rx="5" fill="#30353f"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg><span class="k-help">10:58</span></div>
+      </div>
+      <span class="spec-cap">v3.14.1. Maksimal 5 baris project; yang berjalan, memulai, tidak menjawab, atau exited naik ke atas, sisanya urut seperti di Kova. Lebih dari 5 project: "Show all N projects · +sisa". Show all membuka kolom "Find a project" dan daftar lengkap di kotak bergulir (±8 baris); Esc mengosongkan pencarian, Esc berikutnya menutup popup. Tinggi popup ≤ 760 px atau tinggi layar; hanya daftar project yang menyusut, Services, versi global, Open/Quit selalu terlihat. Dibuka lagi = kembali ringkas. Klik project berjalan = buka di browser; berhenti = Start. Linux (menu native): 5 project, sisanya di submenu "More projects (N)".</span>
+    </div>
+
+    <div class="k-col" style="gap: 12px; flex: 1"><h2>Title bar (Windows)</h2>
+      <div class="k-row" style="height: 36px; padding: 0 0 0 12px; gap: 10px; border-radius: 8px; background: #15171b; border: 1px solid rgba(255,255,255,.08)">
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>
+        <span style="font-size: 12px">Kova</span><span class="k-sp"></span>
+        <span class="k-row" style="gap: 0; color: #a2a6b2"><span style="width: 46px; text-align: center">–</span><span style="width: 46px; text-align: center">□</span><span style="width: 46px; text-align: center">×</span></span>
+      </div>
+      <span class="spec-cap">Title bar bawaan OS memakai tema gelap (v2.7.1: jendela tidak putih saat start). Nama jendela "Kova"; bundle id tetap com.devhardiyanto.servel.</span>
+
+      <h2 style="margin-top: 16px">Accessibility checklist</h2>
+      <div class="spec-box">
+        <dl class="k-kv" style="margin: 0; grid-template-columns: 170px minmax(0,1fr); row-gap: 12px">
+          <dt>Fokus keyboard</dt><dd>Semua kontrol interaktif memakai :focus-visible = outline 2px accent, offset 2px (input: inset). Tidak pernah outline:none tanpa pengganti. Sekarang hanya 4 dari 13 file punya gaya fokus → v2.8 menjadikannya bawaan .k-btn/.k-nav/.k-tab/.k-tog.</dd>
+          <dt>Urutan Tab</dt><dd>Nav rail → header layar (search, aksi utama) → daftar → panel detail → status bar. Daftar memakai panah atas/bawah; Enter membuka detail.</dd>
+          <dt>Kontras</dt><dd>Teks ≥ 4.5:1: text 13.7, muted 6.8, faint 5.0 (baru, ganti dim untuk teks). dim #6f7482 hanya 3.5:1 → hanya garis, ikon dekoratif, disabled. Teks di atas accent memakai #0e1a21 (9.0:1).</dd>
+          <dt>Target klik</dt><dd>Desktop: minimum 24×24 (WCAG 2.2 AA). Tombol md 32px, sm 26px, nav 34px, item menu 30px, kartu ≥ 52px. Toggle 34×20 diperluas lewat baris label.</dd>
+          <dt>Status</dt><dd>Selalu bentuk + teks, bukan warna saja (lihat StatusDot). Perubahan status project diumumkan lewat region role="status" (polite); error via role="alert".</dd>
+          <dt>Overlay</dt><dd>Modal &amp; drawer: aria-modal, fokus terkunci, Esc menutup, fokus kembali ke pemicu. Menu: role="menu", panah untuk navigasi.</dd>
+          <dt>Motion &amp; teks</dt><dd>prefers-reduced-motion mematikan transisi; teks minimum 12px; zoom 200% tetap tanpa scroll horizontal di jendela ≥ 1000px.</dd>
+          <dt>Ikon</dt><dd>Ikon dekoratif aria-hidden; tombol ikon saja wajib aria-label ("More actions for acme-api").</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1280}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

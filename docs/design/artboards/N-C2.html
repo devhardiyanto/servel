@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NC2 · Error page link to Kova</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}
+.ep{flex:1;min-height:0;overflow:hidden;padding:28px 40px;display:flex;flex-direction:column;gap:18px;font:400 14px/1.5 Inter,system-ui,sans-serif}
+.ep-card{background:#fff;border:1px solid #d9dbe1;border-radius:8px;padding:20px 24px;display:flex;flex-direction:column;gap:8px}
+.ep a{color:#1d5fa8;text-decoration:underline;font-family:"JetBrains Mono",monospace;font-size:13px}
+.ep a.hov{background:#e4eefa;border-radius:3px;outline:2px solid #1d5fa8;outline-offset:2px}
+.ep-fr{display:flex;gap:12px;align-items:center;padding:8px 12px;border-top:1px solid #e6e7eb;font-size:13px}
+.ep-code{font:13px/20px "JetBrains Mono",monospace;background:#f7f7f9;border:1px solid #e1e3e8;border-radius:6px;padding:8px 0;color:#2b2e35}
+.ep-code div{padding:0 12px;white-space:pre}
+.ep-code .hl{background:#fde2e2}
+.ep-code .n{display:inline-block;width:32px;color:#6b7080}
+</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">NC2</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Error page Laravel: link file membuka Kova</span><span class="step-s">Kova mengisi setting editor Laravel di project agar link file memakai kova://open. Nama setting yang tepat (APP_EDITOR atau config lain) masih dikonfirmasi.</span></div><span class="k-chip warn" style="margin-left: auto; font-size: 13px; height: 26px">Setting editor Laravel: belum dikonfirmasi</span></div>
+  <div class="step-scr"><div class="k-app" style="background: #f4f4f6">
+    <div class="n-br" aria-label="Browser window (generic mock)">
+      <div class="n-br-t"><span class="k-row" style="gap: 6px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #6f7482"></span><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #6f7482"></span></span><span style="width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">ErrorException · acme-shop</span><div class="n-br-a"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M8 7.5v3.5M8 5.2h.01"></path></svg>localhost:8801/invoices/57</div><span class="k-faint">Browser (generic)</span></div>
+      <div class="ep">
+        <div class="ep-card">
+          <span style="font-size: 13px; color: #5a5f6c">ErrorException · PHP 8.4.14 · Laravel 12</span>
+          <h2 style="margin: 0; font-size: 22px; color: #1b1d22">Attempt to read property "name" on null</h2>
+          <span style="font-size: 13px; color: #3d414b">GET localhost:8801/invoices/57</span>
+        </div>
+        <div class="ep-card" style="padding: 0; gap: 0">
+          <div class="ep-fr" style="border-top: 0; background: #fbecec"><b style="color: #1b1d22">#0</b><span style="color: #1b1d22">InvoiceController-&gt;show()</span><span class="k-sp"></span><a class="hov" href="kova://open?file=C:%5CUsers%5Cdev%5Ccode%5Cacme-shop%5Capp%5CHttp%5CControllers%5CInvoiceController.php&amp;line=42">app/Http/Controllers/InvoiceController.php:42</a></div>
+          <div style="padding: 12px">
+            <div class="ep-code">
+              <div><span class="n">40</span>    $invoice = Invoice::find($id);</div>
+              <div><span class="n">41</span></div>
+              <div class="hl"><span class="n">42</span>    $title = $invoice-&gt;customer-&gt;name;</div>
+              <div><span class="n">43</span></div>
+              <div><span class="n">44</span>    return view('invoices.show', compact('invoice', 'title'));</div>
+            </div>
+          </div>
+          <div class="ep-fr"><b style="color: #1b1d22">#1</b><span style="color: #1b1d22">EnsureTeamAccess-&gt;handle()</span><span class="k-sp"></span><a href="kova://open?line=19">app/Http/Middleware/EnsureTeamAccess.php:19</a></div>
+          <div class="ep-fr"><b style="color: #1b1d22">#2</b><span style="color: #3d414b">Pipeline-&gt;{closure}()</span><span class="k-sp"></span><a href="kova://open?line=208">vendor/laravel/framework/…/Pipeline.php:208</a></div>
+        </div>
+      </div>
+      <div class="n-br-s">kova://open?file=C:\Users\dev\code\acme-shop\app\Http\Controllers\InvoiceController.php&amp;line=42</div>
+      <div class="k-win" role="dialog" aria-modal="true" aria-labelledby="nc2-t" style="left: 370px; top: 56px; width: 460px">
+        <div class="k-modal-h"><h2 id="nc2-t" class="k-h2" style="font-size: 15px">Open Kova?</h2><span class="k-muted" style="font-size: 13px">localhost:8801 wants to open this link in Kova. (Asked by the browser the first time only.)</span></div>
+        <div class="k-modal-b" style="padding-top: 4px"><label class="k-check"><input type="checkbox" checked>Always allow localhost:8801 to open kova:// links</label></div>
+        <div class="k-modal-f"><button class="k-btn quiet">Cancel</button><button class="k-btn pri k-fv">Open Kova</button></div>
+      </div>
+    </div>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Klik nama file di frame #0. Browser bertanya sekali; pilih Open Kova. Kova hanya membuka file di dalam folder project yang terdaftar.</p><span class="step-next">→ NC3 · Kova Editor di baris 42</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

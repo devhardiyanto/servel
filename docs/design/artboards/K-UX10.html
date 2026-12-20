@@ -4,13 +4,22 @@
 <meta charset="utf-8">
 <title>K-UX10 · New project · Background</title>
 <link rel="stylesheet" href="kova.css">
-<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="kux.css">
 </head>
 <body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="kux" style="min-height: 1968px">
+<div class="kux-h"><div class="kux-id"><span class="kux-n">K-UX10</span><span class="kux-t">New project · Background</span><span class="kux-v">v3.39.4 · Angka di layar ini contoh</span></div>
+<p class="kux-a">Aksi: Pilih Hide, buka lagi detailnya atau batalkan sebelum selesai. Skenario: Success, Install fails. Tampilan utama: Success.</p></div>
 <main class="core">
       <header><svg width="28" height="30" viewBox="0 0 28 30" fill="none" stroke-width="4" stroke-linecap="round"><path d="M5 4V26M6 17L22 4" stroke="currentColor"/><path d="M13 12L23 26" stroke="var(--accent)"/></svg>
         <b>Kova</b><span>/</span>Projects<small>Preview · v3.39.4</small></header>
-      <div class="bar"><label>Scenario <select aria-label="Scenario"><option value="0" selected>Success</option><option value="1" >Install fails</option></select></label><button data-do="reset" class="" >Reset</button></div>
+      <div class="bar"><label>Scenario <select aria-label="Scenario"><option value="0" selected="selected">Success</option><option value="1" >Install fails</option></select></label><button data-do="reset" class="" >Reset</button></div>
       <section><aside><small>K-UX10</small><h1>New project · Background</h1>
         <p>Hide the window to keep working. Creation continues in the background.</p>
         <div class="steps"><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="here"></i><i class=""></i><i class=""></i></div></aside>
@@ -18,5 +27,21 @@
 Install dependencies
 npm install</pre><footer><button data-do="cancel" class="" >Cancel</button><button data-do="hide" class="primary" >Hide</button></footer></article></section>
       <div class="status"><span>Local simulation</span><span>Sample data only</span></div></main>
+<p class="kux-sub">Keadaan lain</p><div class="kux-grid"><div class="kux-cell"><span class="kux-lab">Scenario · Hidden · View details</span><div class="core kux-mini"><article><h2>Projects</h2><div class="line"><span>acme-api</span><strong class="ok">Running</strong></div><div class="notice info" role="status"><b>acme-shop</b><div>Step 3 of 5 · npm install</div></div><footer><button data-do="show" class="primary" >View details</button></footer></article></div></div><div class="kux-cell"><span class="kux-lab">Scenario · Install fails</span><div class="core kux-mini"><article><h2>New project · acme-shop</h2><div class="line"><span>Laravel</span><strong class="">Installation failed</strong></div><progress max="5" value="3"></progress><pre>Create folder
+Install dependencies
+npm install</pre><div class="notice bad" role="status"><b>npm install failed</b><div>The registry did not respond.</div></div><footer><button data-do="retry" class="primary" >Retry</button></footer></article></div></div><div class="kux-cell"><span class="kux-lab">Scenario · Cancel</span><div class="core kux-mini"><article><h2>New project · acme-shop</h2><div class="line"><span>Laravel</span><strong class="">Creation cancelled</strong></div><progress max="5" value="3"></progress><pre>Create folder
+Install dependencies
+npm install</pre><div class="notice warn" role="status"><b>Creation cancelled</b><div>The folder was kept.</div></div></article></div></div><div class="kux-cell"><span class="kux-lab">Scenario · Project ready</span><div class="core kux-mini"><article><h2>New project · acme-shop</h2><div class="line"><span>Laravel</span><strong class="">Project ready</strong></div><progress max="5" value="5"></progress><pre>Create folder
+Install dependencies
+npm install
+Build assets
+Add to Projects</pre><div class="notice ok" role="status"><b>Added to Projects</b><div>acme-shop is ready to start.</div></div></article></div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1140,"height":1968}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
 </body>
 </html>

@@ -4,17 +4,34 @@
 <meta charset="utf-8">
 <title>K-UX01 · Save &amp; start</title>
 <link rel="stylesheet" href="kova.css">
-<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="kux.css">
 </head>
 <body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="kux" style="min-height: 1450px">
+<div class="kux-h"><div class="kux-id"><span class="kux-n">K-UX01</span><span class="kux-t">Save &amp; start</span><span class="kux-v">v3.39.3 · Angka di layar ini contoh</span></div>
+<p class="kux-a">Aksi: Pilih hasil start, lalu simpan. Periksa jumlah project saat mengulang. Skenario: Start fails, Save fails, Success. Tampilan utama: Start fails.</p></div>
 <main class="core">
       <header><svg width="28" height="30" viewBox="0 0 28 30" fill="none" stroke-width="4" stroke-linecap="round"><path d="M5 4V26M6 17L22 4" stroke="currentColor"/><path d="M13 12L23 26" stroke="var(--accent)"/></svg>
         <b>Kova</b><span>/</span>Projects<small>v3.39.3</small></header>
-      <div class="bar"><label>Scenario <select aria-label="Scenario"><option value="0" selected>Start fails</option><option value="1" >Save fails</option><option value="2" >Success</option></select></label><button data-do="reset" class="" >Reset</button></div>
+      <div class="bar"><label>Scenario <select aria-label="Scenario"><option value="0" selected="selected">Start fails</option><option value="1" >Save fails</option><option value="2" >Success</option></select></label><button data-do="reset" class="" >Reset</button></div>
       <section><aside><small>K-UX01</small><h1>Save & start</h1>
         <p>Save the project once. Check what happens if the server cannot start.</p>
         <div class="steps"><i class="here"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div></aside>
         <article aria-live="polite"><h2>Add project</h2><div class="line"><span>acme-shop</span><strong class="">Laravel · localhost:8000</strong></div><div class="line"><span>Folder</span><strong class="">/home/dev/acme-shop</strong></div><div class="line"><span>Projects saved</span><strong class="">1</strong></div><div class="notice bad" role="status"><b>Saved acme-shop, but start failed.</b><div>Port 8000 is already in use.</div></div><footer><button data-do="log" class="" >View log</button><button data-do="retry" class="primary" >Retry</button></footer></article></section>
       <div class="status"><span>Local simulation</span><span>Sample data only</span></div></main>
+<p class="kux-sub">Keadaan lain</p><div class="kux-grid"><div class="kux-cell"><span class="kux-lab">Scenario · Save fails</span><div class="core kux-mini"><article><h2>Add project</h2><div class="line"><span>acme-shop</span><strong class="">Laravel · localhost:8000</strong></div><div class="line"><span>Folder</span><strong class="">/home/dev/acme-shop</strong></div><div class="line"><span>Projects saved</span><strong class="">0</strong></div><div class="notice bad" role="status"><b>Could not save project</b><div>Write permission denied. The server was not started.</div></div><footer><button data-do="retry" class="primary" >Retry</button></footer></article></div></div><div class="kux-cell"><span class="kux-lab">Scenario · Success</span><div class="core kux-mini"><article><h2>Add project</h2><div class="line"><span>acme-shop</span><strong class="">Laravel · localhost:8000</strong></div><div class="line"><span>Folder</span><strong class="">/home/dev/acme-shop</strong></div><div class="line"><span>Projects saved</span><strong class="">1</strong></div><div class="notice ok" role="status"><b>acme-shop is running</b><div>The server answered on port 8000.</div></div><footer><button data-do="log" class="" >View log</button></footer></article></div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1140,"height":1450}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
 </body>
 </html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step H3</title>
+<link rel="stylesheet" href="kova.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">H3</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Override per tenant</span><span class="step-s">Baris abu-abu diwarisi dari Default; hanya nilai yang berbeda disimpan di tenant-b.</span></div></div>
+  <div class="step-scr"><dc-import name="App" screen="projects" mode="normal" variant="h-tenant" overlay="" hl="saveRestart" hint-size="1200px,760px"></dc-import></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Ubah DATABASE_URL ke tenant_b_db, tambah TENANT_ID = tenant-b, lalu Save &amp; restart. Menghapus override = kembali ke nilai Default.</p><span class="step-next">→ H4 · paste bulk</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

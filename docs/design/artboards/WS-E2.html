@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step E2</title>
+<link rel="stylesheet" href="kova.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}
+.ws-g{border:1px solid var(--border);border-radius:var(--r12);background:var(--surface);display:flex;flex-direction:column}
+.ws-gh{display:flex;align-items:center;gap:10px;padding:12px 12px 10px 10px;border-bottom:1px solid var(--border)}
+.ws-gh .t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ws-gh .n{font-size:15px;font-weight:600}
+.ws-gh .s{font-size:12px;color:var(--muted)}
+.ws-m{display:grid;grid-template-columns:20px minmax(0,1fr) 150px 112px;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border-top:1px solid var(--border);font-size:13px}
+.ws-m:first-of-type{border-top:0}
+.ws-m.sel{background:var(--surface2)}
+.ws-m .nm{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-m .sub{display:block;font:12px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-m .br{display:inline-flex;align-items:center;gap:5px;font:12px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden}
+.ws-m .k-i{color:var(--muted)}
+.ws-fw{width:20px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center;font:700 10px var(--sans);color:#fff}
+.ws-t{width:100%;border-collapse:collapse;font-size:13px}
+.ws-t th{text-align:left;font:500 12px var(--sans);color:var(--muted);padding:6px 10px;border-bottom:1px solid var(--border)}
+.ws-t td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.ws-t tr:last-child td{border-bottom:0}
+.ws-t .m{font:12px var(--mono);color:var(--muted)}
+.ws-box{border:1px solid var(--border);border-radius:var(--r8);background:var(--bg)}
+.ws-sum{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:13px}
+.ws-note{font-size:12px;color:var(--muted);line-height:1.5}
+.ws-pop{position:absolute;z-index:58;right:12px;bottom:36px;width:440px;border-radius:var(--r12);border:1px solid var(--border2);background:var(--surface);box-shadow:0 18px 48px rgba(0,0,0,.55);display:flex;flex-direction:column}
+.ws-bar{height:8px;border-radius:4px;background:var(--surface3);display:flex;overflow:hidden}
+.ws-bar span{display:block;height:100%}
+.ws-leg{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.spec2{padding:28px 32px;display:flex;flex-direction:column;gap:18px;font-size:15px;line-height:1.5;color:var(--text)}
+.spec2 h3{margin:0;font-size:18px;font-weight:600}
+.spec2 .ws-t{font-size:14px}
+.spec2 .ws-t td,.spec2 .ws-t th{padding:9px 12px}
+
+.ed{position:relative;width:1200px;height:760px;overflow:hidden;background:var(--bg);color:var(--text);font:400 13px/1.45 var(--sans);display:grid;grid-template-columns:44px 252px minmax(0,1fr);grid-template-rows:34px minmax(0,1fr) 24px}
+.ed *{box-sizing:border-box}
+.ed-top{grid-column:1/4;display:flex;align-items:center;gap:10px;padding:0 10px;border-bottom:1px solid var(--border);background:var(--surface)}
+.ed-cc{margin:0 auto;width:420px;height:24px;border-radius:var(--r6);border:1px solid var(--border2);background:var(--bg);display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--muted);font-size:12px}
+.ed-act{grid-row:2;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:6px;border-right:1px solid var(--border);background:var(--surface)}
+.ed-act button{width:34px;height:34px;border:0;border-radius:var(--r6);background:none;color:var(--muted);display:flex;align-items:center;justify-content:center;position:relative}
+.ed-act button.on{color:var(--text);background:var(--surface2)}
+.ed-act .bdg{position:absolute;right:2px;bottom:2px;min-width:14px;height:14px;border-radius:7px;background:var(--accent);color:var(--accent-ink);font:600 10px var(--sans);display:flex;align-items:center;justify-content:center;padding:0 3px}
+.ed-side{grid-row:2;border-right:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.ed-sh{height:34px;display:flex;align-items:center;gap:6px;padding:0 10px 0 14px;font-size:12px;font-weight:600;color:var(--muted)}
+.ed-root{display:flex;align-items:center;gap:6px;height:24px;padding:0 8px;font-size:12px;font-weight:600;color:var(--text)}
+.ed-it{display:flex;align-items:center;gap:6px;height:22px;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden}
+.ed-it.sel{background:rgba(111,195,234,.12);box-shadow:inset 0 0 0 1px rgba(111,195,234,.35)}
+.ed-it .k-i{width:14px;height:14px;color:var(--muted)}
+.ed-it .gs{margin-left:auto;padding-right:10px;font:500 11px var(--mono)}
+.ed-it .nest{color:var(--faint);font-size:12px}
+.ed-main{grid-row:2;display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.ed-tabs{height:34px;flex:none;display:flex;background:var(--surface);border-bottom:1px solid var(--border)}
+.ed-tab{display:flex;align-items:center;gap:8px;padding:0 12px;font-size:13px;color:var(--muted);border-right:1px solid var(--border)}
+.ed-tab.on{background:var(--bg);color:var(--text);box-shadow:inset 0 2px 0 var(--accent)}
+.ed-tab .r{font-size:11px;color:var(--faint)}
+.ed-tab.pv .nm{font-style:italic}
+.ed-tabs{overflow:hidden}.ed-tab{white-space:nowrap;flex:none}
+.ed-win{display:flex;align-items:stretch;height:34px;margin-right:-10px}
+.ed-win button{width:44px;border:0;background:none;color:var(--muted);display:flex;align-items:center;justify-content:center}
+.ed-win button:last-child:hover{background:#c42b1c;color:#fff}
+.ed-fv{outline:2px solid var(--accent);outline-offset:-2px;border-radius:3px}
+.ed-ico-err{color:var(--red)}.ed-ico-warn{color:var(--amber)}
+.ed-crumb{height:24px;flex:none;display:flex;align-items:center;gap:6px;padding:0 14px;font-size:12px;color:var(--muted)}
+.ed-code{font-variant-ligatures:none;font-feature-settings:'calt' 0,'liga' 0;flex:1;min-height:0;overflow:hidden;font:13px/20px var(--mono);padding-top:2px;position:relative}
+.ln{display:flex;white-space:pre;font-variant-ligatures:none;font-feature-settings:'calt' 0,'liga' 0}
+.ln .n{width:52px;flex:none;text-align:right;padding-right:16px;color:var(--faint)}
+.ln.cur{background:rgba(255,255,255,.035)}
+.ln.cur .n{color:var(--muted)}
+.t-k{color:#c3a6f0}.t-s{color:#a9dcae}.t-f{color:#e8c98a}.t-v{color:#f0b9a2}.t-c{color:var(--faint)}.t-t{color:#8ad0f0}
+.sq{text-decoration:underline wavy var(--red);text-decoration-thickness:1px;text-underline-offset:3px}
+.ed-panel{flex:none;border-top:1px solid var(--border);background:var(--bg);display:flex;flex-direction:column}
+.ed-ptabs{height:32px;display:flex;align-items:center;gap:18px;padding:0 14px;border-bottom:1px solid var(--border);font-size:12px}
+.ed-ptabs span{color:var(--muted);height:32px;display:flex;align-items:center;gap:6px}
+.ed-ptabs span.on{color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+.ed-st{grid-column:1/4;display:flex;align-items:center;gap:14px;padding:0 10px;border-top:1px solid var(--border);background:var(--surface);font-size:12px;color:var(--muted)}
+.ed-st .it{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.ed-pop{position:absolute;z-index:20;border-radius:var(--r8);border:1px solid var(--border2);background:var(--surface2);box-shadow:0 12px 32px rgba(0,0,0,.5);font-size:13px}
+.ed-ci{display:flex;align-items:center;gap:8px;height:26px;padding:0 10px;font:13px var(--mono)}
+.ed-ci.on{background:var(--surface3)}
+.ed-ci .ty{margin-left:auto;font:12px var(--sans);color:var(--muted)}
+.ed-ci .ki{width:16px;height:16px;border-radius:3px;font:600 10px var(--sans);display:flex;align-items:center;justify-content:center;background:rgba(195,166,240,.18);color:#c3a6f0}
+.ed-in{height:26px;border-radius:var(--r6);border:1px solid var(--border2);background:var(--bg);display:flex;align-items:center;gap:6px;padding:0 8px;font-size:12px;color:var(--text)}
+.ed-res{font-size:12px;padding:2px 8px 2px 26px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.ed-res mark{background:rgba(240,198,116,.25);color:var(--text);border-radius:2px}
+</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee; background: #111317">
+  <div class="step-h"><span class="step-n">E2</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Quick Open (Ctrl P)</span><span class="step-s">Cari file di semua folder workspace sekaligus. Nama sama di repo berbeda dibedakan dengan nama repo. Index file dibuat di Rust dan menghormati exclude workspace (vendor, node_modules).</span></div><span class="k-chip" style="margin-left:auto;font-size:13px;height:26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="ed"><div class="ed-top"><svg class="k-logo" style="width:18px;height:18px" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg><span style="font-weight:600;font-size:12px">acme</span><span class="k-faint" style="font-size:12px">Kova Editor</span><div class="ed-cc"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4"></circle><path d="M10 10l3.5 3.5"></path></svg>Search files, Ctrl P<span class="k-sp"></span><span class="k-kbd">Ctrl Shift P</span></div><div class="ed-win"><button aria-label="Minimize"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8.5h8"></path></svg></button><button aria-label="Maximize"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1"></rect></svg></button><button aria-label="Close window"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"></path></svg></button></div></div><nav class="ed-act" aria-label="Views"><button class="on" aria-label="Explorer, 1 unsaved"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"></path><path d="M9 2v3h3"></path></svg><span class="bdg">1</span></button><button class="" aria-label="Search"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4"></circle><path d="M10 10l3.5 3.5"></path></svg></button><button class="" aria-label="Kova: tasks and logs"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg></button></nav><aside class="ed-side"><div class="ed-sh">Explorer<span class="k-sp"></span><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r=".8"></circle><circle cx="8" cy="8" r=".8"></circle><circle cx="12.5" cy="8" r=".8"></circle></svg></div><div class="ed-root"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true" style="width:14px;height:14px"><path d="M6 4l4 4-4 4"></path></svg>acme (root)</div><div class="ed-root"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg>acme-api</div><div class="ed-it" style="padding-left:24px"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg><span>app</span></div><div class="ed-it" style="padding-left:38px"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg><span>Http</span></div><div class="ed-it" style="padding-left:52px"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg><span>Controllers</span></div><div class="ed-it sel" style="padding-left:66px"><span style="width:14px"></span><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"></path><path d="M9 2v3h3"></path></svg><span>InvoiceController.php</span></div><div class="ed-it" style="padding-left:66px"><span style="width:14px"></span><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"></path><path d="M9 2v3h3"></path></svg><span>CustomerController.php</span></div><div class="ed-it" style="padding-left:38px"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"></path></svg><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg><span>Models</span></div><div class="ed-it" style="padding-left:24px"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"></path></svg><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg><span>routes</span></div><div class="ed-it" style="padding-left:24px"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"></path></svg><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg><span>tests</span></div><div class="ed-it" style="padding-left:24px"><span style="width:14px"></span><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"></path><path d="M9 2v3h3"></path></svg><span>composer.json</span> <span class="nest">+ composer.lock</span></div><div class="ed-it" style="padding-left:24px"><span style="width:14px"></span><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"></path><path d="M9 2v3h3"></path></svg><span>.env</span> <span class="nest">+ .env.example</span></div><div class="ed-root" style="margin-top:4px"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true" style="width:14px;height:14px"><path d="M6 4l4 4-4 4"></path></svg>acme-admin</div><div class="ed-root"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true" style="width:14px;height:14px"><path d="M6 4l4 4-4 4"></path></svg>acme-web</div><div class="ed-root"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true" style="width:14px;height:14px"><path d="M6 4l4 4-4 4"></path></svg>billing-worker</div></aside><div class="ed-main"><div class="ed-tabs"><div class="ed-tab on"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"></path><path d="M9 2v3h3"></path></svg>InvoiceController.php <span class="r">acme-api</span><span class="k-warn" style="font-size:16px;line-height:1" aria-label="unsaved">•</span></div><div class="ed-tab"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"></path><path d="M9 2v3h3"></path></svg>web.php <span class="r">acme-api</span></div><div class="ed-tab"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"></path><path d="M9 2v3h3"></path></svg>InvoiceForm.vue <span class="r">acme-web</span></div></div><div class="ed-crumb">acme-api › app › Http › Controllers › InvoiceController.php › <span style="color:var(--text)">store</span></div><div class="ed-code"><div class="ln"><span class="n">1</span><span><span class="t-k">&lt;?php</span></span></div><div class="ln"><span class="n">2</span><span></span></div><div class="ln"><span class="n">3</span><span><span class="t-k">namespace</span> App\Http\Controllers;</span></div><div class="ln"><span class="n">4</span><span></span></div><div class="ln"><span class="n">5</span><span><span class="t-k">use</span> App\Models\<span class="t-t">Invoice</span>;</span></div><div class="ln"><span class="n">6</span><span><span class="t-k">use</span> Illuminate\Http\<span class="t-t">Request</span>;</span></div><div class="ln"><span class="n">7</span><span></span></div><div class="ln"><span class="n">8</span><span><span class="t-k">class</span> <span class="t-t">InvoiceController</span> <span class="t-k">extends</span> <span class="t-t">Controller</span></span></div><div class="ln"><span class="n">9</span><span>{</span></div><div class="ln"><span class="n">10</span><span>    <span class="t-c">// Draft invoices are created here; numbering happens on send.</span></span></div><div class="ln"><span class="n">11</span><span>    <span class="t-k">public function</span> <span class="t-f">store</span>(<span class="t-t">Request</span> <span class="t-v">$request</span>)</span></div><div class="ln"><span class="n">12</span><span>    {</span></div><div class="ln"><span class="n">13</span><span>        <span class="t-v">$data</span> = <span class="t-v">$request</span>-&gt;<span class="t-f">validate</span>([</span></div><div class="ln"><span class="n">14</span><span>            <span class="t-s">'customer_id'</span> =&gt; <span class="t-s">'required|exists:customers,id'</span>,</span></div><div class="ln"><span class="n">15</span><span>            <span class="t-s">'amount'</span> =&gt; <span class="t-s">'required|numeric|min:0'</span>,</span></div><div class="ln"><span class="n">16</span><span>        ]);</span></div><div class="ln"><span class="n">17</span><span></span></div><div class="ln cur"><span class="n">18</span><span>        <span class="t-v">$invoice</span> = <span class="t-t">Invoice</span>::<span class="t-f sq">creat</span>(<span class="t-v">$data</span>);</span></div><div class="ln"><span class="n">19</span><span></span></div><div class="ln"><span class="n">20</span><span>        <span class="t-k">return</span> <span class="t-f">redirect</span>()-&gt;<span class="t-f">route</span>(<span class="t-s">'invoices.show'</span>, <span class="t-v">$invoice</span>);</span></div><div class="ln"><span class="n">21</span><span>    }</span></div><div class="ln"><span class="n">22</span><span>}</span></div></div></div><div class="ed-st"><span class="it">acme-api</span><span class="it" aria-label="1 error, 0 warnings"><span class="ed-ico-err"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4"></path></svg></span>1<span class="ed-ico-warn" style="margin-left:6px"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5l6 11H2z"></path><path d="M8 7v3M8 12v.01"></path></svg></span>0</span><span class="it"><span class="k-dot running"></span>PHP: Phpactor</span><span class="k-sp"></span><span class="it">Ln 18, Col 33</span><span class="it">LF</span><span class="it">UTF-8</span><span class="it">PHP</span><span class="it">RAM 610 MB</span></div><div class="ed-pop" style="left:370px;top:40px;width:460px;padding:6px"><div class="ed-in" style="height:30px;font-size:13px"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4"></circle><path d="M10 10l3.5 3.5"></path></svg>invctrl<span style="border-left:1px solid var(--text);height:14px"></span></div><div style="padding-top:6px"><div class="ed-ci on" style="font-family:var(--sans);height:30px"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"></path><path d="M9 2v3h3"></path></svg><span><b style="font-weight:500">InvoiceController.php</b></span><span class="ty">acme-api · app/Http/Controllers</span></div><div class="ed-ci" style="font-family:var(--sans);height:30px"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"></path><path d="M9 2v3h3"></path></svg><span><b style="font-weight:500">InvoiceController.php</b></span><span class="ty">acme-admin · app/Http/Controllers</span></div><div class="ed-ci" style="font-family:var(--sans);height:30px"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"></path><path d="M9 2v3h3"></path></svg><span><b style="font-weight:500">InvoiceControllerTest.php</b></span><span class="ty">acme-api · tests/Feature</span></div><div class="ed-ci" style="font-family:var(--sans);height:30px"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"></path><path d="M9 2v3h3"></path></svg><span><b style="font-weight:500">invoice.controller.ts</b></span><span class="ty">acme-web · server/api</span></div></div><div class="k-help" style="padding:6px 10px 4px">Type <span class="k-kbd">&gt;</span> for commands, <span class="k-kbd">@</span> for symbols, <span class="k-kbd">:</span> for a line.</div></div></div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Ketik sebagian nama (fuzzy). Enter membuka, Ctrl Enter membuka di sebelah. Awalan > menjadi command palette.</p><span class="step-next" style="white-space: pre-line">→ E3 · search</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

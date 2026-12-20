@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step W2</title>
+<link rel="stylesheet" href="kova.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}
+.ws-g{border:1px solid var(--border);border-radius:var(--r12);background:var(--surface);display:flex;flex-direction:column}
+.ws-gh{display:flex;align-items:center;gap:10px;padding:12px 12px 10px 10px;border-bottom:1px solid var(--border)}
+.ws-gh .t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ws-gh .n{font-size:15px;font-weight:600}
+.ws-gh .s{font-size:12px;color:var(--muted)}
+.ws-m{display:grid;grid-template-columns:20px minmax(0,1fr) 150px 112px;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border-top:1px solid var(--border);font-size:13px}
+.ws-m:first-of-type{border-top:0}
+.ws-m.sel{background:var(--surface2)}
+.ws-m .nm{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-m .sub{display:block;font:12px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-m .br{display:inline-flex;align-items:center;gap:5px;font:12px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden}
+.ws-m .k-i{color:var(--muted)}
+.ws-fw{width:20px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center;font:700 10px var(--sans);color:#fff}
+.ws-t{width:100%;border-collapse:collapse;font-size:13px}
+.ws-t th{text-align:left;font:500 12px var(--sans);color:var(--muted);padding:6px 10px;border-bottom:1px solid var(--border)}
+.ws-t td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.ws-t tr:last-child td{border-bottom:0}
+.ws-t .m{font:12px var(--mono);color:var(--muted)}
+.ws-box{border:1px solid var(--border);border-radius:var(--r8);background:var(--bg)}
+.ws-sum{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:13px}
+.ws-note{font-size:12px;color:var(--muted);line-height:1.5}
+.ws-pop{position:absolute;z-index:58;right:12px;bottom:36px;width:440px;border-radius:var(--r12);border:1px solid var(--border2);background:var(--surface);box-shadow:0 18px 48px rgba(0,0,0,.55);display:flex;flex-direction:column}
+.ws-bar{height:8px;border-radius:4px;background:var(--surface3);display:flex;overflow:hidden}
+.ws-bar span{display:block;height:100%}
+.ws-leg{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.spec2{padding:28px 32px;display:flex;flex-direction:column;gap:18px;font-size:15px;line-height:1.5;color:var(--text)}
+.spec2 h3{margin:0;font-size:18px;font-weight:600}
+.spec2 .ws-t{font-size:14px}
+.spec2 .ws-t td,.spec2 .ws-t th{padding:9px 12px}
+
+.ins{border:1px solid var(--border);border-radius:var(--r12);background:var(--surface);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.ins-h{font:600 12px var(--sans);color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--border)}
+.ins-b{padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:13px;flex:1}
+.spec5{width:1200px;height:760px;background:var(--bg);padding:24px 28px;display:grid;gap:16px;box-sizing:border-box}
+.term{flex:1;min-height:0;background:var(--bg);font:13px/20px var(--mono);padding:8px 14px;color:var(--text);white-space:pre;overflow:hidden}
+.term .p{color:#8ad0f0}.term .d{color:var(--muted)}.term .g{color:var(--green)}
+.kv2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;font-size:13px}
+.kv2 .m{font:12px var(--mono);color:var(--muted)}
+.set-nav{width:200px;flex:none;display:flex;flex-direction:column;gap:2px;padding:4px 12px}
+.set-nav button{height:32px;border:0;border-radius:var(--r6);background:none;color:var(--muted);text-align:left;padding:0 12px;font:500 13px var(--sans)}
+.set-nav button.on{background:var(--surface2);color:var(--text)}
+.set-t{font:600 13px var(--sans);color:var(--muted);margin:0 0 8px}
+</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee; background: #111317">
+  <div class="step-h"><span class="step-n">W2</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Import .code-workspace</span><span class="step-s">Fitur Preview. Yang wajib dibaca hanya folders (path relatif, absolut, atau uri). Folder di WSL dan folder yang tidak ditemukan dilewati dan disebut namanya; setting yang tidak dikenal dihitung sebagai not used.</span></div></div>
+  <div class="step-scr"><div class="k-app"><div class="k-shell"><nav class="k-rail" aria-label="Main"><div class="k-brand"><svg class="k-logo" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>Kova</div><button class="k-nav on"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg>Projects<span class="cnt">0</span></button><button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="2"></ellipse><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"></path></svg>Services<span class="cnt">3/8</span></button><button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Runtimes</button><button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5"></path></svg>Logs</button><button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7M12.5 4h1M2.5 8h2M7.5 8h6M2.5 12h8"></path><circle cx="11" cy="4" r="1.5"></circle><circle cx="6" cy="8" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>Settings</button><div class="k-rail-foot"><span>Kova 3.28.0</span><span>Engine: Docker</span></div></nav><div class="k-main"><div class="k-stage"><div class="k-screen"><div class="k-head"><h1 class="k-h1">Projects</h1><span class="k-sp"></span><button class="k-btn sm quiet"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"></path><path d="M9 2v3h3"></path></svg>Import .code-workspace…</button><button class="k-btn sm"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg>Add project</button></div><div class="k-body"><div class="k-list"><div class="k-empty"><div class="ico"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg></div><h3>No projects yet</h3><p>Import a .code-workspace file or add one folder.</p></div></div></div></div></div></div></div><div class="k-status"><span class="it"><span class="k-dot running"></span>Docker · running</span><span class="it">0/8 services</span><span class="k-sp"></span><span class="it k-mono">v3.28.0</span></div><div class="k-scrim"><div class="k-modal" role="dialog" aria-modal="true" style="width:800px"><div class="k-modal-h"><span class="k-row" style="gap:8px"><span style="font-size:17px;font-weight:600">Import workspace</span><span class="k-chip acc">Preview</span></span><span class="k-help k-mono">C:\dev\acme\acme.code-workspace · 7 folders</span></div>
+<div class="k-modal-b"><div class="ws-box" style="padding:2px 0"><table class="ws-t"><thead><tr><th style="width:30px"></th><th>Folder</th><th>Detected</th><th style="width:180px">In Kova</th></tr></thead><tbody><tr><td><span class="ws-fw" style="background:#30353f">·</span></td><td><b style="font-weight:500">acme (root)</b><div class="m">.</div></td><td>Editor only</td><td><span class="k-muted">Not a project</span></td></tr><tr><td><span class="ws-fw" style="background:#f05340">L</span></td><td><b style="font-weight:500">acme-api</b><div class="m">source-code/acme-api</div></td><td>Laravel · php artisan serve</td><td><span class="m">Link: acme-api</span></td></tr><tr><td><span class="ws-fw" style="background:#f05340">L</span></td><td><b style="font-weight:500">acme-admin</b><div class="m">source-code/acme-admin</div></td><td>Laravel</td><td><span class="m">New project</span></td></tr><tr><td><span class="ws-fw" style="background:#00a86b">N</span></td><td><b style="font-weight:500">acme-web</b><div class="m">source-code/acme-web</div></td><td>Nuxt · npm run dev</td><td><span class="m">New project</span></td></tr><tr><td><span class="ws-fw" style="background:#00add8">Go</span></td><td><b style="font-weight:500">billing-worker</b><div class="m">source-code/billing-worker</div></td><td>Go · go run ./cmd/worker</td><td><span class="m">New project</span></td></tr><tr><td><span class="k-warn"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5l6 11H2z"></path><path d="M8 7v3M8 12v.01"></path></svg></span></td><td><b style="font-weight:500">acme-infra</b><div class="m">\\wsl.localhost\Ubuntu\home\dev\acme-infra</div></td><td class="k-warn">Inside WSL, not supported yet</td><td><span class="k-chip">Skipped</span></td></tr><tr><td><span class="k-warn"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5l6 11H2z"></path><path d="M8 7v3M8 12v.01"></path></svg></span></td><td><b style="font-weight:500">📚 docs-site</b><div class="m">source-code/docs-site</div></td><td class="k-warn">Folder not found</td><td><div class="k-seg" role="radiogroup"><button role="radio" aria-checked="false" class="">Locate…</button><button role="radio" aria-checked="true" class="on">Skip</button></div></td></tr></tbody></table></div>
+<button class="k-btn quiet" style="justify-content:flex-start;height:auto;padding:8px 10px;border:1px solid var(--border);background:var(--bg)"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"></path></svg><span style="color:var(--text)">Settings</span><span class="k-muted">&nbsp;12 used · 5 not used (unknown keys are skipped, never an error)</span></button>
+<button class="k-btn quiet" style="justify-content:flex-start;height:auto;padding:8px 10px;border:1px solid var(--border);background:var(--bg)"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"></path></svg><span style="color:var(--text)">Tasks</span><span class="k-muted">&nbsp;3 dev servers → Start · 3 one-off tasks → Run</span></button>
+<span class="k-help">Kova reads only folders and known settings, and never writes back. Each folder also keeps its own .vscode/settings.json and .editorconfig.</span></div>
+<div class="k-modal-f"><span class="k-help" style="margin-right:auto">2 folders will be skipped: acme-infra, docs-site</span><button class="k-btn">Cancel</button><button class="k-btn pri">Import 5 folders</button></div></div></div></div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Pilih file .code-workspace (atau seret ke jendela). Folder yang sudah ada di Kova otomatis ditautkan. docs-site: Skip terpilih; Locate… memilih folder penggantinya. <b style="color:var(--accent)">Catatan:</b> file yang berisi satu folder saja diimpor sebagai project tunggal (W9).</p><span class="step-next" style="white-space: pre-line">→ W9 · one-folder .code-workspace
+→ W3 · bila file tidak terbaca</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

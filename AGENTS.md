@@ -17,6 +17,8 @@ Kova (dulu Servel) adalah aplikasi desktop **Tauri 2 (Rust) + Vue 3 + TypeScript
 | `docs/testing/test-cases.md` | Test case manual per milestone (TC-xxx) |
 | `docs/design/artboards/` | Ekspor artboard desain (HTML statis, buka di browser). Sumber kebenaran tata letak dan teks UI |
 | `docs/tasks/` | Tugas per versi untuk dikerjakan agent |
+| `docs/kova.md` | Kondisi terkini, fitur, dan peta kode jendela utama Kova |
+| `docs/kova-editor.md` | Kondisi terkini, fitur, dan peta kode Kova Editor |
 | `docs/kova-database.md` | Kondisi terkini, peta kode, dan sistem tampilan Kova Database. Baca sebelum mengerjakan Kova Database |
 | `docs/tasks/kova-database-artboard-checklist.md` | Status 33 artboard Kova Database: dibangun, diaudit, selisih terbuka |
 
@@ -78,7 +80,7 @@ Linux butuh `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf li
 
 - **Jangan pernah menulis nama klien, perusahaan, atau project milik pengguna sungguhan** di kode, fixture, test, docs, screenshot, atau contoh. Pakai nama netral: `acme-shop`, `acme-api`, `shop-web`, `analytics`, `billing-worker`, `docs-site`, `go-search-api`; path contoh `/home/dev/...` atau `C:\Users\dev\...`. Bundle id `com.devhardiyanto.servel` boleh muncul.
 - Jangan membuat atau mengubah kunci privat updater, signing, atau secret CI.
-- Jangan menambah identifier model AI atau nama tool AI ke kode, commit, atau docs.
+- Jangan menambah identifier model AI atau nama tool AI ke kode, commit, atau docs. Ini termasuk trailer commit seperti `Co-Authored-By: <model>` atau tautan sesi agent: pesan commit berisi perubahan saja. Aturan ini berlaku walau tool agent menyarankan baris atribusi (keputusan pemilik, 19 Desember 2026).
 - Jangan mengubah nama repo, URL updater, atau `identifier` di `tauri.conf.json`.
 - File lokal yang ada di `.gitignore` (mis. `anti-slop/`) jangan di-commit.
 

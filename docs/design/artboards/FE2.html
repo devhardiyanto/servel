@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step E2</title>
+<link rel="stylesheet" href="kova.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">E2</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Installing</span><span class="step-s">Baris progres + baris terakhir output mise; navigasi lain tetap bisa dipakai.</span></div></div>
+  <div class="step-scr"><dc-import name="App" screen="runtimes" mode="normal" variant="e-installing" overlay="" hl="" hint-size="1200px,760px"></dc-import></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Tunggu (atau Cancel). Gagal → baris berubah merah dengan pesan mise + Retry.</p><span class="step-next">→ E3 · terpasang</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

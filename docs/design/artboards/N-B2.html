@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NB2 · Inspector Views tab</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">NB2</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Only slow + tab Views</span><span class="step-s">Only slow menyisakan request yang punya query lambat. Di dalam request, tab Views menunjukkan view yang dirender dan data yang dikirim ke tiap view.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="k-app">
+    <div class="k-shell">
+      <nav class="k-rail" aria-label="Main">
+        <div class="k-brand"><svg class="k-logo" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>Kova</div>
+        <button class="k-nav on" aria-current="page"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg>Projects<span class="cnt">4</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="2"></ellipse><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"></path></svg>Services<span class="cnt">3</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Runtimes</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5"></path></svg>Logs</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7M12.5 4h1M2.5 8h2M7.5 8h6M2.5 12h8"></path><circle cx="11" cy="4" r="1.5"></circle><circle cx="6" cy="8" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>Settings</button>
+        <div class="k-rail-foot"><span>Kova 3.31 (plan)</span><span>Engine: WSL containers</span></div>
+      </nav>
+      <div class="k-main"><div class="k-stage"><div class="k-screen">
+        <div class="k-head"><h1 class="k-h1">Projects</h1><span class="k-count">4</span><span class="k-sp"></span><button class="k-btn pri"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg>Add project</button></div>
+        <div class="k-body">
+          <div class="n-plist">
+            <button class="n-pmini sel" aria-pressed="true"><span class="k-dot running"></span>acme-shop<span class="pt">8801</span></button>
+            <button class="n-pmini"><span class="k-dot running"></span>acme-api<span class="pt">8802</span></button>
+            <button class="n-pmini"><span class="k-dot stopped"></span>billing-worker<span class="pt">8803</span></button>
+            <button class="n-pmini"><span class="k-dot stopped"></span>docs-site<span class="pt">8804</span></button>
+          </div>
+          <aside class="k-detail" aria-label="Project details" style="width: auto; flex: 1; min-width: 0">
+            <div class="k-dh" style="padding-bottom: 8px"><div class="k-row"><span class="k-dt">acme-shop</span><span class="k-st running"><span class="k-dot running"></span>Running</span><span class="k-sp"></span><button class="k-btn sm">Open localhost:8801</button></div></div>
+            <div class="k-tabs" role="tablist"><button class="k-tab" role="tab" aria-selected="false">Overview</button><button class="k-tab" role="tab" aria-selected="false">Environment</button><button class="k-tab" role="tab" aria-selected="false">Logs</button><button class="k-tab on" role="tab" aria-selected="true">Dumps <span class="k-badge">14</span></button><button class="k-tab" role="tab" aria-selected="false">Mail</button></div>
+            <div class="k-row" style="padding: 10px 16px; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid rgba(255,255,255,.08)">
+              <div class="k-seg" role="radiogroup" aria-label="Show"><button role="radio" aria-checked="false">Dumps</button><button class="on" role="radio" aria-checked="true">Requests</button></div>
+              <div class="k-search" style="max-width: 200px"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5L14 14"></path></svg><input class="k-input" placeholder="Search requests" aria-label="Search requests"></div>
+              <span class="k-sp"></span>
+              <label class="k-label" for="nb2-th" style="margin: 0">Slow at ≥</label><input id="nb2-th" class="k-input mono" value="100" style="width: 56px"><span class="k-help">ms</span>
+              <label class="k-check" style="font-size: 12px"><button class="k-tog on k-fv" role="switch" aria-checked="true" aria-label="Only slow"></button>Only slow</label>
+            </div>
+            <div style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column">
+              <div class="k-row k-help" style="padding: 6px 16px">Showing 2 of 14 requests with a query at 100 ms or more</div>
+              <div class="n-req open"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg><span class="n-meth get">GET</span><span class="u">/invoices · InvoiceController@index</span><span class="k-row" style="gap: 6px"><span class="k-chip warn">1 slow</span><span class="k-chip err">N+1 ×25</span></span><span class="ms">412 ms</span></div>
+              <div class="k-tabs" role="tablist" aria-label="Request details" style="padding-left: 40px"><button class="k-tab" role="tab" aria-selected="false">Queries 29</button><button class="k-tab on" role="tab" aria-selected="true">Views 4</button><button class="k-tab" role="tab" aria-selected="false">Timeline</button><button class="k-tab" role="tab" aria-selected="false">Dumps 1</button></div>
+              <div style="padding: 8px 16px 8px 40px">
+                <table class="n-t">
+                  <thead><tr><th>View</th><th>Data passed</th><th style="text-align: right">Times</th><th style="text-align: right">Render</th><th></th></tr></thead>
+                  <tbody>
+                    <tr class="sel"><td class="m">invoices.index</td><td class="m mu">$invoices LengthAwarePaginator(25) · $filters array(3) · $totals array(2)</td><td class="r">1</td><td class="r">38 ms</td><td style="text-align: right"><button class="k-btn sm quiet">Open</button></td></tr>
+                    <tr><td class="m">components.invoice-row</td><td class="m mu">$invoice Invoice · $customer Customer</td><td class="r">25</td><td class="r">21 ms</td><td style="text-align: right"><button class="k-btn sm quiet">Open</button></td></tr>
+                    <tr><td class="m">components.status-badge</td><td class="m mu">$status string</td><td class="r">25</td><td class="r">4 ms</td><td style="text-align: right"><button class="k-btn sm quiet">Open</button></td></tr>
+                    <tr><td class="m">layouts.app</td><td class="m mu">$title string · $user User</td><td class="r">1</td><td class="r">6 ms</td><td style="text-align: right"><button class="k-btn sm quiet">Open</button></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div style="margin: 0 16px 0 40px" class="n-box">
+                <div class="n-boxh">$filters passed to invoices.index</div>
+                <div class="k-out" style="border: 0; border-radius: 0">
+                  <div class="k-ol"><span class="x">status  =&gt; "open"</span></div>
+                  <div class="k-ol"><span class="x">sort    =&gt; "due_at"</span></div>
+                  <div class="k-ol"><span class="x">search  =&gt; null</span></div>
+                </div>
+              </div>
+              <div class="n-req" style="margin-top: 8px"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"></path></svg><span class="n-meth get">GET</span><span class="u">/dashboard · DashboardController</span><span class="k-row" style="gap: 6px"><span class="k-chip warn">2 slow</span></span><span class="ms">305 ms</span></div>
+            </div>
+          </aside>
+        </div>
+      </div></div></div>
+    </div>
+    <div class="k-status"><span class="it"><span class="k-dot running"></span>WSL containers</span><span class="it">Services 3</span><span class="k-sp"></span><span class="it">Kova 3.31 (plan)</span></div>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Nyalakan Only slow, buka request, pilih tab Views. Klik baris view untuk melihat isi data; Open membuka file Blade di Kova Editor.</p><span class="step-next">→ NB3 · timeline + Replay</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

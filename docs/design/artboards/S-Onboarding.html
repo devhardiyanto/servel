@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Onboarding · states</title>
+<link rel="stylesheet" href="kova.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+
+<div class="wb board" style="height: 2636px; font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+<div class="board-h"><h1>Onboarding · states</h1><p>Tiga langkah: Engine → Runtimes → First project. Hanya tampil saat pertama kali; semua langkah bisa diulang dari Settings.</p></div>
+<div class="board-g">
+<div class="k-col" style="gap: 0"><div class="cell-l">Engine · checking <span>memuat</span></div><dc-import name="App" screen="onboarding" mode="normal" variant="ob-check" overlay="" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Engine · ready <span>normal</span></div><dc-import name="App" screen="onboarding" mode="normal" variant="ob-engine" overlay="" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Engine · WSL too old <span>error/peringatan</span></div><dc-import name="App" screen="onboarding" mode="normal" variant="ob-engine-err" overlay="" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Runtimes · install mise <span>normal</span></div><dc-import name="App" screen="onboarding" mode="normal" variant="ob-mise" overlay="" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">Runtimes · winget missing <span>error</span></div><dc-import name="App" screen="onboarding" mode="normal" variant="ob-mise-err" overlay="" hint-size="1200px,760px"></dc-import></div>
+<div class="k-col" style="gap: 0"><div class="cell-l">First project · empty <span>belum pilih folder</span></div><dc-import name="App" screen="onboarding" mode="normal" variant="ob-project" overlay="" hint-size="1200px,760px"></dc-import></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2536,"height":2636}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

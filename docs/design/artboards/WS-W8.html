@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step W8</title>
+<link rel="stylesheet" href="kova.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}
+.ws-g{border:1px solid var(--border);border-radius:var(--r12);background:var(--surface);display:flex;flex-direction:column}
+.ws-gh{display:flex;align-items:center;gap:10px;padding:12px 12px 10px 10px;border-bottom:1px solid var(--border)}
+.ws-gh .t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ws-gh .n{font-size:15px;font-weight:600}
+.ws-gh .s{font-size:12px;color:var(--muted)}
+.ws-m{display:grid;grid-template-columns:20px minmax(0,1fr) 150px 112px;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border-top:1px solid var(--border);font-size:13px}
+.ws-m:first-of-type{border-top:0}
+.ws-m.sel{background:var(--surface2)}
+.ws-m .nm{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-m .sub{display:block;font:12px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-m .br{display:inline-flex;align-items:center;gap:5px;font:12px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden}
+.ws-m .k-i{color:var(--muted)}
+.ws-fw{width:20px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center;font:700 10px var(--sans);color:#fff}
+.ws-t{width:100%;border-collapse:collapse;font-size:13px}
+.ws-t th{text-align:left;font:500 12px var(--sans);color:var(--muted);padding:6px 10px;border-bottom:1px solid var(--border)}
+.ws-t td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.ws-t tr:last-child td{border-bottom:0}
+.ws-t .m{font:12px var(--mono);color:var(--muted)}
+.ws-box{border:1px solid var(--border);border-radius:var(--r8);background:var(--bg)}
+.ws-sum{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:13px}
+.ws-note{font-size:12px;color:var(--muted);line-height:1.5}
+.ws-pop{position:absolute;z-index:58;right:12px;bottom:36px;width:440px;border-radius:var(--r12);border:1px solid var(--border2);background:var(--surface);box-shadow:0 18px 48px rgba(0,0,0,.55);display:flex;flex-direction:column}
+.ws-bar{height:8px;border-radius:4px;background:var(--surface3);display:flex;overflow:hidden}
+.ws-bar span{display:block;height:100%}
+.ws-leg{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.spec2{padding:28px 32px;display:flex;flex-direction:column;gap:18px;font-size:15px;line-height:1.5;color:var(--text)}
+.spec2 h3{margin:0;font-size:18px;font-weight:600}
+.spec2 .ws-t{font-size:14px}
+.spec2 .ws-t td,.spec2 .ws-t th{padding:9px 12px}
+</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee; background: #111317">
+  <div class="step-h"><span class="step-n">W8</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Target spike RAM: prototipe Kova Editor</span><span class="step-s">Papan rencana, bukan layar aplikasi. Angka target, bukan hasil: baseline VS Code diukur dulu di laptop pemilik.</span></div></div>
+  <div class="step-scr"><div class="spec2" style="width:1200px;height:760px;background:var(--bg)">
+<h3>Spike E0 · prototipe CodeMirror 6 di Kova, satu minggu, workspace terbesar (13 repo)</h3>
+<span class="k-muted" style="font-size:14px">Diukur dengan cara yang sama dengan status bar Kova (private working set). Lanjut ke Workspaces hanya bila target terpenuhi.</span>
+<div class="ws-box" style="padding:2px 0"><table class="ws-t"><thead><tr><th>Ukuran</th><th>Skenario</th><th>Target</th></tr></thead><tbody>
+<tr><td>RAM VS Code (baseline)</td><td>Buka workspace, 5 file per stack, tunggu 10 menit</td><td class="m">diukur</td></tr>
+<tr><td>RAM Kova Editor + language server</td><td>Skenario sama</td><td><b class="k-ok">≤ 50% baseline</b></td></tr>
+<tr><td>RAM saat hanya 1 repo disentuh</td><td>Language server menyala per file yang dibuka</td><td><b class="k-ok">≤ 30% baseline</b></td></tr>
+<tr><td>Klik Open sampai daftar file tampil</td><td>Cold start, workspace 13 repo di Windows</td><td><b class="k-ok">&lt; 2 detik</b></td></tr>
+<tr><td>Completion PHP pertama</td><td>Setelah indexing Phpactor</td><td>Tidak lebih lambat dari VS Code</td></tr>
+<tr><td>Kova + jendela editor kosong</td><td>Tanpa language server</td><td><b class="k-ok">≤ 150 MB</b></td></tr><tr><td>Mengetik di file 5.000 baris</td><td>PHP, diagnostics aktif</td><td>Tanpa jeda terasa</td></tr>
+</tbody></table></div>
+<h3 style="margin-top:6px">Yang juga dicek di spike</h3>
+<div class="ws-box" style="padding:2px 0"><table class="ws-t"><tbody>
+<tr><td>Satu jendela editor membuka 13 folder Windows sekaligus</td><td>Watcher dan search tetap cepat dengan exclude workspace</td></tr>
+<tr><td>Exclude (vendor, node_modules, storage) dipakai di scan dan search</td><td>Laravel Pint dari vendor/bin project jalan on save</td></tr>
+<tr><td>Laravel LSP dengan basePath di subfolder</td><td>Nama folder dengan emoji dan spasi</td></tr>
+<tr><td>Terminal PowerShell (ConPTY): warna, Ctrl C, resize</td><td>Vue: vue_ls dan vtsls melayani satu file bersamaan</td></tr>
+</tbody></table></div>
+<span class="k-muted" style="font-size:14px">Bila satu syarat utama gagal (multi-root, language server ganda per file Vue, atau RAM tidak lebih hemat secara nyata), arah dievaluasi ulang sebelum ada kode.</span></div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Pemilik menjalankan skenario yang sama di VS Code dan prototipe Kova Editor; Kova mencatat angka dengan cara yang sama dengan W7.</p><span class="step-next" style="white-space: pre-line">→ keputusan lanjut / ulang</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

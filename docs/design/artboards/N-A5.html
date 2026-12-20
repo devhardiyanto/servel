@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NA5 · Port clash and Health check after pull</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">NA5</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Port bentrok dan Health check setelah git pull</span><span class="step-s">Port dipakai program lain: Kova menawarkan port bebas berikutnya. composer.lock berubah karena git pull: Health check jalan sendiri dan hasilnya tampil di Overview.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="k-app">
+    <div class="k-shell">
+      <nav class="k-rail" aria-label="Main">
+        <div class="k-brand"><svg class="k-logo" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>Kova</div>
+        <button class="k-nav on" aria-current="page"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg>Projects<span class="cnt">4</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="2"></ellipse><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"></path></svg>Services<span class="cnt">3</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Runtimes</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5"></path></svg>Logs</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7M12.5 4h1M2.5 8h2M7.5 8h6M2.5 12h8"></path><circle cx="11" cy="4" r="1.5"></circle><circle cx="6" cy="8" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>Settings</button>
+        <div class="k-rail-foot"><span>Kova 3.31 (plan)</span><span>Engine: WSL containers</span></div>
+      </nav>
+      <div class="k-main"><div class="k-stage"><div class="k-screen">
+        <div class="k-head"><h1 class="k-h1">Projects</h1><span class="k-count">4</span><span class="k-sp"></span><button class="k-btn">New project</button><button class="k-btn pri"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg>Add project</button></div>
+        <div class="k-body">
+          <div class="k-list">
+            <button class="k-pcard"><span class="k-dot running"></span><span class="k-pc-main"><span class="nm">acme-shop</span><span class="pth">C:\Users\dev\code\acme-shop</span></span><span class="k-chip">Laravel</span><span class="port">8801</span><span class="k-st running">Running</span></button>
+            <button class="k-pcard sel" aria-pressed="true"><span class="k-dot exited"></span><span class="k-pc-main"><span class="nm">acme-api</span><span class="pth">C:\Users\dev\code\acme-api</span></span><span class="k-chip">Laravel</span><span class="port">8802</span><span class="k-st exited">Port in use</span></button>
+            <button class="k-pcard"><span class="k-dot stopped"></span><span class="k-pc-main"><span class="nm">billing-worker</span><span class="pth">C:\Users\dev\code\billing-worker</span></span><span class="k-chip">Go</span><span class="port">8803</span><span class="k-st">Stopped</span></button>
+            <button class="k-pcard"><span class="k-dot stopped"></span><span class="k-pc-main"><span class="nm">docs-site</span><span class="pth">C:\Users\dev\code\docs-site</span></span><span class="k-chip">Vite</span><span class="port">8804</span><span class="k-st">Stopped</span></button>
+          </div>
+          <aside class="k-detail" aria-label="Project details">
+            <div class="k-dh">
+              <div class="k-col" style="gap: 2px"><span class="k-dt">acme-api</span><span class="k-st exited"><span class="k-dot exited"></span>Didn't start: port 8802 in use</span></div>
+              <div class="k-row"><button class="k-btn sm pri"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7-4.5z"></path></svg>Start</button><span class="k-sp"></span></div>
+            </div>
+            <div class="k-tabs" role="tablist"><button class="k-tab on" role="tab" aria-selected="true">Overview</button><button class="k-tab" role="tab" aria-selected="false">Environment</button><button class="k-tab" role="tab" aria-selected="false">Logs</button></div>
+            <div class="k-dbody">
+              <div class="k-banner err" role="alert"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M6 6l4 4M10 6l-4 4"></path></svg><div class="bx"><span class="bt">Port 8802 is taken by node.exe (PID 4120)</span><span class="bm">That process isn't managed by Kova. 8812 is free and nothing else in Kova uses it.</span><div class="k-row" style="margin-top: 6px"><button class="k-btn sm pri k-fv">Use 8812 and start</button><button class="k-btn sm">Stop node.exe…</button><button class="k-btn sm quiet">Choose port</button></div></div></div>
+              <div class="k-col" style="gap: 8px">
+                <div class="k-row"><span class="k-sect">Health check</span><span class="k-chip acc">ran after git pull · 10:58</span><span class="k-sp"></span><button class="k-btn sm quiet">Run again</button></div>
+                <span class="k-help">composer.lock and package-lock.json changed (main, 3 new commits). Kova checked the project without changing anything.</span>
+                <div class="k-check-row"><svg class="k-i k-warn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5L14 13H2zM8 7v2.5M8 11.2h.01"></path></svg><div class="lbl"><b>PHP packages out of date</b><span>vendor/ doesn't match composer.lock (4 packages)</span></div><button class="k-btn sm">Run composer install</button></div>
+                <div class="k-check-row"><svg class="k-i k-warn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5L14 13H2zM8 7v2.5M8 11.2h.01"></path></svg><div class="lbl"><b>2 migrations not run</b><span>2026_12_01_create_refunds_table and 1 more</span></div><button class="k-btn sm">Run migrate</button></div>
+                <div class="k-check-row"><svg class="k-i k-ok" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"></path></svg><div class="lbl"><b>.env has every key from .env.example</b><span>No new keys in this pull</span></div></div>
+              </div>
+              <label class="k-check" style="font-size: 12px"><input type="checkbox" checked>Run Health check when composer.lock or package-lock.json changes</label>
+            </div>
+          </aside>
+        </div>
+      </div></div></div>
+    </div>
+    <div class="k-status"><span class="it"><span class="k-dot running"></span>WSL containers</span><span class="it">Services 3</span><span class="k-sp"></span><span class="it">Kova 3.31 (plan)</span></div>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Klik Use 8812 and start, lalu jalankan perbaikan dari Health check satu per satu. Kova tidak menjalankan composer install atau migrate tanpa klik.</p><span class="step-next">→ NA6 · kosong, memuat, error</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

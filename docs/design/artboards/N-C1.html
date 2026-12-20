@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NC1 · Laravel log in Logs</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">NC1</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Logs: sumber Laravel log</span><span class="step-s">Kova membaca storage/logs/laravel.log terus-menerus, menggabungkan baris stack trace ke entrinya, dan memfilter per level. Klik frame membuka Kova Editor di baris itu.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="k-app">
+    <div class="k-shell">
+      <nav class="k-rail" aria-label="Main">
+        <div class="k-brand"><svg class="k-logo" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>Kova</div>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg>Projects<span class="cnt">4</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="2"></ellipse><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"></path></svg>Services<span class="cnt">3</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Runtimes</button>
+        <button class="k-nav on" aria-current="page"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5"></path></svg>Logs<span class="cnt err">3</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7M12.5 4h1M2.5 8h2M7.5 8h6M2.5 12h8"></path><circle cx="11" cy="4" r="1.5"></circle><circle cx="6" cy="8" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>Settings</button>
+        <div class="k-rail-foot"><span>Kova 3.31 (plan)</span><span>Engine: WSL containers</span></div>
+      </nav>
+      <div class="k-main"><div class="k-stage"><div class="k-screen">
+        <div class="k-head" style="padding-bottom: 0"><h1 class="k-h1">Logs</h1></div>
+        <div class="k-tabs" role="tablist" aria-label="Log sources"><button class="k-tab" role="tab" aria-selected="false">All</button><button class="k-tab" role="tab" aria-selected="false">Projects</button><button class="k-tab" role="tab" aria-selected="false">Services</button><button class="k-tab on" role="tab" aria-selected="true">Laravel log</button><button class="k-tab" role="tab" aria-selected="false">Kova</button></div>
+        <div class="k-row" style="padding: 10px 16px 0; gap: 6px" role="group" aria-label="Project"><button class="k-chip acc" aria-pressed="true"><span class="k-dot running"></span>acme-shop<span class="k-badge err" aria-label="3 errors">3</span></button><button class="k-chip" aria-pressed="false"><span class="k-dot running"></span>acme-api</button><span class="k-sp"></span><span class="k-help k-mono">storage/logs/laravel.log · following</span></div>
+        <div class="k-row" style="padding: 12px 16px; gap: 8px">
+          <div class="k-search" style="max-width: 240px"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5L14 14"></path></svg><input class="k-input" placeholder="Filter text" aria-label="Filter text"></div>
+          <div class="k-seg" role="radiogroup" aria-label="Level"><button role="radio" aria-checked="false">All 48</button><button class="on" role="radio" aria-checked="true">Error 3</button><button role="radio" aria-checked="false">Warning 5</button><button role="radio" aria-checked="false">Info 40</button></div>
+          <span class="k-sp"></span>
+          <label class="k-check" style="font-size: 12px"><button class="k-tog on" role="switch" aria-checked="true" aria-label="Follow"></button>Follow</label>
+          <button class="k-btn sm">Copy</button><button class="k-btn sm quiet">Clear view</button>
+        </div>
+        <div style="flex: 1; min-height: 0; overflow: hidden; border-top: 1px solid rgba(255,255,255,.08); padding: 6px 8px">
+          <div class="k-ll err" style="grid-template-columns: 64px 72px minmax(0,1fr) auto; padding: 4px 8px"><span class="t">11:20:41</span><span class="src">ERROR</span><span class="x">Attempt to read property "name" on null</span><span class="k-chip" style="height: 20px">×4</span></div>
+          <div style="padding: 2px 0 6px 72px; display: flex; flex-direction: column">
+            <span class="k-help" style="padding: 4px 28px">ErrorException in app/Http/Controllers/InvoiceController.php:42 · GET /invoices/57</span>
+            <button class="n-fr on k-fv"><span class="n">#0</span>App\Http\Controllers\InvoiceController-&gt;show()<span class="loc">app/Http/Controllers/InvoiceController.php:42</span></button>
+            <button class="n-fr"><span class="n">#1</span>App\Http\Middleware\EnsureTeamAccess-&gt;handle()<span class="loc">app/Http/Middleware/EnsureTeamAccess.php:19</span></button>
+            <button class="n-fr vendor"><span class="n">#2</span>Illuminate\Pipeline\Pipeline-&gt;{closure}()<span class="loc">vendor/laravel/framework/…/Pipeline.php:208</span></button>
+            <button class="n-fr vendor"><span class="n">…</span>41 framework frames<span class="loc">Show</span></button>
+            <div class="k-row" style="padding: 6px 28px 0; gap: 8px"><span class="k-help">Enter or click opens the frame in Kova Editor at that line.</span><span class="k-sp"></span><button class="k-btn sm">Copy trace</button></div>
+          </div>
+          <div class="k-ll err" style="grid-template-columns: 64px 72px minmax(0,1fr) auto; padding: 4px 8px"><span class="t">11:18:03</span><span class="src">ERROR</span><span class="x">SQLSTATE[42S22]: Column not found: 1054 Unknown column 'invoices.paid' in 'where clause'</span><button class="k-btn sm quiet" aria-expanded="false">Trace</button></div>
+          <div class="k-ll err" style="grid-template-columns: 64px 72px minmax(0,1fr) auto; padding: 4px 8px"><span class="t">10:57:30</span><span class="src">ERROR</span><span class="x">Connection refused [tcp://127.0.0.1:6379] (Redis restarted by Kova at 10:51)</span><button class="k-btn sm quiet" aria-expanded="false">Trace</button></div>
+        </div>
+        <div class="k-row k-help" style="padding: 6px 16px; border-top: 1px solid rgba(255,255,255,.08)"><span>3 errors since 10:00 · grouped by message</span><span class="k-sp"></span><span>laravel.log 2.4 MB, reading from the end</span></div>
+      </div></div></div>
+    </div>
+    <div class="k-status"><span class="it"><span class="k-dot running"></span>WSL containers</span><span class="it">Services 3</span><span class="k-sp"></span><span class="it">Kova 3.31 (plan)</span></div>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Pilih level Error, buka entri yang berulang, lalu klik frame #0. Frame vendor diringkas supaya frame milik project terlihat dulu.</p><span class="step-next">→ NC2 · error page di browser</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

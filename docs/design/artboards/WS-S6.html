@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step S6</title>
+<link rel="stylesheet" href="kova.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}
+.ws-g{border:1px solid var(--border);border-radius:var(--r12);background:var(--surface);display:flex;flex-direction:column}
+.ws-gh{display:flex;align-items:center;gap:10px;padding:12px 12px 10px 10px;border-bottom:1px solid var(--border)}
+.ws-gh .t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ws-gh .n{font-size:15px;font-weight:600}
+.ws-gh .s{font-size:12px;color:var(--muted)}
+.ws-m{display:grid;grid-template-columns:20px minmax(0,1fr) 150px 112px;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border-top:1px solid var(--border);font-size:13px}
+.ws-m:first-of-type{border-top:0}
+.ws-m.sel{background:var(--surface2)}
+.ws-m .nm{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-m .sub{display:block;font:12px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-m .br{display:inline-flex;align-items:center;gap:5px;font:12px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden}
+.ws-m .k-i{color:var(--muted)}
+.ws-fw{width:20px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center;font:700 10px var(--sans);color:#fff}
+.ws-t{width:100%;border-collapse:collapse;font-size:13px}
+.ws-t th{text-align:left;font:500 12px var(--sans);color:var(--muted);padding:6px 10px;border-bottom:1px solid var(--border)}
+.ws-t td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:middle}
+.ws-t tr:last-child td{border-bottom:0}
+.ws-t .m{font:12px var(--mono);color:var(--muted)}
+.ws-box{border:1px solid var(--border);border-radius:var(--r8);background:var(--bg)}
+.ws-sum{display:flex;align-items:center;gap:8px;padding:10px 12px;font-size:13px}
+.ws-note{font-size:12px;color:var(--muted);line-height:1.5}
+.ws-pop{position:absolute;z-index:58;right:12px;bottom:36px;width:440px;border-radius:var(--r12);border:1px solid var(--border2);background:var(--surface);box-shadow:0 18px 48px rgba(0,0,0,.55);display:flex;flex-direction:column}
+.ws-bar{height:8px;border-radius:4px;background:var(--surface3);display:flex;overflow:hidden}
+.ws-bar span{display:block;height:100%}
+.ws-leg{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.spec2{padding:28px 32px;display:flex;flex-direction:column;gap:18px;font-size:15px;line-height:1.5;color:var(--text)}
+.spec2 h3{margin:0;font-size:18px;font-weight:600}
+.spec2 .ws-t{font-size:14px}
+.spec2 .ws-t td,.spec2 .ws-t th{padding:9px 12px}
+
+.ins{border:1px solid var(--border);border-radius:var(--r12);background:var(--surface);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.ins-h{font:600 12px var(--sans);color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--border)}
+.ins-b{padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:13px;flex:1}
+.spec5{width:1200px;height:760px;background:var(--bg);padding:24px 28px;display:grid;gap:16px;box-sizing:border-box}
+.term{flex:1;min-height:0;background:var(--bg);font:13px/20px var(--mono);padding:8px 14px;color:var(--text);white-space:pre;overflow:hidden}
+.term .p{color:#8ad0f0}.term .d{color:var(--muted)}.term .g{color:var(--green)}
+.kv2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;font-size:13px}
+.kv2 .m{font:12px var(--mono);color:var(--muted)}
+.set-nav{width:200px;flex:none;display:flex;flex-direction:column;gap:2px;padding:4px 12px}
+.set-nav button{height:32px;border:0;border-radius:var(--r6);background:none;color:var(--muted);text-align:left;padding:0 12px;font:500 13px var(--sans)}
+.set-nav button.on{background:var(--surface2);color:var(--text)}
+.set-t{font:600 13px var(--sans);color:var(--muted);margin:0 0 8px}
+</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee; background: #111317">
+  <div class="step-h"><span class="step-n">S6</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Menutup editor dan kembali ke Kova</span><span class="step-s">Jendela editor punya kontrol Windows biasa (minimize, maximize, close) di kanan atas. Dari editor, palet "Kova: Show main window" membawa jendela utama ke depan tanpa menutup editor.</span></div><span class="k-chip" style="margin-left:auto;font-size:13px;height:26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="k-app"><div class="k-shell"><nav class="k-rail" aria-label="Main"><div class="k-brand"><svg class="k-logo" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>Kova</div><button class="k-nav on"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg>Projects<span class="cnt">9</span></button><button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="2"></ellipse><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"></path></svg>Services<span class="cnt">3/8</span></button><button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Runtimes</button><button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5"></path></svg>Logs</button><button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7M12.5 4h1M2.5 8h2M7.5 8h6M2.5 12h8"></path><circle cx="11" cy="4" r="1.5"></circle><circle cx="6" cy="8" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>Settings</button><div class="k-rail-foot"><span>Kova 3.28.0</span><span>Engine: Docker</span></div></nav><div class="k-main"><div class="k-stage"><div class="k-screen"><div class="k-head"><h1 class="k-h1">Projects</h1><span class="k-sp"></span><button class="k-btn sm"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 3h4v4M13 3L7.5 8.5M12 9.5V13H3V4h3.5"></path></svg>Open…<svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></button><button class="k-btn sm"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg>Add project</button></div><div class="k-body"><div class="k-list"><div class="ws-g"><div class="ws-gh"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg><div class="t"><span class="n">acme</span><span class="s">Workspace · acme.code-workspace · 5 folders</span></div><span class="k-sp"></span><button class="k-btn sm"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7-4.5z"></path></svg>Start</button><button class="k-btn sm pri"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 3h4v4M13 3L7.5 8.5M12 9.5V13H3V4h3.5"></path></svg>Open</button><button class="k-btn sm quiet icon" aria-label="More for acme"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r=".8"></circle><circle cx="8" cy="8" r=".8"></circle><circle cx="12.5" cy="8" r=".8"></circle></svg></button></div><div><div class="ws-m"><span class="ws-fw" style="background:#30353f">·</span><span style="min-width:0"><span class="nm">acme (root)</span><span class="sub">compose, docs, scripts</span></span><span class="br"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Files only</span><span class="k-st">Editor only</span></div><div class="ws-m"><span class="ws-fw" style="background:#f05340">L</span><span style="min-width:0"><span class="nm">acme-api</span><span class="sub">source-code/acme-api</span></span><span class="br"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>PHP 8.4</span><span class="k-st running"><span class="k-dot running"></span>Running :8000</span></div><div class="ws-m"><span class="ws-fw" style="background:#f05340">L</span><span style="min-width:0"><span class="nm">acme-admin</span><span class="sub">source-code/acme-admin</span></span><span class="br"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>PHP 8.4</span><span class="k-st stopped"><span class="k-dot stopped"></span>Stopped</span></div><div class="ws-m"><span class="ws-fw" style="background:#00a86b">N</span><span style="min-width:0"><span class="nm">acme-web</span><span class="sub">source-code/acme-web</span></span><span class="br"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Node 22</span><span class="k-st running"><span class="k-dot running"></span>Running :3000</span></div><div class="ws-m"><span class="ws-fw" style="background:#00add8">Go</span><span style="min-width:0"><span class="nm">billing-worker</span><span class="sub">source-code/billing-worker</span></span><span class="br"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Go 1.25</span><span class="k-st exited"><span class="k-dot exited"></span>Exited</span></div></div></div><div class="ws-g" style="margin-top:8px"><div class="ws-gh"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg><div class="t"><span class="n">Ungrouped</span><span class="s">3 projects</span></div></div><div><div class="ws-m sel" style="grid-template-columns:20px minmax(0,1fr) 150px 112px"><span class="ws-fw" style="background:#f05340">L</span><span style="min-width:0"><span class="nm">shop-api</span><span class="sub">C:\dev\shop-api</span></span><span class="br"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>PHP 8.4</span><span class="k-st running"><span class="k-dot running"></span>Running :8100</span></div><div class="ws-m" style="grid-template-columns:20px minmax(0,1fr) 150px 112px"><span class="ws-fw" style="background:#3f9f73">V</span><span style="min-width:0"><span class="nm">docs-site</span><span class="sub">C:\dev\docs-site</span></span><span class="br"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Node 22</span><span class="k-st stopped"><span class="k-dot stopped"></span>Stopped</span></div><div class="ws-m" style="grid-template-columns:20px minmax(0,1fr) 150px 112px"><span class="ws-fw" style="background:#00add8">Go</span><span style="min-width:0"><span class="nm">go-search-api</span><span class="sub">C:\dev\go-search-api</span></span><span class="br"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Go 1.25</span><span class="k-st stopped"><span class="k-dot stopped"></span>Stopped</span></div></div></div></div></div></div></div></div></div><div class="k-status"><span class="it"><span class="k-dot running"></span>Docker · running</span><span class="it">3/8 services</span><span class="it">RAM 1.04 GB</span><span class="k-sp"></span><span class="it k-mono">v3.28.0</span></div><div class="k-toast" style="bottom:40px"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M8 7.5v3.5M8 5v.01"></path></svg><span>acme window closed. 2 unsaved files are kept and come back next time.</span><button class="k-btn sm quiet icon" aria-label="Dismiss"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"></path></svg></button></div></div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Close di jendela editor tidak bertanya (hot exit); dev server tetap berjalan. Projects kembali menampilkan Open untuk acme. Menutup jendela utama Kova menyembunyikannya ke tray seperti sekarang; jendela editor tetap terbuka.</p><span class="step-next" style="white-space: pre-line">→ W1 · workspace in projects</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

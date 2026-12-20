@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step H8</title>
+<link rel="stylesheet" href="kova.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">H8</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Help behind ?</span><span class="step-s">Penjelasan Environment dalam satu baris; detailnya dibuka dengan tombol ?.</span></div></div>
+  <div class="step-scr"><dc-import name="App" screen="projects" mode="normal" variant="h-help" overlay="" hl="envHelp" hint-size="1200px,760px"></dc-import></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Klik ? untuk membuka atau menutup penjelasan (Esc juga menutup).</p><span class="step-next">→ H3 · override</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

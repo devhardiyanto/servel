@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>U2 + U4 · Services saat engine tidak menjawab</title>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 2520px; height: 1240px; box-sizing: border-box; padding: 40px; background: #0e0f12; color: #e9eaee; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 20px">
+  <div style="display: flex; align-items: baseline; gap: 20px">
+    <h2 style="margin: 0; font-size: 34px; font-weight: 700">U2 + U4 · Services saat engine tidak menjawab</h2>
+    <span style="font-size: 18px; color: #9da2ad">R-17, R-02 · S-Services error</span>
+  </div>
+  <p style="margin: 0; font-size: 20px; color: #c3c6cf; max-width: 2200px">Masalah: Angka dari keadaan lama tetap tampil (1/3, Stop selected 1, 1 running, RAM ~400 MB); teks log kosong memakai em dash.</p>
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <figure style="margin: 0; display: flex; flex-direction: column; gap: 10px">
+      <figcaption style="font-size: 20px; font-weight: 600; color: #f08a8a">Sebelum · v3.26.1</figcaption>
+      <img src="/_blob/eccf678d2e48a646fa98e62ae38d46c5" alt="U2 + U4 sebelum perbaikan" style="width: 1200px; height: 800px; border: 1px solid #2c2f37; border-radius: 6px">
+    </figure>
+    <figure style="margin: 0; display: flex; flex-direction: column; gap: 10px">
+      <figcaption style="font-size: 20px; font-weight: 600; color: #7fd49a">Sesudah · preview v3.26.2</figcaption>
+      <img src="/_blob/70a8fe8f674b635b0c558f984ab8f255" alt="U2 + U4 sesudah perbaikan" style="width: 1200px; height: 800px; border: 1px solid #2c2f37; border-radius: 6px">
+    </figure>
+  </div>
+  <ul style="margin: 0; padding-left: 24px; font-size: 20px; line-height: 1.55; color: #e9eaee">
+    <li>Hitungan menjadi &quot;–/3&quot; di header dan status bar; RAM disembunyikan.</li>
+    <li>Start/Stop nonaktif sampai engine menjawab; footer: Status unknown until Docker answers.</li>
+    <li>Linux: banner menyebut sudo systemctl start docker, bukan Docker Desktop (U5).</li>
+    <li>Teks log kosong: No output yet. Command output appears here.</li>
+  </ul>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2520,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

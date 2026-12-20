@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NC3 · Editor jump to line</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee; background: #111317">
+  <div class="step-h"><span class="step-n">NC3</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Kova Editor terbuka di baris error</span><span class="step-s">Dari link kova:// atau dari frame di Laravel log, hasilnya sama: jendela Kova Editor project itu maju ke depan, file terbuka, kursor di baris 42.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="ed">
+    <div class="ed-top"><svg class="k-logo" style="width: 18px; height: 18px" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg><span style="font-weight: 600; font-size: 12px">acme-shop</span><span class="k-faint" style="font-size: 12px">Kova Editor</span><div class="ed-cc"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4"></circle><path d="M10 10l3.5 3.5"></path></svg>Search files, Ctrl P<span class="k-sp"></span><span class="k-kbd">Ctrl Shift P</span></div><div class="ed-win"><button aria-label="Minimize"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8.5h8"></path></svg></button><button aria-label="Maximize"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1"></rect></svg></button><button aria-label="Close window"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"></path></svg></button></div></div>
+    <nav class="ed-act" aria-label="Views"><button class="on" aria-label="Explorer"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"></path><path d="M9 2v3h3"></path></svg></button><button aria-label="Search"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4"></circle><path d="M10 10l3.5 3.5"></path></svg></button><button aria-label="Kova: tasks and logs"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg></button></nav>
+    <aside class="ed-side">
+      <div class="ed-sh">Explorer</div>
+      <div class="ed-root"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg>acme-shop</div>
+      <div class="ed-it" style="padding-left: 24px"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg><span>app</span></div>
+      <div class="ed-it" style="padding-left: 38px"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg><span>Http</span></div>
+      <div class="ed-it" style="padding-left: 52px"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg><span>Controllers</span></div>
+      <div class="ed-it" style="padding-left: 80px"><span>CustomerController.php</span></div>
+      <div class="ed-it sel" style="padding-left: 80px"><span>InvoiceController.php</span></div>
+      <div class="ed-it" style="padding-left: 52px"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"></path></svg><span>Middleware</span></div>
+      <div class="ed-it" style="padding-left: 38px"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"></path></svg><span>Models</span></div>
+      <div class="ed-it" style="padding-left: 24px"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"></path></svg><span>resources</span></div>
+      <div class="ed-it" style="padding-left: 24px"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"></path></svg><span>routes</span></div>
+      <div class="ed-it" style="padding-left: 24px"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"></path></svg><span>storage</span></div>
+      <div class="ed-it" style="padding-left: 38px"><span>.env</span></div>
+    </aside>
+    <div class="ed-main">
+      <div class="ed-tabs"><div class="ed-tab on"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"></path><path d="M9 2v3h3"></path></svg>InvoiceController.php</div><div class="ed-tab"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h5l3 3v9H4z"></path><path d="M9 2v3h3"></path></svg>web.php</div></div>
+      <div class="ed-bar" role="status"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true" style="color: #6fc3ea"><path d="M9 3h4v4M13 3L7.5 8.5M12 9.5V13H3V4h3.5"></path></svg><span>Opened from a kova:// link · ErrorException: Attempt to read property "name" on null</span><span class="k-sp"></span><button class="k-btn sm quiet">Show in Laravel log</button><button class="k-btn sm quiet icon" aria-label="Dismiss"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"></path></svg></button></div>
+      <div class="ed-crumb">acme-shop › app › Http › Controllers › InvoiceController.php › <span style="color: #e9eaee">show</span></div>
+      <div class="ed-code">
+        <div class="ln"><span class="n">33</span><span>    <span class="t-k">public function</span> <span class="t-f">show</span>(<span class="t-t">int</span> <span class="t-v">$id</span>)</span></div>
+        <div class="ln"><span class="n">34</span><span>    {</span></div>
+        <div class="ln"><span class="n">35</span><span>        <span class="t-c">// Team access is checked in EnsureTeamAccess.</span></span></div>
+        <div class="ln"><span class="n">36</span><span>        <span class="t-v">$invoice</span> = <span class="t-t">Invoice</span>::<span class="t-f">find</span>(<span class="t-v">$id</span>);</span></div>
+        <div class="ln"><span class="n">37</span><span></span></div>
+        <div class="ln"><span class="n">38</span><span>        <span class="t-k">if</span> (<span class="t-v">$invoice</span>-&gt;<span class="t-v">status</span> === <span class="t-s">'void'</span>) {</span></div>
+        <div class="ln"><span class="n">39</span><span>            <span class="t-k">return</span> <span class="t-f">redirect</span>()-&gt;<span class="t-f">route</span>(<span class="t-s">'invoices.index'</span>);</span></div>
+        <div class="ln"><span class="n">40</span><span>        }</span></div>
+        <div class="ln"><span class="n">41</span><span></span></div>
+        <div class="ln jump"><span class="n">42</span><span>        <span class="t-v">$title</span> = <span class="t-v">$invoice</span>-&gt;<span class="t-v">customer</span>-&gt;<span class="t-v">name</span>;</span></div>
+        <div style="margin: 2px 0 4px 52px; max-width: 560px; padding: 6px 8px; border-radius: 4px; background: rgba(241,154,154,.12); border: 1px solid rgba(241,154,154,.4); font: 12px/1.4 Inter, system-ui, sans-serif">ErrorException at 11:20:41 (4 times): customer is null for invoice 57.</div>
+        <div class="ln"><span class="n">43</span><span></span></div>
+        <div class="ln"><span class="n">44</span><span>        <span class="t-k">return</span> <span class="t-f">view</span>(<span class="t-s">'invoices.show'</span>, <span class="t-f">compact</span>(<span class="t-s">'invoice'</span>, <span class="t-s">'title'</span>));</span></div>
+        <div class="ln"><span class="n">45</span><span>    }</span></div>
+      </div>
+    </div>
+    <div class="ed-st"><span class="it">acme-shop</span><span class="it"><span class="k-dot running"></span>PHP: Phpactor</span><span class="k-sp"></span><span class="it">Ln 42, Col 9</span><span class="it">LF</span><span class="it">UTF-8</span><span class="it">PHP</span></div>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Perbaiki baris 42 dan simpan. Show in Laravel log kembali ke entri yang sama di Kova. Jika Kova Editor belum terbuka untuk project ini, Kova membukanya dulu.</p><span class="step-next">→ NC4 · kosong, memuat, error</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

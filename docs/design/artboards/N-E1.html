@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NE1 · Profile request setup</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">NE1</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Profile request: pasang xhprof, rekam satu request</span><span class="step-s">xhprof dipasang lewat PECL downloader yang sudah ada (seperti extension PHP lain). Merekam memakan CPU, jadi Kova hanya merekam satu request lalu berhenti sendiri.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="k-app">
+    <div class="k-shell">
+      <nav class="k-rail" aria-label="Main">
+        <div class="k-brand"><svg class="k-logo" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>Kova</div>
+        <button class="k-nav on" aria-current="page"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg>Projects<span class="cnt">4</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="2"></ellipse><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"></path></svg>Services<span class="cnt">3</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Runtimes</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5"></path></svg>Logs</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7M12.5 4h1M2.5 8h2M7.5 8h6M2.5 12h8"></path><circle cx="11" cy="4" r="1.5"></circle><circle cx="6" cy="8" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>Settings</button>
+        <div class="k-rail-foot"><span>Kova 3.31 (plan)</span><span>Engine: WSL containers</span></div>
+      </nav>
+      <div class="k-main"><div class="k-stage"><div class="k-screen">
+        <div class="k-head"><h1 class="k-h1">Projects</h1><span class="k-count">4</span></div>
+        <div class="k-body">
+          <div class="n-plist">
+            <button class="n-pmini sel" aria-pressed="true"><span class="k-dot running"></span>acme-shop<span class="pt">8801</span></button>
+            <button class="n-pmini"><span class="k-dot running"></span>acme-api<span class="pt">8802</span></button>
+            <button class="n-pmini"><span class="k-dot stopped"></span>billing-worker<span class="pt">8803</span></button>
+            <button class="n-pmini"><span class="k-dot stopped"></span>docs-site<span class="pt">8804</span></button>
+          </div>
+          <aside class="k-detail" aria-label="Project details" style="width: auto; flex: 1; min-width: 0">
+            <div class="k-dh" style="padding-bottom: 8px"><div class="k-row"><span class="k-dt">acme-shop</span><span class="k-st running"><span class="k-dot running"></span>Running</span></div></div>
+            <div class="k-tabs" role="tablist"><button class="k-tab" role="tab" aria-selected="false">Overview</button><button class="k-tab" role="tab" aria-selected="false">Logs</button><button class="k-tab" role="tab" aria-selected="false">Dumps</button><button class="k-tab" role="tab" aria-selected="false">Routes</button><button class="k-tab" role="tab" aria-selected="false">Queue</button><button class="k-tab" role="tab" aria-selected="false">Database</button><button class="k-tab on" role="tab" aria-selected="true">Profile</button></div>
+            <div style="flex: 1; min-height: 0; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 16px; max-width: 720px">
+              <ol class="n-steps" aria-label="Profiling setup">
+                <li><span class="nb ok" aria-hidden="true"><svg class="k-i s14" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"></path></svg></span><span class="tx"><b>xhprof installed</b><span>xhprof 2.3.10 for PHP 8.4.14 (NTS, x64) from PECL · loaded only while recording</span></span></li>
+                <li><span class="nb now" aria-hidden="true">2</span><span class="tx"><b>Waiting for the next request to localhost:8801</b><span>Open or reload a page of acme-shop. Kova records that one request, then turns recording off.</span></span></li>
+                <li><span class="nb" aria-hidden="true">3</span><span class="tx"><b>See where the time went</b><span>Top functions by inclusive time</span></span></li>
+              </ol>
+              <div class="k-row" style="gap: 10px"><span class="k-spin" style="color: #f0c674" role="status" aria-label="Recording armed"></span><span>Recording armed for the next request</span><span class="k-sp"></span><button class="k-btn sm">Open localhost:8801</button><button class="k-btn sm k-fv">Cancel recording</button></div>
+              <div class="k-grid2">
+                <div class="k-field"><label class="k-label" for="ne1-path">Only requests to</label><input id="ne1-path" class="k-input mono" value="/invoices*"><span class="k-help">Leave empty for any page.</span></div>
+                <div class="k-field"><label class="k-label" for="ne1-skip">Skip</label><div class="k-selw"><select id="ne1-skip" class="k-input"><option>Assets and Vite requests</option></select><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></div></div>
+              </div>
+              <div class="k-banner warn" role="note"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5L14 13H2zM8 7v2.5M8 11.2h.01"></path></svg><div class="bx"><span class="bt">Recording costs CPU</span><span class="bm">The recorded request runs slower than normal, so its total time is not what users see. Compare functions with each other, not with timings from Inspector.</span></div></div>
+              <div class="n-box"><div class="n-boxh">PHP extensions · acme-shop</div><div class="k-row" style="padding: 10px 12px; gap: 8px; flex-wrap: wrap"><span class="k-chip">opcache</span><span class="k-chip">redis</span><span class="k-chip">pdo_mysql</span><span class="k-chip acc">xhprof (off until recording)</span><span class="k-sp"></span><button class="k-btn sm quiet">Manage extensions</button></div></div>
+            </div>
+          </aside>
+        </div>
+      </div></div></div>
+    </div>
+    <div class="k-status"><span class="it"><span class="k-dot running"></span>WSL containers</span><span class="it">Services 3</span><span class="k-sp"></span><span class="it">Kova 3.31 (plan)</span></div>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Klik Record next request (bila xhprof belum ada, Kova menawarkan Install dulu lewat PECL), lalu buka halaman yang ingin diukur.</p><span class="step-next">→ NE2 · hasil profile</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

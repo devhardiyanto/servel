@@ -21,7 +21,7 @@ const limits = {
 const bh = Object.keys(hints)
 for (const [i,id] of coreUX.ids.entries()) {
   const [title,hint] = coreUX.catalog[i]
-  boards[id] = [title,1060,640]
+  boards[id] = [title, ...(boards[id] ? boards[id].slice(1) : [1060, 640])]
   hints[id] = hint
   limits[id] = (i < 7 ? 'Alur v3.39.3. ' : 'Usulan v3.39.4, belum tersedia di v3.39.3. ') +
     'Semua operasi memakai data contoh. Retry menyimulasikan kondisi yang sudah diperbaiki.'
@@ -37,6 +37,9 @@ const groups = {
   'Status aplikasi': /^N-/,
   'Alur & storyboard': /^(SB|FM)-/,
   'Sistem desain': /^C-/,
+  'Kova UX · v3.39.5': /^K-UX/,
+  'Alur Kova (halaman 2)': /^(F[A-H]\d|F[I-L]-|A4-)/,
+  'Layar & sitemap': /^(S-|Main$)/,
 }
 const ids = []
 for (const [name, rule] of Object.entries(groups)) {

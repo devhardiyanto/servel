@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step NA2 · php artisan dev detected</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">NA2</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Project dibuat, perintah dev: php artisan dev</span><span class="step-s">Untuk Laravel baru yang punya perintah dev, Kova memakai php artisan dev (server, queue, log, Vite sekaligus). Cara port diteruskan ke artisan dev masih dikonfirmasi.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="k-app">
+    <div class="k-shell">
+      <nav class="k-rail" aria-label="Main">
+        <div class="k-brand"><svg class="k-logo" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>Kova</div>
+        <button class="k-nav on" aria-current="page"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg>Projects<span class="cnt">4</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="2"></ellipse><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"></path></svg>Services<span class="cnt">3</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Runtimes</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5"></path></svg>Logs</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7M12.5 4h1M2.5 8h2M7.5 8h6M2.5 12h8"></path><circle cx="11" cy="4" r="1.5"></circle><circle cx="6" cy="8" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>Settings</button>
+        <div class="k-rail-foot"><span>Kova 3.31 (plan)</span><span>Engine: WSL containers</span></div>
+      </nav>
+      <div class="k-main"><div class="k-stage"><div class="k-screen">
+        <div class="k-head"><h1 class="k-h1">Projects</h1><span class="k-count">4</span><span class="k-sp"></span><button class="k-btn">New project</button><button class="k-btn pri"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg>Add project</button></div>
+        <div class="k-body">
+          <div class="k-list">
+            <button class="k-pcard sel" aria-pressed="true"><span class="k-dot stopped"></span><span class="k-pc-main"><span class="nm">acme-shop</span><span class="pth">C:\Users\dev\code\acme-shop</span></span><span class="k-chip">Laravel</span><span class="port">8801</span><span class="k-st">Stopped</span></button>
+            <button class="k-pcard"><span class="k-dot running"></span><span class="k-pc-main"><span class="nm">acme-api</span><span class="pth">C:\Users\dev\code\acme-api</span></span><span class="k-chip">Laravel</span><span class="port">8802</span><span class="k-st running">Running</span></button>
+            <button class="k-pcard"><span class="k-dot stopped"></span><span class="k-pc-main"><span class="nm">billing-worker</span><span class="pth">C:\Users\dev\code\billing-worker</span></span><span class="k-chip">Go</span><span class="port">8803</span><span class="k-st">Stopped</span></button>
+            <button class="k-pcard"><span class="k-dot stopped"></span><span class="k-pc-main"><span class="nm">docs-site</span><span class="pth">C:\Users\dev\code\docs-site</span></span><span class="k-chip">Vite</span><span class="port">8804</span><span class="k-st">Stopped</span></button>
+          </div>
+          <aside class="k-detail" aria-label="Project details">
+            <div class="k-dh">
+              <div class="k-col" style="gap: 2px"><span class="k-dt">acme-shop</span><span class="k-st"><span class="k-dot stopped"></span>Stopped</span></div>
+              <div class="k-row"><button class="k-btn sm pri k-fv"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7-4.5z"></path></svg>Start</button><button class="k-btn sm"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M9 3h4v4M13 3L7.5 8.5M12 9.5V13H3V4h3.5"></path></svg>Open localhost:8801</button><span class="k-sp"></span><button class="k-btn sm icon" aria-label="More actions for acme-shop"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true" style="stroke-width: 2.5"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01"></path></svg></button></div>
+            </div>
+            <div class="k-tabs" role="tablist"><button class="k-tab on" role="tab" aria-selected="true">Overview</button><button class="k-tab" role="tab" aria-selected="false">Environment</button><button class="k-tab" role="tab" aria-selected="false">Logs</button></div>
+            <div class="k-dbody">
+              <div class="k-banner ok" role="status"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"></path></svg><div class="bx"><span class="bt">Added acme-shop to Projects</span><span class="bm">Laravel with the React starter kit. MySQL database acme_shop created and migrated.</span></div></div>
+              <div class="k-detect"><svg class="k-i k-ok" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"></path></svg><div class="k-col" style="gap: 2px"><b>Dev command: php artisan dev</b><span class="k-muted" style="font-size: 12px">Found in artisan list. One command runs the PHP server, queue worker, log tail and Vite, so you don't add them one by one.</span></div></div>
+              <dl class="k-kv" style="margin: 0">
+                <dt>Type</dt><dd>Laravel 12 · React starter kit</dd>
+                <dt>Command</dt><dd class="k-mono">php artisan dev</dd>
+                <dt>Port</dt><dd class="k-mono">8801</dd>
+                <dt>Folder</dt><dd class="k-mono k-muted" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">C:\Users\dev\code\acme-shop</dd>
+                <dt>PHP</dt><dd><span class="k-mono">8.4.14</span> <span class="k-chip" style="margin-left: 6px">mise.toml</span></dd>
+                <dt>Node</dt><dd><span class="k-mono">22.11.0</span> <span class="k-chip" style="margin-left: 6px">global</span></dd>
+              </dl>
+              <div class="k-col"><span class="k-sect">Services · profile acme-shop</span><div class="k-row" style="flex-wrap: wrap; gap: 6px"><span class="k-chip"><span class="k-dot running"></span>MySQL</span><span class="k-chip"><span class="k-dot running"></span>Redis</span><span class="k-chip"><span class="k-dot stopped"></span>Mailpit</span></div></div>
+              <div class="k-row" style="gap: 8px"><span class="k-help">Older Laravel without artisan dev keeps php artisan serve.</span><span class="k-sp"></span><button class="k-btn sm quiet">Edit command</button></div>
+            </div>
+          </aside>
+        </div>
+      </div></div></div>
+    </div>
+    <div class="k-status"><span class="it"><span class="k-dot running"></span>WSL containers</span><span class="it">Services 3</span><span class="k-sp"></span><span class="it">Kova 3.31 (plan)</span></div>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Kova mendeteksi php artisan dev dan mengisinya sebagai command. Klik Start; perintah tetap bisa diganti lewat Edit command.</p><span class="step-next">→ NA3 · Start on open</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

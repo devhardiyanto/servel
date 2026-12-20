@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Step ND4 · Queue and Schedule</title>
+<link rel="stylesheet" href="kova.css">
+<link rel="stylesheet" href="kova-n.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb step" style="font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="step-h"><span class="step-n">ND4</span><div style="display: flex; flex-direction: column; gap: 2px"><span class="step-t">Queue &amp; Schedule</span><span class="step-s">Tab Queue: job pending dan failed dengan Retry dan Forget per job; di bawahnya schedule:list dengan waktu jalan berikutnya dan Run now.</span></div><span class="k-chip" style="margin-left: auto; font-size: 13px; height: 26px">Angka di layar ini contoh, bukan hasil ukur</span></div>
+  <div class="step-scr"><div class="k-app">
+    <div class="k-shell">
+      <nav class="k-rail" aria-label="Main">
+        <div class="k-brand"><svg class="k-logo" viewBox="0 0 20 20" aria-hidden="true"><rect width="20" height="20" rx="5" fill="#262a32"></rect><path d="M7 4.5v11M7 10.5l6-6" stroke="#e9eaee" stroke-width="2" stroke-linecap="round" fill="none"></path><path d="M9.2 8.5L13.5 15.5" stroke="#6fc3ea" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>Kova</div>
+        <button class="k-nav on" aria-current="page"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"></path></svg>Projects<span class="cnt">4</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="2"></ellipse><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"></path></svg>Services<span class="cnt">3</span></button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3"></path></svg>Runtimes</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h7M3 12.5h5"></path></svg>Logs</button>
+        <button class="k-nav"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h7M12.5 4h1M2.5 8h2M7.5 8h6M2.5 12h8"></path><circle cx="11" cy="4" r="1.5"></circle><circle cx="6" cy="8" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle></svg>Settings</button>
+        <div class="k-rail-foot"><span>Kova 3.31 (plan)</span><span>Engine: WSL containers</span></div>
+      </nav>
+      <div class="k-main"><div class="k-stage"><div class="k-screen">
+        <div class="k-head"><h1 class="k-h1">Projects</h1><span class="k-count">4</span></div>
+        <div class="k-body">
+          <div class="n-plist">
+            <button class="n-pmini sel" aria-pressed="true"><span class="k-dot running"></span>acme-shop<span class="pt">8801</span></button>
+            <button class="n-pmini"><span class="k-dot running"></span>acme-api<span class="pt">8802</span></button>
+            <button class="n-pmini"><span class="k-dot stopped"></span>billing-worker<span class="pt">8803</span></button>
+            <button class="n-pmini"><span class="k-dot stopped"></span>docs-site<span class="pt">8804</span></button>
+          </div>
+          <aside class="k-detail" aria-label="Project details" style="width: auto; flex: 1; min-width: 0">
+            <div class="k-dh" style="padding-bottom: 8px"><div class="k-row"><span class="k-dt">acme-shop</span><span class="k-st running"><span class="k-dot running"></span>Running</span></div></div>
+            <div class="k-tabs" role="tablist"><button class="k-tab" role="tab" aria-selected="false">Overview</button><button class="k-tab" role="tab" aria-selected="false">Logs</button><button class="k-tab" role="tab" aria-selected="false">Dumps</button><button class="k-tab" role="tab" aria-selected="false">Routes</button><button class="k-tab on" role="tab" aria-selected="true">Queue <span class="k-badge err">3</span></button><button class="k-tab" role="tab" aria-selected="false">Database</button><button class="k-tab" role="tab" aria-selected="false" aria-haspopup="menu">More</button></div>
+            <div style="flex: 1; min-height: 0; overflow: hidden; padding: 12px 16px; display: flex; flex-direction: column; gap: 14px">
+              <div class="k-row" style="gap: 8px"><span class="k-sect">Jobs</span><div class="k-seg" role="radiogroup" aria-label="Jobs"><button role="radio" aria-checked="false">Pending 12</button><button class="on" role="radio" aria-checked="true">Failed 3</button></div><span class="k-help">QUEUE_CONNECTION=redis · worker from php artisan dev</span><span class="k-sp"></span><button class="k-btn sm">Retry all failed</button></div>
+              <table class="n-t">
+                <thead><tr><th>Job</th><th>Queue</th><th>Failed</th><th>Exception</th><th></th></tr></thead>
+                <tbody>
+                  <tr class="sel"><td class="m">App\Jobs\SendInvoiceReminder</td><td class="m mu">mail</td><td class="m mu">11:02</td><td class="m ell" style="color: #f19a9a">Connection refused [tcp://127.0.0.1:1025]</td><td style="white-space: nowrap; text-align: right"><button class="k-btn sm k-fv">Retry</button> <button class="k-btn sm quiet">Forget</button></td></tr>
+                  <tr><td class="m">App\Jobs\SendInvoiceReminder</td><td class="m mu">mail</td><td class="m mu">11:02</td><td class="m ell" style="color: #f19a9a">Connection refused [tcp://127.0.0.1:1025]</td><td style="white-space: nowrap; text-align: right"><button class="k-btn sm">Retry</button> <button class="k-btn sm quiet">Forget</button></td></tr>
+                  <tr><td class="m">App\Jobs\SyncPayments</td><td class="m mu">default</td><td class="m mu">09:40</td><td class="m ell" style="color: #f19a9a">Undefined array key "amount"</td><td style="white-space: nowrap; text-align: right"><button class="k-btn sm">Retry</button> <button class="k-btn sm quiet">Forget</button></td></tr>
+                </tbody>
+              </table>
+              <div class="k-banner info"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M8 7.5v3.5M8 5.2h.01"></path></svg><div class="bx"><span class="bm">Two failures point at port 1025: Mailpit was stopped at 11:02. It's running again, so Retry should work.</span></div></div>
+              <div class="k-row" style="gap: 8px; margin-top: 4px"><span class="k-sect">Schedule</span><span class="k-help">php artisan schedule:list · times in your timezone</span><span class="k-sp"></span><label class="k-check" style="font-size: 12px"><button class="k-tog" role="switch" aria-checked="false" aria-label="Run the scheduler every minute"></button>Run scheduler every minute</label></div>
+              <table class="n-t">
+                <thead><tr><th>Command</th><th>When</th><th>Next run</th><th>Last run</th><th></th></tr></thead>
+                <tbody>
+                  <tr><td class="m">invoices:remind-overdue</td><td class="m mu">0 9 * * *</td><td class="m">tomorrow 09:00</td><td class="m mu">today 09:00 · ok</td><td style="text-align: right"><button class="k-btn sm">Run now</button></td></tr>
+                  <tr><td class="m">payments:sync</td><td class="m mu">*/15 * * * *</td><td class="m">11:30</td><td class="m mu">never here</td><td style="text-align: right"><button class="k-btn sm">Run now</button></td></tr>
+                  <tr><td class="m">model:prune</td><td class="m mu">0 2 * * *</td><td class="m">tomorrow 02:00</td><td class="m mu">never here</td><td style="text-align: right"><button class="k-btn sm">Run now</button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </aside>
+        </div>
+      </div></div></div>
+    </div>
+    <div class="k-status"><span class="it"><span class="k-dot running"></span>WSL containers</span><span class="it">Services 3</span><span class="k-sp"></span><span class="it">Kova 3.31 (plan)</span></div>
+  </div></div>
+  <div class="step-f"><p class="step-act" style="margin: 0"><b>Aksi</b>Retry mengirim job kembali ke antrean; Forget menghapus job gagal (tanpa konfirmasi karena hanya satu baris, ada Undo di toast). Run now menjalankan satu task schedule sekali.</p><span class="step-next">→ ND5 · kosong, memuat, error</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

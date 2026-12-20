@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kova controls</title>
+<link rel="stylesheet" href="kova.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="wb spec" style="width: 1440px; height: 1700px; font-family: Inter, system-ui, sans-serif; color: #e9eaee">
+  <div class="k-col" style="gap: 6px"><h1>Controls</h1><p>Satu komponen menggantikan 7 keluarga class tombol (action-btn, ctx-btn, lv-btn, ob-btn, pp-btn, px-btn, sw-btn) dan 3 implementasi toggle.</p></div>
+
+  <div class="k-col" style="gap: 12px"><h2>Button · .k-btn</h2>
+    <div class="spec-box">
+      <div style="display: grid; grid-template-columns: 120px repeat(6, minmax(0, 1fr)); gap: 14px; align-items: center">
+        <span></span><span class="spec-cap">md default</span><span class="spec-cap">hover</span><span class="spec-cap">focus-visible</span><span class="spec-cap">disabled</span><span class="spec-cap">loading</span><span class="spec-cap">sm (26px)</span>
+        <b>primary</b>
+        <span><button class="k-btn pri">Save &amp; start</button></span><span><button class="k-btn pri" style="background: #8ad0f0">Save &amp; start</button></span><span><button class="k-btn pri k-fv">Save &amp; start</button></span><span><button class="k-btn pri" disabled="{{yes}}">Save &amp; start</button></span><span><button class="k-btn pri busy" disabled="{{yes}}"><span class="k-spin"></span>Starting…</button></span><span><button class="k-btn pri sm">Open localhost:8801</button></span>
+        <b>default</b>
+        <span><button class="k-btn">Restart</button></span><span><button class="k-btn" style="background: #30353f">Restart</button></span><span><button class="k-btn k-fv">Restart</button></span><span><button class="k-btn" disabled="{{yes}}">Restart</button></span><span><button class="k-btn busy" disabled="{{yes}}"><span class="k-spin"></span>Restarting…</button></span><span><button class="k-btn sm">Stop</button></span>
+        <b>quiet</b>
+        <span><button class="k-btn quiet">Release notes</button></span><span><button class="k-btn quiet" style="background: #262a32; color: #e9eaee">Release notes</button></span><span><button class="k-btn quiet k-fv">Release notes</button></span><span><button class="k-btn quiet" disabled="{{yes}}">Release notes</button></span><span><button class="k-btn quiet busy" disabled="{{yes}}"><span class="k-spin"></span>Checking…</button></span><span><button class="k-btn quiet sm">Cancel</button></span>
+        <b>danger</b>
+        <span><button class="k-btn danger">Remove…</button></span><span><button class="k-btn danger" style="background: rgba(241,154,154,.1)">Remove…</button></span><span><button class="k-btn danger solid k-fv">Remove project</button></span><span><button class="k-btn danger" disabled="{{yes}}">Remove…</button></span><span><button class="k-btn danger solid busy" disabled="{{yes}}"><span class="k-spin"></span>Removing…</button></span><span><button class="k-btn danger sm">Remove</button></span>
+        <b>icon-only</b>
+        <span><button class="k-btn icon" aria-label="More actions"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true" style="stroke-width: 2.5"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01"></path></svg></button></span><span class="spec-cap" style="grid-column: span 5">Wajib aria-label. Satu tombol primary per area. Loading: label berubah jadi kata kerja -ing + spinner, lebar tidak meloncat, aria-busy.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="k-row" style="gap: 32px; align-items: flex-start">
+    <div class="k-col" style="gap: 12px; width: 420px"><h2>Toggle · .k-tog (role=switch)</h2>
+      <div class="spec-box">
+        <div class="k-row" style="gap: 12px"><button class="k-tog" role="switch" aria-checked="false" aria-label="off"></button><span>Off</span></div>
+        <div class="k-row" style="gap: 12px"><button class="k-tog on" role="switch" aria-checked="true" aria-label="on"></button><span>On</span></div>
+        <div class="k-row" style="gap: 12px"><button class="k-tog on k-fv" role="switch" aria-checked="true" aria-label="focus"></button><span>Focus-visible</span></div>
+        <div class="k-row" style="gap: 12px"><button class="k-tog" role="switch" aria-checked="false" aria-label="disabled" disabled="{{yes}}"></button><span class="k-muted">Disabled</span></div>
+        <div class="k-row" style="gap: 12px"><span class="k-spin" style="color: #f0c674"></span><span>Pending (php -m berjalan) → toggle diganti spinner</span></div>
+        <span class="spec-cap">34×20 visual; area klik = seluruh baris label (min 24px tinggi).</span>
+      </div>
+    </div>
+    <div class="k-col" style="gap: 12px; flex: 1"><h2>Input · Select · Textarea</h2>
+      <div class="spec-box" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+        <div class="k-field"><label class="k-label" for="c-n">Name · default</label><input id="c-n" class="k-input" value="shop-web"></div>
+        <div class="k-field"><label class="k-label" for="c-c">Command · focus</label><input id="c-c" class="k-input mono focus" value="npm run dev -- --port {port}"><span class="k-help">{port} is replaced by the port.</span></div>
+        <div class="k-field"><label class="k-label" for="c-p">Port · error</label><input id="c-p" class="k-input mono err" value="3001" aria-invalid="true" aria-describedby="c-ph"><span id="c-ph" class="k-help err">Port 3001 is in use</span></div>
+        <div class="k-field"><label class="k-label" for="c-f">Folder · read-only</label><input id="c-f" class="k-input mono ro" value="C:\Users\dev\code\shop\shop-web" readonly="{{yes}}"></div>
+        <div class="k-field"><label class="k-label" for="c-s">Service profile · select</label><div class="k-selw"><select id="c-s" class="k-input"><option>Acme</option><option>Shop</option></select><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg></div></div>
+        <div class="k-field"><label class="k-label" for="c-d">Disabled</label><input id="c-d" class="k-input" value="8.4" disabled="{{yes}}"></div>
+        <div class="k-field" style="grid-column: span 2"><label class="k-label" for="c-t">Environment · textarea (paste KEY=VALUE)</label><textarea id="c-t" class="k-input mono" rows="3">APP_ENV=local
+DATABASE_URL=root@tcp(127.0.0.1:3306)/local_db</textarea></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="k-row" style="gap: 32px; align-items: flex-start">
+    <div class="k-col" style="gap: 12px; width: 420px"><h2>Segmented · .k-seg</h2>
+      <div class="spec-box">
+        <div class="k-seg" role="radiogroup" aria-label="Engine"><button class="on" role="radio" aria-checked="true">WSL</button><button role="radio" aria-checked="false">Docker</button><button role="radio" aria-checked="false">Auto</button></div>
+        <div class="k-seg" role="tablist" aria-label="Profiles"><button class="on" role="tab">Acme</button><button role="tab">Shop</button><button role="tab">All</button><button aria-label="New profile"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg></button></div>
+        <div class="k-seg"><button role="radio" aria-checked="false">All</button><button class="on k-fv" role="radio" aria-checked="true">Errors &amp; warnings</button></div>
+        <span class="spec-cap">Panah kiri/kanan memindah pilihan (roving tabindex).</span>
+      </div>
+    </div>
+    <div class="k-col" style="gap: 12px; flex: 1"><h2>Tabs · .k-tab</h2>
+      <div class="spec-box" style="padding: 0">
+        <div class="k-tabs" role="tablist"><button class="k-tab on" role="tab" aria-selected="true">Overview</button><button class="k-tab" role="tab" aria-selected="false">Environment</button><button class="k-tab k-fv" role="tab" aria-selected="false">Logs</button></div>
+        <p style="padding: 0 16px 16px">Untuk panel detail (Overview / Environment / Logs; Connect / Data / Logs). Garis bawah accent 2px = aktif; fokus = cincin accent.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="k-row" style="gap: 32px; align-items: flex-start">
+    <div class="k-col" style="gap: 12px; width: 640px"><h2>StatusDot · 5 status project</h2>
+      <div class="spec-box">
+        <div class="k-row" style="gap: 20px"><span class="k-st running"><span class="k-dot running"></span>running</span><span class="spec-cap">bulat penuh hijau</span></div>
+        <div class="k-row" style="gap: 20px"><span class="k-st starting"><span class="k-dot starting"></span>starting</span><span class="spec-cap">cincin kuning berputar</span></div>
+        <div class="k-row" style="gap: 20px"><span class="k-st stopped"><span class="k-dot stopped"></span>stopped</span><span class="spec-cap">cincin kosong abu</span></div>
+        <div class="k-row" style="gap: 20px"><span class="k-st unresponsive"><span class="k-dot unresponsive"></span>not answering</span><span class="spec-cap">bulat kuning + halo (unresponsive)</span></div>
+        <div class="k-row" style="gap: 20px"><span class="k-st exited"><span class="k-dot exited"></span>exited (1)</span><span class="spec-cap">kotak merah + kode keluar</span></div>
+        <span class="spec-cap">Bentuk berbeda, bukan warna saja; label teks selalu ada. Service: not created → stopped, stopping → starting, error → exited.</span>
+      </div>
+    </div>
+    <div class="k-col" style="gap: 12px; flex: 1"><h2>Chip · Badge · Kbd</h2>
+      <div class="spec-box">
+        <div class="k-row" style="flex-wrap: wrap"><span class="k-chip">Laravel</span><span class="k-chip">mise.toml</span><span class="k-chip acc">global</span><span class="k-chip ok">new</span><span class="k-chip warn">v3.1</span><span class="k-chip err">error</span><span class="k-chip"><span class="k-dot running"></span>MySQL</span></div>
+        <div class="k-row"><span class="k-badge">4</span><span class="k-badge err">3</span><span class="k-badge warn">1</span><span class="k-kbd">Ctrl K</span><span class="k-kbd">Esc</span></div>
+        <span class="spec-cap">Chip = atribut (jenis, sumber, scope). Badge = angka di nav/sumber log. Badge error selalu disertai aria-label "3 errors".</span>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+  renderVals() { return { yes: true }; }
+}
+</script>
+</body>
+</html>
