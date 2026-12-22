@@ -1,8 +1,15 @@
 <script setup lang="ts">
+// Koleksi MongoDB (KD-R2): dokumen sebagai JSON atau tabel, index, validator.
 import JsonView from './JsonView.vue'
-import { computed, nextTick, ref, watch } from 'vue'
+import MongoEditor from './MongoEditor.vue'
+import MongoIndexes from './MongoIndexes.vue'
+import MongoQuery from './MongoQuery.vue'
+import TargetNotice from './TargetNotice.vue'
+import Icon from './Icon.vue'
+import { extendedText, mongoCommand, mongoRange } from '../mongoCommand'
+import { computed, ref, watch } from 'vue'
 import { asDbError, dbMongoCreateIndex, dbMongoDelete, dbMongoDropIndex, dbMongoFind, dbMongoFormat, dbMongoGet,
-  dbMongoIndexes, dbMongoSave, dbMongoValidate, dbMongoValidation, type MongoDiagnostic, type MongoFind, type MongoPage,
+  dbMongoIndexes, dbMongoSave, dbMongoValidate, dbMongoValidation, type MongoDiagnostic, type MongoFind, type MongoIndexInput, type MongoPage,
   type MongoValidation } from '../api'
 import { errorMessage } from '../databaseTools'
 import { connect, connById, confirm, copyText, live, loadChildren, tabCommands, toast, withWriteLock, type Tab } from '../store'
@@ -11,6 +18,8 @@ const props = defineProps<{ tab: Tab }>()
 const id = props.tab.connId!
 const target = { database: props.tab.path![0], name: props.tab.path![1] }
 const production = computed(() => connById(id)?.production)
+/** Dokumen yang sedang diedit, untuk menandai kartunya. */
+const editing = ref<string | null>(null)
 const status = computed(() => live(id))
 const section = ref<'documents' | 'indexes' | 'validation'>('documents')
 const mode = ref<'json' | 'table'>('json')
@@ -31,17 +40,13 @@ const draft = ref('')
 const diagnostic = ref<MongoDiagnostic | null>(null)
 const validating = ref(false)
 const editorError = ref('')
-const editArea = ref<HTMLTextAreaElement | null>(null)
 const indexForm = ref(false)
-const indexKeys = ref('{"field": 1}')
-const indexName = ref('')
-const unique = ref(false)
 let generation = 0
 
 function record(json: string): Record<string, unknown> {
   return JSON.parse(json) as Record<string, unknown>
 }
-const display = (value: unknown) => typeof value === 'string' ? value : JSON.stringify(value)
+const display = (value: unknown) => typeof value === 'string' ? value : value === undefined ? '' : extendedText(value)
 const items = computed(() => (page.value?.documents ?? []).map((source) => ({ source, data: record(source) })))
 const columns = computed(() => [...new Set(items.value.flatMap((row) => Object.keys(row.data)))])
 const pending = computed(() => editor.value && draft.value !== (original.value ?? '{}'))
@@ -76,7 +81,11 @@ function navigate(step: number): void {
   void load('documents')
 }
 watch(() => status.value.status, (state) => {
-  if (state === 'connected') void load()
+  if (state === 'connected') {
+    void load()
+    // Jumlah index untuk judul tab; gagal hanya mengosongkan angkanya.
+    if (section.value !== 'indexes') void dbMongoIndexes(id, target).then((list) => { indexes.value = list }, () => {})
+  }
   else {
     generation++
     page.value = null
@@ -111,9 +120,8 @@ async function startEdit(source: string | null): Promise<void> {
     draft.value = full ?? '{}'
     editorError.value = ''
     validating.value = true
+    editing.value = source
     editor.value = true
-    await nextTick()
-    editArea.value?.focus()
   } catch (error) { report.value = errorMessage(asDbError(error)) }
   finally { writing.value = false }
 }
@@ -161,13 +169,7 @@ async function deleteDocument(source: string, key: unknown): Promise<void> {
   finally { writing.value = false }
 }
 
-function indexTitle(source: string): string {
-  const doc = record(source)
-  const options = doc.options as Record<string, unknown> | undefined
-  return (typeof doc.name === 'string' ? doc.name : typeof options?.name === 'string' ? options.name : '')
-}
-async function createIndex(): Promise<void> {
-  const form = { keys: indexKeys.value, name: indexName.value, unique: unique.value }
+async function createIndex(form: MongoIndexInput): Promise<void> {
   if (writing.value || !await confirm({ title: 'Create index?', body: form.keys, action: 'Create index' })) return
   writing.value = true
   try {
@@ -193,18 +195,10 @@ tabCommands.set(props.tab.id, { refresh: () => { void load() }, running: () => w
 </script>
 
 <template>
-  <section class="nr-work">
-    <header class="dq-toolbar"><strong>{{ target.name }}</strong><span class="kd-faint">{{ target.database }}</span>
-      <span class="kd-sp"></span>
-      <div class="kd-seg" aria-label="Collection view">
-        <button type="button" :aria-pressed="section === 'documents'" :disabled="writing" @click="switchSection('documents')">Documents</button>
-        <button type="button" :aria-pressed="section === 'indexes'" :disabled="writing" @click="switchSection('indexes')">Indexes</button>
-        <button type="button" :aria-pressed="section === 'validation'" :disabled="writing" @click="switchSection('validation')">Validation</button>
-      </div>
-    </header>
-    <p v-if="production" class="dq-notice">Production connection. Writes require an unlock.</p>
-    <div v-if="status.status !== 'connected'" class="nr-empty">
-      <p v-if="status.status === 'connecting'" role="status">Connecting to MongoDB…</p>
+  <section class="nr-coll">
+    <TargetNotice v-if="production" :target="{ connectionId: id, database: target.database }" />
+    <div v-if="status.status !== 'connected'" class="nr-empty bd-note">
+      <p v-if="status.status === 'connecting'" class="kd-row" role="status"><span class="kd-spin" aria-hidden="true"></span>Connecting to MongoDB…</p>
       <template v-else>
         <p v-if="status.error" role="alert">{{ status.error.message }}</p>
         <p v-else>Connect to browse this collection.</p>
@@ -212,98 +206,66 @@ tabCommands.set(props.tab.id, { refresh: () => { void load() }, running: () => w
       </template>
     </div>
     <template v-else>
-      <p v-if="report" class="dq-notice" role="alert">{{ report }}</p>
-      <p v-if="loading" role="status" class="kd-help">Loading {{ section }}…</p>
-      <template v-if="section === 'documents'">
-        <form class="nr-query" @submit.prevent="find" @keydown.ctrl.enter.prevent="find" @keydown.meta.enter.prevent="find">
-          <label>Filter <textarea v-model="filter" class="kd-input nr-json-input" placeholder='{ "status": { "$gte": 500 } }' /></label>
-          <label>Sort <textarea v-model="sort" class="kd-input nr-json-input" placeholder='{ "ts": -1 }' /></label>
-          <label>Projection <textarea v-model="projection" class="kd-input nr-json-input" placeholder='{ "_id": 1, "status": 1 }' /></label>
-          <label>Limit <select v-model.number="limit" class="kd-input"><option :value="50">50</option><option :value="100">100</option><option :value="500">500</option></select></label>
-          <button class="kd-btn sm pri" type="submit" :disabled="loading || writing">Find</button>
-        </form>
-        <div class="nr-fields">
-          <div class="kd-seg" aria-label="Document layout">
-            <button type="button" :aria-pressed="mode === 'json'" @click="mode = 'json'">JSON</button>
-            <button type="button" :aria-pressed="mode === 'table'" @click="mode = 'table'">Table</button>
+      <MongoQuery v-if="section === 'documents'" v-model:filter="filter" v-model:sort="sort" v-model:projection="projection" v-model:limit="limit" :disabled="loading || writing" @find="find" />
+      <div class="bd-tabs" role="tablist" aria-label="Collection view">
+        <button v-for="t in (['documents', 'indexes', 'validation'] as const)" :key="t" type="button" role="tab" :aria-selected="section === t" :disabled="writing" @click="switchSection(t)">
+          {{ t === 'documents' ? 'Documents' : t === 'validation' ? 'Validation' : indexes ? `Indexes · ${indexes.length}` : 'Indexes' }}</button>
+        <span v-if="loading" class="kd-spin" role="status" :aria-label="`Loading ${section}`"></span>
+        <span class="kd-sp"></span>
+        <template v-if="section === 'documents'">
+          <div class="kd-seg" role="radiogroup" aria-label="Document layout">
+            <button type="button" role="radio" :aria-checked="mode === 'json'" @click="mode = 'json'">JSON</button>
+            <button type="button" role="radio" :aria-checked="mode === 'table'" @click="mode = 'table'">Table</button>
           </div>
-          <button type="button" class="kd-btn sm" :disabled="writing || editor" @click="startEdit(null)">Insert</button>
-        </div>
+          <button type="button" class="kd-btn sm quiet" :disabled="writing || editor" @click="startEdit(null)"><Icon name="plus" />Insert</button>
+        </template>
+      </div>
+      <p v-if="report" class="bd-error" role="alert">{{ report }}</p>
+      <template v-if="section === 'documents'">
         <div class="nr-mongo-layout" :class="{ 'with-editor': editor }">
           <div class="nr-documents">
-            <p v-if="page && !items.length && !loading">No documents match this query.</p>
-            <p v-else-if="!page && !loading && !report">Run a query to view documents.</p>
-            <div v-if="mode === 'json'">
-              <article v-for="(item, index) in items" :key="index" class="nr-document">
-                <JsonView class="nr-code" :text="item.source" />
-                <div class="nr-fields">
-                  <button class="kd-btn sm" type="button" :disabled="editor || writing || !('_id' in item.data)" @click="startEdit(item.source)">Edit</button>
-                  <button class="kd-btn sm quiet" type="button" @click="copyText(item.source, 'Document copied.')">Copy</button>
-                  <button class="kd-btn sm danger" type="button" :disabled="editor || writing || !('_id' in item.data)"
-                    @click="deleteDocument(item.source, item.data._id)">Delete</button>
+            <p v-if="page && !items.length && !loading" class="kd-help">No documents match this query.</p>
+            <p v-else-if="!page && !loading && !report" class="kd-help">Run a query to view documents.</p>
+            <template v-if="mode === 'json'">
+              <article v-for="(item, index) in items" :key="index" class="nr-document" :class="{ on: editor && editing === item.source }">
+                <div class="nr-actions">
+                  <button class="kd-btn sm quiet" type="button" :disabled="editor || writing || !('_id' in item.data)" @click="startEdit(item.source)">Edit</button>
+                  <button class="kd-btn sm quiet" type="button" @click="copyText(item.source, 'Document copied.')"><Icon name="copy" />Copy</button>
+                  <button class="kd-ib" type="button" aria-label="Delete document" title="Delete document" :disabled="editor || writing || !('_id' in item.data)" @click="deleteDocument(item.source, item.data._id)"><Icon name="trash" /></button>
                 </div>
+                <JsonView class="nr-code" :text="item.source" />
               </article>
-            </div>
-            <div v-else-if="items.length" class="nr-table-scroll">
+            </template>
+            <div v-else-if="items.length" class="bd-table">
               <table class="bd-grid">
-                <thead><tr><th v-for="col in columns" :key="col">{{ col }}</th><th>Actions</th></tr></thead>
+                <thead><tr><th class="rn">#</th><th v-for="col in columns" :key="col">{{ col }}</th><th></th></tr></thead>
                 <tbody><tr v-for="(item, index) in items" :key="index">
-                  <td v-for="col in columns" :key="col">{{ display(item.data[col]) }}</td>
-                  <td><div class="nr-fields">
-                    <button class="kd-btn sm" type="button" :disabled="editor || writing || !('_id' in item.data)" @click="startEdit(item.source)">Edit</button>
-                    <button class="kd-btn sm danger" type="button" :disabled="editor || writing || !('_id' in item.data)"
-                      @click="deleteDocument(item.source, item.data._id)">Delete</button>
+                  <td class="rn">{{ request.offset + index + 1 }}</td><td v-for="col in columns" :key="col" class="cut" :title="display(item.data[col])">{{ display(item.data[col]) }}</td>
+                  <td><div class="nr-row-act">
+                    <button class="kd-btn sm quiet" type="button" :disabled="editor || writing || !('_id' in item.data)" @click="startEdit(item.source)">Edit</button>
+                    <button class="kd-ib" type="button" aria-label="Delete document" title="Delete document" :disabled="editor || writing || !('_id' in item.data)" @click="deleteDocument(item.source, item.data._id)"><Icon name="trash" /></button>
                   </div></td>
                 </tr></tbody>
               </table>
             </div>
           </div>
-          <aside v-if="editor" class="nr-editor" aria-label="Document editor">
-            <h2>{{ original === null ? 'Insert document' : 'Edit document' }}</h2>
-            <textarea ref="editArea" v-model="draft" class="kd-input nr-editor-input" aria-label="Document Extended JSON"
-              :aria-invalid="!!diagnostic" :aria-describedby="diagnostic ? 'mongo-json-diagnostic' : undefined" :disabled="writing" spellcheck="false" />
-            <p v-if="diagnostic" id="mongo-json-diagnostic" role="alert" class="dq-notice">Line {{ diagnostic.line }}, column {{ diagnostic.column }}: {{ diagnostic.message }}</p>
-            <p v-else-if="validating" role="status" class="kd-help">Validating Extended JSON…</p>
-            <p v-if="editorError" class="dq-notice" role="alert">{{ editorError }}</p>
-            <div class="nr-fields">
-              <button class="kd-btn sm" type="button" :disabled="writing || validating || !!diagnostic" @click="formatDraft">Format</button>
-              <button class="kd-btn sm quiet" type="button" :disabled="writing" @click="closeEditor">Cancel</button>
-              <button class="kd-btn sm pri" type="button" :disabled="writing || validating || !!diagnostic" @click="saveDocument">Save document</button>
-            </div>
-          </aside>
+          <MongoEditor v-if="editor" v-model="draft" :is-new="original === null" :diagnostic="diagnostic" :validating="validating" :writing="writing" :error="editorError"
+            @format="formatDraft" @cancel="closeEditor" @save="saveDocument" />
         </div>
-        <footer v-if="page" class="nr-fields">
-          <span>{{ items.length ? request.offset + 1 : 0 }}–{{ request.offset + items.length }} matching documents</span>
+        <footer v-if="page" class="bd-bar foot">
+          <span class="nr-cmd" :title="mongoCommand(target.name, request)">{{ mongoCommand(target.name, request) }}</span><span class="kd-sp"></span>
+          <span class="kd-help">{{ mongoRange(request, page) }} · {{ page.ms.toLocaleString('en-US') }} ms</span>
           <button type="button" class="kd-btn sm" :disabled="loading || !request.offset" @click="navigate(-1)">Previous</button>
           <button type="button" class="kd-btn sm" :disabled="loading || !page.hasMore" @click="navigate(1)">Next</button>
         </footer>
       </template>
-      <template v-else-if="section === 'indexes'">
-        <div class="nr-fields">
-          <button type="button" class="kd-btn sm" :disabled="writing" @click="indexForm = !indexForm">{{ indexForm ? 'Cancel' : 'New index' }}</button>
-          <button type="button" class="kd-btn sm quiet" :disabled="loading || writing" @click="load('indexes')">Refresh</button>
-        </div>
-        <form v-if="indexForm" class="nr-fields" @submit.prevent="createIndex">
-          <label>Keys <input v-model="indexKeys" class="kd-input mono" aria-label="Index keys" required /></label>
-          <label>Name <input v-model="indexName" class="kd-input" /></label>
-          <label><input v-model="unique" type="checkbox" /> Unique</label>
-          <button type="submit" class="kd-btn sm pri" :disabled="writing">Create index</button>
-        </form>
-        <p v-if="indexes && !indexes.length && !loading">No indexes found.</p>
-        <div class="nr-documents">
-          <article v-for="(index, position) in indexes" :key="position" class="nr-document">
-            <header class="nr-fields"><strong>{{ indexTitle(index) || 'Index' }}</strong>
-              <button class="kd-btn sm danger" type="button" :disabled="writing || !indexTitle(index) || indexTitle(index) === '_id_'"
-                @click="dropIndex(indexTitle(index))">Drop</button></header>
-            <pre class="nr-code">{{ index }}</pre>
-          </article>
-        </div>
-      </template>
+      <MongoIndexes v-else-if="section === 'indexes'" v-model:adding="indexForm" :indexes="indexes" :loading="loading" :writing="writing" @create="createIndex" @drop="dropIndex" @refresh="load('indexes')" />
       <div v-else-if="validation" class="nr-documents">
-        <div class="nr-fields"><span>Level: {{ validation.level }}</span><span>Action: {{ validation.action }}</span>
-          <button type="button" class="kd-btn sm quiet" :disabled="loading" @click="load('validation')">Refresh</button></div>
-        <p v-if="validation.validator === '{}'">This collection has no validator.</p>
-        <JsonView v-else class="nr-code" :text="validation.validator" />
+        <p v-if="validation.validator === '{}'" class="kd-help">This collection has no validator. Documents can have any shape.</p>
+        <template v-else>
+          <p class="kd-help">Level: {{ validation.level }} · Action: {{ validation.action }}</p>
+          <JsonView class="nr-code" :text="validation.validator" />
+        </template>
       </div>
     </template>
   </section>

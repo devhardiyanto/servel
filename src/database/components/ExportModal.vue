@@ -2,13 +2,13 @@
 // Export data tabel (KD-D4): CSV, JSON, Markdown, XLSX, atau INSERT; halaman
 // ini, semua yang cocok dengan filter, atau baris terpilih. Ke file (ditulis
 // backend) atau ke clipboard.
-import { computed, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { save as saveDialog } from '@tauri-apps/plugin-dialog'
 import { revealItemInDir } from '@tauri-apps/plugin-opener'
 import Modal from './Modal.vue'
 import { asDbError, dbExport, dbQueryExport, type CellValue, type Column, type DbKind, type ExportFormat, type RowsQuery, type TableRef } from '../api'
 import { formatBytes } from '../cells'
-import { fileExtension, formatPage, hasPartialValues } from '../exportText'
+import { CSV_DEFAULTS, fileExtension, formatPage, hasPartialValues, validDelimiter } from '../exportText'
 import { copyText, toast } from '../store'
 
 /** `selected`: indeks baris halaman yang terpilih di grid. */
@@ -25,9 +25,18 @@ const error = ref('')
 const FORMATS: { id: ExportFormat; label: string }[] = [
   { id: 'csv', label: 'CSV' }, { id: 'json', label: 'JSON' }, { id: 'markdown', label: 'Markdown' }, { id: 'xlsx', label: 'XLSX' }, { id: 'insert', label: 'INSERT' },
 ]
+const csv = reactive({ ...CSV_DEFAULTS })
+const DELIMITERS = [{ value: ',', label: 'Comma (,)' }, { value: ';', label: 'Semicolon (;)' }, { value: '\t', label: 'Tab' }, { value: '|', label: 'Pipe (|)' }]
+const ownDelimiter = ref(false)
+const badDelimiter = computed(() => format.value === 'csv' && !validDelimiter(csv.delimiter))
+
+function pickDelimiter(value: string): void {
+  ownDelimiter.value = value === 'other'
+  csv.delimiter = ownDelimiter.value ? '' : value
+}
 const count = computed(() => (scope.value === 'page' ? props.rows.length : scope.value === 'selected' ? picked.value.length : props.total))
 const shown = computed(() => (scope.value === 'selected' ? picked.value.map((i) => props.rows[i]).filter((r) => r !== undefined) : props.rows))
-const countText = computed(() => (count.value === null ? 'all matching rows' : `${count.value.toLocaleString()} row${count.value === 1 ? '' : 's'}`))
+const countText = computed(() => (count.value === null ? 'all matching rows' : `${count.value.toLocaleString('en-US')} row${count.value === 1 ? '' : 's'}`))
 
 async function choose(): Promise<void> {
   const ext = fileExtension(format.value)
@@ -36,22 +45,23 @@ async function choose(): Promise<void> {
 }
 
 async function run(): Promise<void> {
+  if (badDelimiter.value) return
   if (!path.value) await choose()
   if (!path.value) return
   busy.value = true
   error.value = ''
   try {
     if (props.resultKey) {
-      await dbQueryExport(props.resultKey, path.value, format.value, props.table.name, scope.value === 'selected' ? picked.value : null)
+      await dbQueryExport(props.resultKey, path.value, format.value, props.table.name, scope.value === 'selected' ? picked.value : null, { ...csv })
       emit('close')
       toast('Exported ' + countText.value + ' to ' + path.value + '.')
       return
     }
     if (!props.query) return
     const selectedOnly = scope.value === 'selected'
-    const r = await dbExport(props.connId, props.table, { format: format.value, scope: scope.value === 'all' ? 'all' : 'page', query: props.query, path: path.value, rows: selectedOnly ? picked.value : undefined })
+    const r = await dbExport(props.connId, props.table, { format: format.value, scope: scope.value === 'all' ? 'all' : 'page', query: props.query, path: path.value, rows: selectedOnly ? picked.value : undefined, csv: { ...csv } })
     emit('close')
-    toast(`Exported ${r.rows.toLocaleString()} rows (${formatBytes(r.bytes)}) to ${r.path}.`, { label: 'Show in folder', run: () => void revealItemInDir(r.path).catch(() => toast("Couldn't open the folder.")) })
+    toast(`Exported ${r.rows.toLocaleString('en-US')} rows (${formatBytes(r.bytes)}) to ${r.path}.`, { label: 'Show in folder', run: () => void revealItemInDir(r.path).catch(() => toast("Couldn't open the folder.")) })
   } catch (e) {
     error.value = asDbError(e).message
   } finally {
@@ -60,7 +70,7 @@ async function run(): Promise<void> {
 }
 
 function copy(): void {
-  const text = formatPage(format.value, props.table.name, props.columns, shown.value, props.kind === 'postgres' ? '"' : '`')
+  const text = formatPage(format.value, props.table.name, props.columns, shown.value, props.kind === 'postgres' ? '"' : '`', csv)
   void copyText(text, `Copied ${shown.value.length} rows as ${FORMATS.find((f) => f.id === format.value)?.label}.`)
 }
 </script>
@@ -77,11 +87,28 @@ function copy(): void {
       <div class="kd-f">
         <span id="ex-rows" class="lb">Rows</span>
         <div class="kd-seg" role="radiogroup" aria-labelledby="ex-rows">
-          <button v-if="query" type="button" role="radio" :aria-checked="scope === 'page'" @click="scope = 'page'">This page ({{ rows.length.toLocaleString() }})</button>
-          <button type="button" role="radio" :aria-checked="scope === 'all'" @click="scope = 'all'">All {{ query ? 'matching' : 'rows' }}{{ total !== null ? ` (${total.toLocaleString()})` : '' }}</button>
-          <button type="button" role="radio" :aria-checked="scope === 'selected'" :disabled="!picked.length" title="Select rows in the grid with Ctrl or Shift" @click="scope = 'selected'">Selected ({{ picked.length.toLocaleString() }})</button>
+          <button v-if="query" type="button" role="radio" :aria-checked="scope === 'page'" @click="scope = 'page'">This page ({{ rows.length.toLocaleString('en-US') }})</button>
+          <button type="button" role="radio" :aria-checked="scope === 'all'" @click="scope = 'all'">All {{ query ? 'matching' : 'rows' }}{{ total !== null ? ` (${total.toLocaleString('en-US')})` : '' }}</button>
+          <button type="button" role="radio" :aria-checked="scope === 'selected'" :disabled="!picked.length" title="Select rows in the grid with Ctrl or Shift" @click="scope = 'selected'">Selected ({{ picked.length.toLocaleString('en-US') }})</button>
         </div>
         <span v-if="query && scope !== 'selected'" class="kd-help">{{ query.filters.length ? 'Uses the WHERE and ORDER BY of the grid.' : 'Uses the ORDER BY of the grid. No filter is set.' }}</span>
+      </div>
+      <div v-if="format === 'csv'" class="ex-csv">
+        <div class="kd-f">
+          <label for="ex-delim">Delimiter</label>
+          <div class="kd-row">
+            <select id="ex-delim" class="kd-input" :value="ownDelimiter ? 'other' : csv.delimiter" @change="pickDelimiter(($event.target as HTMLSelectElement).value)">
+              <option v-for="d in DELIMITERS" :key="d.label" :value="d.value">{{ d.label }}</option>
+              <option value="other">Other…</option>
+            </select>
+            <input v-if="ownDelimiter" v-model="csv.delimiter" class="kd-input mono ex-own" type="text" maxlength="1" aria-label="Delimiter character" :aria-invalid="badDelimiter" />
+          </div>
+          <span v-if="badDelimiter" class="kd-help ex-bad">Type one character. Quotes and line breaks are used by the format.</span>
+        </div>
+        <div class="kd-f">
+          <label for="ex-null">NULL as</label>
+          <input id="ex-null" v-model="csv.nullAs" class="kd-input mono" type="text" spellcheck="false" placeholder="(empty)" />
+        </div>
       </div>
       <div class="kd-f">
         <label for="ex-path">File</label>
@@ -90,14 +117,22 @@ function copy(): void {
           <button type="button" class="kd-btn" @click="choose">Choose…</button>
         </div>
       </div>
+      <label v-if="format === 'csv'" class="kd-check"><input v-model="csv.header" type="checkbox" />Header row</label>
       <p v-if="hasPartialValues(rows)" class="kd-help">Long text and binary values are cut short on screen. The file gets the full values; Copy to clipboard gets what the grid shows.</p>
       <p v-if="error" class="kd-res err" role="alert">{{ error }}</p>
     </div>
     <template #foot>
-      <button type="button" class="kd-btn" :disabled="!shown.length || format === 'xlsx'" :title="format === 'xlsx' ? 'XLSX can only be saved to a file' : scope === 'selected' ? 'Copies the selected rows' : 'Copies the rows on this page'" @click="copy">Copy {{ scope === 'selected' ? 'selected' : 'page' }} to clipboard</button>
+      <button type="button" class="kd-btn" :disabled="!shown.length || format === 'xlsx' || badDelimiter" :title="format === 'xlsx' ? 'XLSX can only be saved to a file' : scope === 'selected' ? 'Copies the selected rows' : 'Copies the rows on this page'" @click="copy">Copy {{ scope === 'selected' ? 'selected' : 'page' }} to clipboard</button>
       <span class="kd-sp"></span>
       <button type="button" class="kd-btn quiet" @click="emit('close')">Cancel</button>
-      <button type="button" class="kd-btn pri" :disabled="busy" @click="run"><span v-if="busy" class="kd-spin" aria-hidden="true"></span>Export {{ countText }}</button>
+      <button type="button" class="kd-btn pri" :disabled="busy || badDelimiter" @click="run"><span v-if="busy" class="kd-spin" aria-hidden="true"></span>Export {{ countText }}</button>
     </template>
   </Modal>
 </template>
+
+<style scoped>
+.ex-csv { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.ex-own { width: 44px; flex: none; text-align: center; }
+.ex-bad { color: var(--red); }
+@media (max-width: 560px) { .ex-csv { grid-template-columns: minmax(0, 1fr); } }
+</style>

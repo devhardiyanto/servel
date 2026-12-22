@@ -15,7 +15,7 @@ async fn open() -> Option<Session> {
     let port: u16 = std::env::var("KOVA_MSSQL_PORT").ok()?.parse().ok()?;
     let input = ConnectionInput {
         project_id: None, id: None, name: "acme".into(), kind: DbKind::Mssql, host: "127.0.0.1".into(), port: Some(port),
-        user: "sa".into(), database: "acme_shop".into(), production: false, color: None, group: None, tunnel: None, tls: TlsMode::Off,
+        user: "sa".into(), database: "acme_shop".into(), production: false, color: None, group: None, tunnel: None, tls: TlsMode::Off, advanced: None,
     };
     let conn = store::from_input(&input, "it".into(), Source::Saved, None);
     let password = std::env::var("KOVA_MSSQL_PASSWORD").ok();

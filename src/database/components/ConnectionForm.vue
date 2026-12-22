@@ -9,10 +9,12 @@ import ProjectPicker from './ProjectPicker.vue'
 import Modal from './Modal.vue'
 import Icon from './Icon.vue'
 import TestSteps from './TestSteps.vue'
+import ConnectionAdvanced from './ConnectionAdvanced.vue'
+import ConnectionTunnel from './ConnectionTunnel.vue'
 import {
-  asDbError, dbEnvSave, dbEnvTest, type EnvLink, type EnvLine, type SshHost, dbSaveConnection, dbTestConnection, type Connection, type ConnectionInput, type DbError, type Secrets, type TestResult, type Tunnel,
+  asDbError, dbEnvSave, dbEnvTest, type EnvLink, type EnvLine, type SshHost, dbSaveConnection, dbTestConnection, type Connection, type ConnectionInput, type DbError, type Secrets, type TestResult,
 } from '../api'
-import { COLORS, colorCss, groupNames, parseConnectionUrl, typeFor, validateInput } from '../connections'
+import { cleanAdvanced, COLORS, colorCss, groupNames, parseConnectionUrl, typeFor, validateAdvanced, validateInput } from '../connections'
 import { confirmSshHost, db, type FormSection } from '../store'
 
 const props = defineProps<{ initial: ConnectionInput; existing: Connection | null; section: FormSection; isNew: boolean; env?: { link: EnvLink; rows: EnvLine[]; pending?: Secrets } }>()
@@ -53,6 +55,8 @@ const type = computed(() => typeFor(form.kind))
 const isFile = computed(() => form.kind === 'sqlite')
 const groups = computed(() => groupNames(db.connections))
 const invalid = computed(() => {
+  const advanced = validateAdvanced(form.advanced)
+  if (advanced) return advanced
   if (!link.value) return validateInput(form)
   const { overrides, keys } = link.value
   if (form.kind === 'mongodb' && keys.url && (form.tunnel || Object.values(overrides ?? {}).some(v => v != null && v !== false))) {
@@ -69,6 +73,7 @@ const SECTIONS: { id: FormSection; label: string }[] = [
   { id: 'general', label: 'General' },
   { id: 'ssl', label: 'SSL' },
   { id: 'tunnel', label: 'Tunnel / Proxy' },
+  { id: 'advanced', label: 'Advanced' },
 ]
 
 function setPort(v: string): void {
@@ -92,15 +97,6 @@ function applyUrl(): void {
   url.value = ''
 }
 
-function setTunnel(on: boolean): void {
-  form.tunnel = on ? (form.tunnel ?? { kind: 'ssh', host: '', port: 22, user: '', auth: 'key', keyPath: null, hasSecret: false }) : null
-}
-const tunnel = computed(() => form.tunnel as Tunnel)
-
-async function browseKey(): Promise<void> {
-  const p = await openDialog({ title: 'Choose private key', multiple: false, directory: false })
-  if (typeof p === 'string' && form.tunnel) form.tunnel.keyPath = p
-}
 async function browseFile(): Promise<void> {
   const p = await openDialog({ title: 'Choose SQLite database', multiple: false, directory: false, filters: [{ name: 'SQLite', extensions: ['sqlite', 'sqlite3', 'db', 'db3'] }, { name: 'All files', extensions: ['*'] }] })
   if (typeof p === 'string') {
@@ -115,7 +111,7 @@ function secrets(): Secrets {
 }
 
 function cleanInput(): ConnectionInput {
-  return { ...form, name: form.name.trim(), host: form.host.trim(), group: form.group?.trim() || null }
+  return { ...form, name: form.name.trim(), host: form.host.trim(), group: form.group?.trim() || null, advanced: cleanAdvanced(form.advanced, form.kind) }
 }
 
 let testRevision = 0
@@ -155,7 +151,6 @@ async function test(which: 'all' | 'tunnel'): Promise<void> {
 }
 
 const totalMs = computed(() => result.value?.steps.reduce((n, s) => n + s.ms, 0) ?? 0)
-const tunnelStep = computed(() => result.value?.steps.find((s) => s.step === 'tunnel') ?? null)
 
 async function save(andConnect: boolean): Promise<void> {
   showErrors.value = true
@@ -200,7 +195,7 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
       <nav class="cf-tabs" aria-label="Sections" role="tablist" aria-orientation="vertical">
         <button
           v-for="s in SECTIONS" :key="s.id" type="button" role="tab" :aria-selected="tab === s.id" :class="{ on: tab === s.id }"
-          :disabled="s.id !== 'general' && isFile" :title="s.id === 'tunnel' && isFile ? 'SQLite opens a local file, so it has no tunnel' : undefined" @click="tab = s.id"
+          :disabled="['ssl', 'tunnel'].includes(s.id) && isFile" :title="s.id === 'tunnel' && isFile ? 'SQLite opens a local file, so it has no tunnel' : undefined" @click="tab = s.id"
         >{{ s.label }}<span v-if="s.id === 'tunnel' && form.tunnel" class="kd-tag ok">on</span></button>
       </nav>
 
@@ -309,58 +304,12 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
           </div>
         </template>
 
-        <template v-else-if="tab === 'tunnel'">
-          <div class="kd-check c6">
-            <button id="cf-ssh" type="button" role="switch" class="kd-tog" :aria-checked="!!form.tunnel" @click="setTunnel(!form.tunnel)"></button>
-            <label for="cf-ssh"><b>Use SSH tunnel</b></label>
-          </div>
-          <template v-if="form.tunnel">
-            <div class="kd-f c3">
-              <label for="cf-sh">SSH host</label>
-              <input id="cf-sh" v-model="tunnel.host" class="kd-input mono" type="text" spellcheck="false" :aria-invalid="errFor('ssh') && !tunnel.host" />
-            </div>
-            <div class="kd-f c1">
-              <label for="cf-sp">SSH port</label>
-              <input id="cf-sp" v-model.number="tunnel.port" class="kd-input mono" type="text" inputmode="numeric" />
-            </div>
-            <div class="kd-f c2">
-              <label for="cf-su">SSH user</label>
-              <input id="cf-su" v-model="tunnel.user" class="kd-input mono" type="text" spellcheck="false" :aria-invalid="errFor('ssh') && !tunnel.user" />
-            </div>
-            <div class="kd-f c6">
-              <span class="lb" id="cf-auth">Auth</span>
-              <div class="kd-seg" role="radiogroup" aria-labelledby="cf-auth">
-                <button type="button" role="radio" :aria-checked="tunnel.auth === 'key'" @click="tunnel.auth = 'key'">Key file</button>
-                <button type="button" role="radio" :aria-checked="tunnel.auth === 'password'" @click="tunnel.auth = 'password'">Password</button>
-                <button type="button" role="radio" :aria-checked="tunnel.auth === 'agent'" @click="tunnel.auth = 'agent'">SSH agent</button>
-              </div>
-            </div>
-            <div v-if="tunnel.auth === 'key'" class="kd-f c4">
-              <label for="cf-key">Private key</label>
-              <div class="kd-row">
-                <input id="cf-key" v-model="tunnel.keyPath" class="kd-input mono" type="text" spellcheck="false" placeholder="/home/dev/.ssh/id_ed25519" :aria-invalid="errFor('ssh') && !tunnel.keyPath" />
-                <button type="button" class="kd-btn" @click="browseKey">Browse…</button>
-              </div>
-            </div>
-            <div v-if="tunnel.auth !== 'agent'" class="kd-f" :class="tunnel.auth === 'key' ? 'c2' : 'c3'">
-              <label for="cf-ss">{{ tunnel.auth === 'key' ? 'Key passphrase' : 'SSH password' }}</label>
-              <input
-                id="cf-ss" v-model="sshSecret" class="kd-input" type="password" autocomplete="new-password"
-                :placeholder="tunnel.hasSecret && !sshTouched ? 'Saved in the system keyring' : tunnel.auth === 'key' ? 'If the key has one' : ''" @input="sshTouched = true"
-              />
-            </div>
-            <div class="c6 kd-row cf-tt">
-              <button type="button" class="kd-btn sm" :disabled="!!testing || !tunnel.host" @click="test('tunnel')">
-                <span v-if="testing === 'tunnel'" class="kd-spin" aria-hidden="true"></span>Test SSH tunnel
-              </button>
-              <span v-if="result && resultFor === 'tunnel'" class="kd-res" :class="tunnelStep?.ok ? 'ok' : 'err'" role="status">
-                {{ tunnelStep?.ok ? `${tunnel.host} reachable, ${tunnel.auth === 'password' ? 'password' : tunnel.auth === 'agent' ? 'agent key' : 'key'} accepted · ${tunnelStep.ms} ms` : (result.error?.message ?? 'The tunnel did not open.') }}
-              </span>
-            </div>
-            <p class="kd-help c6">Tests use a free local port, so they never collide with an open connection. Test connection below checks the whole route to the database.</p>
-          </template>
-          <p v-else class="kd-help c6">Turn this on when the database is only reachable through a bastion host, for example a server in a private network.</p>
-        </template>
+        <ConnectionTunnel
+          v-else-if="tab === 'tunnel'" v-model="form.tunnel" v-model:secret="sshSecret" v-model:touched="sshTouched" :invalid="errFor('ssh')"
+          :testing="testing" :result="resultFor === 'tunnel' ? result : null" @test="test('tunnel')"
+        />
+
+        <ConnectionAdvanced v-else v-model="form.advanced" :kind="form.kind" />
 
         <div v-if="result && resultFor === 'all' && (!result.ok || env)" class="c6 cf-steps" :class="{ err: !result.ok }">
           <TestSteps :result="result" :tunnel="form.tunnel" :host="env ? '' : isFile ? form.database : `${form.host}${form.port ? ':' + form.port : ''}`" :user="env ? '' : form.user" />

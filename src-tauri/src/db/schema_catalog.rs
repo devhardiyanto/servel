@@ -15,6 +15,7 @@ fn value(row: &[Option<String>], i: usize) -> &str { row.get(i).and_then(Option:
 
 async fn columns(s: &Session, t: &TableRef) -> DbResult<Vec<SchemaColumn>> {
     let d = s.dialect()?;
+    let mariadb = s.is_mariadb();
     let extras = metadata(s, t,
         "SELECT COLUMN_NAME, COLUMN_COMMENT, EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?",
         "SELECT a.attname::text, col_description(c.oid, a.attnum), CASE WHEN a.attgenerated <> '' THEN 'generated' WHEN a.attidentity <> '' THEN 'identity' ELSE '' END FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=? AND c.relname=? AND a.attnum>0 AND NOT a.attisdropped",
@@ -23,10 +24,11 @@ async fn columns(s: &Session, t: &TableRef) -> DbResult<Vec<SchemaColumn>> {
     Ok(cols.into_iter().map(|c| {
         let row = extras.iter().find(|row| value(row,0) == c.name);
         let extra = row.map(|r| value(r,2)).unwrap_or("").to_ascii_lowercase();
-        let default = c.default.map(|raw| {
+        // MariaDB melaporkan default sebagai ekspresi: `NULL`, `'open'`, `current_timestamp()`.
+        let default = c.default.filter(|raw| !(mariadb && raw.eq_ignore_ascii_case("null"))).map(|raw| {
             if d != Dialect::Mysql || raw.eq_ignore_ascii_case("current_timestamp()") ||
                 raw.eq_ignore_ascii_case("current_timestamp") || raw.parse::<f64>().is_ok() && !matches!(c.class, super::sql::ValueClass::Text | super::sql::ValueClass::CastText) ||
-                s.conn.kind == DbKind::Mariadb && (raw.starts_with('\'') || raw.eq_ignore_ascii_case("null")) {
+                mariadb && raw.starts_with('\'') {
                 raw
             } else { format!("'{}'", raw.replace('\'', "''")) }
         });

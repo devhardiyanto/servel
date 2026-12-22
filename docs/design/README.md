@@ -4,7 +4,7 @@ Salinan statis artboard dari canvas desain Kova, untuk rujukan saat mengerjakan 
 
 ## Sinkron dengan canvas
 
-Ekspor terakhir: 19 Desember 2026, seluruh halaman canvas (1 Sitemap, 2 User flows, 3 Screens & states, 4 Components, 6 Kova Editor, 7 Peta alur UI, 8 Kova Database, 9 Kova UX recovery; canvas tidak punya halaman 5). 241 artboard, ditambah 8 file CSS.
+Ekspor terakhir: 22 Desember 2026, sesuai Kova v3.39.14, seluruh halaman canvas (1 Sitemap, 2 User flows, 3 Screens & states, 4 Components, 6 Kova Editor, 7 Peta alur UI, 8 Kova Database, 9 Kova UX recovery; canvas tidak punya halaman 5). 242 artboard, ditambah 8 file CSS.
 
 | Halaman canvas | Artboard |
 |---|---|
@@ -23,12 +23,12 @@ Batasan ekspor statis:
 
 - `App` (prototipe yang bisa diklik, 1.149 baris) hanya berjalan di runtime canvas, jadi tidak diekspor. Artboard yang memakai `App` (`FA*` sampai `FH*`, `S-*`, sebagian layar di `SB-K*` dan `FI-*` sampai `FL-*`) menampilkan judul, ringkasan, dan baris Aksi, tetapi area layarnya kosong. Lihat layar itu di canvas.
 - `C-Controls` memakai nilai dinamis dari canvas; teks `{{…}}` tampil apa adanya.
-- `KD-C2`, `KD-C8`, `KD-C9`, dan `kdb3.css` di repo **lebih baru** daripada canvas (diubah di v3.39.2: satu form koneksi untuk manual dan env, Edit connection, Add connection from env di C2, dan kelas simulasi `env-*`). File itu tidak ditimpa. Perbarui canvas bila ingin keduanya sama.
+- `KD-C10` (Advanced: timeout, charset, perintah awal) menggambar rencana v3.39.15, belum ada di aplikasi. Hal lain yang belum ada di aplikasi ditulis di catatan canvas halaman 8.
 - `K-UX01` sampai `K-UX12` kini mengikuti canvas (tampilan utama plus "Keadaan lain"). `build-core.mjs` membuat versi lama dari `review/core.js`; jangan dijalankan kecuali ingin kembali ke versi itu.
 
 ## Galeri dan simulasi
 
-[Galeri Artboard Review](artboards/index.html) memuat 241 layar. Gunakan pencarian berdasarkan judul atau ID, panah untuk berpindah layar, dan tombol persentase untuk menyesuaikan lebar. Pilih **Artboard** untuk melihat desain asli atau **Simulasi** untuk mencoba interaksi pada lima layar berikut.
+[Galeri Artboard Review](artboards/index.html) memuat 242 layar. Gunakan pencarian berdasarkan judul atau ID, panah untuk berpindah layar, dan tombol persentase untuk menyesuaikan lebar. Pilih **Artboard** untuk melihat desain asli atau **Simulasi** untuk mencoba interaksi pada lima layar berikut.
 
 | No. | ID | Interaksi dengan data contoh |
 |---|---|---|
@@ -56,7 +56,8 @@ File HTML dan CSS di `artboards/` menjadi sumber kedua mode. Saat menambah layar
 | `KD-C*`, `KD-O*`, `KD-D*`, `KD-X1`, `KD-X2` | Kova Database 1 (v3.36, sudah dikerjakan) |
 | `KD-Q*` | Kova Database 2: query (v3.37) |
 | `KD-S*`, `KD-R*`, `KD-X3` | Kova Database 3: schema, Redis, MongoDB, settings (v3.38) |
-| `KD-C7`–`KD-C9`, `KD-D5`, `KD-D6` | Kova Database 4: koneksi dari env project, cari di tabel dan di database (v3.39). KD-C9 menggantikan sidebar "Kova projects" di artboard KD lama |
+| `KD-C7`–`KD-C9`, `KD-D5`, `KD-D6` | Kova Database 4: koneksi dari env project, cari di tabel dan di database (v3.39) |
+| `KD-C10` | Bagian Advanced di form koneksi (rencana v3.39.15) |
 | `N-F*` | Tab Database di detail project (v3.38) |
 | `WS-K3`, `SB-K3` | Kova Editor Source Control (v3.40) |
 | `WS-K4`, `SB-K4` | Kova Editor extensions (v3.41) |
@@ -75,7 +76,7 @@ Bila desain berbeda dengan file tugas, ikuti file tugas.
 
 ### Simulasi Sites · Kova Database
 
-Jalankan `node docs/design/build-review.mjs --sites` dari akar repo. Buka `docs/design/dist/sites/index.html`, pilih artboard, lalu klik **Simulasi**. Mode ini memakai [sumber Sites](artboards/review/sites/), katalog dan pencarian bersama, serta 241 artboard asli. Build tanpa opsi tetap menghasilkan galeri sebelumnya. Sinkronisasi ini manual, dari commit Sites `3ff608a`.
+Jalankan `node docs/design/build-review.mjs --sites` dari akar repo. Buka `docs/design/dist/sites/index.html`, pilih artboard, lalu klik **Simulasi**. Mode ini memakai [sumber Sites](artboards/review/sites/), katalog dan pencarian bersama, serta 242 artboard asli. Build tanpa opsi tetap menghasilkan galeri sebelumnya. Sinkronisasi ini manual, dari commit Sites `3ff608a`.
 
 - KD-C1–C4, C6–C9 dan N-F9 memuat alur koneksi manual, ENV dan ringkasan project.
 - KD-O1–O3 memuat pohon objek, inspector dan pencarian.

@@ -4,21 +4,20 @@ Rujukan tetap untuk siapa pun (agent atau manusia) yang melanjutkan Kova Databas
 
 ## 1. Kondisi sekarang
 
-Diperbarui setelah rilis v3.39.13 (17 Desember 2026).
+Diperbarui 22 Desember 2026 bersama PR v3.39.15.
 
 | Hal | Status |
 |---|---|
-| Versi rilis terakhir | v3.39.13 · [catatan rilis](releases/v3.39.13.md) |
+| Versi rilis terakhir | v3.39.14 · [catatan rilis](releases/v3.39.14.md). v3.39.15 menunggu review · [catatan](releases/v3.39.15.md) |
 | Driver | MySQL, MariaDB, PostgreSQL, SQLite, SQL Server (tanpa TLS), Redis, MongoDB |
-| Artboard dibangun | 33 dari 33 |
-| Artboard diaudit terhadap aplikasi | 26 dari 33 · [checklist](tasks/kova-database-artboard-checklist.md) |
-| Belum diaudit | S2, S3, S4, S5, R2, X2, X3 |
-| Selisih terbuka | C3 (Advanced), C8 (tipe bersegmen, petunjuk tebakan), D4 (opsi CSV), D6, Q3 (Explain per baris), Q4, Q5 (log ringkas), S1 ("Referenced by"), X1 (banner production) |
+| Artboard dibangun | 34 dari 34 (termasuk C10 Advanced) |
+| Artboard diaudit terhadap aplikasi | 34 dari 34 · [checklist](tasks/kova-database-artboard-checklist.md) |
+| Selisih terbuka | C8 (tipe bersegmen, petunjuk tebakan), D6 dan Q4 (butuh server sungguhan), Q3 (Explain per baris), Q5 (log ringkas), S1 ("Referenced by"), X3 (On start, Remote start read-only) |
 | SQL Server belum ada | TLS, Explain (SHOWPLAN), edit struktur, schema diff, data compare, transfer, dump, Windows auth |
-| UAT di perangkat belum dijalankan | TC-KD-OT1 sampai OT5, AB1 sampai AB4, MS1 sampai MS5, CN1 sampai CN5, DQ1 sampai DQ5, TC-UX42 |
+| UAT di perangkat belum dijalankan | TC-KD-OT1 sampai OT5, AB1 sampai AB4, MS1 sampai MS5, CN1 sampai CN5, DQ1 sampai DQ5, PC1 sampai PC3, SB1 sampai SB10, TC-UX42 |
 | Keputusan yang menunggu pemilik | Backend TLS SQL Server: rustls dengan aws-lc-rs, atau native-tls |
 
-Urutan patch yang disepakati: v3.39.14 (C3 Advanced, X1, audit S2 sampai S5, R2, X2, X3), v3.39.15 (TLS dan Windows auth SQL Server), v3.39.16 (Explain dan edit struktur SQL Server), v3.39.17 (schema diff, compare, transfer, dump SQL Server). Setelah itu v3.40 (Kova Editor Source Control). Urutan ini bisa diubah pemilik; ROADMAP.md yang berlaku.
+Urutan patch berikutnya: v3.39.16 (TLS dan Windows auth SQL Server), v3.39.17 (Explain dan edit struktur SQL Server), v3.39.18 (schema diff, compare, transfer, dump SQL Server). Setelah itu v3.40 (Kova Editor Source Control). Urutan ini bisa diubah pemilik; ROADMAP.md yang berlaku.
 
 ## 2. Peta kode frontend (`src/database/`)
 
@@ -28,13 +27,15 @@ Jendela sendiri (`?view=database`), dipasang oleh `main.ts` yang menambahkan kel
 |---|---|---|
 | Shell | `DatabaseApp.vue`, `components/StatusBar.vue`, `databaseShortcuts.ts`, `databaseLayout.css` | Menu, sidebar, tab, status bar, pintasan |
 | State bersama | `databaseState.ts` (objek reaktif `db`, tipe `Tab`, `Dialog`), `store.ts` (aksi: buka tab, koneksi, dialog, kunci) | Satu sumber kebenaran. `tabCommands` (Map, tidak reaktif) menyimpan perintah per tab: `refresh`, `save`, `exportData`, `dispose` |
-| Kontrak backend | `api.ts`, `nosqlApi.ts`, `searchApi.ts`, `projectApi.ts` | Sama persis dengan `src-tauri/src/db/types.rs` dan `types/*.rs` |
+| Kontrak backend | `api.ts`, `toolsApi.ts`, `nosqlApi.ts`, `searchApi.ts`, `projectApi.ts` | Sama persis dengan `src-tauri/src/db/types.rs` dan `types/*.rs` |
 | Tab | `TableTab`, `QueryTab`, `StructureTab`, `ObjectTab`, `ConnectionTab`, `WelcomeTab`, `SearchTab`, `RedisTab`, `MongoTab`, `DiagramTab`, `FindDataTab`, `SchemaDiffTab`, `DataCompareTab`, `TransferTab`, `TabularImportTab`, `DatabaseDumpTab`, `DatabaseSettings` | Semua di `components/` |
 | Composable | `components/useTableRows.ts`, `useQueryDocument.ts`, `useConnectionRows.ts`, `useSearch.ts`, `useProjectDatabase.ts` | State per tab, bukan global |
-| Logika murni (dengan tes di sebelahnya) | `cells.ts`, `filterText.ts`, `exportText.ts`, `gridSource.ts`, `structureKeys.ts`, `tabPlacement.ts`, `openFlow.ts`, `envLink.ts`, `treeFormat.ts`, `historyFormat.ts`, `gridSelection.ts`, `tableSearch.ts`, `columnFilter.ts`, `redisKeys.ts`, `jsonTokens.ts`, `schemaDiagram.ts`, `mysqlTree.ts` | Diletakkan langsung di `src/database/`, bukan `src/utils/`. Tes lama gabungan ada di `logic.test.ts` dan `query.test.ts`; util baru dapat file tes sendiri |
+| Logika murni (dengan tes di sebelahnya) | `cells.ts`, `filterText.ts`, `exportText.ts`, `gridSource.ts`, `structureKeys.ts`, `tabPlacement.ts`, `openFlow.ts`, `envLink.ts`, `treeFormat.ts`, `historyFormat.ts`, `gridSelection.ts`, `tableSearch.ts`, `columnFilter.ts`, `redisKeys.ts`, `jsonTokens.ts`, `schemaDiagram.ts`, `mysqlTree.ts`, `schemaDiffView.ts`, `sqlTokens.ts`, `mongoCommand.ts` | Diletakkan langsung di `src/database/`, bukan `src/utils/`. Tes lama gabungan ada di `logic.test.ts` dan `query.test.ts`; util baru dapat file tes sendiri |
 | Dipakai juga dari jendela utama | `useProjectDatabase.ts`, `projectDatabaseOptions.ts`, komponen tab dengan `tab.embedded` | Tab Database di Project memakai komponen yang sama |
 
-File yang sudah dekat batas 400 baris dan **harus dipecah dulu** sebelum ditambah fitur: `ConnectionForm.vue` (393), `QueryTab.vue` (392), `TableTab.vue` (387), `store.ts` (386), `DatabaseApp.vue` (381), `api.ts` (379), `useProjectDatabase.ts` (368). Pemecahan dikerjakan sebagai commit refaktor terpisah, tanpa mengubah perilaku.
+File yang sudah dekat batas 400 baris dan **harus dipecah dulu** sebelum ditambah fitur: `store.ts` (386), `DatabaseApp.vue` (386), `QueryTab.vue` (382), `TableTab.vue` (372), `useProjectDatabase.ts` (368). Pemecahan dikerjakan sebagai commit refaktor terpisah, tanpa mengubah perilaku.
+
+Komponen alat (KD-S3 sampai S5) berbagi `PairPicker`, `DatabasePicker`, `TargetNotice`, `SyncSql`, dan `SqlCode`, dengan CSS `bd-*` di `tools.css`. Koleksi MongoDB dipecah menjadi `MongoQuery`, `MongoEditor`, dan `MongoIndexes`.
 
 ## 3. Peta kode backend (`src-tauri/src/db/`)
 
@@ -50,7 +51,7 @@ File yang sudah dekat batas 400 baris dan **harus dipecah dulu** sebelum ditamba
 | Schema tools | `schema.rs`, `structure_commands.rs`, `migration.rs`, `schema_diff.rs`, `schema_diff/`, `data_move.rs`, `data_move/`, `compare_commands.rs` |
 | Env project | `env_link.rs`, `env_link/`, `env_commands.rs`, `project.rs`, `project_commands.rs` |
 | Driver khusus | `mssql/` (tiberius), `redis_browser.rs`, `redis_databases.rs`, `mongo_browser.rs`, `nosql_commands.rs` |
-| Tes | `sqlite_tests.rs` dan `sqlite_tests/` (ujung ke ujung dengan SQLite), `nosql_tests.rs`, `mssql/live_tests.rs` (`#[ignore]`, butuh server) |
+| Tes | `sqlite_tests.rs` dan `sqlite_tests/` (ujung ke ujung dengan SQLite), `nosql_tests.rs`, `mssql/live_tests.rs` dan `session/live_tests.rs` (`#[ignore]`, butuh server) |
 
 Perintah baru didaftarkan di `src-tauri/src/ipc.rs`. Field baru di kontrak memakai `#[serde(default)]` atau `Option` supaya klien dan data lama tetap terbaca.
 
@@ -66,7 +67,7 @@ Kova Database **tidak** memakai komponen `Ui*` jendela utama (kecuali `PanelSpli
   - dialog `kd-dlg`, `kd-dh`, `kd-dbody`, `kd-df`, `kd-scrim`; field `kd-f`; memuat `kd-spin`, `kd-skel`; kosong `kd-empty`;
   - area query `dq-*` (toolbar, hasil, ringkasan, notice, history, plan, file), struktur `bs-*`, tools database `bd-*`.
 - **Komponen milik Kova Database** di `components/`: `Modal.vue`, `ConfirmDialog.vue`, `Icon.vue` (ikon SVG sendiri), `ErrorState.vue`, `LockChip.vue`, `ProductionLockDialog.vue`, `DataGrid.vue`, serta `ContextMenu.vue` dari `src/editor/` (mendukung ikon, pintasan, judul, item `danger`).
-- **CSS per komponen** besar diekstrak ke file sendiri: `components/connectionForm.css`, `components/tableTab.css`, `nosql.css`, `databaseLayout.css`.
+- **CSS per komponen** besar diekstrak ke file sendiri: `tools.css` (alat schema, import, tabel `bd-grid`, tab `bd-tabs`), `components/connectionForm.css`, `components/tableTab.css`, `nosql.css`, `databaseLayout.css`.
 
 Aturan untuk patch tampilan dan komponen baru:
 

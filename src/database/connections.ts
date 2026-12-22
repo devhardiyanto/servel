@@ -1,6 +1,6 @@
 // Logika murni daftar koneksi (KD-C1–C6): katalog tipe, pengelompokan
 // sidebar, warna, URL tempel/salin. Tanpa import runtime supaya mudah diuji.
-import type { Connection, ConnectionInput, DbKind } from './api'
+import type { Advanced, Connection, ConnectionInput, DbKind } from './api'
 
 export type TypeCategory = 'relational' | 'keyValue' | 'document' | 'analytical'
 
@@ -229,7 +229,7 @@ export function connectionUrl(c: Pick<Connection, 'kind' | 'host' | 'port' | 'us
 export function inputFrom(c: Connection): ConnectionInput {
   return {
     id: c.id, name: c.name, kind: c.kind, host: c.host, port: c.port, user: c.user, database: c.database,
-    production: c.production, color: c.color, group: c.group, tunnel: c.tunnel ? { ...c.tunnel } : null, tls: c.tls,
+    production: c.production, color: c.color, group: c.group, tunnel: c.tunnel ? { ...c.tunnel } : null, tls: c.tls, advanced: c.advanced ? { ...c.advanced } : null,
     projectId: c.source === 'saved' ? c.projectId : null,
   }
 }
@@ -240,6 +240,26 @@ export function blankInput(kind: DbKind): ConnectionInput {
     id: null, name: '', kind, host: kind === 'sqlite' ? '' : '127.0.0.1', port: t.defaultPort, user: kind === 'postgres' ? 'postgres' : kind === 'sqlite' ? '' : 'root',
     database: '', production: false, color: null, group: 'Saved', tunnel: null, tls: 'prefer',
   }
+}
+
+/** Tipe yang menerima perintah awal (SET atau PRAGMA). */
+export const hasInitSql = (kind: DbKind) => kind !== 'redis' && kind !== 'mongodb'
+export const hasCharset = (kind: DbKind) => kind === 'mysql' || kind === 'mariadb'
+
+/** Buang isian kosong dan yang tidak berlaku untuk tipe ini. `null` = semua bawaan. */
+export function cleanAdvanced(a: Advanced | null | undefined, kind: DbKind): Advanced | null {
+  if (!a) return null
+  const out: Advanced = {
+    timeoutSecs: a.timeoutSecs,
+    charset: hasCharset(kind) ? a.charset || null : null,
+    initSql: hasInitSql(kind) ? a.initSql?.trim() || null : null,
+  }
+  return out.timeoutSecs === null && !out.charset && !out.initSql ? null : out
+}
+
+export function validateAdvanced(a: Advanced | null | undefined): string | null {
+  const t = a?.timeoutSecs
+  return t != null && (!Number.isInteger(t) || t < 1 || t > 300) ? 'Connect timeout must be a whole number from 1 to 300.' : null
 }
 
 /** Pesan validasi form, atau null bila bisa disimpan. */

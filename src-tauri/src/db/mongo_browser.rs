@@ -114,6 +114,8 @@ pub async fn find(
     let sort = query_document(&request.sort, "Sort", production)?;
     let projection = query_document(&request.projection, "Projection", production)?;
     let limit = request.limit.clamp(1, 500) as usize;
+    let started = std::time::Instant::now();
+    let counted = filter.clone();
     let mut action = collection
         .find(filter)
         .max_time(MAX_TIME)
@@ -128,12 +130,11 @@ pub async fn find(
     let mut cursor = action.await.map_err(mongo_error)?;
     let mut documents = Vec::new();
     let mut bytes = 0;
+    let mut has_more = false;
     while let Some(next) = cursor.try_next().await.map_err(mongo_error)? {
         if documents.len() == limit {
-            return Ok(MongoPage {
-                documents,
-                has_more: true,
-            });
+            has_more = true;
+            break;
         }
         let document = extended(next)?;
         bytes += document.len();
@@ -144,10 +145,26 @@ pub async fn find(
         }
         documents.push(document);
     }
-    Ok(MongoPage {
-        documents,
-        has_more: false,
-    })
+    let ms = started.elapsed().as_millis() as u64;
+    // Halaman terakhir sudah menunjukkan jumlahnya tanpa query tambahan.
+    let total = if !has_more && !documents.is_empty() {
+        Some(u64::from(request.offset) + documents.len() as u64)
+    } else {
+        count(&collection, counted).await
+    };
+    Ok(MongoPage { documents, has_more, total, ms })
+}
+
+const COUNT_CAP: u64 = 100_000;
+
+/// Hitung sampai batas; gagal atau terlalu banyak berarti `None`, bukan error.
+async fn count(collection: &mongodb::Collection<Document>, filter: Document) -> Option<u64> {
+    let limit = std::time::Duration::from_secs(2);
+    if filter.is_empty() {
+        return collection.estimated_document_count().max_time(limit).await.ok();
+    }
+    let n = collection.count_documents(filter).limit(COUNT_CAP + 1).max_time(limit).await.ok()?;
+    (n <= COUNT_CAP).then_some(n)
 }
 
 fn id(input: &str) -> DbResult<Bson> {

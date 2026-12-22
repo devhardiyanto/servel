@@ -17,7 +17,7 @@ export const dbRedisConsole = (id: string, input: string) =>
 
 export interface MongoCollection { database: string; name: string }
 export interface MongoFind { filter: string; sort: string; projection: string; offset: number; limit: number }
-export interface MongoPage { documents: string[]; hasMore: boolean }
+export interface MongoPage { documents: string[]; hasMore: boolean; total: number | null; ms: number }
 export interface MongoDiagnostic { message: string; line: number; column: number }
 export interface MongoValidation { validator: string; level: string; action: string }
 export interface MongoIndexInput { keys: string; name: string; unique: boolean }

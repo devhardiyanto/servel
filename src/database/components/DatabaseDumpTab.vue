@@ -1,10 +1,18 @@
 <script setup lang="ts">
+// Database export (KD-S5): satu database menjadi file .sql.
 import { ref } from 'vue'
 import { save } from '@tauri-apps/plugin-dialog'
 import { asDbError, dbDatabaseDump, type DatabaseTarget, type DumpMode, type DumpResult } from '../api'
 import { errorMessage } from '../databaseTools'
 import type { Tab } from '../store'
 import DatabasePicker from './DatabasePicker.vue'
+import Icon from './Icon.vue'
+
+const MODES: { id: DumpMode; label: string; help: string }[] = [
+  { id: 'both', label: 'Structure and data', help: 'CREATE statements, then the rows as INSERT.' },
+  { id: 'structure', label: 'Structure', help: 'CREATE statements only, no rows.' },
+  { id: 'data', label: 'Data', help: 'INSERT statements only. The tables must exist where you run the file.' },
+]
 
 const props = defineProps<{ tab: Tab }>()
 const source = ref<DatabaseTarget | null>(props.tab.toolSource ?? null)
@@ -30,17 +38,23 @@ async function run(): Promise<void> {
 
 <template>
   <section class="bd-work">
-    <h2>Database export</h2>
-    <div class="bd-fields"><DatabasePicker v-model="source" label="Source" :disabled="busy" /></div>
-    <fieldset class="bd-fields bd-options" :disabled="busy">
-      <legend>Include</legend>
-      <label><input v-model="mode" type="radio" name="dump-mode" value="structure" /> Structure</label>
-      <label><input v-model="mode" type="radio" name="dump-mode" value="data" /> Data</label>
-      <label><input v-model="mode" type="radio" name="dump-mode" value="both" /> Structure and data</label>
-    </fieldset>
-    <div><button type="button" class="kd-btn pri sm" :disabled="!source || busy" @click="run">Export SQL…</button></div>
-    <p v-if="busy" role="status">Exporting database…</p>
-    <p v-else-if="result" role="status">Exported {{ result.tables }} tables and {{ result.rows }} rows.</p>
-    <div v-if="error" class="dq-notice" role="alert">{{ error }}</div>
+    <header class="bd-bar"><DatabasePicker v-model="source" label="Export" :disabled="busy" /></header>
+    <div class="bd-body">
+      <div class="kd-f">
+        <span id="dump-mode" class="lb">Include</span>
+        <div><div class="kd-seg" role="radiogroup" aria-labelledby="dump-mode">
+          <button v-for="m in MODES" :key="m.id" type="button" role="radio" :aria-checked="mode === m.id" :disabled="busy" @click="mode = m.id">{{ m.label }}</button>
+        </div></div>
+        <span class="kd-help">{{ MODES.find((m) => m.id === mode)?.help }}</span>
+      </div>
+      <p v-if="busy" class="kd-help kd-row" role="status"><span class="kd-spin" aria-hidden="true"></span>Exporting {{ source?.database }}…</p>
+      <p v-else-if="result" class="kd-res ok" role="status">Exported {{ result.tables.toLocaleString('en-US') }} tables and {{ result.rows.toLocaleString('en-US') }} rows.</p>
+      <p v-if="error" class="kd-res err du-err" role="alert">{{ error }}</p>
+      <div><button type="button" class="kd-btn pri" :disabled="!source || busy" @click="run"><Icon name="export" />Export to .sql…</button></div>
+    </div>
   </section>
 </template>
+
+<style scoped>
+.du-err { white-space: pre-line; }
+</style>

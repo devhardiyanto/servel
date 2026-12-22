@@ -4,6 +4,7 @@
 // status bar. Pintasan: Ctrl N, Ctrl P, F5, Ctrl S, Ctrl W, Esc.
 import './db.css'
 import './nosql.css'
+import './tools.css'
 import { computed, onBeforeUnmount, onMounted, ref, KeepAlive } from 'vue'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import MenuBar from '@/editor/MenuBar.vue'
@@ -205,8 +206,12 @@ function tabKey(e: KeyboardEvent, i: number): void {
   ;(document.querySelectorAll<HTMLElement>('.da-tabs [role="tab"]')[j])?.focus()
 }
 
+const TAB_ICONS: Record<string, string> = {
+  table: 'table', search: 'search', findData: 'search', object: 'schema', diagram: 'schema', schemaDiff: 'diff', dataCompare: 'diff',
+  transfer: 'swap', tabularImport: 'import', databaseDump: 'export', settings: 'settings', query: 'code', structure: 'column',
+}
 function tabIcon(kind: string): string {
-  return kind === 'table' ? 'table' : kind === 'search' || kind === 'findData' ? 'search' : kind === 'object' ? 'schema' : 'db'
+  return TAB_ICONS[kind] ?? 'db'
 }
 
 // --- status bar ------------------------------------------------------------------

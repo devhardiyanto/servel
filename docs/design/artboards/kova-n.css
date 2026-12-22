@@ -202,3 +202,10 @@
 .db-eo.on{background:var(--surface3)}
 .db-eo .k-help{flex-basis:100%}
 .db-doc pre{margin:0;padding:8px 12px;font-size:12px;line-height:1.55;white-space:pre-wrap;font-variant-ligatures:none}
+/* Tab Database project: daftar koneksi tertaut (v3.39.14) */
+.pdb{display:flex;flex-direction:column;gap:6px;padding:10px 16px;border-bottom:1px solid var(--border);flex:none}
+.pdb-r{display:flex;align-items:center;gap:8px;min-height:26px}
+.pdb-l{border:0;background:none;color:var(--text);font:13px var(--sans);padding:2px 8px;cursor:pointer}
+.pdb-l:hover,.pdb-l.on{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+.pdb-l:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.pdb-a{font:12px var(--mono);color:var(--muted)}

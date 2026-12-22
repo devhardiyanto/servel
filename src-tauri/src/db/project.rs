@@ -135,6 +135,7 @@ pub fn input(
         group: None,
         tunnel: None,
         tls: TlsMode::Off,
+        advanced: None,
     };
     match name {
         "redis"

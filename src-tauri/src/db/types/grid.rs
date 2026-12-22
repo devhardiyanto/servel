@@ -171,6 +171,22 @@ pub enum ExportFormat {
     Xlsx,
 }
 
+/// Opsi khusus CSV (KD-D4). Format lain mengabaikannya.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CsvOptions {
+    /// Satu karakter: `,`, `;`, tab atau `|`.
+    pub delimiter: char,
+    pub header: bool,
+    pub null_as: String,
+}
+
+impl Default for CsvOptions {
+    fn default() -> Self {
+        Self { delimiter: ',', header: true, null_as: String::new() }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExportOptions {
@@ -182,6 +198,8 @@ pub struct ExportOptions {
     /// Scope `page`: hanya baris halaman dengan indeks ini (baris terpilih).
     #[serde(default)]
     pub rows: Option<Vec<u64>>,
+    #[serde(default)]
+    pub csv: CsvOptions,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

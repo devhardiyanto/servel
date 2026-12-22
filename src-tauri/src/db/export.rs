@@ -2,7 +2,7 @@
 //! Markdown, atau XLSX. Ditulis bertahap (streaming), satu baris per panggilan.
 
 use super::sql::{render_literal, Dialect, Param};
-use super::types::ExportFormat;
+use super::types::{CsvOptions, ExportFormat};
 use super::xlsx::XlsxWriter;
 use base64::Engine;
 use std::fs::File;
@@ -14,12 +14,14 @@ pub struct Exporter<W: Write> {
     dialect: Dialect,
     table: String,
     columns: Vec<String>,
+    csv: CsvOptions,
     rows: u64,
     bytes: u64,
 }
 
-fn csv_field(s: &str) -> String {
-    if s.contains([',', '"', '\r', '\n']) || s.starts_with(' ') || s.ends_with(' ') {
+/// Teks yang sama dengan penanda NULL diberi kutip supaya tetap terbaca sebagai teks.
+fn csv_field(s: &str, o: &CsvOptions) -> String {
+    if s.contains([o.delimiter, '"', '\r', '\n']) || s.starts_with(' ') || s.ends_with(' ') || (!s.is_empty() && s == o.null_as) {
         format!("\"{}\"", s.replace('"', "\"\""))
     } else {
         s.to_string()
@@ -37,11 +39,12 @@ fn b64(b: &[u8]) -> String {
 
 impl<W: Write> Exporter<W> {
     /// `table` = nama tabel ter-quote untuk INSERT.
-    pub fn new(out: W, format: ExportFormat, dialect: Dialect, table: String, columns: Vec<String>) -> std::io::Result<Self> {
-        let mut e = Exporter { out, format, dialect, table, columns, rows: 0, bytes: 0 };
+    pub fn new(out: W, format: ExportFormat, dialect: Dialect, table: String, columns: Vec<String>, csv: &CsvOptions) -> std::io::Result<Self> {
+        let mut e = Exporter { out, format, dialect, table, columns, csv: csv.clone(), rows: 0, bytes: 0 };
         match format {
+            ExportFormat::Csv if !csv.header => {}
             ExportFormat::Csv => {
-                let head = e.columns.iter().map(|c| csv_field(c)).collect::<Vec<_>>().join(",") + "\r\n";
+                let head = e.columns.iter().map(|c| csv_field(c, csv)).collect::<Vec<_>>().join(&csv.delimiter.to_string()) + "\r\n";
                 e.put(&head)?;
             }
             ExportFormat::Json => e.put("[")?,
@@ -68,15 +71,15 @@ impl<W: Write> Exporter<W> {
                 let fields: Vec<String> = values
                     .iter()
                     .map(|v| match v {
-                        None | Some(Param::Null) => String::new(),
-                        Some(Param::Int(n)) => n.to_string(),
-                        Some(Param::Float(f)) => f.to_string(),
+                        None | Some(Param::Null) => self.csv.null_as.clone(),
+                        Some(Param::Int(n)) => csv_field(&n.to_string(), &self.csv),
+                        Some(Param::Float(f)) => csv_field(&f.to_string(), &self.csv),
                         Some(Param::Bool(b)) => b.to_string(),
-                        Some(Param::Text(s)) => csv_field(s),
+                        Some(Param::Text(s)) => csv_field(s, &self.csv),
                         Some(Param::Bytes(b)) => b64(b),
                     })
                     .collect();
-                fields.join(",") + "\r\n"
+                fields.join(&self.csv.delimiter.to_string()) + "\r\n"
             }
             ExportFormat::Json => {
                 let mut obj = serde_json::Map::new();
@@ -146,12 +149,12 @@ pub enum FileExporter {
 
 impl FileExporter {
     /// `table` = nama ter-quote untuk INSERT, `sheet` = nama polos untuk XLSX.
-    pub fn create(path: &str, format: ExportFormat, dialect: Dialect, table: String, sheet: &str, columns: Vec<String>) -> std::io::Result<Self> {
+    pub fn create(path: &str, format: ExportFormat, dialect: Dialect, table: String, sheet: &str, columns: Vec<String>, csv: &CsvOptions) -> std::io::Result<Self> {
         let out = BufWriter::new(File::create(path)?);
         if format == ExportFormat::Xlsx {
             return Ok(FileExporter::Xlsx(Box::new(XlsxWriter::new(out, sheet, &columns)?), path.to_string()));
         }
-        Ok(FileExporter::Text(Exporter::new(out, format, dialect, table, columns)?))
+        Ok(FileExporter::Text(Exporter::new(out, format, dialect, table, columns, csv)?))
     }
 
     pub fn row(&mut self, values: &[Option<Param>]) -> std::io::Result<()> {
@@ -190,8 +193,12 @@ mod tests {
     }
 
     fn run(format: ExportFormat, d: Dialect) -> (String, u64, u64) {
+        run_with(format, d, &CsvOptions::default())
+    }
+
+    fn run_with(format: ExportFormat, d: Dialect, csv: &CsvOptions) -> (String, u64, u64) {
         let mut buf = Vec::new();
-        let mut e = Exporter::new(&mut buf, format, d, d.quote("items"), vec!["id".into(), "note".into(), "blob".into()]).unwrap();
+        let mut e = Exporter::new(&mut buf, format, d, d.quote("items"), vec!["id".into(), "note".into(), "blob".into()], csv).unwrap();
         for r in sample() {
             e.row(&r).unwrap();
         }
@@ -208,6 +215,16 @@ mod tests {
     }
 
     #[test]
+    fn csv_options_change_delimiter_header_and_null() {
+        let o = CsvOptions { delimiter: ';', header: false, null_as: "plain".into() };
+        let (s, rows, _) = run_with(ExportFormat::Csv, Dialect::Sqlite, &o);
+        assert_eq!(s, "1;\"plain\";plain\r\n2;\"has, comma \"\"and\"\" quote\nnewline\";AQID\r\n");
+        assert_eq!(rows, 2);
+        let old: CsvOptions = serde_json::from_str("{}").unwrap();
+        assert_eq!(old, CsvOptions::default());
+    }
+
+    #[test]
     fn json_is_array_of_objects() {
         let (s, _, _) = run(ExportFormat::Json, Dialect::Sqlite);
         let v: serde_json::Value = serde_json::from_str(&s).unwrap();
@@ -215,7 +232,7 @@ mod tests {
         assert_eq!(v[0]["blob"], serde_json::Value::Null);
         assert_eq!(v[1]["blob"], "AQID");
         let mut buf = Vec::new();
-        let e = Exporter::new(&mut buf, ExportFormat::Json, Dialect::Sqlite, "x".into(), vec![]).unwrap();
+        let e = Exporter::new(&mut buf, ExportFormat::Json, Dialect::Sqlite, "x".into(), vec![], &CsvOptions::default()).unwrap();
         e.finish().unwrap();
         assert_eq!(serde_json::from_slice::<serde_json::Value>(&buf).unwrap(), serde_json::json!([]));
     }
@@ -241,7 +258,7 @@ mod tests {
     fn file_exporter_writes_xlsx() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("out.xlsx").to_string_lossy().to_string();
-        let mut e = FileExporter::create(&path, ExportFormat::Xlsx, Dialect::Mysql, Dialect::Mysql.quote("items"), "items", vec!["id".into()]).unwrap();
+        let mut e = FileExporter::create(&path, ExportFormat::Xlsx, Dialect::Mysql, Dialect::Mysql.quote("items"), "items", vec!["id".into()], &CsvOptions::default()).unwrap();
         e.row(&[Some(Param::Int(1))]).unwrap();
         let (rows, bytes) = e.finish().unwrap();
         assert_eq!(rows, 1);

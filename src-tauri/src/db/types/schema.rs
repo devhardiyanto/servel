@@ -110,6 +110,18 @@ pub struct ColumnDifference {
     pub status: Difference,
 }
 
+/// Index atau foreign key yang berbeda. `source`/`target`: ringkasan kolomnya.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KeyDifference {
+    /// `index` atau `foreignKey`.
+    pub kind: String,
+    pub name: String,
+    pub source: Option<String>,
+    pub target: Option<String>,
+    pub status: Difference,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SchemaDifference {
@@ -118,6 +130,7 @@ pub struct SchemaDifference {
     pub status: Difference,
     pub columns: Vec<ColumnDifference>,
     pub details: Vec<String>,
+    pub keys: Vec<KeyDifference>,
     pub blocked: Option<String>,
 }
 
@@ -213,7 +226,12 @@ pub struct ImportOptions {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ImportIssue { pub row: usize, pub message: String }
+pub struct ImportIssue {
+    pub row: usize,
+    pub message: String,
+    /// Indeks kolom sumber yang salah; `None` bila masalahnya bukan satu sel.
+    pub column: Option<usize>,
+}
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

@@ -36,10 +36,10 @@
 
   <div class="k-col" style="gap: 12px"><h2>Banner · info / warn / error / success</h2>
     <div class="k-grid2" style="gap: 16px">
-      <div class="k-banner info"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10"></path></svg><div class="bx"><span class="bt">Kova 3.0.1 is available</span><span class="bm">You have 3.0.0.</span></div><div class="ba"><button class="k-btn sm pri">Update</button></div></div>
+      <div class="k-banner info"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M8 7.5v3.5M8 5.2h.01"></path></svg><div class="bx"><span class="bt">Running with Default</span><span class="bm">Restart billing-worker to use tenant-b.</span></div><div class="ba"><button class="k-btn sm">Restart</button></div></div>
       <div class="k-banner warn"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5L14 13H2zM8 7v2.5M8 11.2h.01"></path></svg><div class="bx"><span class="bt">Running, but nothing answers on :3001</span><span class="bm">Add {port} to the command.</span></div><div class="ba"><button class="k-btn sm">Edit command</button></div></div>
       <div class="k-banner err"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M6 6l4 4M10 6l-4 4"></path></svg><div class="bx"><span class="bt">Stopped with exit code 1</span><code class="k-mono" style="color: #f19a9a">panic: DATABASE_URL is not set</code></div><div class="ba"><button class="k-btn sm">View log</button></div></div>
-      <div class="k-banner ok"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"></path></svg><div class="bx"><span class="bt">Kova 3.0.1 is ready</span><span class="bm">Restart to finish.</span></div><div class="ba"><button class="k-btn sm pri">Restart now</button></div></div>
+      <div class="k-banner ok"><svg class="k-i bi" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"></path></svg><div class="bx"><span class="bt">PHP 8.4.14 installed</span><span class="bm">Use it in a project, or set it as global.</span></div><div class="ba"><button class="k-btn sm">Use in project…</button></div></div>
     </div>
     <span class="spec-cap">Ikon + judul + pesan + maksimal 2 aksi. Error memakai role="alert"; lainnya role="status". Warna tidak pernah satu-satunya penanda (ikon berbeda).</span>
   </div>
@@ -50,6 +50,9 @@
         <div class="k-toast static" role="status"><svg class="k-i k-ok" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"></path></svg><span style="flex: 1">Copied .env for Laravel (6 lines)</span><button class="k-btn sm quiet icon" aria-label="Dismiss"><svg class="k-i s14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"></path></svg></button></div>
         <div class="k-toast static" role="status"><svg class="k-i" viewBox="0 0 16 16" aria-hidden="true" style="color: #6fc3ea"><circle cx="8" cy="8" r="6"></circle><path d="M8 7.5v3.5M8 5.2h.01"></path></svg><span style="flex: 1">acme-api now uses PHP 8.4.14. Restart it to apply.</span><button class="k-btn sm">Restart</button></div>
         <span class="spec-cap">Kanan bawah, di atas status bar. Hilang sendiri 5 dtk (tidak saat hover/fokus); toast dengan aksi tetap sampai ditutup. Error tidak pakai toast → banner.</span>
+        <div class="k-upd static" role="status"><div class="uh"><svg class="k-i ui" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7L8 10.5 11.5 7M3 13.5h10"></path></svg><b>Downloading Kova 3.39.14 · 46%</b></div><p>18.2 of 39.5 MB. Checked with the update signing key before it installs.</p><div class="k-prog"><span style="width: 46%"></span></div><div class="ua"><button class="k-btn sm quiet">Hide</button></div></div>
+        <span class="spec-cap">Panel update · .k-upd (v3.39.7): 360px di kanan bawah, empat keadaan (tersedia, mengunduh, siap, gagal). Toast lain naik di atasnya.</span>
+        
       </div>
     </div>
     <div class="k-col" style="gap: 12px; width: 300px"><h2>Menu ⋯ · .k-menu</h2>
@@ -125,7 +128,7 @@
   <div class="k-row" style="gap: 32px; align-items: flex-start">
     <div class="k-col" style="gap: 12px; width: 720px"><h2>Status bar · .k-status</h2>
       <div style="position: relative; height: 28px; border-radius: 8px; overflow: hidden; border: 1px solid rgba(255,255,255,.08)">
-        <div class="k-status"><span class="it" role="status"><span class="k-dot running"></span>WSL containers · running</span><span class="it">4/8 services</span><span class="it" aria-live="off" style="font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0">RAM 1.3 GB (services 693 MB + projects 412 MB + Kova 186 MB)</span><span class="k-sp"></span><span class="it">v3.30.0</span></div>
+        <div class="k-status"><span class="it" role="status"><span class="k-dot running"></span>WSL containers · running</span><span class="it">4/8 services</span><span class="it" aria-live="off" style="font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0">RAM 1.3 GB (services 693 MB + projects 412 MB + Kova 186 MB)</span><span class="k-sp"></span><span class="it">v3.39.14</span></div>
       </div>
       <div class="k-menu static" style="width: 460px; padding: 8px 10px; gap: 4px; font-size: 12px" role="tooltip"><span>Services 693 MB · Projects 412 MB · Kova 186 MB, measured at 10:58:14</span></div>
       <span class="spec-cap">Engine · service berjalan · RAM total dengan rincian (services + projects + Kova; bagian yang nol tidak ditulis, satu bagian saja cukup namanya, perkiraan diberi ~) · versi. Engine tidak menjawab: hitungan jadi –/8 dan RAM disembunyikan. Sejak v3.15: diperbarui tiap 2 detik selama jendela terlihat (sebelumnya 5 detik, 2 detik hanya di Services); berhenti saat jendela tersembunyi. Total = service (container) + dev server project + Kova (aplikasi + WebView). Tooltip memecah ketiganya. Angka memakai tabular-nums agar tidak bergeser, dan aria-live="off" supaya pembaca layar tidak membacakannya tiap 2 detik.</span>

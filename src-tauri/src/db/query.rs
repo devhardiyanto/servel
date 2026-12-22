@@ -1,14 +1,12 @@
 //! Eksekusi SQL pengguna. Koneksi jaringan dipakai eksklusif selama query,
 //! sehingga Cancel menargetkan sesi yang tepat dan perubahan sesi tidak bocor.
 use super::errors::from_sqlx;
-use super::export::{picked, FileExporter};
 use super::session::{lite_value, my_value, pg_value, to_cell, Pool, Session, STEP_TIMEOUT};
 use super::sql::{Dialect, Param, ValueClass};
 use super::types::*;
 use futures_util::{FutureExt, TryStreamExt};
 use sqlx::{Acquire, Column as _, ConnectOptions, Either, Executor, Row, TypeInfo};
 use std::io::{BufRead, BufReader, BufWriter, Seek, SeekFrom, Write};
-use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -83,28 +81,6 @@ impl StoredResult {
         BufReader::new(file.data.get_mut()).lines().take(self.page_size)
             .map(|line| serde_json::from_str::<QueryRow>(&line.map_err(io)?).map(|row| cells(row, true)).map_err(io)).collect()
     }
-
-    /// `rows`: indeks baris hasil yang diekspor (baris terpilih); `None` = semua.
-    pub fn export(&self, path: &Path, format: ExportFormat, table: &str, rows: &Option<Vec<u64>>) -> DbResult<()> {
-        let Some(file) = &self.file else {
-            return Err(DbError::new(DbErrorKind::Unsupported, "This statement has no result to export."));
-        };
-        let mut file = file.lock().map_err(io)?;
-        file.data.seek(SeekFrom::Start(0)).map_err(io)?;
-        let columns = self.result.columns.iter().map(|c| c.name.clone()).collect();
-        let mut export = FileExporter::create(&path.to_string_lossy(), format, self.dialect, self.dialect.quote(table), table, columns).map_err(io)?;
-        let keep = picked(rows);
-        for (i, line) in BufReader::new(file.data.get_mut()).lines().enumerate() {
-            let line = line.map_err(io)?;
-            if !keep(i as u64) {
-                continue;
-            }
-            let row: QueryRow = serde_json::from_str(&line).map_err(io)?;
-            export.row(&row).map_err(io)?;
-        }
-        export.finish().map_err(io)?;
-        Ok(())
-    }
 }
 
 struct Collector {
@@ -159,6 +135,7 @@ impl Collector {
 }
 
 mod classification;
+mod result_export;
 pub use classification::{keyword, leading_sql, read_candidate};
 
 fn changed(expected: Option<u64>, affected: u64) -> DbResult<()> {

@@ -23,6 +23,7 @@ pub type MsRow = Vec<Option<Param>>;
 
 pub struct MsPool {
     config: Config,
+    init: Vec<String>,
     client: tokio::sync::Mutex<MsClient>,
 }
 
@@ -50,14 +51,17 @@ fn rows_of(rows: Vec<tiberius::Row>) -> Vec<MsRow> {
 }
 
 impl MsPool {
-    pub async fn open(config: Config) -> DbResult<Self> {
-        let client = connect(&config).await?;
-        Ok(Self { config, client: tokio::sync::Mutex::new(client) })
+    /// `init`: statement SET yang dijalankan di setiap koneksi (KD-C3 Advanced).
+    pub async fn open(config: Config, init: Vec<String>) -> DbResult<Self> {
+        let mut client = connect(&config).await?;
+        run_init(&mut client, &init).await?;
+        Ok(Self { config, init, client: tokio::sync::Mutex::new(client) })
     }
 
     /// Koneksi terpisah untuk query yang bisa dihentikan.
     pub async fn dedicated(&self, database: &str) -> DbResult<MsClient> {
         let mut client = connect(&self.config).await?;
+        run_init(&mut client, &self.init).await?;
         if !database.is_empty() {
             let sql = format!("USE {}", crate::db::sql::Dialect::Mssql.quote(database));
             client.simple_query(sql).await.map_err(error)?.into_results().await.map_err(error)?;
@@ -130,6 +134,13 @@ pub async fn query_on(client: &mut MsClient, stmt: &Stmt) -> DbResult<Vec<MsRow>
     bind(&mut q, &stmt.params);
     let rows = q.query(client).await.map_err(error)?.into_first_result().await.map_err(error)?;
     Ok(rows_of(rows))
+}
+
+async fn run_init(client: &mut MsClient, init: &[String]) -> DbResult<()> {
+    for sql in init {
+        simple(client, sql).await.map_err(crate::db::session::advanced::init_failed)?;
+    }
+    Ok(())
 }
 
 async fn simple(client: &mut MsClient, sql: &str) -> DbResult<()> {

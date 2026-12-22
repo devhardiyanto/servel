@@ -24,6 +24,7 @@ async fn connect(kind: DbKind, variable: &str) -> Session {
         group: None,
         tunnel: None,
         tls: TlsMode::Off,
+        advanced: None,
     };
     let conn = store::from_input(&input, store::new_id(), Source::Saved, None);
     session::open(

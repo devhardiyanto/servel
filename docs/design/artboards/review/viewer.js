@@ -28,7 +28,7 @@ for (const [i,id] of coreUX.ids.entries()) {
 }
 const groups = {
   'Kova · v3.39.3': coreUX.ids.slice(0,7),
-  'Pratinjau · v3.39.4': coreUX.ids.slice(7),
+  'Rilis · v3.39.4': coreUX.ids.slice(7),
   'BH · v3.39': bh,
   Database: /^KD-/,
   Project: /^N-F/,
