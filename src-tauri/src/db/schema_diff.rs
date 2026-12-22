@@ -21,7 +21,8 @@ fn object_id(t: &TableRef, dialect: Dialect) -> String {
 }
 
 mod ddl;
-use ddl::{adapt_keys, change, columns, create, edits};
+use ddl::{adapt_keys, change, columns, create};
+mod keys;
 
 struct Entry {
     diff: SchemaDifference,

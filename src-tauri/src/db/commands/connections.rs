@@ -23,6 +23,7 @@ pub async fn db_connection_save(app: AppHandle, state: State<'_, DbState>, input
     }
     let id = prev.as_ref().map(|p| p.id.clone()).unwrap_or_else(store::new_id);
     let mut c = store::from_input(&input, id.clone(), Source::Saved, prev.as_ref());
+    session::advanced::check(&c)?;
     // Koneksi manual milik project: project harus ada; namanya untuk pohon dan tab.
     if let Some(pid) = c.project_id.clone() {
         let cfg = crate::commands::config::load_config(&app).map_err(|e| DbError::new(DbErrorKind::Other, "Could not read the project list.").with_detail(e))?;

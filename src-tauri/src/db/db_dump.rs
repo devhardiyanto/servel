@@ -188,6 +188,7 @@ pub async fn dump(
                     d,
                     d.table(&target),
                     columns.iter().map(|c| c.name.clone()).collect(),
+                    &CsvOptions::default(),
                 )
                 .map_err(query::io)?;
                 let stmt = data_move::select(d, table, &columns);
