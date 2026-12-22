@@ -12,12 +12,12 @@ Diperbarui 22 Desember 2026 bersama PR v3.39.17.
 | Driver | MySQL, MariaDB, PostgreSQL, SQLite, SQL Server, Redis, MongoDB |
 | Artboard dibangun | 34 dari 34 (termasuk C10 Advanced) |
 | Artboard diaudit terhadap aplikasi | 34 dari 34 · [checklist](tasks/kova-database-artboard-checklist.md) |
-| Selisih terbuka | C8 (tipe bersegmen, petunjuk tebakan), D6 dan Q4 (butuh server sungguhan), Q3 (Explain per baris), Q5 (log ringkas), S1 ("Referenced by"), X3 (On start, Remote start read-only) |
+| Selisih terbuka | C8 (tipe bersegmen, petunjuk tebakan), D6 dan Q4 (belum dibandingkan), Q5 (log ringkas), R1 (Add key, Rename, Raw, Filter fields, ukuran, Flush), S1 (posisi kolom baru), X2 (artisan migrate), X3 (On start, Remote start read-only). SSL dan akun Windows SQL Server belum ada di canvas |
 | SQL Server belum ada | Schema diff, data compare, transfer, dump, named instance (`host\INSTANCE`), Windows auth di macOS dan Linux |
-| UAT di perangkat belum dijalankan | TC-KD-OT1 sampai OT5, AB1 sampai AB4, MS1 sampai MS5, CN1 sampai CN5, DQ1 sampai DQ5, PC1 sampai PC3, SB1 sampai SB10, MT1 sampai MT6, ME1 sampai ME6, TC-UX42 |
+| UAT di perangkat belum dijalankan | TC-KD-OT1 sampai OT5, AB1 sampai AB4, MS1 sampai MS5, CN1 sampai CN5, DQ1 sampai DQ5, PC1 sampai PC3, SB1 sampai SB10, MT1 sampai MT6, ME1 sampai ME8, TC-UX42 |
 | Keputusan yang menunggu pemilik | Tidak ada. Backend TLS SQL Server diputuskan rustls (22 Desember 2026) |
 
-Urutan patch berikutnya: v3.39.18 (schema diff, compare, transfer, dump SQL Server). Setelah itu v3.40 (Kova Editor Source Control). Urutan ini bisa diubah pemilik; ROADMAP.md yang berlaku.
+Urutan patch berikutnya: v3.39.18 (34 artboard dibandingkan berdampingan dan selisihnya diselesaikan), v3.39.19 (schema diff, compare, transfer, dump SQL Server). Setelah itu v3.40 (Kova Editor Source Control). Urutan ini bisa diubah pemilik; ROADMAP.md yang berlaku.
 
 ## 2. Peta kode frontend (`src/database/`)
 
@@ -30,10 +30,10 @@ Jendela sendiri (`?view=database`), dipasang oleh `main.ts` yang menambahkan kel
 | Kontrak backend | `api.ts`, `toolsApi.ts`, `nosqlApi.ts`, `searchApi.ts`, `projectApi.ts` | Sama persis dengan `src-tauri/src/db/types.rs` dan `types/*.rs` |
 | Tab | `TableTab`, `QueryTab`, `StructureTab`, `ObjectTab`, `ConnectionTab`, `WelcomeTab`, `SearchTab`, `RedisTab`, `MongoTab`, `DiagramTab`, `FindDataTab`, `SchemaDiffTab`, `DataCompareTab`, `TransferTab`, `TabularImportTab`, `DatabaseDumpTab`, `DatabaseSettings` | Semua di `components/` |
 | Composable | `components/useTableRows.ts`, `useQueryDocument.ts`, `useConnectionRows.ts`, `useSearch.ts`, `useProjectDatabase.ts` | State per tab, bukan global |
-| Logika murni (dengan tes di sebelahnya) | `cells.ts`, `filterText.ts`, `exportText.ts`, `gridSource.ts`, `structureKeys.ts`, `tabPlacement.ts`, `openFlow.ts`, `envLink.ts`, `treeFormat.ts`, `historyFormat.ts`, `gridSelection.ts`, `tableSearch.ts`, `columnFilter.ts`, `redisKeys.ts`, `jsonTokens.ts`, `schemaDiagram.ts`, `mysqlTree.ts`, `schemaDiffView.ts`, `sqlTokens.ts`, `mongoCommand.ts` | Diletakkan langsung di `src/database/`, bukan `src/utils/`. Tes lama gabungan ada di `logic.test.ts` dan `query.test.ts`; util baru dapat file tes sendiri |
+| Logika murni (dengan tes di sebelahnya) | `cells.ts`, `filterText.ts`, `exportText.ts`, `gridSource.ts`, `structureKeys.ts`, `tabPlacement.ts`, `openFlow.ts`, `envLink.ts`, `treeFormat.ts`, `historyFormat.ts`, `gridSelection.ts`, `tableSearch.ts`, `columnFilter.ts`, `redisKeys.ts`, `jsonTokens.ts`, `schemaDiagram.ts`, `mysqlTree.ts`, `schemaDiffView.ts`, `sqlTokens.ts`, `mongoCommand.ts`, `planView.ts` | Diletakkan langsung di `src/database/`, bukan `src/utils/`. Tes lama gabungan ada di `logic.test.ts` dan `query.test.ts`; util baru dapat file tes sendiri |
 | Dipakai juga dari jendela utama | `useProjectDatabase.ts`, `projectDatabaseOptions.ts`, komponen tab dengan `tab.embedded` | Tab Database di Project memakai komponen yang sama |
 
-File yang sudah dekat batas 400 baris dan **harus dipecah dulu** sebelum ditambah fitur: `store.ts` (386), `DatabaseApp.vue` (386), `QueryTab.vue` (382), `TableTab.vue` (372), `useProjectDatabase.ts` (368). Pemecahan dikerjakan sebagai commit refaktor terpisah, tanpa mengubah perilaku.
+File yang sudah dekat batas 400 baris dan **harus dipecah dulu** sebelum ditambah fitur: `store.ts` (386), `DatabaseApp.vue` (386), `QueryTab.vue` (395), `TableTab.vue` (372), `useProjectDatabase.ts` (368). Pemecahan dikerjakan sebagai commit refaktor terpisah, tanpa mengubah perilaku.
 
 Komponen alat (KD-S3 sampai S5) berbagi `PairPicker`, `DatabasePicker`, `TargetNotice`, `SyncSql`, dan `SqlCode`, dengan CSS `bd-*` di `tools.css`. Koleksi MongoDB dipecah menjadi `MongoQuery`, `MongoEditor`, dan `MongoIndexes`.
 
@@ -65,7 +65,7 @@ Kova Database **tidak** memakai komponen `Ui*` jendela utama (kecuali `PanelSpli
   - input `kd-input`, kontrol bersegmen `kd-seg` (dengan `role="radio"` atau `aria-pressed`), toggle `kd-tog`, checkbox `kd-check`;
   - tag `kd-tag` (`warn`, `err`, `ok`), chip `kd-chip`, banner `kd-banner`, kartu `kd-card`, baris `kd-row`, pengisi `kd-sp`, teks bantu `kd-help`, teks redup `kd-faint`, `kd-mono`, `kd-kbd`;
   - dialog `kd-dlg`, `kd-dh`, `kd-dbody`, `kd-df`, `kd-scrim`; field `kd-f`; memuat `kd-spin`, `kd-skel`; kosong `kd-empty`;
-  - area query `dq-*` (toolbar, hasil, ringkasan, notice, history, plan, file), struktur `bs-*`, tools database `bd-*`.
+  - area query `dq-*` (toolbar, hasil, ringkasan, notice, history, plan, file), struktur `st-*` (`structure.css`), diagram dan Settings `bs-*`, tools database `bd-*`.
 - **Komponen milik Kova Database** di `components/`: `Modal.vue`, `ConfirmDialog.vue`, `Icon.vue` (ikon SVG sendiri), `ErrorState.vue`, `LockChip.vue`, `ProductionLockDialog.vue`, `DataGrid.vue`, serta `ContextMenu.vue` dari `src/editor/` (mendukung ikon, pintasan, judul, item `danger`).
 - **CSS per komponen** besar diekstrak ke file sendiri: `tools.css` (alat schema, import, tabel `bd-grid`, tab `bd-tabs`), `components/connectionForm.css`, `components/tableTab.css`, `nosql.css`, `databaseLayout.css`.
 

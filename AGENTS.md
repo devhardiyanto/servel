@@ -54,7 +54,8 @@ Linux butuh `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf li
 4. PR direview (reviewer: Claude, lalu pemilik). Pemilik yang merge dan menjalankan rilis (Actions › release › Run workflow di `main`). Agent **tidak** merge, tidak membuat tag, tidak menjalankan workflow rilis.
 5. Deskripsi PR: ringkasan per item tugas, perintah uji yang dijalankan dengan hasilnya, apa yang belum diuji (mis. butuh Windows/macOS sungguhan atau server MySQL), dan perubahan kontrak/API bila ada.
 6. Setelah rilis: perbarui status di `docs/tasks/README.md` dan bagian "Kondisi sekarang" di `docs/kova-database.md` (untuk patch Kova Database) di PR berikutnya.
-7. Perubahan tampilan dicek di browser sebelum PR (Playwright dengan IPC tiruan dan data netral). Yang tidak bisa dicek dengan cara itu ditulis di PR sebagai belum diuji.
+7. **Sebelum push, setiap layar yang disentuh dibandingkan berdampingan dengan artboard-nya** (cara dan syaratnya di development-pattern.md §4). Selisih diperbaiki di PR yang sama atau dicatat di checklist sebagai selisih terbuka. "Sesuai" di checklist hanya boleh ditulis setelah perbandingan ini.
+8. Perubahan tampilan dicek di browser sebelum PR (Playwright dengan IPC tiruan dan data netral). Yang tidak bisa dicek dengan cara itu ditulis di PR sebagai belum diuji.
 
 ## Aturan kode
 
