@@ -6,6 +6,13 @@ Baca AGENTS.md, docs/development-pattern.md, docs/coding-architecture.md, docs/k
 
 [Galeri](https://kova-artboards-d727278.happy-shark-9732.chatgpt.site/#KD-C3/demo) dan sumber docs/design/artboards/review/sites/ mengacu ke commit Sites 3ff608a. Gunakan Artboard untuk membandingkan tampilan asli dan Simulasi untuk alur interaktif. Pertahankan integrasi ENV dan perlindungan production. Seluruh data, koneksi, waktu dan hasil server dalam simulasi adalah contoh.
 
+## Acuan tampilan (keputusan pemilik, 22 Desember 2026)
+
+- Tampilan mengikuti artboard asli `docs/design/artboards/KD-*.html`: identitas Kova, token warna, hierarki dan kepadatan.
+- Simulasi di Sites hanya referensi alur interaksi. Bila simulasi dan artboard berbeda, artboard yang benar.
+- Merapikan simulasi adalah pekerjaan Codex. Implementasi desktop tidak menunggu simulasi dan tidak menyalin parser SQL demo atau data contohnya.
+- Fitur yang hanya ada di simulasi (Pub/Sub, Slow log, pilihan database yang tampil, kepadatan baris, lompat ke kolom, data contoh) adalah ide. Pemilik memilihnya dulu sebelum masuk patch.
+
 ## Reproduksi lokal
 
 Dari akar repo, gunakan Node 22 atau lebih baru. Dependensi pengujian DOM dapat dipasang di direktori sementara terpisah.
