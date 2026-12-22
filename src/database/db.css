@@ -178,16 +178,23 @@ html.kova-db, html.kova-db body, html.kova-db #app { height: 100%; margin: 0; ov
 .kova-db .bs-diagram [role=button] { cursor: grab; }
 .kova-db .bs-diagram [role=button]:focus-visible > rect { stroke: var(--accent); stroke-width: 4; }
 
-.kova-db .bs-settings { display: grid; grid-template-columns: minmax(145px, 205px) 1fr; flex: 1; min-height: 0; }
-.kova-db .bs-settings nav { padding: 12px; border-right: 1px solid var(--border); overflow: auto; }
-.kova-db .bs-settings nav a { display: block; color: var(--text); padding: 7px; }
-.kova-db .bs-settings-fields { display: block; min-width: 0; border: 0; margin: 0; padding: 12px 20px; overflow: auto; }
-.kova-db .bs-settings-fields section { border-bottom: 1px solid var(--border); margin-bottom: 16px; max-width: 640px; }
-.kova-db .bs-settings-fields h2 { margin: 0 0 8px; font-size: var(--text-md); }
-.kova-db .bs-settings-fields label { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
-.kova-db .bs-settings-fields .kd-input { width: 145px; }
-.kova-db .bs-settings-fields dl { display: grid; grid-template-columns: 1fr 1fr; row-gap: 6px; }
-.kova-db .bs-settings-fields dd { margin: 0; color: var(--muted); }
+.kova-db .bs-settings { display: grid; grid-template-columns: 176px minmax(0, 1fr); flex: 1; min-height: 0; }
+.kova-db .bs-settings nav { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; border-right: 1px solid var(--border); overflow: auto; }
+.kova-db .bs-settings nav > button:not(.kd-btn) { height: 30px; flex: none; padding: 0 10px; border: 0; border-radius: var(--radius-xs); background: none; color: var(--muted); font: 13px var(--font-sans); text-align: left; }
+.kova-db .bs-settings nav > button:not(.kd-btn):hover, .kova-db .bs-settings nav > button[aria-current] { background: var(--surface2); color: var(--text); }
+.kova-db .bs-settings nav > button:not(.kd-btn):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.kova-db .bs-saving { padding: 0 10px; min-height: 18px; }
+.kova-db .bs-settings-fields { display: block; min-width: 0; border: 0; margin: 0; padding: 12px 16px; overflow: auto; }
+.kova-db .bs-cols { columns: 320px 2; column-gap: 16px; }
+.kova-db .bs-settings-fields section { break-inside: avoid; margin-bottom: 16px; }
+.kova-db .bs-settings-fields h2 { margin: 0 0 6px; font: 600 12.5px var(--font-sans); color: var(--muted); }
+.kova-db .bs-set { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 40px; padding: 6px 12px; font-size: 13px; }
+.kova-db .bs-set + .bs-set { border-top: 1px solid var(--border); }
+.kova-db .bs-set label { display: flex; flex-direction: column; min-width: 0; }
+.kova-db .bs-set label b { font-weight: 500; }
+.kova-db .bs-set .kd-input { width: 140px; height: 28px; flex: none; }
+.kova-db .bs-set .kd-input.num { width: 76px; }
+@media (max-width: 720px) { .kova-db .bs-settings { grid-template-columns: 130px minmax(0, 1fr); } }
 .kova-db .da .dg { font-size: var(--db-font-size, 13px); }
 .kova-db .bs-light {
   color-scheme: light;
@@ -198,37 +205,6 @@ html.kova-db, html.kova-db body, html.kova-db #app { height: 100%; margin: 0; ov
   --accent: #09618c; --green: #236b44; --red: #a33138; --amber: #815615;
 }
 .kova-db .kd-seg button[aria-pressed="true"] { background: var(--surface3); color: var(--text); }
-
-.kova-db .bd-work { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; height: 100%; overflow: auto; padding: 16px; }
-.kova-db .bd-work > h2 { margin: 0; font-size: 16px; }
-.kova-db .bd-work :is(p, h3) { margin: 0; }
-.kova-db .bd-work [role="alert"] { white-space: pre-line; }
-.kova-db .bd-pickers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px; }
-.kova-db .bd-picker, .kova-db .bd-options { min-width: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-xs); padding: 10px; margin: 0; }
-.kova-db .bd-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.kova-db .bd-picker > :is(.kd-help, .dq-notice) { grid-column: 1 / -1; }
-.kova-db .bd-picker legend, .kova-db .bd-options legend { color: var(--muted); padding: 0 4px; }
-.kova-db .bd-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
-.kova-db .bd-fields > label { display: grid; gap: 4px; }
-.kova-db .bd-options > label:has(> input) { display: flex; align-items: center; gap: 6px; }
-.kova-db .bd-fields .bd-picker { width: min(100%, 510px); }
-.kova-db .bd-split { display: grid; grid-template-columns: minmax(190px, 30%) minmax(0, 1fr); gap: 12px; min-height: 160px; max-height: 45vh; }
-.kova-db .bd-split > aside, .kova-db .bd-scroll { overflow: auto; border: 1px solid var(--border-strong); border-radius: var(--radius-xs); }
-.kova-db .bd-split > aside { padding: 8px; }
-.kova-db .bd-object { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px; align-items: center; }
-.kova-db .bd-object .kd-btn { display: block; overflow: hidden; text-overflow: ellipsis; text-align: left; }
-.kova-db .bd-object .kd-btn[aria-pressed="true"] { background: var(--surface3); color: var(--text); }
-.kova-db .bd-grid { width: 100%; border-collapse: collapse; font-size: 12px; }
-.kova-db .bd-grid :is(th, td) { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
-.kova-db .bd-grid th { background: var(--surface2); color: var(--muted); }
-.kova-db .bd-grid th select { margin-top: 4px; min-width: 115px; }
-.kova-db .bd-sql { border: 1px solid var(--border-strong); border-radius: var(--radius-xs); padding: 8px; }
-.kova-db .bd-sql pre { max-height: 220px; overflow: auto; font: 12px var(--mono); }
-.kova-db .bd-steps { list-style-position: inside; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
-.kova-db .bd-steps li { padding: 6px 9px; color: var(--muted); border: 1px solid var(--border); border-radius: var(--radius-xs); }
-.kova-db .bd-steps li[aria-current="step"] { color: var(--text); border-color: var(--accent); background: var(--surface2); }
-.kova-db .bd-wizard, .kova-db .bd-stack { display: grid; gap: 10px; }
-.kova-db .bd-wizard { flex: 1 0 auto; align-content: start; }
 
 .kova-db .dq-toolbar .kd-btn.pri kbd { color: inherit; opacity: 1; border-color: currentColor; }
 .kova-db .dq-target select[aria-label="Connection"] { max-width: 170px; min-width: min(130px, 30vw); }

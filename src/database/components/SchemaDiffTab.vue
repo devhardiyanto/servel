@@ -1,10 +1,16 @@
 <script setup lang="ts">
+// Schema diff (KD-S3): daftar objek berbeda, detail kolom dan index, lalu
+// Sync SQL dari objek yang dicentang.
 import { computed, ref, watch } from 'vue'
 import { asDbError, dbSchemaDiff, dbSchemaSyncApply, dbSchemaSyncPreview, type DatabaseTarget, type SchemaDifference, type SqlReview } from '../api'
 import { databasePair,errorMessage,tableName } from '../databaseTools'
 import { connById, confirm, refreshConnection, toast, withWriteLock, type Tab } from '../store'
 import { invalidateCompletion } from '../queryState'
-import DatabasePicker from './DatabasePicker.vue'
+import { changesFirst, columnAction, columnText, keyAction, objectNote, startsChecked } from '../schemaDiffView'
+import { kindLabel } from '../connections'
+import Icon from './Icon.vue'
+import PairPicker from './PairPicker.vue'
+import TargetNotice from './TargetNotice.vue'
 import SyncSql from './SyncSql.vue'
 
 const props=defineProps<{tab:Tab}>()
@@ -31,8 +37,7 @@ async function compare(): Promise<void> {
   try {
     const diff=await dbSchemaDiff(input.value)
     rows.value=diff
-    checked.value=diff.filter((row) => !row.blocked && (row.status==='added' || row.status==='changed' &&
-      !row.columns.some((c) => c.status==='removed') && !row.details.some((s) => s.endsWith(': drop')))).map((row) => row.id)
+    checked.value=diff.filter(startsChecked).map((row) => row.id)
     selected.value=diff.find((row) => row.status!=='same')?.id ?? diff[0]?.id ?? ''
   } catch (e) { error.value=errorMessage(asDbError(e)) }
   finally { busy.value=false }
@@ -71,47 +76,70 @@ async function run(): Promise<void> {
   finally { busy.value=false }
 }
 
-const columnLabel=(column:SchemaDifference['columns'][number]['source']) => column ?
-  column.dataType + (column.nullable ? ' NULL' : ' NOT NULL') + (column.default===null ? '' : ' DEFAULT ' + column.default) : 'Missing'
+const origin=computed(() => connById(source.value?.connectionId))
+const isMysql=computed(() => destination.value?.kind==='mysql' || destination.value?.kind==='mariadb')
+const version=(c:typeof origin.value) => c ? c.serverVersion ?? kindLabel(c.kind) : ''
+const kinds=[{id:'table',label:'Tables'},{id:'view',label:'Views'},{id:'routine',label:'Functions'}]
+const groups=computed(() => kinds.map((k) => ({...k,rows:changesFirst((rows.value ?? []).filter((r) => r.object.kind===k.id))})).filter((g) => g.rows.length))
+const indexes=computed(() => active.value?.keys ?? [])
+const keyTables=computed(() => [{label:'Indexes',rows:indexes.value.filter((k) => k.kind==='index')},{label:'Foreign keys',rows:indexes.value.filter((k) => k.kind==='foreignKey')}].filter((t) => t.rows.length))
+const tone={added:'ok',removed:'err',changed:'warn',same:''} as const
+const note=computed(() => `${checked.value.length} checked object${checked.value.length===1 ? '' : 's'}`)
 </script>
 
 <template>
   <section class="bd-work">
-    <header class="dq-toolbar"><strong>Schema diff</strong><span class="kd-sp"></span>
-      <button class="kd-btn sm pri" type="button" :disabled="!input || busy" @click="compare">Compare</button>
+    <header class="bd-bar">
+      <PairPicker v-model:source="source" v-model:target="target" :disabled="busy" />
+      <span class="kd-sp"></span>
+      <button class="kd-btn sm" :class="{pri:!rows}" type="button" :disabled="!input || busy" @click="compare"><span v-if="busy" class="kd-spin" aria-hidden="true"></span><Icon v-else name="refresh" />Compare</button>
     </header>
-    <div class="bd-pickers"><DatabasePicker v-model="source" label="Source" :disabled="busy" /><DatabasePicker v-model="target" label="Target" :disabled="busy" /></div>
-    <p v-if="destination?.production" class="dq-notice" role="status">Production target. Writes require unlock.</p>
-    <p v-if="destination?.kind==='mysql' || destination?.kind==='mariadb'" class="dq-summary">MySQL and MariaDB commit DDL separately. Earlier statements can remain applied after an error.</p>
-    <p v-if="error" class="dq-notice" role="alert">{{ error }}</p>
-    <p v-if="busy" class="dq-summary" role="status">Working…</p>
-    <p v-if="!rows && !busy" class="dq-summary">Choose two databases to compare their objects.</p>
-    <p v-else-if="rows && !rows.length" class="dq-summary">No tables, views, or routines found.</p>
-    <div v-else-if="rows?.length" class="bd-split">
+    <TargetNotice :target="target" :note="isMysql ? 'MySQL commits each DDL statement on its own: a failure halfway keeps earlier ones.' : ''" />
+    <p v-if="error" class="bd-error" role="alert">{{ error }}</p>
+    <p v-if="busy && !rows" class="bd-note" role="status">Comparing…</p>
+    <p v-else-if="source && target && !input" class="bd-note">Source and target are the same database. Choose another one to compare.</p>
+    <p v-else-if="!rows" class="bd-note">Choose two databases, then Compare. Kova reads tables, views and functions; nothing is changed.</p>
+    <p v-else-if="!rows.length" class="bd-note">No tables, views, or functions found.</p>
+    <div v-else class="bd-split">
       <aside aria-label="Object differences">
-        <div v-for="kind in ['table','view','routine']" :key="kind">
-          <h3 v-if="rows.some((row) => row.object.kind===kind)">{{ kind === 'table' ? 'Tables' : kind === 'view' ? 'Views' : 'Routines' }}</h3>
-          <div v-for="row in rows.filter((row) => row.object.kind===kind)" :key="row.id" class="bd-object">
-            <input v-model="checked" type="checkbox" :value="row.id" :disabled="busy || !!row.blocked || row.status==='same'" :aria-label="`Synchronize ${tableName(row.object)}`">
-            <button class="kd-btn quiet sm" type="button" :aria-pressed="selected===row.id" @click="selected=row.id">{{ tableName(row.object) }}</button>
-            <span class="kd-tag" :class="{err:row.status==='removed',warn:row.status==='changed'}">{{ row.status }}</span>
+        <template v-for="g in groups" :key="g.id">
+          <h3>{{ g.label }}</h3>
+          <div v-for="row in g.rows" :key="row.id" class="bd-object" :class="[row.status,{on:selected===row.id}]">
+            <input v-if="row.status!=='same'" v-model="checked" type="checkbox" :value="row.id" :disabled="busy || !!row.blocked" :title="row.blocked ?? undefined" :aria-label="`Synchronize ${tableName(row.object)}`">
+            <span v-else></span>
+            <button type="button" :aria-pressed="selected===row.id" :title="tableName(row.object)" @click="selected=row.id">
+              <span>{{ tableName(row.object) }}</span>
+              <span v-if="row.status!=='same'" class="kd-tag" :class="tone[row.status]">{{ row.status }}</span>
+              <span class="kd-help">{{ objectNote(row) }}</span>
+            </button>
           </div>
-        </div>
+        </template>
+        <p class="bd-note kd-help">Unchecked objects stay out of the SQL. Removals start unchecked.</p>
       </aside>
       <div v-if="active" class="bd-scroll">
-        <div class="dq-toolbar"><strong>{{ tableName(active.object) }}</strong><span>{{ active.status }}</span></div>
-        <p v-if="active.blocked" class="dq-notice">{{ active.blocked }}</p>
+        <div class="bd-bar"><strong class="kd-mono">{{ tableName(active.object) }}</strong>
+          <span v-if="active.status!=='same'" class="kd-tag" :class="tone[active.status]">{{ active.status }}</span>
+          <span class="kd-help">Source {{ version(origin) }} · Target {{ version(destination) }}.{{ origin?.kind!==destination?.kind ? ' Types are converted to the target engine.' : '' }}</span>
+        </div>
+        <p v-if="active.blocked" class="bd-error">{{ active.blocked }}</p>
         <table v-if="active.columns.length" class="bd-grid">
-          <thead><tr><th>Column</th><th>Source</th><th>Target</th><th>Mapped type</th><th>Change</th></tr></thead>
-          <tbody><tr v-for="c in active.columns" :key="c.name"><td>{{ c.name }}</td><td>{{ columnLabel(c.source) }}</td>
-            <td>{{ columnLabel(c.target) }}</td><td>{{ c.mappedType ?? 'Review' }}</td><td>{{ c.status }}</td></tr></tbody>
+          <thead><tr><th class="rn">#</th><th>column</th><th>source</th><th>target</th><th>sync to target</th></tr></thead>
+          <tbody><tr v-for="(c,i) in changesFirst(active.columns)" :key="c.name"><td class="rn">{{ i+1 }}</td><td>{{ c.name }}</td>
+            <td :class="{none:!c.source}">{{ columnText(c.source) }}</td><td :class="{none:!c.target}">{{ columnText(c.target) }}</td>
+            <td :class="{chg:c.status!=='same'}">{{ columnAction(c) }}</td></tr></tbody>
         </table>
-        <ul v-if="active.details.length"><li v-for="detail in active.details" :key="detail">{{ detail }}</li></ul>
+        <template v-for="t in keyTables" :key="t.label">
+          <h3 class="bd-sub">{{ t.label }}</h3>
+          <table class="bd-grid">
+            <thead><tr><th class="rn">#</th><th>name</th><th>source</th><th>target</th><th>sync to target</th></tr></thead>
+            <tbody><tr v-for="(k,i) in t.rows" :key="k.name"><td class="rn">{{ i+1 }}</td><td>{{ k.name }}</td><td :class="{none:!k.source}">{{ k.source ?? 'missing' }}</td>
+              <td :class="{none:!k.target}">{{ k.target ?? 'missing' }}</td><td class="chg">{{ keyAction(k) }}</td></tr></tbody>
+          </table>
+        </template>
+        <p v-if="active.status==='same'" class="bd-note">Source and target are identical.</p>
+        <p v-else-if="active.details.length && !active.columns.length" class="bd-note">{{ active.details.join(' ') }}</p>
       </div>
     </div>
-    <div v-if="rows?.length" class="dq-toolbar"><span>Removed objects start unchecked.</span><span class="kd-sp"></span>
-      <button class="kd-btn sm" type="button" :disabled="busy || !checked.length" @click="preview">Preview {{ checked.length }} selected</button>
-    </div>
-    <SyncSql v-if="plan && target" :plan="plan" :target="target" :busy="busy" @run="run" />
+    <SyncSql v-if="rows?.length" :plan="plan" :target="target" :note="note" :ready="!!checked.length" :busy="busy" @preview="preview" @run="run" />
   </section>
 </template>

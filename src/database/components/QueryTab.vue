@@ -12,7 +12,9 @@ import DataGrid, { type CellPos } from './DataGrid.vue'
 import ExportModal from './ExportModal.vue'
 import { pageRowIndices } from '../exportText'
 import LockChip from './LockChip.vue'
+import QueryError from './QueryError.vue'
 import QueryPlanTree from './QueryPlanTree.vue'
+import QueryWritePreview from './QueryWritePreview.vue'
 import { shortcutKey } from '../databaseShortcuts'
 import { indexCandidate } from '../queryIndex'
 import { completionCache, loadQueryPreferences, queryPreferences } from '../queryState'
@@ -239,6 +241,15 @@ async function loadMore(): Promise<void> {
   } finally { paging.value = false }
 }
 
+/** Pilih satu baris menurut nomor yang tampil di editor. */
+function selectLine(shown: number): void {
+  const view = editor.value
+  if (!view) return
+  const line = view.state.doc.line(Math.min(view.state.doc.lines, Math.max(1, shown - (props.tab.queryFirstLine ?? 1) + 1)))
+  view.dispatch({ selection: { anchor: line.from, head: line.to }, effects: EditorView.scrollIntoView(line.from, { y: 'center' }) })
+  hasSelection.value = line.from !== line.to
+  view.focus()
+}
 
 onMounted(() => {
   if (!host.value) return
@@ -269,12 +280,7 @@ onMounted(() => {
   })
   const view = editor.value
   db.queryCursor[id] = { line: props.tab.queryFirstLine ?? 1, col: 1, ran: 0 }
-  if (props.tab.queryLine) {
-    const n = Math.min(view.state.doc.lines, Math.max(1, props.tab.queryLine - (props.tab.queryFirstLine ?? 1) + 1))
-    const line = view.state.doc.line(n)
-    view.dispatch({ selection: { anchor: line.from, head: line.to }, effects: EditorView.scrollIntoView(line.from, { y: 'center' }) })
-    hasSelection.value = line.from !== line.to
-  }
+  if (props.tab.queryLine) selectLine(props.tab.queryLine)
   void nextTick(() => view.focus())
   void loadQueryPreferences().catch((e) => { error.value = asDbError(e).message })
   tabCommands.set(id, {
@@ -351,23 +357,7 @@ onBeforeUnmount(() => {
         <button v-if="!previewIndex && result?.data?.columns.length && !tab.embedded" class="kd-btn sm" type="button" :disabled="!gridTarget"
           :title="gridTarget ? `Open ${gridTarget.table.name} as an editable table with this filter` : 'Works for a SELECT from one table, filtered with AND'" @click="openInGrid">Open in grid</button>
       </div>
-      <div v-if="activePreview" class="dq-result-body dq-preview" role="tabpanel" aria-label="Write preview">
-        <div class="dq-summary">{{ activePreview.reason || 'Read-only preview. Review the affected rows before running the write.' }}</div>
-        <pre v-if="activePreview.sql">{{ activePreview.sql }}</pre>
-        <DataGrid v-if="activePreview.data" v-model:active="activeCell" v-model:selected="selection"
-          :columns="activePreview.data.columns" :rows="activePreview.data.rows" :buffer="buffer" :sorts="[]" :hidden="[]" :offset="0"
-          :preview="{ deleted: activePreview.deleted, updated: activePreview.updated }" read-only />
-        <div class="dq-summary">
-          <div v-if="activePreview.data">
-            <strong>{{ rowLabel(activePreview.data.count) }} matched in {{ activePreview.table }}</strong>
-            <div>Runs in a transaction. A different row count rolls back the write.</div>
-            <div v-if="activePreview.data.count > activePreview.data.rows.length">Showing the first {{ activePreview.data.rows.length }} rows.</div>
-          </div>
-          <span class="kd-sp"></span>
-          <button type="button" class="kd-btn quiet sm" @click="closePreview(false)">Cancel</button>
-          <button type="button" class="kd-btn pri sm" @click="closePreview(true)">{{ activePreview.data ? `Run ${activePreview.deleted ? 'DELETE' : 'UPDATE'} on ${rowLabel(activePreview.data.count)}` : 'Run without preview' }}</button>
-        </div>
-      </div>
+      <QueryWritePreview v-if="activePreview" :preview="activePreview" :row-label="rowLabel" @close="closePreview" />
       <div v-else-if="result?.data" class="dq-result-body" role="tabpanel" :aria-label="`Result ${resultIndex + 1}`">
         <DataGrid v-if="result.data.columns.length" :key="result.key" v-model:active="activeCell" v-model:selected="selection"
           :columns="result.data.columns" :rows="result.data.rows" :buffer="buffer" :sorts="[]" :hidden="[]" :offset="0" read-only />
@@ -382,7 +372,7 @@ onBeforeUnmount(() => {
           @suggest="suggestIndex" />
         <details><summary>Raw output</summary><pre>{{ result.plan.raw }}</pre></details>
       </div>
-      <div v-else-if="result?.error" class="dq-notice" role="alert">Line {{ result.line }}. {{ result.error }}</div>
+      <QueryError v-else-if="result?.error" :line="result.line" :error="result.error" @go="selectLine" />
       <div v-else class="dq-summary">{{ busy ? 'Waiting for results…' : 'Run a statement to see its results.' }}</div>
     </div>
     <ExportModal v-if="exportOpen && result?.data && connection" :result-key="result.key" :conn-id="connection.id" :kind="result.kind ?? kind"

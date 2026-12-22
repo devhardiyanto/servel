@@ -1,10 +1,14 @@
 <script setup lang="ts">
+// Transfer data (KD-S4): lima langkah dari source ke target. Mapping memuat
+// semua tabel sekaligus; kolom ditampilkan untuk tabel yang dipilih.
 import { computed, ref, watch } from 'vue'
 import { asDbError, dbDatabaseTables, dbQueryCancel, dbStructure, dbTransfer,
   type DatabaseTarget, type SchemaColumn, type TableRef, type TransferMode, type TransferProgress, type TransferSummary, type TransferTable } from '../api'
 import { databasePair,errorMessage,tableId,tableName } from '../databaseTools'
 import { confirm, connById, tabCommands, withWriteLock, type Tab } from '../store'
 import DatabasePicker from './DatabasePicker.vue'
+import Icon from './Icon.vue'
+import TargetNotice from './TargetNotice.vue'
 
 const props=defineProps<{tab:Tab}>()
 const source=ref<DatabaseTarget|null>(props.tab.toolSource ?? null)
@@ -23,6 +27,12 @@ const busy=ref(false)
 const loading=ref(false)
 const stopped=ref(false)
 const error=ref('')
+const count=(n:number,one:string) => `${n.toLocaleString('en-US')} ${one}${n===1 ? '' : 's'}`
+const route=computed(() => `${connById(source.value?.connectionId)?.name ?? ''} (${source.value?.database}) to ${connById(target.value?.connectionId)?.name ?? ''} (${target.value?.database})`)
+const skipped=(entry:Item) => entry.sourceCols.filter((c) => !entry.mapping[c.name]).map((c) => c.name)
+const allTables=computed({ get:() => sourceTables.value.length>0 && selected.value.length===sourceTables.value.length, set:(on:boolean) => { selected.value=on ? sourceTables.value.map(tableId) : [] } })
+/** Backend melaporkan nama tabel target. */
+const progressOf=(entry:Item) => { const t=targetTables.value.find((t) => tableId(t)===entry.targetId); return t && latest.value.find((p) => p.table===tableName(t)) }
 const labels=['Source','Target','Tables','Mapping','Run']
 const pair=computed(() => databasePair(source.value,target.value))
 const item=computed(() => mapping.value[current.value])
@@ -126,60 +136,86 @@ async function stop(): Promise<void> {
 
 <template>
   <section class="bd-work">
-    <header class="dq-toolbar"><strong>Transfer data</strong><span class="kd-sp"></span><span>Step {{ step }} of 5</span></header>
     <ol class="bd-steps" aria-label="Transfer steps">
-      <li v-for="(label,i) in labels" :key="label" :aria-current="step===i+1 ? 'step' : undefined">{{ label }}</li>
+      <li v-for="(label,i) in labels" :key="label" :class="{done:i+1<step}" :aria-current="step===i+1 ? 'step' : undefined">
+        <span class="n"><Icon v-if="i+1<step" name="check" :size="12" /><template v-else>{{ i+1 }}</template></span>{{ label }}<span v-if="i+1<step" class="sr-only"> done</span>
+      </li>
     </ol>
-    <div class="bd-wizard">
-      <p v-if="error" class="dq-notice" role="alert">{{ error }}</p>
-      <p v-if="loading" class="dq-summary" role="status">Loading…</p>
-      <p v-if="production" class="dq-notice" role="status">Production target. Transfer requires unlock.</p>
-      <DatabasePicker v-if="step===1" v-model="source" label="Source" :disabled="busy || loading" />
-      <DatabasePicker v-else-if="step===2" v-model="target" label="Target" :disabled="busy || loading" />
-      <div v-else-if="step===3" class="bd-stack">
-        <strong>Choose tables to copy</strong>
-        <p v-if="!sourceTables.length">The source database has no tables.</p>
-        <label v-for="t in sourceTables" :key="tableId(t)" class="dq-check">
-          <input v-model="selected" type="checkbox" :value="tableId(t)" :disabled="loading">{{ tableName(t) }}
-        </label>
-      </div>
-      <div v-else-if="step===4 && item" class="bd-stack">
-        <div class="bd-fields">
-          <label>Source table<select v-model.number="current" class="kd-input"><option v-for="(entry,i) in mapping" :key="tableId(entry.table)" :value="i">{{ tableName(entry.table) }}</option></select></label>
-          <label>Target table<select :value="item.targetId" class="kd-input" :disabled="loading" @change="changeTarget(item,$event)"><option value="">Choose a table</option>
-            <option v-for="t in targetTables" :key="tableId(t)" :value="tableId(t)">{{ tableName(t) }}</option>
-          </select></label>
-          <label>Mode<select v-model="item.mode" class="kd-input"><option value="append">Append</option><option value="skipExisting">Skip existing keys</option>
-            <option v-if="!mysql" value="updateByKey">Update by key</option><option value="replace">Replace table</option>
-          </select></label>
-        </div>
-        <table class="bd-grid">
-          <thead><tr><th>Source column</th><th>Destination column</th></tr></thead>
-          <tbody><tr v-for="c in item.sourceCols" :key="c.name"><td>{{ c.name }} · {{ c.dataType }}</td>
+    <TargetNotice v-if="step>1" :target="target" />
+    <p v-if="error" class="bd-error" role="alert">{{ error }}</p>
+    <div class="bd-body">
+      <template v-if="step===1">
+        <p class="kd-help">Kova only reads from the source.</p>
+        <div><DatabasePicker v-model="source" label="Copy from" :disabled="busy || loading" /></div>
+      </template>
+      <template v-else-if="step===2">
+        <p class="kd-help">Tables must already exist in the target. Use Schema diff to create them first.</p>
+        <div><DatabasePicker v-model="target" label="Copy to" :disabled="busy || loading" /></div>
+        <p v-if="target && !pair" class="kd-res err" role="alert">Choose a different database than the source.</p>
+      </template>
+      <template v-else-if="step===3">
+        <p v-if="!sourceTables.length" class="kd-help">The source database has no tables.</p>
+        <template v-else>
+          <label class="kd-check"><input v-model="allTables" type="checkbox" :disabled="loading"><b>All {{ count(sourceTables.length,'table') }}</b></label>
+          <div class="tr-tables">
+            <label v-for="t in sourceTables" :key="tableId(t)" class="kd-check"><input v-model="selected" type="checkbox" :value="tableId(t)" :disabled="loading"><span class="kd-mono">{{ tableName(t) }}</span></label>
+          </div>
+        </template>
+      </template>
+      <template v-else-if="step===4 && item">
+        <p class="kd-help">{{ route }} · {{ count(mapping.length,'table') }}</p>
+        <div class="bd-table"><table class="bd-grid">
+          <thead><tr><th>Source table</th><th>Target table</th><th>Mode</th></tr></thead>
+          <tbody><tr v-for="(entry,i) in mapping" :key="tableId(entry.table)" :class="{'tr-on':i===current}">
+            <td><button type="button" class="tr-link" :aria-pressed="i===current" title="Show its columns" @click="current=i">{{ tableName(entry.table) }}</button>
+              <span v-if="skipped(entry).length && entry.targetId" class="kd-help"> · {{ count(skipped(entry).length,'column') }} skipped</span></td>
+            <td><select :value="entry.targetId" class="kd-input" :aria-label="`Target for ${tableName(entry.table)}`" :aria-invalid="!entry.targetId" :disabled="loading" @change="current=i; changeTarget(entry,$event)"><option value="">Choose a table</option>
+              <option v-for="t in targetTables" :key="tableId(t)" :value="tableId(t)">{{ tableName(t) }}</option></select></td>
+            <td><select v-model="entry.mode" class="kd-input" :aria-label="`Mode for ${tableName(entry.table)}`"><option value="append">Append</option><option value="skipExisting">Skip existing keys</option>
+              <option v-if="!mysql" value="updateByKey">Update by key</option><option value="replace">Replace table</option></select></td>
+          </tr></tbody>
+        </table></div>
+        <h3 class="tr-h">Columns of {{ tableName(item.table) }}</h3>
+        <div class="bd-table"><table class="bd-grid">
+          <thead><tr><th>Source column</th><th>Target column</th><th>State</th></tr></thead>
+          <tbody><tr v-for="c in item.sourceCols" :key="c.name"><td>{{ c.name }} <span class="kd-faint">{{ c.dataType }}</span></td>
             <td><select v-model="item.mapping[c.name]" class="kd-input" :aria-label="`Map ${c.name}`" :disabled="!item.targetId">
               <option :value="null">Skip column</option><option v-for="dest in item.targetCols" :key="dest.name" :value="dest.name">{{ dest.name }} · {{ dest.dataType }}</option>
             </select></td>
+            <td><span class="kd-tag" :class="item.mapping[c.name] ? 'ok' : 'warn'">{{ !item.mapping[c.name] ? 'skipped' : item.targetCols.find((d) => d.name===item!.mapping[c.name])?.dataType.toLowerCase()===c.dataType.toLowerCase() ? 'same type' : 'converted' }}</span></td>
           </tr></tbody>
-        </table>
-      </div>
-      <div v-else-if="step===5" class="bd-stack">
-        <div v-for="entry in mapping" :key="tableId(entry.table)"><strong>{{ tableName(entry.table) }}</strong>
-          <span v-if="entry.sourceCols.some((c)=>!entry.mapping[c.name])"> · Skipped columns:
-            {{ entry.sourceCols.filter((c)=>!entry.mapping[c.name]).map((c)=>c.name).join(', ') }}</span>
-        </div>
-        <p v-if="!latest.length && !summary">Ready to transfer {{ mapping.length }} tables.</p>
-        <div v-if="latest.length || summary || busy" role="status">
-          <div v-for="entry in latest" :key="entry.table">{{ entry.table }} · {{ entry.processed }} processed · {{ entry.state }}</div>
-          <span v-if="busy">{{ stopped ? 'Stopping…' : 'Transferring…' }}</span>
-          <span v-else-if="summary">{{ summary.stopped ? 'Stopped' : 'Finished' }} · {{ summary.tables }} completed tables · {{ summary.rows }} processed rows</span>
-        </div>
-      </div>
+        </table></div>
+      </template>
+      <template v-else-if="step===5">
+        <p class="kd-help">{{ route }}</p>
+        <div class="bd-table"><table class="bd-grid">
+          <thead><tr><th>Table</th><th>Skipped columns</th><th class="r">Rows copied</th><th>State</th></tr></thead>
+          <tbody><tr v-for="entry in mapping" :key="tableId(entry.table)"><td>{{ tableName(entry.table) }}</td><td :class="{none:!skipped(entry).length}">{{ skipped(entry).join(', ') || 'none' }}</td>
+            <td class="r">{{ progressOf(entry)?.processed.toLocaleString('en-US') ?? '' }}</td>
+            <td><span class="kd-tag" :class="{ok:progressOf(entry)?.state==='done'}">{{ progressOf(entry)?.state ?? 'waiting' }}</span></td></tr></tbody>
+        </table></div>
+        <p role="status">
+          <template v-if="busy">{{ stopped ? 'Stopping…' : 'Transferring…' }}</template>
+          <template v-else-if="summary">{{ summary.stopped ? 'Stopped' : 'Finished' }}. {{ count(summary.tables,'table') }} completed, {{ count(summary.rows,'row') }} copied.</template>
+        </p>
+      </template>
     </div>
-    <footer class="dq-toolbar">
-      <button class="kd-btn sm quiet" type="button" :disabled="step===1 || busy || loading" @click="step--">Back</button><span class="kd-sp"></span>
+    <footer class="bd-bar foot">
+      <span class="kd-help">Step {{ step }} of 5<template v-if="step>=4"> · Rows are written in batches of 500. Replace runs in one transaction, up to 10,000 rows.</template></span><span class="kd-sp"></span>
+      <span v-if="loading" class="kd-spin" role="status" aria-label="Loading"></span>
+      <button class="kd-btn sm quiet" type="button" :disabled="step===1 || busy || loading" @click="step--">Back</button>
       <button v-if="step<5" class="kd-btn sm pri" type="button" :disabled="!ready || loading" @click="next">Next: {{ labels[step] }}</button>
       <button v-else-if="busy" class="kd-btn sm danger" type="button" :disabled="stopped" @click="stop">Stop</button>
-      <button v-else class="kd-btn sm pri" type="button" :disabled="!ready" @click="run">Transfer data</button>
+      <button v-else class="kd-btn sm pri" type="button" :disabled="!ready" @click="run"><Icon name="play" />Transfer {{ count(mapping.length,'table') }}</button>
     </footer>
   </section>
 </template>
+
+<style scoped>
+.tr-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 16px; }
+.tr-h { font: 600 12px var(--font-sans); color: var(--muted); }
+.tr-on { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.tr-link { border: 0; background: none; padding: 0; color: var(--text); font: inherit; text-align: left; }
+.tr-link:hover { color: var(--accent); text-decoration: underline; }
+.tr-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>

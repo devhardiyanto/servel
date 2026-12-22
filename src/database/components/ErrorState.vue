@@ -3,6 +3,7 @@
 // utama sesuai jenis (Edit connection, Retry, tunnel, Unlock), dan selalu
 // Copy details.
 import { computed } from 'vue'
+import Icon from './Icon.vue'
 import TestSteps from './TestSteps.vue'
 import type { Connection, DbError, TestResult } from '../api'
 import { errorDetails, errorView } from '../errors'
@@ -39,12 +40,13 @@ function copy(): void {
     <p v-else-if="testing" class="kd-help kd-row"><span class="kd-spin" aria-hidden="true"></span>Checking which step fails…</p>
     <p class="kd-help">{{ view.hint }}</p>
     <div class="kd-row acts">
+      <button v-if="view.primary === 'editConnection' || view.primary === 'tunnelSettings'" type="button" class="kd-btn sm" :disabled="busy" @click="emit('retry')">Retry</button>
+      <button v-if="conn && (error.kind === 'network' || error.kind === 'timeout')" type="button" class="kd-btn sm" @click="editConnection(conn.id, conn.tunnel ? 'tunnel' : 'general')">Edit connection</button>
+      <button type="button" class="kd-btn sm quiet" @click="copy"><Icon name="copy" />Copy details</button>
+      <span class="kd-sp"></span>
       <button v-if="view.primary !== 'none' && (view.primary === 'retry' || conn)" type="button" class="kd-btn sm" :class="{ pri: view.primary !== 'unlock', 'danger solid': view.primary === 'unlock' }" :disabled="busy" @click="primary">
         <span v-if="busy" class="kd-spin" aria-hidden="true"></span>{{ view.primaryLabel }}
       </button>
-      <button v-if="view.primary === 'editConnection' || view.primary === 'tunnelSettings'" type="button" class="kd-btn sm" :disabled="busy" @click="emit('retry')">Retry</button>
-      <button v-if="conn && (error.kind === 'network' || error.kind === 'timeout')" type="button" class="kd-btn sm" @click="editConnection(conn.id, conn.tunnel ? 'tunnel' : 'general')">Edit connection</button>
-      <button type="button" class="kd-btn sm quiet" @click="copy">Copy details</button>
     </div>
   </section>
 </template>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Column, Connection, TestResult } from './api'
 import {
-  connectionUrl, filterTypes, groupConnections, groupNames, isRemote, matchesConnection, parseConnectionUrl, recentConnections, validateInput, blankInput,
+  cleanAdvanced, connectionUrl, filterTypes, groupConnections, groupNames, isRemote, matchesConnection, parseConnectionUrl, recentConnections, validateAdvanced, validateInput, blankInput,
 } from './connections'
 import { base64ToHex, cellText, formatBytes, needsViewer, parseInput, prettyJson, sameValue } from './cells'
 import {
@@ -9,8 +9,8 @@ import {
 } from './editBuffer'
 import { formatOrderBy, formatWhere, parseOrderBy, parseWhere, toggleSort, withFilter } from './filterText'
 import { clockTime, formatCountdown, isLocked, remainingMs, retryDelay, toMs } from './timing'
-import { errorDetails, errorView, stepRows } from './errors'
-import { fileExtension, pageRowIndices, toCsv, toInsert, toJson, toMarkdown } from './exportText'
+import { errorDetails, errorLine, errorView, stepRows } from './errors'
+import { fileExtension, formatPage, pageRowIndices, toCsv, toInsert, toJson, toMarkdown, validDelimiter } from './exportText'
 
 function conn(p: Partial<Connection> & { id: string; name: string }): Connection {
   return {
@@ -328,5 +328,27 @@ describe('export Markdown and selected rows (KD-D4)', () => {
     expect(fileExtension('markdown')).toBe('md')
     expect(fileExtension('xlsx')).toBe('xlsx')
     expect(fileExtension('insert')).toBe('sql')
+  })
+})
+
+describe('connection options and CSV options (v3.39.15)', () => {
+  it('drops empty options and options another engine does not have', () => {
+    const a = { timeoutSecs: 60, charset: 'utf8', initSql: ' SET a = 1; ' }
+    expect(cleanAdvanced(a, 'mysql')).toEqual({ timeoutSecs: 60, charset: 'utf8', initSql: 'SET a = 1;' })
+    expect(cleanAdvanced(a, 'postgres')).toEqual({ timeoutSecs: 60, charset: null, initSql: 'SET a = 1;' })
+    expect(cleanAdvanced({ timeoutSecs: null, charset: 'utf8', initSql: 'x' }, 'redis')).toBeNull()
+    expect(cleanAdvanced({ timeoutSecs: null, charset: '', initSql: ' ' }, 'mysql')).toBeNull()
+    expect(validateAdvanced({ timeoutSecs: 301, charset: null, initSql: null })).toContain('1 to 300')
+    expect(validateAdvanced(null)).toBeNull()
+  })
+  it('copies CSV with the chosen delimiter, header and NULL text', () => {
+    const csv = { delimiter: ';', header: false, nullAs: '\\N' }
+    expect(formatPage('csv', 't', [col('a'), col('b')], [['x;y', null]], '`', csv)).toBe('"x;y";\\N')
+    expect([',', '\t', '|'].every(validDelimiter)).toBe(true)
+    expect(['', '"', '\n', ',,'].some(validDelimiter)).toBe(false)
+  })
+  it('points a query error at the line in the editor', () => {
+    expect(errorLine("... near 'x' at line 3", 10)).toBe(12)
+    expect(errorLine('column i.totl does not exist', 10)).toBe(10)
   })
 })

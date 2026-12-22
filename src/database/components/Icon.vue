@@ -34,6 +34,14 @@ withDefaults(defineProps<{ name: string; size?: number }>(), { size: 14 })
     <template v-else-if="name === 'clock'"><circle cx="8" cy="8" r="5.5" /><path d="M8 5v3.2l2 1.3" /></template>
     <template v-else-if="name === 'bookmark'"><path d="M4 2.5h8v11l-4-2.5-4 2.5z" /></template>
     <template v-else-if="name === 'settings'"><circle cx="8" cy="8" r="2.2" /><path d="M8 1.8v2M8 12.2v2M1.8 8h2M12.2 8h2M3.6 3.6l1.4 1.4M11 11l1.4 1.4M3.6 12.4l1.4-1.4M11 5l1.4-1.4" /></template>
+    <template v-else-if="name === 'swap'"><path d="M4 5.5h9M10.5 3l2.5 2.5L10.5 8M12 11H3M5.5 8.5L3 11l2.5 2.5" /></template>
+    <template v-else-if="name === 'diff'"><path d="M5 3v6M2 6h6M8.5 12.5H14" /></template>
+    <template v-else-if="name === 'play'"><path d="M5 3.5l7 4.5-7 4.5z" /></template>
+    <template v-else-if="name === 'save'"><path d="M3 3h8l2 2v8H3zM5.5 3v3.5h4V3M5.5 13V9.5h5V13" /></template>
+    <template v-else-if="name === 'file'"><path d="M4 2.5h5l3 3v8H4zM9 2.5v3h3" /></template>
+    <template v-else-if="name === 'zoomin'"><circle cx="7" cy="7" r="4" /><path d="M10 10l3.5 3.5M7 5.5v3M5.5 7h3" /></template>
+    <template v-else-if="name === 'zoomout'"><circle cx="7" cy="7" r="4" /><path d="M10 10l3.5 3.5M5.5 7h3" /></template>
+    <template v-else-if="name === 'fit'"><path d="M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3" /></template>
     <template v-else><circle cx="8" cy="8" r="5" /></template>
   </svg>
 </template>

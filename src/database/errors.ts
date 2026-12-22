@@ -32,6 +32,15 @@ export function errorView(e: DbError, subject: string): ErrorView {
   }
 }
 
+/**
+ * Baris galat di editor. MySQL menulis `at line N` dihitung dari awal
+ * statement; mesin lain tidak menyebut baris, jadi awal statement yang dipakai.
+ */
+export function errorLine(message: string, start: number): number {
+  const m = /\bat line (\d+)\b/i.exec(message)
+  return m ? start + Math.max(1, Number(m[1])) - 1 : start
+}
+
 /** Teks untuk Copy details. */
 export function errorDetails(e: DbError, context: string): string {
   const lines = [`${context}`, `Kind: ${e.kind}`, `Message: ${e.message}`]

@@ -1,16 +1,18 @@
 <script setup lang="ts">
+// Koneksi dan database dalam satu baris (KD-S3, S4).
 import { computed, ref, watch } from 'vue'
 import { asDbError, dbTree, type DatabaseTarget } from '../api'
-import { isBrowsable } from '../connections'
+import { colorCss, isBrowsable, isRemote } from '../connections'
 import { connById, db } from '../store'
 
-const props=defineProps<{ label:string; disabled?:boolean }>()
+defineProps<{ label:string; disabled?:boolean }>()
 const target=defineModel<DatabaseTarget|null>({ required:true })
 const conn=ref(target.value?.connectionId ?? '')
 const names=ref<string[]>([])
 const loading=ref(false)
 const error=ref('')
 let sequence=0
+const picked=computed(() => connById(conn.value))
 const connections=computed(() => db.connections.filter((c) => isBrowsable(c.kind)))
 
 async function load(): Promise<void> {
@@ -39,19 +41,24 @@ watch(target,(value) => { if (value && value.connectionId!==conn.value) conn.val
 </script>
 
 <template>
-  <fieldset class="bd-picker" :disabled="props.disabled">
-    <legend>{{ label }}</legend>
-    <select v-model="conn" class="kd-input" :aria-label="`${label} connection`">
-      <option value="">Choose a connection</option>
-      <option v-for="c in connections" :key="c.id" :value="c.id">{{ c.name }}</option>
-    </select>
-    <select class="kd-input" :aria-label="`${label} database`" :value="target?.database ?? ''" :disabled="loading || !names.length"
-      @change="target={connectionId:conn,database:($event.target as HTMLSelectElement).value}">
-      <option v-if="!names.length" value="">{{ loading ? 'Loading databases…' : 'Choose a database' }}</option>
-      <option v-for="name in names" :key="name" :value="name">{{ name }}</option>
-    </select>
-    <span v-if="loading" class="kd-help" role="status">Loading databases…</span>
-    <div v-else-if="error" class="dq-notice" role="alert">{{ error }} <button class="kd-btn sm" type="button" @click="load">Retry</button></div>
-    <span v-else-if="conn && !names.length" class="kd-help">No accessible databases.</span>
-  </fieldset>
+  <span class="bd-target" role="group" :aria-label="label">
+    <span class="kd-help">{{ label }}</span>
+    <span class="bd-pick">
+      <span v-if="picked" class="kd-sw" :style="{ background: colorCss(picked.color, picked.id) }" aria-hidden="true"></span>
+      <select v-model="conn" :aria-label="`${label} connection`" :title="picked?.name" :disabled="disabled">
+        <option value="">Choose a connection</option>
+        <option v-for="c in connections" :key="c.id" :value="c.id">{{ c.name }}</option>
+      </select>
+    </span>
+    <span v-if="picked?.production" class="kd-tag err">production</span>
+    <span v-else-if="picked && isRemote(picked)" class="kd-tag warn">remote</span>
+    <span v-if="conn" class="bd-pick">
+      <select :aria-label="`${label} database`" :value="target?.database ?? ''" :disabled="disabled || loading || !names.length"
+        @change="target={connectionId:conn,database:($event.target as HTMLSelectElement).value}">
+        <option v-if="!names.length" value="">{{ loading ? 'Loading databases…' : 'No databases' }}</option>
+        <option v-for="name in names" :key="name" :value="name">{{ name }}</option>
+      </select>
+    </span>
+    <span v-if="error" class="kd-res err" role="alert">{{ error }} <button class="kd-btn sm" type="button" @click="load">Retry</button></span>
+  </span>
 </template>

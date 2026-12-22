@@ -1,16 +1,24 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+// ER diagram (KD-S2): kotak per tabel, garis dari kolom FK. Posisi tersimpan
+// per database; klik menyorot relasi, dobel klik membuka struktur.
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { save } from '@tauri-apps/plugin-dialog'
-import { asDbError, dbDiagramPositions, dbSaveDiagramPositions, dbSchemaDiagram, type DiagramPosition, type DiagramTable } from '../api'
-import { columnHeight, diagramKey, edge, headerHeight, layout, relationships, tableHeight, tableWidth } from '../schemaDiagram'
+import { asDbError, dbDiagramPng, dbDiagramPositions, dbSaveDiagramPositions, dbSchemaDiagram, dbTree, type DiagramPosition, type DiagramTable } from '../api'
+import { diagramKey, edge, keysOnly, layout, relationships, tableHeight, tableWidth } from '../schemaDiagram'
+import { formatDetail } from '../treeFormat'
+import DiagramBox from './DiagramBox.vue'
+import Icon from './Icon.vue'
 import { openStructure, tabCommands, toast, type Tab } from '../store'
-import { dbDiagramPng } from '../api'
 
 const props = defineProps<{ tab: Tab }>()
 const id = props.tab.connId!
 const database = props.tab.path?.[0] ?? ''
 const svg = ref<SVGSVGElement>()
-const tables = ref<DiagramTable[]>([])
+const all = ref<DiagramTable[]>([])
+const compact = ref(false)
+const tables = computed(() => (compact.value ? keysOnly(all.value) : all.value))
+const counts = ref<Record<string, string>>({})
+const view = ref({ width: 0, height: 0 })
 const positions = ref<DiagramPosition[]>([])
 const selected = ref(props.tab.table ? diagramKey(props.tab.table) : '')
 watch(() => props.tab.table, (table) => { if (table) selected.value = diagramKey(table) })
@@ -22,7 +30,11 @@ const clipping = ref({ x: 0, y: 0, factor: 1 })
 const links = computed(() => relationships(tables.value))
 const placed = computed(() => new Map(positions.value.map((p) => [p.table, p])))
 const related = computed(() => new Set(links.value.filter((r) => r.from === selected.value || r.to === selected.value).flatMap((r) => [r.from, r.to])))
-const bounds = computed(() => {
+const plural = (n: number, one: string) => `${n.toLocaleString('en-US')} ${one}${n === 1 ? '' : 's'}`
+/** Kolom FK tabel terpilih beserta kolom yang dirujuknya. */
+const marked = computed(() => new Set(links.value.filter((r) => r.from === selected.value || r.to === selected.value)
+  .flatMap((r) => [`${r.from}:${r.fromColumn}`, `${r.to}:${r.toColumn}`])))
+const content = computed(() => {
   const boxes = tables.value.flatMap((table) => {
     const point = placed.value.get(diagramKey(table.table))
     return point ? [{ ...point, height: tableHeight(table) }] : []
@@ -32,6 +44,9 @@ const bounds = computed(() => {
   return { x, y, width: Math.max(400, ...boxes.map((p) => p.x + tableWidth + 62)) - x,
     height: Math.max(240, ...boxes.map((p) => p.y + p.height + 45)) - y }
 })
+// Diagram kecil tampil 100%, bukan diperbesar memenuhi panel.
+const bounds = computed(() => ({ ...content.value, width: Math.max(content.value.width, view.value.width), height: Math.max(content.value.height, view.value.height) }))
+const percent = computed(() => Math.round(Math.min(view.value.width / bounds.value.width, view.value.height / bounds.value.height) * clipping.value.factor * 100))
 const viewBox = computed(() => {
   const b = bounds.value
   const z = clipping.value
@@ -47,10 +62,28 @@ async function load(): Promise<void> {
   error.value = ''
   try {
     const [objects, saved] = await Promise.all([dbSchemaDiagram(id, database), dbDiagramPositions(id, database)])
-    tables.value = objects
+    all.value = objects
     positions.value = layout(objects, relationships(objects), saved)
+    void loadCounts()
   } catch (e) { error.value = asDbError(e).detail || asDbError(e).message }
   finally { loading.value = false }
+}
+
+/** Perkiraan baris dari pohon. Gagal hanya mengosongkan angkanya. */
+async function loadCounts(): Promise<void> {
+  const schemas = [...new Set(all.value.map((t) => t.table.schema))]
+  const found: Record<string, string> = {}
+  await Promise.all(schemas.map(async (schema) => {
+    const nodes = await dbTree(id, [database, ...(schema === null ? [] : [schema]), 'tables']).catch(() => [])
+    for (const n of nodes) found[JSON.stringify([schema, n.name])] = formatDetail(n.detail)
+  }))
+  counts.value = found
+}
+
+function autoLayout(): void {
+  positions.value = layout(tables.value, links.value, [])
+  fit()
+  persist()
 }
 
 function persist(): void {
@@ -128,7 +161,7 @@ async function exportPng(): Promise<void> {
     const path = await save({ title: 'Export ER diagram', defaultPath: `${database}-erd.png`, filters: [{name: 'PNG', extensions: ['png']}] })
     if (!path || !svg.value) return
     const clone = svg.value.cloneNode(true) as SVGSVGElement
-    const b = bounds.value
+    const b = content.value
     const scale = Math.min(2, 4096 / Math.max(b.width, b.height))
     const width = Math.ceil(b.width * scale)
     const height = Math.ceil(b.height * scale)
@@ -136,7 +169,7 @@ async function exportPng(): Promise<void> {
     clone.setAttribute('width', String(width))
     clone.setAttribute('height', String(height))
     const style = getComputedStyle(svg.value)
-    for (const name of ['--surface', '--surface2', '--border-strong', '--text', '--muted', '--accent', '--bg']) {
+    for (const name of ['--surface', '--surface2', '--border-strong', '--text', '--muted', '--faint', '--accent', '--amber', '--bg', '--font-sans', '--font-mono']) {
       clone.style.setProperty(name, style.getPropertyValue(name))
     }
     const image = new Image()
@@ -156,6 +189,15 @@ async function exportPng(): Promise<void> {
   finally { exporting.value = false }
 }
 
+let watcher: ResizeObserver | undefined
+watch(svg, (el) => {
+  watcher?.disconnect()
+  if (!el) return
+  watcher = new ResizeObserver(() => { view.value = { width: el.clientWidth, height: el.clientHeight } })
+  watcher.observe(el)
+})
+onBeforeUnmount(() => watcher?.disconnect())
+
 onMounted(() => {
   tabCommands.set(props.tab.id, { refresh: () => { void load() } })
   void load()
@@ -164,39 +206,53 @@ onMounted(() => {
 
 <template>
   <section class="bs-shell">
-    <div class="dq-toolbar">
-      <strong>ER diagram · {{ database }}</strong><span class="kd-sp"></span>
-      <button class="kd-btn sm" type="button" aria-label="Zoom out" @click="zoom(1/1.15)">−</button>
-      <button class="kd-btn sm" type="button" aria-label="Zoom in" @click="zoom(1.15)">+</button>
-      <button class="kd-btn sm" type="button" @click="fit">Fit</button>
-      <button class="kd-btn sm" type="button" :disabled="!tables.length || exporting" @click="exportPng">Export PNG</button>
+    <div class="bd-bar">
+      <strong>{{ database }}</strong>
+      <span v-if="tables.length" class="kd-help">{{ plural(tables.length, 'table') }} · {{ plural(links.length, 'relation') }} from foreign keys</span>
+      <span class="kd-sp"></span>
+      <div class="kd-seg" role="radiogroup" aria-label="Columns shown">
+        <button type="button" role="radio" :aria-checked="!compact" @click="compact = false">All columns</button>
+        <button type="button" role="radio" :aria-checked="compact" @click="compact = true">Keys only</button>
+      </div>
+      <button class="kd-btn sm quiet" type="button" title="Arrange the tables again. This replaces the saved positions." :disabled="!tables.length" @click="autoLayout"><Icon name="schema" />Auto layout</button>
+      <button class="kd-btn sm" type="button" :disabled="!tables.length || exporting" @click="exportPng"><span v-if="exporting" class="kd-spin" aria-hidden="true"></span><Icon v-else name="export" />Export PNG</button>
     </div>
     <p v-if="error" class="dq-notice" role="alert">{{ error }} <button class="kd-btn sm" type="button" @click="load">Retry</button></p>
-    <p v-if="loading" class="dq-summary" role="status">Loading tables and foreign keys…</p>
-    <p v-else-if="!tables.length && !error" class="dq-summary">This database has no tables.</p>
-    <svg v-if="tables.length" ref="svg" class="bs-diagram" xmlns="http://www.w3.org/2000/svg" :viewBox="viewBox" role="group"
-      aria-label="Entity relationship diagram" font-family="sans-serif" @wheel="wheel">
-      <defs>
-        <marker id="bs-fk-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="context-stroke" /></marker>
-      </defs>
-      <path v-for="(link, i) in links" :key="i" :d="edge(link,placed.get(link.from)!,placed.get(link.to)!)"
-        fill="none" :stroke="selected === link.from || selected === link.to ? 'var(--accent)' : 'var(--muted)'"
-        stroke-width="2" marker-end="url(#bs-fk-arrow)"><title>{{ link.name }}</title></path>
-      <g v-for="t in tables" :key="diagramKey(t.table)" role="button" tabindex="0" :aria-label="`${t.table.name}, open Structure`"
-        :aria-pressed="selected === diagramKey(t.table)" :transform="`translate(${placed.get(diagramKey(t.table))?.x ?? 0} ${placed.get(diagramKey(t.table))?.y ?? 0})`"
-        @pointerdown="start($event,diagramKey(t.table))" @pointermove="move" @pointerup="end" @pointercancel="end"
-        @dblclick="openStructure(id,t.table)" @keydown="key($event,t)">
-        <title>{{ t.table.schema ? t.table.schema + '.' : '' }}{{ t.table.name }}</title>
-        <rect :width="tableWidth" :height="tableHeight(t)" rx="6" fill="var(--surface)" stroke-width="2"
-          :stroke="selected === diagramKey(t.table) || related.has(diagramKey(t.table)) ? 'var(--accent)' : 'var(--border-strong)'" />
-        <path :d="`M2 6 Q2 2 6 2 H${tableWidth - 6} Q${tableWidth-2} 2 ${tableWidth-2} 6 V${headerHeight} H2 Z`" fill="var(--surface2)" />
-        <text x="10" y="21" fill="var(--text)" font-size="14" font-weight="600">{{ t.table.name.slice(0, 24) }}</text>
-        <g v-for="(c,i) in t.columns" :key="c.name" :transform="`translate(0 ${headerHeight + columnHeight*i})`">
-          <text x="10" y="15" fill="var(--text)" font-size="12">{{ c.name.slice(0,22) }}</text>
-          <text :x="tableWidth-10" y="15" text-anchor="end" fill="var(--accent)" font-size="10">{{ [c.primaryKey ? 'PK' : '', t.foreignKeys.some((f) => f.columns.includes(c.name)) ? 'FK' : ''].filter(Boolean).join(' · ') }}</text>
-        </g>
-      </g>
-    </svg>
-    <div v-if="tables.length" class="dq-summary">{{ tables.length }} tables · Drag to move. Shift + arrows move the focused table.</div>
+    <p v-if="loading && !tables.length" class="bd-note kd-row" role="status"><span class="kd-spin" aria-hidden="true"></span>Loading tables and foreign keys…</p>
+    <p v-else-if="!tables.length && !error" class="bd-note">This database has no tables.</p>
+    <div v-if="tables.length" class="er">
+      <svg ref="svg" class="bs-diagram" xmlns="http://www.w3.org/2000/svg" :viewBox="viewBox" preserveAspectRatio="xMinYMin meet" role="group"
+        aria-label="Entity relationship diagram" font-family="var(--font-sans)" @wheel="wheel">
+        <path v-for="(link, i) in links" :key="i" :d="edge(link,placed.get(link.from)!,placed.get(link.to)!)"
+          fill="none" :stroke="selected === link.from || selected === link.to ? 'var(--accent)' : 'var(--muted)'"
+          stroke-width="1.4"><title>{{ link.name }}</title></path>
+        <DiagramBox v-for="t in tables" :key="diagramKey(t.table)" :table="t" :rows="counts[diagramKey(t.table)] ?? ''"
+          :x="placed.get(diagramKey(t.table))?.x ?? 0" :y="placed.get(diagramKey(t.table))?.y ?? 0"
+          :selected="selected === diagramKey(t.table)" :related="related.has(diagramKey(t.table))" :marked="(i) => marked.has(`${diagramKey(t.table)}:${i}`)"
+          @pointerdown="start($event,diagramKey(t.table))" @pointermove="move" @pointerup="end" @pointercancel="end"
+          @dblclick="openStructure(id,t.table)" @keydown="key($event,t)" />
+      </svg>
+      <div class="er-legend kd-help" title="Drag a table to move it. Shift and arrow keys move the focused table. Double-click opens its structure.">
+        <span><Icon name="key" :size="12" class="pk" />primary key</span><span><span class="fk">FK</span>foreign key</span>
+        <span><svg width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 6h24M1 1l8 5-8 5M20 1v10" /></svg>many to one</span>
+      </div>
+      <div class="er-zoom" role="group" aria-label="Zoom">
+        <button class="kd-ib" type="button" aria-label="Zoom out" title="Zoom out (Ctrl scroll)" @click="zoom(1/1.15)"><Icon name="zoomout" /></button>
+        <span class="pct" role="status">{{ percent }}%</span>
+        <button class="kd-ib" type="button" aria-label="Zoom in" title="Zoom in (Ctrl scroll)" @click="zoom(1.15)"><Icon name="zoomin" /></button>
+        <button class="kd-ib" type="button" aria-label="Fit to window" title="Fit to window" @click="fit"><Icon name="fit" /></button>
+      </div>
+    </div>
   </section>
 </template>
+
+<style scoped>
+.er { position: relative; flex: 1; min-height: 0; display: flex; }
+.er-legend, .er-zoom { position: absolute; bottom: 12px; display: flex; align-items: center; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.er-legend { left: 12px; gap: 14px; padding: 6px 10px; flex-wrap: wrap; }
+.er-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.er-legend .pk { color: var(--amber); }
+.er-legend .fk { padding: 0 4px; border-radius: 3px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent); font: 600 10px var(--font-sans); }
+.er-zoom { right: 12px; gap: 2px; padding: 3px; }
+.er-zoom .pct { min-width: 44px; text-align: center; font: 12px var(--font-mono); color: var(--muted); }
+</style>

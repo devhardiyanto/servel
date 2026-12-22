@@ -1,10 +1,27 @@
+// Logika ER diagram (KD-S2): relasi dari foreign key, tata letak, dan garis.
 import type { DiagramPosition, DiagramTable, TableRef } from './api'
 
-export const tableWidth = 210
-export const columnHeight = 22
-export const headerHeight = 32
+export const tableWidth = 236
+export const columnHeight = 24
+export const headerHeight = 33
 export const diagramKey = (table: TableRef) => JSON.stringify([table.schema, table.name])
 export const tableHeight = (table: DiagramTable) => headerHeight + Math.max(1, table.columns.length) * columnHeight + 5
+
+/** Saklar Keys only: kunci primer, kolom FK, dan kolom yang dirujuk FK. */
+export function keysOnly(tables: DiagramTable[]): DiagramTable[] {
+  const referenced = new Set(tables.flatMap((t) => t.foreignKeys.flatMap((fk) =>
+    fk.targetColumns.map((c) => JSON.stringify([fk.targetTable, c])))))
+  return tables.map((t) => ({ ...t, columns: t.columns.filter((c) =>
+    c.primaryKey || t.foreignKeys.some((fk) => fk.columns.includes(c.name)) || referenced.has(JSON.stringify([t.table.name, c.name]))) }))
+}
+
+/** Nama dan tipe yang muat dalam satu baris kotak; sisanya ada di tooltip. */
+export function columnLabel(name: string, type: string): { name: string; type: string } {
+  const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
+  // Isi enum terlalu panjang untuk kotak; tipenya saja cukup di sini.
+  const kind = cut(type.toLowerCase().replace(/^(enum|set)\(.*$/, '$1'), 14)
+  return { name: cut(name, 28 - kind.length), type: kind }
+}
 
 export interface Relationship { from: string; to: string; fromColumn: number; toColumn: number; name: string }
 
@@ -60,12 +77,21 @@ export function layout(tables: DiagramTable[], links: Relationship[], previous: 
   return positions
 }
 
+/**
+ * Garis siku dari kolom FK (banyak, berujung kaki gagak) ke kolom yang
+ * dirujuk (satu, berujung garis tegak). Digambar sebagai satu path supaya
+ * hasil PNG sama di semua mesin webview.
+ */
 export function edge(link: Relationship, origin: DiagramPosition, dest: DiagramPosition): string {
   const y1 = origin.y + headerHeight + (link.fromColumn + 0.5) * columnHeight
   const y2 = dest.y + headerHeight + (link.toColumn + 0.5) * columnHeight
-  const right = origin.x <= dest.x
-  const x1 = right ? origin.x + tableWidth : origin.x
-  const x2 = right && origin.x !== dest.x ? dest.x : dest.x + tableWidth
-  const bend = x1 + (right ? 1 : -1) * Math.max(34, Math.abs(x1 - x2) / 2)
-  return `M${x1},${y1} C${bend},${y1} ${bend},${y2} ${x2},${y2}`
+  const right = dest.x >= origin.x + tableWidth
+  const left = origin.x >= dest.x + tableWidth
+  // Kotak yang bertumpuk dihubungkan lewat sisi kanan keduanya.
+  const d1 = left ? -1 : 1
+  const d2 = right ? -1 : 1
+  const x1 = origin.x + (d1 > 0 ? tableWidth : 0)
+  const x2 = dest.x + (d2 > 0 ? tableWidth : 0)
+  const mid = right || left ? (x1 + x2) / 2 : Math.max(x1, x2) + 28
+  return `M${x1},${y1} H${mid} V${y2} H${x2} M${x1},${y1 - 5} L${x1 + 9 * d1},${y1} L${x1},${y1 + 5} M${x2 + 6 * d2},${y2 - 6} V${y2 + 6}`
 }
