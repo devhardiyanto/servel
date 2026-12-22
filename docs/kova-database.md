@@ -4,20 +4,20 @@ Rujukan tetap untuk siapa pun (agent atau manusia) yang melanjutkan Kova Databas
 
 ## 1. Kondisi sekarang
 
-Diperbarui 22 Desember 2026 bersama PR v3.39.15.
+Diperbarui 22 Desember 2026 bersama PR v3.39.16.
 
 | Hal | Status |
 |---|---|
-| Versi rilis terakhir | v3.39.14 · [catatan rilis](releases/v3.39.14.md). v3.39.15 menunggu review · [catatan](releases/v3.39.15.md) |
-| Driver | MySQL, MariaDB, PostgreSQL, SQLite, SQL Server (tanpa TLS), Redis, MongoDB |
+| Versi rilis terakhir | v3.39.15 · [catatan rilis](releases/v3.39.15.md). v3.39.16 menunggu review · [catatan](releases/v3.39.16.md) |
+| Driver | MySQL, MariaDB, PostgreSQL, SQLite, SQL Server, Redis, MongoDB |
 | Artboard dibangun | 34 dari 34 (termasuk C10 Advanced) |
 | Artboard diaudit terhadap aplikasi | 34 dari 34 · [checklist](tasks/kova-database-artboard-checklist.md) |
 | Selisih terbuka | C8 (tipe bersegmen, petunjuk tebakan), D6 dan Q4 (butuh server sungguhan), Q3 (Explain per baris), Q5 (log ringkas), S1 ("Referenced by"), X3 (On start, Remote start read-only) |
-| SQL Server belum ada | TLS, Explain (SHOWPLAN), edit struktur, schema diff, data compare, transfer, dump, Windows auth |
-| UAT di perangkat belum dijalankan | TC-KD-OT1 sampai OT5, AB1 sampai AB4, MS1 sampai MS5, CN1 sampai CN5, DQ1 sampai DQ5, PC1 sampai PC3, SB1 sampai SB10, TC-UX42 |
-| Keputusan yang menunggu pemilik | Backend TLS SQL Server: rustls dengan aws-lc-rs, atau native-tls |
+| SQL Server belum ada | Explain (SHOWPLAN), edit struktur, schema diff, data compare, transfer, dump, named instance (`host\INSTANCE`), Windows auth di macOS dan Linux |
+| UAT di perangkat belum dijalankan | TC-KD-OT1 sampai OT5, AB1 sampai AB4, MS1 sampai MS5, CN1 sampai CN5, DQ1 sampai DQ5, PC1 sampai PC3, SB1 sampai SB10, MT1 sampai MT6, TC-UX42 |
+| Keputusan yang menunggu pemilik | Tidak ada. Backend TLS SQL Server diputuskan rustls (22 Desember 2026) |
 
-Urutan patch berikutnya: v3.39.16 (TLS dan Windows auth SQL Server), v3.39.17 (Explain dan edit struktur SQL Server), v3.39.18 (schema diff, compare, transfer, dump SQL Server). Setelah itu v3.40 (Kova Editor Source Control). Urutan ini bisa diubah pemilik; ROADMAP.md yang berlaku.
+Urutan patch berikutnya: v3.39.17 (Explain dan edit struktur SQL Server), v3.39.18 (schema diff, compare, transfer, dump SQL Server). Setelah itu v3.40 (Kova Editor Source Control). Urutan ini bisa diubah pemilik; ROADMAP.md yang berlaku.
 
 ## 2. Peta kode frontend (`src/database/`)
 
@@ -50,8 +50,8 @@ Komponen alat (KD-S3 sampai S5) berbagi `PairPicker`, `DatabasePicker`, `TargetN
 | Export dan import | `export.rs` (CSV, JSON, INSERT, Markdown; `FileExporter`), `xlsx.rs` (XLSX streaming lewat `zip`), `import.rs`, `tabular.rs`, `db_dump.rs` |
 | Schema tools | `schema.rs`, `structure_commands.rs`, `migration.rs`, `schema_diff.rs`, `schema_diff/`, `data_move.rs`, `data_move/`, `compare_commands.rs` |
 | Env project | `env_link.rs`, `env_link/`, `env_commands.rs`, `project.rs`, `project_commands.rs` |
-| Driver khusus | `mssql/` (tiberius), `redis_browser.rs`, `redis_databases.rs`, `mongo_browser.rs`, `nosql_commands.rs` |
-| Tes | `sqlite_tests.rs` dan `sqlite_tests/` (ujung ke ujung dengan SQLite), `nosql_tests.rs`, `mssql/live_tests.rs` dan `session/live_tests.rs` (`#[ignore]`, butuh server) |
+| Driver khusus | `mssql/` (tiberius; `connect.rs` untuk TLS dan cara masuk), `redis_browser.rs`, `redis_databases.rs`, `mongo_browser.rs`, `nosql_commands.rs` |
+| Tes | `sqlite_tests.rs` dan `sqlite_tests/` (ujung ke ujung dengan SQLite), `nosql_tests.rs`, `mssql/live_tests.rs`, `mssql/tls_live_tests.rs` dan `session/live_tests.rs` (`#[ignore]`, butuh server) |
 
 Perintah baru didaftarkan di `src-tauri/src/ipc.rs`. Field baru di kontrak memakai `#[serde(default)]` atau `Option` supaya klien dan data lama tetap terbaca.
 

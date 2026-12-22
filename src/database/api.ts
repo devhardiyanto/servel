@@ -55,6 +55,10 @@ export interface Advanced {
   charset: string | null
   /** Perintah SET atau PRAGMA di setiap koneksi baru. */
   initSql: string | null
+  /** SQL Server dengan SSL Require: terima sertifikat tanpa memeriksanya. */
+  trustCertificate?: boolean
+  /** SQL Server di Windows: masuk dengan akun Windows. */
+  windowsAuth?: boolean
 }
 
 export interface Tunnel {

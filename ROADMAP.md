@@ -787,7 +787,7 @@ Disepakati 1 Desember 2026 setelah UAT v3.29.0.
 
 ## Status per 24 November 2026
 
-Versi terbaru: **v3.39.15**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
+Versi terbaru: **v3.39.16**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
 
 ### Uji di perangkat (prioritas tinggi)
 
@@ -911,10 +911,11 @@ Dikerjakan di sela fitur, per nomor yang disetujui pemilik.
 - [x] **Patch v3.39.13 · Kova Database: angka, export, Open in grid, struktur**. [Audit DQ-01 sampai DQ-17](docs/tasks/v3.39.13-kova-database-data-query.md): pemisah ribuan dan NULL rata kanan (D1), Export Markdown, XLSX dan Selected rows (D4), Open in grid dan Ln/Col (Q1), kolom Key serta kartu index dan FK (S1); audit C8, C9, Q3, Q5. Uji: TC-KD-DQ1 sampai TC-KD-DQ5.
 - [x] **Patch v3.39.14 · Koneksi project**. [Audit PC-01 dan PC-02](docs/tasks/v3.39.14-project-connections.md).
 - [x] **Patch v3.39.15 · Kova Database: Advanced, CSV, alat schema, MongoDB, Settings**. [Audit SB-01 sampai SB-18](docs/tasks/v3.39.15-kova-database-tools.md): Advanced (C3, C10), opsi CSV (D4), banner production (X1), audit S2 sampai S5, R2, X2, X3; perbaikan MySQL tanpa password dan default MariaDB. Uji: TC-KD-SB1 sampai TC-KD-SB10.
+- [x] **Patch v3.39.16 · Kova Database: TLS dan Windows auth SQL Server**. [Rincian MT-01 sampai MT-09](docs/tasks/v3.39.16-kova-database-mssql-tls.md): SSL Off, Prefer, Require dengan pemeriksaan sertifikat, Trust server certificate, dan masuk dengan akun Windows di Windows. Backend rustls (keputusan pemilik 22 Desember 2026). Uji: TC-KD-MT1 sampai TC-KD-MT6.
 - [ ] **Kova Database · sisa artboard**. Tipe bersegmen dan petunjuk tebakan (C8), progres cari database (D6), tampilan Explain (Q3), preview UPDATE/DELETE (Q4), log Run SQL file (Q5), "Referenced by" (S1), On start dan Remote connections start read-only (X3).
 - [x] **Patch v3.39.11 · Kova Database: SQL Server**. [Driver tiberius](docs/tasks/v3.39.11-kova-database-mssql.md): koneksi, pohon, ringkasan, grid dengan edit, query editor, Export, `DB_CONNECTION=sqlsrv`. Diuji terhadap SQL Server 2022. Uji: TC-KD-MS1 sampai TC-KD-MS5.
 - [x] **Patch v3.39.12 · Kova Database: alur koneksi**. [Audit CN-01 sampai CN-12](docs/tasks/v3.39.12-kova-database-connections.md): kartu tes hijau saat lulus, Ctrl+Klik baris env, menu dengan ikon, hasil cari `tabel.kolom`, filter cepat dari baris aktif. Uji: TC-KD-CN1 sampai TC-KD-CN5.
-- [ ] **SQL Server · lanjutan**. TLS (pilih rustls dengan aws-lc-rs atau native-tls), Explain (SHOWPLAN), edit struktur, schema diff, data compare, transfer, database export.
+- [ ] **SQL Server · lanjutan**. TLS dan Windows auth selesai di v3.39.16. Sisanya: Explain (SHOWPLAN), edit struktur, schema diff, data compare, transfer, database export.
 - [ ] Lanjutkan milestone berikutnya setelah pekerjaan di atas diverifikasi. Nomor patch disesuaikan dengan urutan rilis aktual.
 
 ## Rencana v3.31+ · desain 4–5 Desember 2026

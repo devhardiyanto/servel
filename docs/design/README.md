@@ -23,7 +23,7 @@ Batasan ekspor statis:
 
 - `App` (prototipe yang bisa diklik, 1.149 baris) hanya berjalan di runtime canvas, jadi tidak diekspor. Artboard yang memakai `App` (`FA*` sampai `FH*`, `S-*`, sebagian layar di `SB-K*` dan `FI-*` sampai `FL-*`) menampilkan judul, ringkasan, dan baris Aksi, tetapi area layarnya kosong. Lihat layar itu di canvas.
 - `C-Controls` memakai nilai dinamis dari canvas; teks `{{…}}` tampil apa adanya.
-- `KD-C10` (Advanced: timeout, charset, perintah awal) menggambar rencana v3.39.15, belum ada di aplikasi. Hal lain yang belum ada di aplikasi ditulis di catatan canvas halaman 8.
+- `KD-C10` (Advanced: timeout, charset, perintah awal) ada di aplikasi sejak v3.39.15. Hal yang belum ada di aplikasi ditulis di catatan canvas halaman 8.
 - `K-UX01` sampai `K-UX12` kini mengikuti canvas (tampilan utama plus "Keadaan lain"). `build-core.mjs` membuat versi lama dari `review/core.js`; jangan dijalankan kecuali ingin kembali ke versi itu.
 
 ## Galeri dan simulasi
@@ -57,7 +57,7 @@ File HTML dan CSS di `artboards/` menjadi sumber kedua mode. Saat menambah layar
 | `KD-Q*` | Kova Database 2: query (v3.37) |
 | `KD-S*`, `KD-R*`, `KD-X3` | Kova Database 3: schema, Redis, MongoDB, settings (v3.38) |
 | `KD-C7`–`KD-C9`, `KD-D5`, `KD-D6` | Kova Database 4: koneksi dari env project, cari di tabel dan di database (v3.39) |
-| `KD-C10` | Bagian Advanced di form koneksi (rencana v3.39.15) |
+| `KD-C10` | Bagian Advanced di form koneksi (sejak v3.39.15) |
 | `N-F*` | Tab Database di detail project (v3.38) |
 | `WS-K3`, `SB-K3` | Kova Editor Source Control (v3.40) |
 | `WS-K4`, `SB-K4` | Kova Editor extensions (v3.41) |

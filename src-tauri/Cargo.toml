@@ -1,6 +1,6 @@
 [package]
 name = "servel"
-version = "3.39.15"
+version = "3.39.16"
 description = "One app. All your local dev environment."
 authors = ["devhardiyanto <dev.hardiyanto@gmail.com>"]
 edition = "2021"
@@ -53,8 +53,10 @@ regex = "1"
 # SQLite bundled, tanpa makro). Redis dan MongoDB baru Test/Connect (browse di BD).
 sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio", "tls-rustls-ring-webpki", "mysql", "postgres", "sqlite"] }
 futures-util = "0.3"
-# SQL Server lewat tiberius tanpa TLS dulu: fitur rustls tiberius menarik aws-lc-rs.
-tiberius = { version = "0.13", default-features = false, features = ["tds73", "time"] }
+# SQL Server lewat tiberius. Fitur rustls-nya menautkan aws-lc-rs di samping ring,
+# jadi provider dipasang eksplisit di awal proses (tls_provider.rs).
+# winauth hanya dikompilasi di Windows.
+tiberius = { version = "0.13", default-features = false, features = ["tds73", "time", "rustls", "winauth"] }
 tokio-util = { version = "0.7", features = ["compat"] }
 sqlparser = "0.61"
 time = "0.3"

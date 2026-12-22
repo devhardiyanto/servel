@@ -3,7 +3,7 @@
 // perintah SET atau PRAGMA yang dijalankan di setiap koneksi baru.
 import { computed } from 'vue'
 import type { Advanced, DbKind } from '../api'
-import { hasCharset, hasInitSql, validateAdvanced } from '../connections'
+import { hasCharset, hasInitSql, validateAdvanced, withAdvanced } from '../connections'
 
 const advanced = defineModel<Advanced | null | undefined>({ required: true })
 const props = defineProps<{ kind: DbKind }>()
@@ -12,7 +12,7 @@ const bad = computed(() => validateAdvanced(advanced.value))
 const example = computed(() => (props.kind === 'sqlite' ? 'PRAGMA busy_timeout = 5000;' : props.kind === 'postgres' ? 'SET search_path TO shop, public;' : props.kind === 'mssql' ? 'SET LOCK_TIMEOUT 5000;' : "SET time_zone = '+07:00';"))
 
 function set(change: Partial<Advanced>): void {
-  advanced.value = { timeoutSecs: null, charset: null, initSql: null, ...advanced.value, ...change }
+  advanced.value = withAdvanced(advanced.value, change)
 }
 </script>
 

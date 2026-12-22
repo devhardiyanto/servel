@@ -10,11 +10,12 @@ import Modal from './Modal.vue'
 import Icon from './Icon.vue'
 import TestSteps from './TestSteps.vue'
 import ConnectionAdvanced from './ConnectionAdvanced.vue'
+import ConnectionSsl from './ConnectionSsl.vue'
 import ConnectionTunnel from './ConnectionTunnel.vue'
 import {
   asDbError, dbEnvSave, dbEnvTest, type EnvLink, type EnvLine, type SshHost, dbSaveConnection, dbTestConnection, type Connection, type ConnectionInput, type DbError, type Secrets, type TestResult,
 } from '../api'
-import { cleanAdvanced, COLORS, colorCss, groupNames, parseConnectionUrl, typeFor, validateAdvanced, validateInput } from '../connections'
+import { cleanAdvanced, COLORS, colorCss, groupNames, parseConnectionUrl, typeFor, validateAdvanced, validateInput, withAdvanced } from '../connections'
 import { confirmSshHost, db, type FormSection } from '../store'
 
 const props = defineProps<{ initial: ConnectionInput; existing: Connection | null; section: FormSection; isNew: boolean; env?: { link: EnvLink; rows: EnvLine[]; pending?: Secrets } }>()
@@ -52,6 +53,8 @@ const saveError = ref<DbError | null>(null)
 const showErrors = ref(false)
 
 const type = computed(() => typeFor(form.kind))
+const isWindowsHost = navigator.userAgent.includes('Windows')
+const windowsAuth = computed(() => form.kind === 'mssql' && !!form.advanced?.windowsAuth)
 const isFile = computed(() => form.kind === 'sqlite')
 const groups = computed(() => groupNames(db.connections))
 const invalid = computed(() => {
@@ -215,6 +218,15 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
             </div>
           </div>
 
+          <div v-if="form.kind === 'mssql'" class="kd-f c6">
+            <label for="cf-auth">Sign in with</label>
+            <select id="cf-auth" class="kd-input" :value="windowsAuth ? 'windows' : 'sql'" aria-describedby="cf-auth-h" @change="form.advanced = withAdvanced(form.advanced, { windowsAuth: ($event.target as HTMLSelectElement).value === 'windows' })">
+              <option value="sql">SQL Server login</option>
+              <option value="windows" :disabled="!isWindowsHost && !windowsAuth">Windows account{{ isWindowsHost ? '' : ' (Kova on Windows only)' }}</option>
+            </select>
+            <span v-if="windowsAuth" id="cf-auth-h" class="kd-help" :class="{ bad: !isWindowsHost }">{{ isWindowsHost ? 'Leave the user empty to use the account signed in to this computer, or enter DOMAIN\\name and its password.' : 'This works only when Kova runs on Windows. Choose SQL Server login on this computer.' }}</span>
+          </div>
+
           <EnvMapping v-if="env && link" v-model:link="link" v-model:kind="form.kind" v-model:password="password"
             :rows="env.rows" :saved-password="!!existing?.link?.overrides?.password"
             @remote="form.production = !!existing?.production || $event" @back="changeSource" />
@@ -238,7 +250,7 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
             </div>
             <div class="kd-f c3">
               <label for="cf-user">User</label>
-              <input id="cf-user" v-model="form.user" class="kd-input mono" type="text" spellcheck="false" autocomplete="off" />
+              <input id="cf-user" v-model="form.user" class="kd-input mono" type="text" spellcheck="false" autocomplete="off" :placeholder="windowsAuth ? 'Signed-in account' : ''" />
             </div>
             <div class="kd-f c3">
               <label for="cf-pw">Password</label>
@@ -286,23 +298,7 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
           </div>
         </template>
 
-        <template v-else-if="tab === 'ssl'">
-          <div class="kd-f c6">
-            <span class="lb" id="cf-tls">SSL</span>
-            <div class="kd-seg" role="radiogroup" aria-labelledby="cf-tls">
-              <button v-for="o in (autoTls ? ['prefer', 'require'] as const : ['off', 'prefer', 'require'] as const)" :key="o" type="button" role="radio" :aria-checked="form.tls === o" @click="form.tls = o">
-                {{ o === 'off' ? 'Off' : o === 'prefer' ? (autoTls ? 'Auto' : 'Prefer') : 'Require' }}
-              </button>
-            </div>
-            <span v-if="autoTls" class="kd-help">Auto follows the environment, including Azure Cache on port 6380 and secure URLs. Require always uses TLS.</span>
-            <span v-else-if="form.kind === 'mssql'" class="kd-help">Kova connects to SQL Server without encryption for now. Use an SSH tunnel for remote servers; servers that require encryption refuse the connection.</span>
-            <span v-else class="kd-help">
-              {{ form.tls === 'off' ? 'Data travels unencrypted. Fine for a database on this computer.'
-                : form.tls === 'prefer' ? 'Encrypt when the server supports it, otherwise connect without SSL.'
-                  : 'Refuse to connect unless the server accepts SSL.' }}
-            </span>
-          </div>
-        </template>
+        <ConnectionSsl v-else-if="tab === 'ssl'" v-model:tls="form.tls" v-model:advanced="form.advanced" :kind="form.kind" :auto="autoTls" />
 
         <ConnectionTunnel
           v-else-if="tab === 'tunnel'" v-model="form.tunnel" v-model:secret="sshSecret" v-model:touched="sshTouched" :invalid="errFor('ssh')"

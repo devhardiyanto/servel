@@ -32,6 +32,7 @@ mod laravel_log;
 mod artisan;
 mod laravel_tools;
 mod db;
+mod tls_provider;
 
 use crate::commands::util::LockExt;
 use std::collections::HashMap;
@@ -115,6 +116,7 @@ fn app_ready(app: tauri::AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    tls_provider::install();
     #[cfg(target_os = "windows")]
     suppress_windows_error_popups();
 

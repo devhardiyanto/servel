@@ -237,7 +237,7 @@ export function inputFrom(c: Connection): ConnectionInput {
 export function blankInput(kind: DbKind): ConnectionInput {
   const t = typeFor(kind)
   return {
-    id: null, name: '', kind, host: kind === 'sqlite' ? '' : '127.0.0.1', port: t.defaultPort, user: kind === 'postgres' ? 'postgres' : kind === 'sqlite' ? '' : 'root',
+    id: null, name: '', kind, host: kind === 'sqlite' ? '' : '127.0.0.1', port: t.defaultPort, user: kind === 'postgres' ? 'postgres' : kind === 'sqlite' || kind === 'mssql' ? '' : 'root',
     database: '', production: false, color: null, group: 'Saved', tunnel: null, tls: 'prefer',
   }
 }
@@ -245,6 +245,11 @@ export function blankInput(kind: DbKind): ConnectionInput {
 /** Tipe yang menerima perintah awal (SET atau PRAGMA). */
 export const hasInitSql = (kind: DbKind) => kind !== 'redis' && kind !== 'mongodb'
 export const hasCharset = (kind: DbKind) => kind === 'mysql' || kind === 'mariadb'
+
+/** Ubah sebagian opsi lanjutan tanpa menghilangkan yang lain. */
+export function withAdvanced(a: Advanced | null | undefined, change: Partial<Advanced>): Advanced {
+  return { timeoutSecs: null, charset: null, initSql: null, ...a, ...change }
+}
 
 /** Buang isian kosong dan yang tidak berlaku untuk tipe ini. `null` = semua bawaan. */
 export function cleanAdvanced(a: Advanced | null | undefined, kind: DbKind): Advanced | null {
@@ -254,7 +259,9 @@ export function cleanAdvanced(a: Advanced | null | undefined, kind: DbKind): Adv
     charset: hasCharset(kind) ? a.charset || null : null,
     initSql: hasInitSql(kind) ? a.initSql?.trim() || null : null,
   }
-  return out.timeoutSecs === null && !out.charset && !out.initSql ? null : out
+  if (kind === 'mssql' && a.trustCertificate) out.trustCertificate = true
+  if (kind === 'mssql' && a.windowsAuth) out.windowsAuth = true
+  return out.timeoutSecs === null && !out.charset && !out.initSql && !out.trustCertificate && !out.windowsAuth ? null : out
 }
 
 export function validateAdvanced(a: Advanced | null | undefined): string | null {

@@ -55,6 +55,12 @@ pub struct Advanced {
     pub charset: Option<String>,
     /// Statement SET/PRAGMA yang dijalankan di setiap koneksi baru.
     pub init_sql: Option<String>,
+    /// SQL Server dengan TLS Require: terima sertifikat tanpa memeriksanya.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub trust_certificate: bool,
+    /// SQL Server di Windows: masuk dengan akun Windows. User kosong = akun yang sedang login.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub windows_auth: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
