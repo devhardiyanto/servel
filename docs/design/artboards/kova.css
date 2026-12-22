@@ -272,3 +272,10 @@ select.k-input{appearance:none;-webkit-appearance:none;padding-right:28px}
 .spec-cap{font-size:12px;color:var(--muted)}
 .spec-box{display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:var(--r12);border:1px solid var(--border);background:var(--bg)}
 @media (prefers-reduced-motion:reduce){.k-spin,.k-dot.starting{animation-duration:2.4s}.k-skel{animation:none}.k-app *,.wb *{transition:none!important}}
+/* Panel update di kanan bawah (v3.39.7), menggantikan banner atas */
+.k-upd{position:absolute;right:16px;bottom:96px;z-index:61;width:360px;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:var(--r6);border:1px solid var(--border2);background:var(--surface2);box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:13px}
+.k-upd.static{position:static;box-shadow:none}
+.k-upd .uh{display:flex;align-items:center;gap:8px}.k-upd .uh b{flex:1;font-weight:600}.k-upd .ui{color:var(--accent)}
+.k-upd p{margin:0;font-size:12px;color:var(--muted)}
+.k-upd .ua{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.k-upd.ok{border-color:rgba(127,214,164,.45)}.k-upd.ok .ui{color:var(--green)}.k-upd.err{border-color:rgba(241,154,154,.55)}

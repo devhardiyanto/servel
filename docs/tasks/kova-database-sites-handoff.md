@@ -26,7 +26,7 @@ NODE_PATH="$qa_dir/node_modules" node docs/design/test-sites.cjs
 npm run check:lines
 ```
 
-Buka docs/design/dist/sites/index.html dengan fragmen #KD-C3/demo. Dua mode build masing-masing harus berisi 241 artboard. Uji DOM tidak mengukur layout.
+Buka docs/design/dist/sites/index.html dengan fragmen #KD-C3/demo. Dua mode build masing-masing harus berisi 242 artboard. Uji DOM tidak mengukur layout.
 
 ## Tugas pertama · Audit visual yang masih terbuka
 
