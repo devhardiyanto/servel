@@ -3,6 +3,8 @@ import { editorSpike, openEditor } from '@/editor/api'
 import vscodeLogo from '@/assets/brand/vscode.svg'
 // Panel detail project: kepala dengan status dan aksi, lalu tab Overview,
 // Environment, Logs.
+import { dbOpenWindow } from '@/database/api'
+import { useToast } from '@/composables/useToast'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import PortOwnerBanner from '@/components/PortOwnerBanner.vue'
@@ -104,6 +106,20 @@ async function openIn(target: 'folder' | 'terminal' | 'vscode'): Promise<void> {
     await invoke('project_open_in', { target, path: p.value.path, projectId: p.value.id })
   } catch (err) {
     actions.setError(p.value.id, String(err))
+  }
+}
+const databasePanel = ref<InstanceType<typeof ProjectDatabasePanel> | null>(null)
+const openingDatabase = ref(false)
+async function launchDatabase(): Promise<void> {
+  if (openingDatabase.value) return
+  openingDatabase.value = true
+  try {
+    if (databasePanel.value?.hasTarget) await databasePanel.value.openDatabase()
+    else await dbOpenWindow('project:' + p.value.id)
+  } catch {
+    useToast().show('Could not open Kova Database. Please try again.')
+  } finally {
+    openingDatabase.value = false
   }
 }
 </script>
@@ -324,7 +340,7 @@ async function openIn(target: 'folder' | 'terminal' | 'vscode'): Promise<void> {
     </div>
 
     <div v-else-if="tab === 'database' && p.path" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
-      <ProjectDatabasePanel :key="p.id" :project="p"
+      <ProjectDatabasePanel ref="databasePanel" :key="p.id" :project="p"
         @environment="selectTab('env')" @inspector="selectTab('dumps')" />
     </div>
     <div v-else-if="tab === 'dumps' && dumpsSupported" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
@@ -371,7 +387,7 @@ async function openIn(target: 'folder' | 'terminal' | 'vscode'): Promise<void> {
         :title="editorWindow ? (editorWindow.single ? 'Kova Editor is open for this folder; bring it to the front' : `Open in the ${editorWindow.name} window`) : 'Open in Kova Editor'"
         @click="openKovaEditor"
       ><UiIcon name="edit" /><span class="pd-open-label">{{ editorWindow ? 'Show window' : 'Kova Editor' }}</span></UiButton>
-      <UiButton :disabled="!p.path" title="Open this project's Database tab" @click="tab = 'database'"><UiIcon name="database" /><span class="pd-open-label">Database</span></UiButton>
+      <UiButton :disabled="!p.path || openingDatabase" title="Open in Kova Database" aria-label="Open in Kova Database" @click="launchDatabase"><UiIcon name="database" /><span class="pd-open-label">Database</span></UiButton>
     </div>
   </div>
 </template>

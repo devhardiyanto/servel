@@ -787,7 +787,7 @@ Disepakati 1 Desember 2026 setelah UAT v3.29.0.
 
 ## Status per 24 November 2026
 
-Versi terbaru: **v3.39.13**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
+Versi terbaru: **v3.39.14**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
 
 ### Uji di perangkat (prioritas tinggi)
 
@@ -909,6 +909,7 @@ Dikerjakan di sela fitur, per nomor yang disetujui pemilik.
 - [x] **Patch v3.39.9 · Kova Database: buka tabel langsung**. [Audit OT-01 sampai OT-09](docs/tasks/v3.39.9-kova-database-open-table.md): koneksi langsung ke daftar tabel, tab pratinjau, toolbar tabel satu baris, Refresh, ringkasan database, status bar. Uji: TC-KD-OT1 sampai TC-KD-OT5.
 - [x] **Patch v3.39.10 · Kova Database: ringkasan, query, history, struktur**. [Audit AB-01 sampai AB-10](docs/tasks/v3.39.10-kova-database-artboard.md): size dan indexes di ringkasan, toolbar query satu baris, waktu history, toolbar struktur. Uji: TC-KD-AB1 sampai TC-KD-AB4.
 - [x] **Patch v3.39.13 · Kova Database: angka, export, Open in grid, struktur**. [Audit DQ-01 sampai DQ-17](docs/tasks/v3.39.13-kova-database-data-query.md): pemisah ribuan dan NULL rata kanan (D1), Export Markdown, XLSX dan Selected rows (D4), Open in grid dan Ln/Col (Q1), kolom Key serta kartu index dan FK (S1); audit C8, C9, Q3, Q5. Uji: TC-KD-DQ1 sampai TC-KD-DQ5.
+- [x] **Patch v3.39.14 · Koneksi project**. [Audit PC-01 dan PC-02](docs/tasks/v3.39.14-project-connections.md).
 - [ ] **Kova Database · sisa artboard**. Bagian Advanced (C3), banner production (X1), tipe bersegmen dan petunjuk tebakan (C8), tampilan Explain (Q3), log Run SQL file (Q5), lalu audit S2 sampai S5, R2, X2, X3.
 - [x] **Patch v3.39.11 · Kova Database: SQL Server**. [Driver tiberius](docs/tasks/v3.39.11-kova-database-mssql.md): koneksi, pohon, ringkasan, grid dengan edit, query editor, Export, `DB_CONNECTION=sqlsrv`. Diuji terhadap SQL Server 2022. Uji: TC-KD-MS1 sampai TC-KD-MS5.
 - [x] **Patch v3.39.12 · Kova Database: alur koneksi**. [Audit CN-01 sampai CN-12](docs/tasks/v3.39.12-kova-database-connections.md): kartu tes hijau saat lulus, Ctrl+Klik baris env, menu dengan ikon, hasil cari `tabel.kolom`, filter cepat dari baris aktif. Uji: TC-KD-CN1 sampai TC-KD-CN5.

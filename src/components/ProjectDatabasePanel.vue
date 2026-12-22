@@ -4,7 +4,7 @@ import '@/database/nosql.css'
 import { openEditor } from '@/editor/api'
 import type { Project } from '@/types/mise'
 import type { Connection } from '@/database/api'
-import { address, kindLabel } from '@/database/connections'
+import { kindLabel } from '@/database/connections'
 import { db } from '@/database/store'
 import SshPrompt from '@/database/components/SshPrompt.vue'
 import EnvLinkDialog from '@/database/components/EnvLinkDialog.vue'
@@ -20,7 +20,6 @@ import UiInput from '@/components/ui/UiInput.vue'
 import UiMenu from '@/components/ui/UiMenu.vue'
 import { connectionMenu, sectionOptions, tableOptions, type ConnectionMenuAction, type DatabaseSection } from '@/database/projectDatabaseOptions'
 import UiStatusNotice from '@/components/ui/UiStatusNotice.vue'
-import UiTable from '@/components/ui/UiTable.vue'
 import UiSegmented from '@/components/ui/UiSegmented.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 
@@ -41,7 +40,7 @@ function edit(): void {
 }
 const sections = computed(() => sectionOptions(!!table.value, !!(plan.value || planError.value || planLoading.value)))
 const tableChoices = computed(() => tableOptions(tables.value))
-const sourceColumns = [{ key: 'key', label: 'Variable', mono: true }, { key: 'value', label: 'Value', mono: true }, { key: 'source', label: 'Source' }]
+defineExpose({ openDatabase, hasTarget: computed(() => !!connection.value && !switching.value) })
 const menuItems = computed(() => connectionMenu(!!selectedLink.value, switching.value || loading.value))
 function onMenu(id: string): void {
   const action = id as ConnectionMenuAction
@@ -62,26 +61,24 @@ function onMenu(id: string): void {
     <SshPrompt />
     <header class="pdb-head">
       <div class="pdb-row">
-        <UiInput v-if="links.length" as="select" width="220px" aria-label="Connection" :model-value="connectionId"
-          :options="links.map((entry) => ({ value: entry.id, label: entry.name }))" :disabled="switching || loading"
-          @update:model-value="(id) => void switchTarget(id)" />
+        <strong v-if="links.length">Connections ({{ links.length }})</strong>
         <UiChip v-if="profile?.remote" tone="warn">Remote</UiChip>
         <UiChip v-if="profile?.guarded" :tone="locked ? 'err' : 'ok'">{{ locked ? 'Read-only' : 'Writes allowed for this tab' }}</UiChip>
         <span class="pdb-sp"></span>
         <UiButton v-if="profile?.guarded && locked && !awaitingConnection && !loading && !error" @click="confirmation = ''; unlockError = ''; unlockedDialog = true">Allow writes</UiButton>
         <UiButton v-else-if="profile?.guarded && !locked" variant="quiet" @click="lockWrites">Lock writes</UiButton>
         <UiMenu v-if="links.length" :items="menuItems" label="Connection actions" @select="onMenu" />
-        <UiButton v-if="connection" variant="primary" @click="openDatabase">Open in Kova Database</UiButton>
       </div>
-      <p v-if="connection" class="pdb-addr" :title="address(connection)">{{ kindLabel(connection.kind) }} · {{ address(connection) }}</p>
     </header>
-    <details v-if="profile?.sources.length" class="pdb-sources" :open="awaitingConnection || undefined">
-      <summary>Where this connection comes from</summary>
-      <UiTable caption="Variables used by this connection" row-key="key" :columns="sourceColumns"
-        :rows="profile.sources.map((source) => ({ key: source.key, value: source.value ?? 'Configured', source: source.source }))" />
-    </details>
+    <div v-if="links.length" aria-label="Project connections" role="group">
+      <div v-for="entry in links" :key="entry.id" class="pdb-row">
+        <button class="pdb-link" :aria-pressed="entry.id === connectionId" :title="entry.name" :disabled="loading || switching" @click="entry.id !== connectionId && switchTarget(entry.id)">{{ entry.name }}</button>
+        <span class="pdb-addr">{{ kindLabel(entry.kind) }} · {{ entry.source === 'saved' ? 'Manual' : 'Environment' }}</span>
+        <UiChip v-if="entry.production" tone="warn">Production</UiChip>
+      </div>
+    </div>
     <div v-if="awaitingConnection && connection" class="pdb-row">
-      <UiButton variant="primary" @click="connectTarget">Connect to {{ profile?.environment === 'Manual' ? connection.name : profile?.environment }}</UiButton>
+      <UiButton variant="primary" @click="connectTarget">Connect to {{ connection.name }}</UiButton>
       <span v-if="profile?.remote" class="pdb-addr">This host is outside Kova.</span>
     </div>
     <p v-else-if="loading" class="pdb-addr" role="status">Loading connection…</p>
@@ -154,7 +151,8 @@ function onMenu(id: string): void {
 .pdb-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; min-width: 0; }
 .pdb-sp { flex: 1; }
 .pdb-addr { margin: 0; color: var(--faint); font: var(--text-xs) var(--font-mono); overflow-wrap: anywhere; }
-.pdb-sources > summary { cursor: pointer; color: var(--muted); font-size: var(--text-sm); padding: var(--space-1) 0; }
+.pdb-link { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: transparent; color: inherit; font: inherit; border: 0; padding: var(--space-2); cursor: pointer; }
+.pdb-link:hover, .pdb-link[aria-pressed=true] { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
 .project-db-child { display: flex; flex-direction: column; min-height: 370px; height: min(58vh, 680px); }
 .project-db-plan { padding: 8px 10px; min-width: 0; overflow: auto; }
 .project-db-plan pre { white-space: pre-wrap; overflow-wrap: anywhere; }

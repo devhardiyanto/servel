@@ -56,6 +56,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KD · SQL Server | 5 | 0 | 0 | v3.39.11 |
 | KD · Alur koneksi dan filter cepat | 5 | 0 | 0 | v3.39.12 |
 | KD · Angka, export, Open in grid, struktur | 6 | 0 | 0 | v3.39.13 |
+| KD · Koneksi project | 3 | 0 | 0 | v3.39.14 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -920,3 +921,11 @@ Catat di *Catatan putaran*: distro, desktop environment, `docker version`, `dock
 | TC-L11 | (a) Runtimes → PHP → Install 8.4 dari AppImage, dengan paket build terpasang (dari terminal `mise install php@8.4` berhasil). (b) Ulangi tanpa paket build. (c) Buka Terminal here dari Kova, jalankan `echo $LD_LIBRARY_PATH $APPDIR`. | (a) Berhasil, sama dengan dari terminal. (b) Gagal dengan pesan yang menyertakan daftar paket apt/dnf. (c) Keduanya kosong. | ➖ | ⬜ | | v3.15.3 |
 | TC-L12 | Rusak config.json (hapus satu kurung), buka Kova, lalu ubah satu setting. Juga Terminal here tanpa terminal yang dikenal. | Ada `config.json.corrupt-<waktu>` berisi isi lama sebelum config ditimpa. Terminal here gagal dengan pesan, tanpa skrip `kova-term-*` tertinggal; `control.json` berizin 0600. | ➖ | ⬜ | | v3.25.1 |
 | TC-L13 | `sudo systemctl stop docker`, buka Services. Ulangi dengan Docker tidak terpasang. | Banner menulis *Start Docker to use services (`sudo systemctl start docker`).*; tanpa Docker *Install Docker Engine and the Compose plugin to use services.* Tidak ada kata Docker Desktop. | ➖ | ⬜ | | v3.26.2 |
+
+## KD · Koneksi project (v3.39.14)
+
+| ID | Langkah | Hasil yang diharapkan | Windows | Linux | Catatan | Versi |
+|---|---|---|---|---|---|---|
+| TC-KD-PC1 | Pilih koneksi kedua di tab Database lalu klik ikon Database di footer dua kali. | Jendela Database fokus ke koneksi kedua tanpa jendela ganda. | ⬜ | ⬜ | | v3.39.14 |
+| TC-KD-PC2 | Tautkan koneksi manual dan ENV. Pilih masing-masing, lalu buka Edit connection. | Sumber dan penanda production sesuai. Nama panjang dapat dibaca lewat tooltip. Nilai ENV tidak muncul di daftar. | ⬜ | ⬜ | | v3.39.14 |
+| TC-KD-PC3 | Dari Overview project tanpa koneksi, klik ikon Database. | Dialog ENV terbuka untuk project yang dipilih. | ⬜ | ⬜ | | v3.39.14 |

@@ -37,6 +37,7 @@ Setiap versi mengikuti checklist masing-masing, batas 400 baris, pengujian dan d
 | v3.39.11 | Kova Database: driver SQL Server | [v3.39.11-kova-database-mssql.md](v3.39.11-kova-database-mssql.md) | selesai | v3.39.10 |
 | v3.39.12 | Kova Database: alur koneksi, cari objek, filter cepat | [v3.39.12-kova-database-connections.md](v3.39.12-kova-database-connections.md) | selesai | v3.39.11 |
 | v3.39.13 | Kova Database: angka, export, Open in grid, struktur | [v3.39.13-kova-database-data-query.md](v3.39.13-kova-database-data-query.md) | selesai | v3.39.12 |
+| v3.39.14 | Koneksi project | [Audit PC](v3.39.14-project-connections.md) | Menunggu review | v3.39.13 |
 | - | Checklist artboard Kova Database | [kova-database-artboard-checklist.md](kova-database-artboard-checklist.md) | acuan | - |
 | - | Kondisi dan peta pengetahuan Kova (jendela utama) | [../kova.md](../kova.md) | acuan | - |
 | - | Kondisi dan peta pengetahuan Kova Editor | [../kova-editor.md](../kova-editor.md) | acuan | - |
