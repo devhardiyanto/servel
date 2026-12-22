@@ -230,150 +230,6 @@ fn model(root: &Path, table: &str) -> Option<String> {
     None
 }
 
-fn explain_statement(
-    dialect: Dialect,
-    sql: &str,
-    values: Vec<serde_json::Value>,
-) -> DbResult<Stmt> {
-    let invalid = || {
-        DbError::new(
-            DbErrorKind::Sql,
-            "Explain requires one SQL statement with matching scalar bindings.",
-        )
-    };
-    if sql.len() > query_script::MAX_STATEMENT
-        || query_script::split(sql, dialect)?.len() != 1
-        || !matches!(
-            super::super::query::keyword(sql).as_str(),
-            "SELECT" | "WITH" | "INSERT" | "UPDATE" | "DELETE"
-        )
-    {
-        return Err(invalid());
-    }
-    use sqlparser::tokenizer::{Token, Tokenizer};
-    let tokens = Tokenizer::new(query_preview::parser_dialect(dialect), sql)
-        .tokenize_with_location()
-        .map_err(|_| invalid())?;
-    let numbered = tokens
-        .iter()
-        .any(|item| matches!(&item.token, Token::Placeholder(value) if value.starts_with('$')));
-    let placeholders: Vec<_> = tokens
-        .iter()
-        .filter_map(|item| match &item.token {
-            Token::Placeholder(value) => Some((value.as_str(), item.span.start)),
-            Token::Question if dialect == Dialect::Postgres && !numbered && !values.is_empty() => {
-                Some(("?", item.span.start))
-            }
-            _ => None,
-        })
-        .collect();
-    let positional = placeholders.iter().all(|(value, _)| *value == "?");
-    let mut statement = sql.to_owned();
-    if dialect == Dialect::Postgres && positional {
-        let lines = sql
-            .split_inclusive('\n')
-            .scan(0, |offset, line| {
-                let start = *offset;
-                *offset += line.len();
-                Some((start, line))
-            })
-            .collect::<Vec<_>>();
-        // Replace only the original placeholder spans. Quoted strings and
-        // comments keep their exact original spelling.
-        for (index, (_, location)) in placeholders.iter().enumerate().rev() {
-            let (offset, line) = lines
-                .get(location.line.saturating_sub(1) as usize)
-                .ok_or_else(invalid)?;
-            let column = line
-                .char_indices()
-                .nth(location.column.saturating_sub(1) as usize)
-                .ok_or_else(invalid)?
-                .0;
-            let byte = offset + column;
-            if sql.as_bytes().get(byte) != Some(&b'?') {
-                return Err(invalid());
-            }
-            statement.replace_range(byte..byte + 1, &format!("${}", index + 1));
-        }
-    }
-    let expected = if dialect == Dialect::Postgres && !positional {
-        let indexes = placeholders
-            .iter()
-            .map(|(value, _)| {
-                value
-                    .strip_prefix('$')
-                    .and_then(|n| n.parse::<usize>().ok())
-                    .filter(|i| *i > 0)
-            })
-            .collect::<Option<std::collections::BTreeSet<_>>>()
-            .ok_or_else(invalid)?;
-        let max = indexes.last().copied().unwrap_or_default();
-        if indexes.len() != max {
-            return Err(invalid());
-        }
-        max
-    } else {
-        if !positional {
-            return Err(invalid());
-        }
-        placeholders.len()
-    };
-    if expected != values.len() {
-        return Err(invalid());
-    }
-    let params = values
-        .into_iter()
-        .map(|value| match value {
-            serde_json::Value::Null => Ok(Param::Null),
-            serde_json::Value::Bool(value) => Ok(Param::Bool(value)),
-            serde_json::Value::String(value) => Ok(Param::Text(value)),
-            serde_json::Value::Number(value) => value
-                .as_i64()
-                .map(Param::Int)
-                .or_else(|| value.as_f64().map(Param::Float))
-                .ok_or_else(invalid),
-            _ => Err(invalid()),
-        })
-        .collect::<DbResult<Vec<_>>>()?;
-    let prefix = match dialect {
-        Dialect::Sqlite => "EXPLAIN QUERY PLAN",
-        Dialect::Postgres => "EXPLAIN (VERBOSE, FORMAT JSON)",
-        Dialect::Mysql => "EXPLAIN FORMAT=JSON",
-        Dialect::Mssql => return Err(DbError::new(DbErrorKind::Unsupported, "Explain is not available for SQL Server yet.")),
-    };
-    Ok(Stmt {
-        sql: format!("{prefix} {statement}"),
-        params,
-        display: String::new(),
-    })
-}
-
-pub(in crate::db) async fn explain(
-    session: &Session,
-    sql: &str,
-    bindings: Vec<serde_json::Value>,
-) -> DbResult<QueryPlan> {
-    let dialect = session.dialect()?;
-    let statement = explain_statement(dialect, sql, bindings)?;
-    let time = Instant::now();
-    let rows = tokio::time::timeout(
-        crate::db::session::STEP_TIMEOUT,
-        session.query(&statement, None),
-    )
-    .await
-    .map_err(|_| DbError::new(DbErrorKind::Timeout, "The query plan timed out."))??;
-    let cells = rows
-        .rows
-        .into_iter()
-        .map(|row| {
-            row.into_iter()
-                .map(|value| crate::db::session::to_cell(value, false))
-                .collect()
-        })
-        .collect::<Vec<_>>();
-    query_explain::parse(dialect, &cells, time.elapsed().as_millis() as u64, false)
-}
-
 #[tauri::command]
 pub async fn db_project_database_explain(
     app: AppHandle,
@@ -389,6 +245,12 @@ pub async fn db_project_database_explain(
     let session = super::query_commands::query_session(&app, &state, &id, &database).await?;
     explain(&session, &sql, bindings).await
 }
+
+#[path = "project_commands/explain.rs"]
+mod explain;
+pub(in crate::db) use explain::explain;
+#[cfg(test)]
+use explain::explain_statement;
 
 #[cfg(test)]
 #[path = "project_commands/tests.rs"]
