@@ -2,6 +2,7 @@
 //! dengan binding terpisah.
 
 use super::*;
+use crate::db::{session::Pool, sql::render_literal};
 
 pub(super) fn explain_statement(
     dialect: Dialect,
@@ -41,8 +42,22 @@ pub(super) fn explain_statement(
         })
         .collect();
     let positional = placeholders.iter().all(|(value, _)| *value == "?");
+    let params = values
+        .into_iter()
+        .map(|value| match value {
+            serde_json::Value::Null => Ok(Param::Null),
+            serde_json::Value::Bool(value) => Ok(Param::Bool(value)),
+            serde_json::Value::String(value) => Ok(Param::Text(value)),
+            serde_json::Value::Number(value) => value
+                .as_i64()
+                .map(Param::Int)
+                .or_else(|| value.as_f64().map(Param::Float))
+                .ok_or_else(invalid),
+            _ => Err(invalid()),
+        })
+        .collect::<DbResult<Vec<_>>>()?;
     let mut statement = sql.to_owned();
-    if dialect == Dialect::Postgres && positional {
+    if matches!(dialect, Dialect::Postgres | Dialect::Mssql) && positional {
         let lines = sql
             .split_inclusive('\n')
             .scan(0, |offset, line| {
@@ -66,7 +81,14 @@ pub(super) fn explain_statement(
             if sql.as_bytes().get(byte) != Some(&b'?') {
                 return Err(invalid());
             }
-            statement.replace_range(byte..byte + 1, &format!("${}", index + 1));
+            // Showplan tidak menerima parameter. Statement ini hanya disusun
+            // rencananya, tidak pernah dijalankan, jadi binding ditulis sebagai literal.
+            let bound = if dialect == Dialect::Mssql {
+                render_literal(dialect, params.get(index).ok_or_else(invalid)?)
+            } else {
+                format!("${}", index + 1)
+            };
+            statement.replace_range(byte..byte + 1, &bound);
         }
     }
     let expected = if dialect == Dialect::Postgres && !positional {
@@ -91,28 +113,14 @@ pub(super) fn explain_statement(
         }
         placeholders.len()
     };
-    if expected != values.len() {
+    if expected != params.len() {
         return Err(invalid());
     }
-    let params = values
-        .into_iter()
-        .map(|value| match value {
-            serde_json::Value::Null => Ok(Param::Null),
-            serde_json::Value::Bool(value) => Ok(Param::Bool(value)),
-            serde_json::Value::String(value) => Ok(Param::Text(value)),
-            serde_json::Value::Number(value) => value
-                .as_i64()
-                .map(Param::Int)
-                .or_else(|| value.as_f64().map(Param::Float))
-                .ok_or_else(invalid),
-            _ => Err(invalid()),
-        })
-        .collect::<DbResult<Vec<_>>>()?;
     let prefix = match dialect {
         Dialect::Sqlite => "EXPLAIN QUERY PLAN",
         Dialect::Postgres => "EXPLAIN (VERBOSE, FORMAT JSON)",
         Dialect::Mysql => "EXPLAIN FORMAT=JSON",
-        Dialect::Mssql => return Err(DbError::new(DbErrorKind::Unsupported, "Explain is not available for SQL Server yet.")),
+        Dialect::Mssql => return Ok(Stmt { sql: statement, ..Default::default() }),
     };
     Ok(Stmt {
         sql: format!("{prefix} {statement}"),
@@ -129,6 +137,13 @@ pub(in crate::db) async fn explain(
     let dialect = session.dialect()?;
     let statement = explain_statement(dialect, sql, bindings)?;
     let time = Instant::now();
+    if let Pool::Ms(pool) = &session.pool {
+        let work = pool.showplan(&session.conn.database, &statement.sql, false);
+        let plans = tokio::time::timeout(crate::db::session::STEP_TIMEOUT, work)
+            .await
+            .map_err(|_| DbError::new(DbErrorKind::Timeout, "The query plan timed out."))??;
+        return query_explain::showplan::parse(&plans, time.elapsed().as_millis() as u64, false);
+    }
     let rows = tokio::time::timeout(
         crate::db::session::STEP_TIMEOUT,
         session.query(&statement, None),

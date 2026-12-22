@@ -1,13 +1,15 @@
 //! Struktur Laravel memakai Blueprint. File dibuat eksklusif dan dijaga
 //! tetap berada di direktori migrations milik project terdaftar.
-use super::{schema::{self, Change, DefaultValue}, types::*};
+use super::{schema::{self, Change, DefaultValue}, sql::Dialect, types::*};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
 fn php(s: &str) -> String { format!("'{}'", s.replace('\\', "\\\\").replace('\'', "\\'")) }
 fn array(cols: &[String]) -> String { format!("[{}]",cols.iter().map(|c| php(c)).collect::<Vec<_>>().join(", ")) }
 
-fn column(c: &SchemaColumn, change: bool) -> DbResult<String> {
+fn column(d: Dialect, c: &SchemaColumn, change: bool) -> DbResult<String> {
+    let mapped;
+    let c = if d == Dialect::Mssql { mapped = schema::mssql::laravel_column(c)?; &mapped } else { c };
     let dt = schema::data_type(&c.data_type)?;
     let (base, args) = dt.split_once('(').map(|(a,b)| (a,b.split(')').next().unwrap_or(""))).unwrap_or((&dt,""));
     let base = base.trim_end_matches(" UNSIGNED");
@@ -48,6 +50,7 @@ fn column(c: &SchemaColumn, change: bool) -> DbResult<String> {
 }
 
 fn migration_lines<'a>(
+    d: Dialect,
     columns: impl Iterator<Item = Change<'a,SchemaColumn>>, indexes: impl Iterator<Item = Change<'a,SchemaIndex>>,
     keys: impl Iterator<Item = Change<'a,SchemaForeignKey>>,
 ) -> DbResult<Vec<String>> {
@@ -62,12 +65,12 @@ fn migration_lines<'a>(
     for edit in columns {
         match (edit.before,edit.after) {
             (Some(a),None) => lines.push(format!("$table->dropColumn({})",php(&a.name))),
-            (None,Some(b)) => lines.push(column(b,false)?),
+            (None,Some(b)) => lines.push(column(d,b,false)?),
             (Some(a),Some(b)) => {
                 if a.name != b.name { lines.push(format!("$table->renameColumn({}, {})",php(&a.name),php(&b.name))); }
                 let mut renamed = a.clone();
                 renamed.name.clone_from(&b.name);
-                if &renamed != b { lines.push(column(b,true)?); }
+                if &renamed != b { lines.push(column(d,b,true)?); }
             }
             _ => {}
         }
@@ -88,15 +91,15 @@ fn migration_lines<'a>(
     Ok(lines)
 }
 
-pub fn generate(table: &TableRef, base: &TableSchema, input: &SchemaChanges) -> DbResult<String> {
+pub fn generate(d: Dialect, table: &TableRef, base: &TableSchema, input: &SchemaChanges) -> DbResult<String> {
     let ch = schema::changes(base,input)?;
     let forward = |(before,after)| Change { before, after };
     let reverse = |(before,after)| Change { before: after, after: before };
     let cols = || ch.columns.iter().map(|c| (c.before,c.after));
     let idxs = || ch.indexes.iter().map(|c| (c.before,c.after));
     let keys = || ch.foreign_keys.iter().map(|c| (c.before,c.after));
-    let up = migration_lines(cols().map(forward),idxs().map(|(before,after)| Change {before,after}),keys().map(|(before,after)| Change {before,after}))?;
-    let down = migration_lines(cols().rev().map(reverse),idxs().map(|(before,after)| Change {before: after,after: before}),
+    let up = migration_lines(d, cols().map(forward),idxs().map(|(before,after)| Change {before,after}),keys().map(|(before,after)| Change {before,after}))?;
+    let down = migration_lines(d, cols().rev().map(reverse),idxs().map(|(before,after)| Change {before: after,after: before}),
         keys().map(|(before,after)| Change {before: after,after: before}))?;
     if up.is_empty() { return Err(schema::unsupported("There are no structure changes to migrate.")); }
     let table_name = table.schema.as_ref().map(|s| format!("{s}.{}",table.name)).unwrap_or_else(|| table.name.clone());
@@ -150,7 +153,7 @@ mod tests {
                 target_columns:vec!["code".into()],on_update:"NO ACTION".into(),on_delete:"RESTRICT".into(),editable:true,
             }) }],
         };
-        let php=generate(&table(),&previous,&input).unwrap();
+        let php=generate(Dialect::Mysql, &table(),&previous,&input).unwrap();
         assert!(php.contains("Schema::table('customers'"));
         assert!(php.contains("$table->string('state', 40)->default('new\\'s');"));
         assert!(php.contains("$table->index(['state'], 'idx_state');"));

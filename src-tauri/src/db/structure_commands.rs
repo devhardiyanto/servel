@@ -1,5 +1,5 @@
 use super::{blocking, projects, resolve, DbState};
-use crate::db::{migration, query, schema, schema_catalog, types::*};
+use crate::db::{migration, query, schema, schema_catalog, sql::Dialect, types::*};
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager, State};
 
@@ -9,6 +9,13 @@ async fn current(app: &AppHandle, state: &DbState, id: &str, table: &TableRef)
     let s = super::query_commands::query_session(app, state, id, &table.database).await?;
     let info = schema_catalog::structure(&s, table).await?;
     Ok((s, info))
+}
+
+async fn ddl(s: &crate::db::session::Session, table: &TableRef, base: &TableSchema, changes: &SchemaChanges) -> DbResult<Vec<String>> {
+    if s.dialect()? == Dialect::Mssql {
+        return schema::mssql::plan(table, base, changes, &schema_catalog::mssql::defaults(s, table).await?);
+    }
+    schema::plan(s.dialect()?, table, base, changes)
 }
 
 #[tauri::command]
@@ -28,7 +35,7 @@ pub async fn db_structure_preview(app: AppHandle, state: State<'_, DbState>, id:
     expected: TableSchema, changes: SchemaChanges) -> DbResult<Vec<String>> {
     let (s, base) = current(&app, &state, &id, &table).await?;
     verify(&expected, &base)?;
-    schema::plan(s.dialect()?, &table, &base, &changes)
+    ddl(&s, &table, &base, &changes).await
 }
 
 #[tauri::command]
@@ -38,7 +45,7 @@ pub async fn db_structure_apply(app: AppHandle, state: State<'_, DbState>, id: S
     super::check_write(&app, &state, &id)?;
     let (s, base) = current(&app, &state, &id, &table).await?;
     verify(&expected, &base)?;
-    let statements = schema::plan(s.dialect()?, &table, &base, &changes)?;
+    let statements = ddl(&s, &table, &base, &changes).await?;
     if reviewed != statements || statements.is_empty() {
         return Err(DbError::new(DbErrorKind::Sql, "Review the current DDL before applying it."));
     }
@@ -60,9 +67,9 @@ pub async fn db_structure_migration(app: AppHandle, state: State<'_, DbState>, i
     let project = projects(&app).into_iter().find(|p| p.id==project_id &&
         conn.project_id.as_ref().is_none_or(|id| id==&p.id) && crate::dumps::is_laravel(&p.path))
         .ok_or_else(|| schema::unsupported("Choose a registered Laravel project for this connection."))?;
-    let (_, base) = current(&app, &state, &id, &table).await?;
+    let (s, base) = current(&app, &state, &id, &table).await?;
     verify(&expected, &base)?;
-    let body = migration::generate(&table, &base, &changes)?;
+    let body = migration::generate(s.dialect()?, &table, &base, &changes)?;
     let root = project.path.clone();
     let path = blocking(move || migration::write(Path::new(&root), &table.name, &body)).await?;
     let path = path.to_string_lossy().into_owned();

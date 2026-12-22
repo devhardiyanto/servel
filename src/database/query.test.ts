@@ -45,5 +45,7 @@ describe('SQL editor', () => {
     expect(indexSuggestion(node, "SELECT * FROM public.customers c WHERE c.email = 'dev@example.test'", 'postgres'))
       .toBe('CREATE INDEX "idx_customers_email" ON "public"."customers" ("email");')
     expect(indexSuggestion(node, 'SELECT * FROM customers', 'postgres')).toBeNull()
+    expect(indexSuggestion({ ...node, schema: 'dbo' }, "SELECT * FROM [customers] WHERE [email] = N'dev@example.test'", 'mssql'))
+      .toBe('CREATE INDEX [idx_customers_email] ON [dbo].[customers] ([email]);')
   })
 })

@@ -134,12 +134,12 @@ pub(super) fn convert(
                 .ok_or("Use 0x followed by hexadecimal digits for binary values.")?;
             Param::Bytes(hex::decode(data).map_err(|_| "Invalid hexadecimal value.")?)
         }
-        _ if matches!(ty.as_str(), "decimal" | "numeric" | "money") => {
+        _ if matches!(ty.as_str(), "decimal" | "numeric" | "money" | "smallmoney") => {
             Param::Text(decimal(s, &opt.decimal_format)?)
         }
         _ if ty == "date" => Param::Text(date(s, &opt.date_format)?),
         _ if ty == "time" => Param::Text(normalized_time(s)?.into()),
-        _ if matches!(ty.as_str(), "datetime" | "timestamp" | "timestamptz") => {
+        _ if matches!(ty.as_str(), "datetime" | "datetime2" | "smalldatetime" | "timestamp" | "timestamptz") => {
             let (day, clock) = s.split_once(['T', ' ']).unwrap_or((s, "00:00:00"));
             Param::Text(format!(
                 "{} {}",
@@ -170,7 +170,7 @@ pub(super) fn convert(
                 .split_once('(')
                 .and_then(|(_, n)| n.trim_end_matches(')').parse::<usize>().ok())
             {
-                if matches!(ty.as_str(), "varchar" | "char" | "bpchar")
+                if matches!(ty.as_str(), "varchar" | "char" | "bpchar" | "nvarchar" | "nchar")
                     && value.chars().count() > max
                 {
                     return Err("This value exceeds the column length.");

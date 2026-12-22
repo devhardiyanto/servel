@@ -1,5 +1,5 @@
 // Kolom Key dan kartu index/foreign key di editor struktur (KD-S1).
-import type { SchemaColumn, SchemaForeignKey, SchemaIndex } from './api'
+import type { DbKind, SchemaColumn, SchemaForeignKey, SchemaIndex } from './api'
 
 export type KeyTag = 'PK' | 'UNI' | 'FK'
 export type IndexKind = 'primary' | 'unique' | 'index'
@@ -23,6 +23,12 @@ export function columnKeys(columns: SchemaColumn[], indexes: SchemaIndex[], fore
     out[c.name] = tags
   }
   return out
+}
+
+/** Aksi foreign key yang dikenal server; SQL Server tidak punya RESTRICT. */
+export function foreignKeyActions(kind?: DbKind): string[] {
+  const all = ['NO ACTION', 'RESTRICT', 'CASCADE', 'SET NULL', 'SET DEFAULT']
+  return kind === 'mssql' ? all.filter((a) => a !== 'RESTRICT') : all
 }
 
 /** `customer_id → customers.id`. */

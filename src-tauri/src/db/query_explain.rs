@@ -2,6 +2,8 @@ use super::{sql::Dialect, types::*};
 use serde_json::Value;
 use std::sync::LazyLock;
 
+pub mod showplan;
+
 fn value(node: &Value, key: &str) -> Option<f64> {
     let v = node.get(key)?;
     v.as_f64().or_else(|| v.as_str()?.parse().ok())

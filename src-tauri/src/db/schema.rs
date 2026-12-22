@@ -4,6 +4,8 @@ use super::{session::Session, sql::{Dialect, Stmt}, types::*};
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
+pub mod mssql;
+
 pub fn unsupported(message: impl Into<String>) -> DbError { DbError::new(DbErrorKind::Unsupported, message) }
 fn invalid(message: impl Into<String>) -> DbError { DbError::new(DbErrorKind::Sql, message) }
 
@@ -177,7 +179,7 @@ pub fn plan(d: Dialect, t: &TableRef, base: &TableSchema, input: &SchemaChanges)
             Dialect::Mysql => alter.push(format!("DROP INDEX {name}")),
             Dialect::Postgres => statements.push(format!("DROP INDEX {}.{name}", d.quote(schema_name))),
             Dialect::Sqlite => statements.push(format!("DROP INDEX {name}")),
-            Dialect::Mssql => return Err(unsupported("Editing the structure is not available for SQL Server yet.")),
+            Dialect::Mssql => return Err(unsupported("Schema tools are not available for SQL Server yet.")),
         }
     }
     for c in &ch.columns {

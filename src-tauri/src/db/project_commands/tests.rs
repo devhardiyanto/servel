@@ -22,6 +22,15 @@ fn explain_memisahkan_parameter_dan_mempertahankan_sql_asli() {
 }
 
 #[test]
+fn explain_sql_server_menulis_binding_sebagai_literal() {
+    let sql = "SELECT * FROM [invoices] WHERE [status] = ? AND [note] <> '?' AND [id] > ?";
+    let statement = explain_statement(Dialect::Mssql, sql, vec![serde_json::json!("o'k"), serde_json::json!(7)]).unwrap();
+    assert_eq!(statement.sql, "SELECT * FROM [invoices] WHERE [status] = N'o''k' AND [note] <> '?' AND [id] > 7");
+    assert!(statement.params.is_empty());
+    assert!(explain_statement(Dialect::Mssql, sql, vec![serde_json::json!(1)]).is_err());
+}
+
+#[test]
 fn model_ditemukan_dari_nama_tabel_dan_tetap_di_folder_project() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(dir.path().join("app/Models")).unwrap();

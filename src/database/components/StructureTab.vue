@@ -6,7 +6,7 @@ import {
 } from '../api'
 import { invalidateCompletion } from '../queryState'
 import { changeState, columnNames, draft, edits, toggleRemoved, type Draft } from '../schemaDraft'
-import { columnKeys, foreignKeyTarget, indexKind } from '../structureKeys'
+import { columnKeys, foreignKeyActions, foreignKeyTarget, indexKind } from '../structureKeys'
 import { confirm, connById, db, openDiagram, openTable, refreshConnection, tabCommands, tableTabId, toast, withWriteLock, type Tab } from '../store'
 import LockChip from './LockChip.vue'
 import Modal from './Modal.vue'
@@ -21,7 +21,6 @@ const indexes = ref<Draft<SchemaIndex>[]>([])
 const foreignKeys = ref<Draft<SchemaForeignKey>[]>([])
 const section = ref<'Columns' | 'Indexes' | 'Foreign keys'>('Columns')
 const sections = ['Columns', 'Indexes', 'Foreign keys'] as const
-const actions = ['NO ACTION', 'RESTRICT', 'CASCADE', 'SET NULL', 'SET DEFAULT']
 const error = ref('')
 const loading = ref(false)
 const busy = ref(false)
@@ -30,6 +29,8 @@ const migrationOpen = ref(false)
 const projects = ref<MigrationProject[]>([])
 const projectId = ref('')
 const conn = computed(() => connById(id))
+const mssql = computed(() => conn.value?.kind === 'mssql')
+const actions = computed(() => foreignKeyActions(conn.value?.kind))
 const diff = computed<SchemaChanges>(() => ({ columns: edits(columns.value), indexes: edits(indexes.value), foreignKeys: edits(foreignKeys.value) }))
 const changes = computed(() => diff.value.columns.length + diff.value.indexes.length + diff.value.foreignKeys.length)
 
@@ -114,7 +115,7 @@ async function migrate(): Promise<void> {
 }
 
 function add(): void {
-  if (section.value === 'Columns') columns.value.push(draft({ name: '', dataType: 'TEXT', nullable: true, default: null,
+  if (section.value === 'Columns') columns.value.push(draft({ name: '', dataType: mssql.value ? 'nvarchar(255)' : 'TEXT', nullable: true, default: null,
     autoIncrement: false, primaryKey: false, comment: '', editable: true }))
   else if (section.value === 'Indexes') indexes.value.push(draft({ name: '', columns: [], unique: false, editable: true }))
   else foreignKeys.value.push(draft({ name: '', columns: [], targetSchema: null, targetTable: '', targetColumns: [],
@@ -165,7 +166,7 @@ onMounted(() => {
             <td><input :value="r.value.default ?? ''" class="kd-input mono" aria-label="Default expression" placeholder="No default"
               :disabled="r.deleted || !r.value.editable" @input="r.value.default = input($event) || null"></td>
             <td class="bs-key"><span v-for="k in keys[r.value.name] ?? []" :key="k" class="kd-tag" :class="k.toLowerCase()">{{ k }}</span></td>
-            <td><input v-model="r.value.autoIncrement" type="checkbox" aria-label="Auto increment" :disabled="r.deleted || !r.value.editable || conn?.kind === 'sqlite'"></td>
+            <td><input v-model="r.value.autoIncrement" type="checkbox" aria-label="Auto increment" :disabled="r.deleted || !r.value.editable || conn?.kind === 'sqlite' || (mssql && !!r.before)" :title="mssql && r.before ? 'SQL Server sets auto increment only when a column is added' : undefined"></td>
             <td><input v-model="r.value.comment" class="kd-input" aria-label="Column comment" :disabled="r.deleted || !r.value.editable || conn?.kind === 'sqlite'"></td>
             <td><button v-if="r.value.editable && !r.value.primaryKey" class="kd-btn sm quiet" type="button" @click="toggleRemoved(columns,r)">{{ r.deleted ? 'Restore' : 'Remove' }}</button><span v-else>Protected</span></td>
           </tr>

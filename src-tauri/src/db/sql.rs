@@ -140,7 +140,8 @@ pub enum Param {
     Bytes(Vec<u8>),
 }
 
-/// Literal untuk tampilan saja (preview, Copy SQL). Tidak pernah dijalankan.
+/// Literal untuk tampilan (preview, Copy SQL) dan rencana SQL Server yang hanya
+/// disusun. Tidak pernah dijalankan.
 pub fn render_literal(d: Dialect, p: &Param) -> String {
     match p {
         Param::Null => "NULL".into(),

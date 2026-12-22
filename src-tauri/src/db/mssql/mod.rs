@@ -3,10 +3,13 @@
 //! agar Stop cukup menutup koneksinya.
 
 mod connect;
+mod plan;
 mod values;
 pub mod run;
 #[cfg(test)]
 mod live_tests;
+#[cfg(test)]
+mod structure_live_tests;
 #[cfg(test)]
 mod tls_live_tests;
 
