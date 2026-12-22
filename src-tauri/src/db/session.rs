@@ -62,8 +62,8 @@ fn ms(t: Instant) -> u64 {
     t.elapsed().as_millis() as u64
 }
 
-async fn timed<T>(step: &str, fut: impl std::future::Future<Output = DbResult<T>>) -> DbResult<T> {
-    match tokio::time::timeout(STEP_TIMEOUT, fut).await {
+async fn timed<T>(limit: Duration, step: &str, fut: impl std::future::Future<Output = DbResult<T>>) -> DbResult<T> {
+    match tokio::time::timeout(limit, fut).await {
         Ok(r) => r.map_err(|mut e| {
             if e.step.is_none() {
                 e.step = Some(step.to_string());
@@ -100,6 +100,8 @@ pub async fn open(target: Target, steps: &mut Vec<TestStep>) -> DbResult<Session
 
 pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut Vec<TestStep>, trust: Option<SshHost>) -> DbResult<Session> {
     let c = &target.conn;
+    let limit = advanced::timeout(c);
+    let init = std::sync::Arc::new(advanced::init_statements(c)?);
     let mut host = c.host.trim().to_string();
     if host.is_empty() {
         host = "127.0.0.1".into();
@@ -110,7 +112,7 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
     let mut tunnel = None;
     if let Some(t) = c.tunnel.as_ref().filter(|_| c.kind != DbKind::Sqlite) {
         let t0 = Instant::now();
-        let r = timed("tunnel", super::tunnel::open(t, target.tunnel_secret.clone(), &host, port, trust)).await;
+        let r = timed(limit, "tunnel", super::tunnel::open(t, target.tunnel_secret.clone(), &host, port, trust)).await;
         let r = r.map_err(|mut e| {
             if e.kind == DbErrorKind::Timeout {
                 e.kind = DbErrorKind::Tunnel;
@@ -139,7 +141,7 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
         let addresses = if let Ok(ip) = host.parse::<std::net::IpAddr>() {
             vec![std::net::SocketAddr::new(ip, port)]
         } else {
-            let lookup = timed("dns", async {
+            let lookup = timed(limit, "dns", async {
                 let failed = || DbError::new(DbErrorKind::Network, "Could not resolve the database host. Check the host name, DNS and VPN.");
                 let addresses: Vec<_> = tokio::net::lookup_host((host.as_str(), port)).await
                     .map_err(|_| failed())?.collect();
@@ -153,7 +155,7 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
                 e
             })?
         };
-        timed("connect", async {
+        timed(limit, "connect", async {
             tokio::net::TcpStream::connect(addresses.as_slice()).await.map(|_| ()).map_err(|e| {
                 let mut err = from_detail(e.to_string());
                 if err.kind == DbErrorKind::Other {
@@ -170,7 +172,7 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
     // Auth: handshake driver
     let t0 = Instant::now();
     let pw = target.password.clone().unwrap_or_default();
-    let pool = timed("auth", async {
+    let pool = timed(limit, "auth", async {
         Ok::<Pool, DbError>(match c.kind {
             DbKind::Mysql | DbKind::Mariadb => {
                 let mut o = MySqlConnectOptions::new()
@@ -178,6 +180,7 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
                     .port(port)
                     .username(&c.user)
                     .password(&pw)
+                    .charset(advanced::charset(c)?)
                     .ssl_mode(match c.tls {
                         TlsMode::Off => MySqlSslMode::Disabled,
                         TlsMode::Prefer => MySqlSslMode::Preferred,
@@ -188,10 +191,12 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
                 if !c.database.trim().is_empty() {
                     o = o.database(c.database.trim());
                 }
+                advanced::probe!(o, init);
                 let p = MySqlPoolOptions::new()
+                    .after_connect(advanced::on_connect!(init))
                     .max_connections(4)
                     .min_connections(0)
-                    .acquire_timeout(STEP_TIMEOUT)
+                    .acquire_timeout(limit)
                     .connect_with(o)
                     .await
                     .map_err(|e| from_sqlx(&e))?;
@@ -213,10 +218,12 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
                         TlsMode::Prefer => PgSslMode::Prefer,
                         TlsMode::Require => PgSslMode::Require,
                     });
+                advanced::probe!(o, init);
                 let p = PgPoolOptions::new()
+                    .after_connect(advanced::on_connect!(init))
                     .max_connections(4)
                     .min_connections(0)
-                    .acquire_timeout(STEP_TIMEOUT)
+                    .acquire_timeout(limit)
                     .connect_with(o)
                     .await
                     .map_err(|e| from_sqlx(&e))?;
@@ -224,9 +231,11 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
             }
             DbKind::Sqlite => {
                 let o = SqliteConnectOptions::new().filename(&c.database).create_if_missing(false).foreign_keys(true);
+                advanced::probe!(o, init);
                 let p = SqlitePoolOptions::new()
+                    .after_connect(advanced::on_connect!(init))
                     .max_connections(if c.database == ":memory:" { 1 } else { 2 })
-                    .acquire_timeout(STEP_TIMEOUT)
+                    .acquire_timeout(limit)
                     .connect_with(o)
                     .await
                     .map_err(|e| from_sqlx(&e))?;
@@ -236,7 +245,7 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
                 if c.tls == TlsMode::Require {
                     return Err(DbError::new(DbErrorKind::Tls, "Kova does not support TLS for SQL Server yet. Set TLS to Off or Prefer, or connect through an SSH tunnel."));
                 }
-                Pool::Ms(Box::new(super::mssql::MsPool::open(super::mssql::config(&host, port, &c.user, &pw, &c.database)).await?))
+                Pool::Ms(Box::new(super::mssql::MsPool::open(super::mssql::config(&host, port, &c.user, &pw, &c.database), init.to_vec()).await?))
             }
             DbKind::Redis => {
                 use redis::IntoConnectionInfo;
@@ -262,11 +271,12 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
             }
             DbKind::Mongodb => {
                 use mongodb::options::{ClientOptions, Credential, ServerAddress, Tls, TlsOptions};
+                let mongo_limit = if c.advanced.as_ref().is_some_and(|a| a.timeout_secs.is_some()) { limit } else { Duration::from_secs(10) };
                 let mut o = ClientOptions::builder()
                     .hosts(vec![ServerAddress::Tcp { host: host.clone(), port: Some(port) }])
                     .app_name("Kova".to_string())
-                    .server_selection_timeout(Duration::from_secs(10))
-                    .connect_timeout(Duration::from_secs(10))
+                    .server_selection_timeout(mongo_limit)
+                    .connect_timeout(mongo_limit)
                     .direct_connection(true)
                     .build();
                 if c.tls != TlsMode::Off {
@@ -285,8 +295,8 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
                 }
                 if let Some(uri) = mongo_uri {
                     o = ClientOptions::parse(uri).await.map_err(|_| DbError::new(DbErrorKind::Unsupported, "Check the MongoDB URI and DNS settings for this environment."))?;
-                    o.server_selection_timeout = Some(Duration::from_secs(10));
-                    o.connect_timeout = Some(Duration::from_secs(10));
+                    o.server_selection_timeout = Some(mongo_limit);
+                    o.connect_timeout = Some(mongo_limit);
                 }
                 let client = mongodb::Client::with_options(o).map_err(|error| {
                     if mongo_uri.is_some() { DbError::new(DbErrorKind::Network, "Could not initialize the project's MongoDB connection.") }
@@ -312,7 +322,7 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
 
     // Query: versi server
     let t0 = Instant::now();
-    let ver = timed("query", async {
+    let ver = timed(limit, "query", async {
         let raw = match &pool {
             Pool::My(p) => sqlx::query_scalar::<_, String>("SELECT CAST(VERSION() AS CHAR)").fetch_one(p).await.map_err(|e| from_sqlx(&e))?,
             Pool::Pg(p) => sqlx::query_scalar::<_, String>("SHOW server_version").fetch_one(p).await.map_err(|e| from_sqlx(&e))?,
@@ -339,6 +349,8 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
     let version = ver.map_err(|e| e.at_step("query"))?;
     Ok(Session { conn: target.conn, pool, version, tunnel })
 }
+
+pub(in crate::db) mod advanced;
 
 mod values;
 pub use values::to_cell;

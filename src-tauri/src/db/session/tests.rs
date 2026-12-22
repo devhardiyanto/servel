@@ -10,7 +10,7 @@ async fn redis_tls_memulai_handshake_sebelum_autentikasi() {
         project_id: None,
         id: None, name: "analytics".into(), kind: DbKind::Redis, host: "localhost".into(),
         port: Some(listener.local_addr().unwrap().port()), user: String::new(), database: "0".into(),
-        production: true, color: None, group: None, tunnel: None, tls: TlsMode::Require,
+        production: true, color: None, group: None, tunnel: None, tls: TlsMode::Require, advanced: None,
     };
     let conn = crate::db::store::from_input(&input, "test".into(), Source::Saved, None);
     let mut steps = Vec::new();
@@ -39,7 +39,7 @@ async fn postgres_omits_optional_float_parameter_on_the_wire() {
         project_id: None,
         id: None, name: "analytics".into(), kind: DbKind::Postgres, host: "localhost".into(),
         port: Some(listener.local_addr().unwrap().port()), user: "reader".into(), database: "analytics".into(),
-        production: true, color: None, group: None, tunnel: None, tls: TlsMode::Off,
+        production: true, color: None, group: None, tunnel: None, tls: TlsMode::Off, advanced: None,
     };
     let conn = crate::db::store::from_input(&input, "test".into(), Source::Saved, None);
     let mut steps = Vec::new();

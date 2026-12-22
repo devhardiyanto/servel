@@ -91,17 +91,7 @@ fn entry(
         from,
         to,
     );
-    let detail = |status, name: &str, kind| {
-        format!(
-            "{kind} {name}: {}",
-            match status {
-                Difference::Added => "add",
-                Difference::Removed => "drop",
-                Difference::Changed => "change",
-                Difference::Same => "same",
-            }
-        )
-    };
+    let mut keys = Vec::new();
     let mut details = Vec::new();
     let mut creates = Vec::new();
     let mut changes = Vec::new();
@@ -144,40 +134,8 @@ fn entry(
         }
         (Some(src), Some(dst)) => match (&src.schema, &dst.schema) {
             (Some(a), Some(b)) => {
-                for edit in edits(&a.indexes, &b.indexes, |i| &i.name) {
-                    let name = edit
-                        .original
-                        .as_deref()
-                        .or_else(|| edit.value.as_ref().map(|i| i.name.as_str()))
-                        .unwrap_or("");
-                    let status = if edit.original.is_none() {
-                        Difference::Added
-                    } else if edit.value.is_none() {
-                        Difference::Removed
-                    } else {
-                        Difference::Changed
-                    };
-                    details.push(detail(status, name, "Index"));
-                }
-                for edit in edits(
-                    &adapt_keys(&a.foreign_keys, from, to, &object),
-                    &b.foreign_keys,
-                    |f| &f.name,
-                ) {
-                    let name = edit
-                        .original
-                        .as_deref()
-                        .or_else(|| edit.value.as_ref().map(|f| f.name.as_str()))
-                        .unwrap_or("");
-                    let status = if edit.original.is_none() {
-                        Difference::Added
-                    } else if edit.value.is_none() {
-                        Difference::Removed
-                    } else {
-                        Difference::Changed
-                    };
-                    details.push(detail(status, name, "Foreign key"));
-                }
+                keys = keys::differences(a, b, &adapt_keys(&a.foreign_keys, from, to, &object));
+                details.extend(keys.iter().map(keys::detail));
                 if fields.iter().all(|c| c.status == Difference::Same) && details.is_empty() {
                     (Difference::Same, Ok(()))
                 } else {
@@ -233,6 +191,7 @@ fn entry(
             status,
             columns: fields,
             details,
+            keys,
             blocked: result.err().map(|e| e.message),
         },
         creates,

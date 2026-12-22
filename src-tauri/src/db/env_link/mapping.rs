@@ -101,6 +101,7 @@ pub(super) fn assemble_with(kind: DbKind, keys: &EnvKeys, values: &Values, root:
         id: None, name: String::new(), kind, host: String::new(), port: None, user: String::new(),
         database: String::new(), production: false, color: None, group: None, tunnel: None,
         tls: if matches!(kind, DbKind::Mysql | DbKind::Mariadb | DbKind::Postgres) { TlsMode::Prefer } else { TlsMode::Off },
+        advanced: None,
     };
     if keys.url.as_deref().is_some_and(secret_name) || keys.url.is_some() && keys.url == keys.password {
         return Err(invalid("A password key cannot be used as a connection URL."));

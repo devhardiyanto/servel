@@ -204,7 +204,7 @@ pub async fn export(s: &Session, table: &TableRef, o: &ExportOptions) -> DbResul
     let cols = table_columns(s, table).await?;
     let classes: Vec<ValueClass> = cols.iter().map(|c| c.class).collect();
     let io = |e: std::io::Error| other("The export file could not be written.", e);
-    let mut ex = FileExporter::create(&o.path, o.format, d, d.table(table), &table.name, cols.iter().map(|c| c.name.clone()).collect()).map_err(io)?;
+    let mut ex = FileExporter::create(&o.path, o.format, d, d.table(table), &table.name, cols.iter().map(|c| c.name.clone()).collect(), &o.csv).map_err(io)?;
     let keep = picked(&o.rows);
     let (mut offset, page, all) = if o.scope == "all" {
         (0, EXPORT_PAGE, true)

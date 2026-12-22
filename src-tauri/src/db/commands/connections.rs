@@ -165,7 +165,7 @@ pub(super) async fn test_target(t: Target, uri: Option<&str>, tunnel_only: Optio
         let ssh = t.conn.tunnel.as_ref().ok_or_else(|| DbError::new(DbErrorKind::Tunnel, "Enable the SSH tunnel first."))?;
         let start = Instant::now();
         let port = t.conn.port.or(store::default_port(t.conn.kind)).unwrap_or_default();
-        let result = tokio::time::timeout(session::STEP_TIMEOUT, crate::db::tunnel::open(ssh, t.tunnel_secret, &t.conn.host, port, trust))
+        let result = tokio::time::timeout(session::advanced::timeout(&t.conn), crate::db::tunnel::open(ssh, t.tunnel_secret, &t.conn.host, port, trust))
             .await.map_err(|_| DbError::new(DbErrorKind::Tunnel, "The SSH server did not answer in time.").at_step("tunnel"))?;
         steps.push(TestStep { step: "tunnel".into(), ok: result.is_ok(), ms: start.elapsed().as_millis() as u64 });
         return Ok(TestResult { ok: result.is_ok(), server_version: None, steps, error: result.err() });

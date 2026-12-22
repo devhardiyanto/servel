@@ -92,6 +92,7 @@ pub fn from_input(input: &ConnectionInput, id: String, source: Source, prev: Opt
         group: input.group.clone().filter(|g| !g.trim().is_empty()),
         tunnel: input.tunnel.clone(),
         tls: input.tls,
+        advanced: input.advanced.clone().filter(|a| *a != Advanced::default()),
         source: prev.map(|p| p.source).unwrap_or(source),
         link: None,
         project_id: input.project_id.clone().filter(|p| !p.trim().is_empty()),
@@ -117,6 +118,7 @@ pub fn to_input(c: &Connection) -> ConnectionInput {
         group: c.group.clone(),
         tunnel: c.tunnel.clone(),
         tls: c.tls,
+        advanced: c.advanced.clone(),
     }
 }
 
@@ -198,6 +200,7 @@ pub fn from_env(vars: &BTreeMap<String, String>, project_dir: &Path) -> Option<(
                 group: None,
                 tunnel: None,
                 tls: TlsMode::Off,
+                advanced: None,
             },
             String::new(),
         ));
@@ -219,6 +222,7 @@ pub fn from_env(vars: &BTreeMap<String, String>, project_dir: &Path) -> Option<(
             group: None,
             tunnel: None,
             tls: TlsMode::Prefer,
+            advanced: None,
         },
         vars.get("DB_PASSWORD").cloned().unwrap_or_default(),
     ))
@@ -301,6 +305,7 @@ mod tests {
             group: Some(" ".into()),
             tunnel: None,
             tls: TlsMode::Prefer,
+            advanced: None,
         };
         let mut c = from_input(&input, new_id(), Source::Saved, None);
         c.has_password = true;

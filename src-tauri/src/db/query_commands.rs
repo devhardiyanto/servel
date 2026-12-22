@@ -120,9 +120,9 @@ pub async fn db_query_page(state: State<'_, DbState>, key: String, page: usize) 
 }
 
 #[tauri::command]
-pub async fn db_query_export(state: State<'_, DbState>, key: String, path: String, format: ExportFormat, table: String, rows: Option<Vec<u64>>) -> DbResult<()> {
+pub async fn db_query_export(state: State<'_, DbState>, key: String, path: String, format: ExportFormat, table: String, rows: Option<Vec<u64>>, csv: Option<CsvOptions>) -> DbResult<()> {
     let result = query_result(&state, &key)?;
-    blocking(move || result.export(std::path::Path::new(&path), format, &table, &rows)).await
+    blocking(move || result.export(std::path::Path::new(&path), format, &table, &rows, &csv.unwrap_or_default())).await
 }
 
 #[tauri::command]

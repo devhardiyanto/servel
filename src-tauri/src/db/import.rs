@@ -71,6 +71,7 @@ fn blank_input(name: String, kind: DbKind) -> ConnectionInput {
         group: None,
         tunnel: None,
         tls: TlsMode::Prefer,
+        advanced: None,
     }
 }
 

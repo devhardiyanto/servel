@@ -132,6 +132,7 @@ pub async fn db_env_save(app: AppHandle, state: State<'_, DbState>, input: Conne
     }
     migrate(&app, false)?;
     let mut conn = form(&app, &input, link)?.target.conn;
+    crate::db::session::advanced::check(&conn)?;
     let previous = super::saved(&app)?.into_iter().find(|c| c.id == conn.id);
     conn = blocking(move || {
         save_secrets(&mut conn, previous.as_ref(), secrets.unwrap_or_default())?;

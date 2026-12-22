@@ -5,14 +5,14 @@ use std::path::Path;
 
 impl StoredResult {
     /// `rows`: indeks baris hasil yang diekspor (baris terpilih); `None` = semua.
-    pub fn export(&self, path: &Path, format: ExportFormat, table: &str, rows: &Option<Vec<u64>>) -> DbResult<()> {
+    pub fn export(&self, path: &Path, format: ExportFormat, table: &str, rows: &Option<Vec<u64>>, csv: &CsvOptions) -> DbResult<()> {
         let Some(file) = &self.file else {
             return Err(DbError::new(DbErrorKind::Unsupported, "This statement has no result to export."));
         };
         let mut file = file.lock().map_err(io)?;
         file.data.seek(SeekFrom::Start(0)).map_err(io)?;
         let columns = self.result.columns.iter().map(|c| c.name.clone()).collect();
-        let mut export = FileExporter::create(&path.to_string_lossy(), format, self.dialect, self.dialect.quote(table), table, columns).map_err(io)?;
+        let mut export = FileExporter::create(&path.to_string_lossy(), format, self.dialect, self.dialect.quote(table), table, columns, csv).map_err(io)?;
         let keep = picked(rows);
         for (i, line) in BufReader::new(file.data.get_mut()).lines().enumerate() {
             let line = line.map_err(io)?;

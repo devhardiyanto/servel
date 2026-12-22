@@ -34,7 +34,13 @@ pub struct MongoFind {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct MongoPage { pub documents: Vec<String>, pub has_more: bool }
+pub struct MongoPage {
+    pub documents: Vec<String>,
+    pub has_more: bool,
+    /// Jumlah dokumen yang cocok; `None` bila terlalu mahal dihitung.
+    pub total: Option<u64>,
+    pub ms: u64,
+}
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

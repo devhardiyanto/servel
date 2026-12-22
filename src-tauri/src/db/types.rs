@@ -45,6 +45,18 @@ pub struct Tunnel {
     pub has_secret: bool,
 }
 
+/// Opsi lanjutan (KD-C3 Advanced). Kosong = bawaan Kova.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Advanced {
+    /// Batas waktu tiap langkah sambungan, 1 sampai 300 detik.
+    pub timeout_secs: Option<u32>,
+    /// MySQL/MariaDB: `utf8mb4` (bawaan) atau `utf8`.
+    pub charset: Option<String>,
+    /// Statement SET/PRAGMA yang dijalankan di setiap koneksi baru.
+    pub init_sql: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Connection {
@@ -61,6 +73,8 @@ pub struct Connection {
     pub group: Option<String>,
     pub tunnel: Option<Tunnel>,
     pub tls: TlsMode,
+    #[serde(default)]
+    pub advanced: Option<Advanced>,
     pub source: Source,
     #[serde(default)]
     pub link: Option<EnvLink>,
@@ -86,6 +100,8 @@ pub struct ConnectionInput {
     pub group: Option<String>,
     pub tunnel: Option<Tunnel>,
     pub tls: TlsMode,
+    #[serde(default)]
+    pub advanced: Option<Advanced>,
     /// Koneksi manual yang ditautkan ke project (tanpa env). Koneksi dari env
     /// memakai `link.project_id`.
     #[serde(default)]

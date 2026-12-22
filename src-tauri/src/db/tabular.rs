@@ -222,6 +222,7 @@ pub fn prepare(
         if mapped.is_empty() {
             fail = Some("Map at least one destination column.".into());
         }
+        let mut at = None;
         let mut values = Vec::new();
         if fail.is_none() {
             for &(i, col) in &mapped {
@@ -232,6 +233,7 @@ pub fn prepare(
                 ) {
                     Ok(value) => values.push((col, value)),
                     Err(e) => {
+                        at = Some(i);
                         fail = Some(format!("{}: {e}", col.name));
                         break;
                     }
@@ -242,6 +244,7 @@ pub fn prepare(
             let issue = ImportIssue {
                 row: row.row,
                 message,
+                column: at,
             };
             if issues.len() < 100 {
                 issues.push(issue.clone());
