@@ -97,4 +97,4 @@ Keterangan: ✅ selesai · 🟡 sebagian, ada selisih terbuka · ⬜ belum.
 2. "Referenced by" di S1, On start dan Remote connections start read-only di X3.
 3. D6 dan Q4 dengan server sungguhan.
 
-Rincian audit per patch: [v3.39.9](v3.39.9-kova-database-open-table.md), [v3.39.10](v3.39.10-kova-database-artboard.md), [v3.39.11](v3.39.11-kova-database-mssql.md), [v3.39.12](v3.39.12-kova-database-connections.md), [v3.39.13](v3.39.13-kova-database-data-query.md), [v3.39.15](v3.39.15-kova-database-tools.md), [v3.39.16](v3.39.16-kova-database-mssql-tls.md).
+Rincian audit per patch: [v3.39.9](v3.39.9-kova-database-open-table.md), [v3.39.10](v3.39.10-kova-database-artboard.md), [v3.39.11](v3.39.11-kova-database-mssql.md), [v3.39.12](v3.39.12-kova-database-connections.md), [v3.39.13](v3.39.13-kova-database-data-query.md), [v3.39.15](v3.39.15-kova-database-tools.md), [v3.39.16](v3.39.16-kova-database-mssql-tls.md), [v3.39.17](v3.39.17-kova-database-mssql-structure.md).
