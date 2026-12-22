@@ -75,7 +75,7 @@ Bila desain berbeda dengan file tugas, ikuti file tugas.
 
 ### Simulasi Sites · Kova Database
 
-Jalankan `node docs/design/build-review.mjs --sites` dari akar repo. Buka `docs/design/dist/sites/index.html`, pilih artboard, lalu klik **Simulasi**. Mode ini memakai [sumber Sites](artboards/review/sites/), katalog dan pencarian bersama, serta 241 artboard asli. Build tanpa opsi tetap menghasilkan galeri sebelumnya. Sinkronisasi ini manual, dari commit Sites `aa5b92e`.
+Jalankan `node docs/design/build-review.mjs --sites` dari akar repo. Buka `docs/design/dist/sites/index.html`, pilih artboard, lalu klik **Simulasi**. Mode ini memakai [sumber Sites](artboards/review/sites/), katalog dan pencarian bersama, serta 241 artboard asli. Build tanpa opsi tetap menghasilkan galeri sebelumnya. Sinkronisasi ini manual, dari commit Sites `3ff608a`.
 
 - KD-C1–C4, C6–C9 dan N-F9 memuat alur koneksi manual, ENV dan ringkasan project.
 - KD-O1–O3 memuat pohon objek, inspector dan pencarian.
@@ -84,3 +84,7 @@ Jalankan `node docs/design/build-review.mjs --sites` dari akar repo. Buka `docs/
 - KD-Q1, S1, R1 dan R2 masih berupa simulasi dasar.
 
 Gunakan data fiktif. Tidak ada koneksi server. Memuat ulang halaman menghapus perubahan data. Preferensi lebar kolom dan kepadatan disimpan bila browser mengizinkan penyimpanan lokal.
+
+### Tahap 6–7 · Query, ekspor, Redis dan MongoDB
+
+Lihat [brief implementasi dan pengujian](../tasks/kova-database-sites-handoff.md). Q1–Q3 menyertakan riwayat, snippet dan Explain ilustratif. D4 menambahkan pilihan kolom, format dan delimiter. S3–S4 menyimulasikan perbandingan dan penambahan data staging. R1–R2 menggunakan penyimpanan dalam memori.

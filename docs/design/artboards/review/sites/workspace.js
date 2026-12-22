@@ -1,10 +1,14 @@
-const workScreens=['O1','O2','O3','D1','D2','D3','D4','Q1','S1','R1','R2'].map(x=>'KD-'+x)
+const workScreens=['O1','O2','O3','D1','D2','D3','D4','Q1','Q2','Q3','S1','S3','S4','R1','R2'].map(x=>'KD-'+x)
 for(const key of workScreens){
  hints[key]='Data contoh · Klik tabel atau kolom. Filter, jalankan SELECT contoh, lalu periksa cakupan ekspor.'
  limits[key]='Simulasi lokal tanpa server. SELECT terbatas pada contoh yang tersedia. File CSV hanya berisi data sintetis.'
 }
 for(const key of ['KD-D1','KD-D2','KD-D3']) hints[key]='Filter builder atau Raw SQL untuk WHERE sederhana. Pilih sel lalu Stage change. Commit hanya mengubah data simulasi.'
 for(const key of ['KD-O1','KD-O2','KD-O3']) hints[key]='Pilih tabel, klik kanan untuk aksi, atau cari nama kolom. Buka Relationships untuk menelusuri relasi contoh.'
+for(const k of ['Q1','Q2','Q3','S3','S4','D4','R1','R2']){
+ hints['KD-'+k]='Simulasi lokal · Gunakan data contoh. Perubahan hilang saat halaman dimuat ulang.'
+ limits['KD-'+k]='Data sintetis. Tidak ada server, SQL bebas, atau pengukuran performa nyata.'
+}
 let sessionProfile,tableName='orders',statusFilter='',hiddenFields=[],desc=false,activeRow=0
 function enterProfile(profile,env=false){
  switchSamples(profile)
@@ -59,24 +63,12 @@ function workspace(el,id){
  for(const t of Object.keys(samples))button(side,'▦  '+t+'   ·   '+samples[t].length,()=>select(t),!kv&&t===tableName?'sel':'')
  button(side,'Search database',()=>jump('D6'))
  put(q('footer'),'small','Local preview   /   No server requests   /   '+target)
- if(kv){
-  put(nav,'b',docMode?'activity.events':'db0   /   Keys')
-  const search=put(nav,'input');search.placeholder=docMode?'Filter documents':'Filter keys'
-  const list=put(main,'div'),details=put(main,'pre')
-  function refresh(){
-   list.replaceChildren();details.textContent='No matches'
-   const entries=samples.orders.slice(0,8).map(r=>docMode?{_id:'evt_'+r.id,event:r.status,order:r}:{key:'order:'+r.id,type:'hash',ttl:r.amount+' s',value:r})
-   for(const x of entries.filter(x=>JSON.stringify(x).toLowerCase().includes(search.value.toLowerCase()))){
-    const b=button(list,x.key||x._id,()=>{details.textContent=JSON.stringify(x,null,2)})
-    if(list.childElementCount===1)b.click()
-   }
-  }
-  search.oninput=refresh;refresh();return
- }
+ const locked=!!(p.production||p.prod||p.readOnly||p.settings?.readOnly)
+ if(kv)return storeDemo({main,nav,put,button,docMode,locked})
  const rows=samples[tableName],fields=Object.keys(rows[0]),visible=fields.filter(f=>!hiddenFields.includes(f))
  const data=filteredRows(rows,tableName)
  if(desc)data.reverse()
- for(const [k,t] of [['O1','Overview'],['D1','Data'],['D2','Changes'],['D3','Columns'],['S1','Structure'],['Q1','SQL'],['D4','Export']])button(nav,t,()=>jump(k),mode===k?'sel':'')
+ for(const [k,t] of [['O1','Overview'],['D1','Data'],['D2','Changes'],['D3','Columns'],['S1','Structure'],['Q1','SQL'],['D4','Export'],['S3','Compare'],['S4','Transfer']])button(nav,t,()=>jump(k),mode===k?'sel':'')
  put(main,'h3',tableName+'   /   '+rows.length+' rows')
  function grid(parent,items,cols,inspect=false){
   const table=put(parent,'table'),header=put(table,'tr')
@@ -97,27 +89,6 @@ function workspace(el,id){
   grid(main,schema,Object.keys(schema[0]))
   put(main,'pre','CREATE TABLE '+tableName+' (\n  '+schema.map(s=>Object.values(s).join(' ')).join(',\n  ')+'\n);');return
  }
- if(mode==='Q1'){
-  const editor=put(main,'textarea');editor.rows=5;editor.value='SELECT * FROM '+tableName+' LIMIT 5;'
-  const bar=put(main,'nav'),result=put(main,'div')
-  button(bar,'Run sample',()=>{
-   result.replaceChildren()
-   const m=/^select\s+\*\s+from\s+(orders|customers)(?:\s+limit\s+(\d+))?;?$/i.exec(editor.value.trim())
-   if(!m)return put(result,'p','Demo supports SELECT * FROM orders or customers with optional LIMIT. No changes applied.')
-   const src=samples[m[1].toLowerCase()]
-   grid(result,src.slice(0,Number(m[2]??src.length)),Object.keys(src[0]))
-  },'pri');return
- }
- if(mode==='D4'){
-  if(stateFor(tableName).pending.size)put(main,"p","CSV includes committed values only. Review pending edits in Changes.")
-  const scope=put(main,'select')
-  for(const s of ['Visible columns','All columns'])put(scope,'option',s)
-  const preview=put(main,'pre')
-  function csv(){const cols=scope.selectedIndex?fields:visible;return [cols,...data.map(r=>cols.map(c=>r[c]))].map(r=>r.map(csvCell).join(',')).join('\r\n')}
-  scope.onchange=()=>preview.textContent=csv();scope.onchange()
-  button(main,'Download CSV · '+data.length+' rows',()=>{
-   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv()],{type:'text/csv'}));a.download=tableName+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
-  },'pri');return
- }
+ if(['Q1','Q2','Q3','D4','S3','S4'].includes(mode))return dataTools({mode,main,put,button,grid,fields,visible,data,jump,locked})
  smartGrid({main,mode,rows,data,fields,visible,put,button,jump,locked:!!(p.production||p.prod||p.readOnly||p.settings?.readOnly)})
 }
