@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kova · Artboard Review</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="atlas.css">
+</head>
+<body>
+<aside id="library">
+  <div class="brand">
+    <svg width="26" height="28" viewBox="0 0 26 28" fill="none" stroke-linecap="round" stroke-width="3.6" aria-hidden="true">
+      <path d="M4 4V24M5 16L21 4" stroke="currentColor"/><path d="M13 11L22 24" stroke="#7bcbed"/>
+    </svg>
+    Kova <small>Artboard Review</small><button id="close" aria-label="Tutup daftar">×</button>
+  </div>
+  <div class="tools">
+    <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>
+    <input type="search" id="search" aria-label="Cari artboard" placeholder="Cari ID, layar, atau file…"><kbd>/</kbd></div>
+    <select id="scope" aria-label="Filter galeri"></select>
+    <div class="count"><span id="total" aria-live="polite"></span><button id="reset">Reset</button></div>
+  </div>
+  <nav id="list" aria-label="Daftar artboard"></nav>
+  <div class="version"><i></i>main · v3.39.13<a id="revision" target="_blank" rel="noopener">7721965 ↗</a></div>
+</aside>
+<main>
+  <header>
+    <button id="menu" aria-label="Buka daftar">☰</button>
+    <span id="id"></span><h1 id="title"></h1>
+    <div id="modes"><button id="original">Artboard</button><button id="demo">Simulasi</button></div>
+    <button id="copy" title="Salin tautan artboard" aria-label="Salin tautan"><svg viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path d="M10 14l4-4m-6 1-3 3a4.2 4.2 0 0 0 6 6l3-3M10 7l3-3a4.2 4.2 0 0 1 6 6l-3 3"/></svg></button>
+    <button id="info" aria-expanded="false" aria-controls="details">Detail</button>
+  </header>
+  <div id="context"><span id="trail"></span><span id="status"></span><span id="partial"></span><a id="source" target="_blank" rel="noopener">GitHub ↗</a></div>
+  <section id="details" hidden></section>
+  <div id="tip" hidden></div>
+  <section id="stage" tabindex="0" aria-label="Kanvas artboard"><div id="sheet"></div></section>
+  <footer><div class="group"><button id="prev" aria-label="Sebelumnya">‹</button><span id="pos"></span><button id="next" aria-label="Berikutnya">›</button></div>
+    <span id="size"></span>
+    <div class="group"><button id="minus" aria-label="Perkecil">−</button><button id="zoom" title="Sesuaikan lebar"></button><button id="plus" aria-label="Perbesar">+</button></div>
+  </footer>
+</main>
+<div id="notice" hidden role="status"></div>
+<script src="catalog.js"></script><script src="core.js"></script><script src="audit.js"></script><script src="guide.js"></script>
+<script src="screens.js"></script><script src="profile.js"></script><script src="connections.js"></script><script src="explorer.js"></script><script src="smart-grid.js"></script><script src="workspace.js"></script><script src="viewer.js"></script><script src="search.js"></script><script src="demo.js"></script>
+</body>
+</html>

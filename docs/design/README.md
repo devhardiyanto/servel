@@ -72,3 +72,15 @@ File HTML dan CSS di `artboards/` menjadi sumber kedua mode. Saat menambah layar
 | `K-UX01`–`K-UX16` | Kova UX recovery (v3.39.3 sampai v3.39.5) |
 
 Bila desain berbeda dengan file tugas, ikuti file tugas.
+
+### Simulasi Sites · Kova Database
+
+Jalankan `node docs/design/build-review.mjs --sites` dari akar repo. Buka `docs/design/dist/sites/index.html`, pilih artboard, lalu klik **Simulasi**. Mode ini memakai [sumber Sites](artboards/review/sites/), katalog dan pencarian bersama, serta 241 artboard asli. Build tanpa opsi tetap menghasilkan galeri sebelumnya. Sinkronisasi ini manual, dari commit Sites `aa5b92e`.
+
+- KD-C1–C4, C6–C9 dan N-F9 memuat alur koneksi manual, ENV dan ringkasan project.
+- KD-O1–O3 memuat pohon objek, inspector dan pencarian.
+- [KD-D1](https://kova-artboards-d727278.happy-shark-9732.chatgpt.site/#KD-D1/demo) memuat filter AND/OR dan perbandingan WHERE sederhana. Pilih sel selain ID, ubah nilai, lalu klik Stage change.
+- KD-D2 menampilkan pratinjau UPDATE. Commit to demo mengubah sampel dalam memori. Rollback membatalkan perubahan tertunda. KD-D3 mengatur kolom dan kepadatan. KD-D4 memakai hasil filter yang sudah di-commit.
+- KD-Q1, S1, R1 dan R2 masih berupa simulasi dasar.
+
+Gunakan data fiktif. Tidak ada koneksi server. Memuat ulang halaman menghapus perubahan data. Preferensi lebar kolom dan kepadatan disimpan bila browser mengizinkan penyimpanan lokal.
