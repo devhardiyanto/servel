@@ -58,6 +58,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KD · Angka, export, Open in grid, struktur | 6 | 0 | 0 | v3.39.13 |
 | KD · Koneksi project | 3 | 0 | 0 | v3.39.14 |
 | KD · Advanced, opsi CSV, alat schema, MongoDB | 10 | 0 | 0 | v3.39.15 |
+| KD · TLS dan Windows auth SQL Server | 6 | 0 | 0 | v3.39.16 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -859,7 +860,7 @@ Server uji: `docker run -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=<password> -p 1433
 
 | ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
 |---|---|---|---|---|---|---|
-| TC-KD-MS1 | New connection › SQL Server, host 127.0.0.1, port 1433, user sa, database acme_shop, SSL Off. Test connection, lalu Save and connect. | Langkah connect, auth, query hijau; versi `SQL Server 2022`. Pohon terbuka sampai acme_shop › dbo › Tables. SSL Require ditolak dengan pesan TLS. | ⬜ | ⬜ | | mock: live_tests |
+| TC-KD-MS1 | New connection › SQL Server, host 127.0.0.1, port 1433, user sa, database acme_shop, SSL Off. Test connection, lalu Save and connect. | Langkah connect, auth, query hijau; versi `SQL Server 2022`. Pohon terbuka sampai acme_shop › dbo › Tables. SSL diuji di TC-KD-MT1 sampai MT3. | ⬜ | ⬜ | | mock: live_tests |
 | TC-KD-MS2 | Buka invoices: sort amount, filter number starts with INV-00, Ctrl F `INV-012`, halaman berikutnya. | 250 rows; filter 99 rows; Search 10 rows; Next menampilkan id 51 dan seterusnya. | ⬜ | ⬜ | | |
 | TC-KD-MS3 | Edit status satu baris, tambah satu baris, Save changes; lalu hapus baris baru. | SQL preview memakai `[dbo].[invoices]`; tersimpan dalam satu transaksi; galat menyebut pesan server. | ⬜ | ⬜ | | |
 | TC-KD-MS4 | New query: `SELECT TOP 3 * FROM dbo.invoices`, lalu `UPDATE dbo.invoices SET status = 'void' WHERE id = 1` dengan Preview changes. Format. | Hasil tiga baris dengan tanggal terbaca; preview menampilkan 1 baris; Format memakai gaya T-SQL. | ⬜ | ⬜ | | |
@@ -945,3 +946,16 @@ Catat di *Catatan putaran*: distro, desktop environment, `docker version`, `dock
 | TC-KD-SB8 | Import CSV dengan dua baris salah. Coba Stop import, lalu Skip those rows, Download error rows, dan Import. | Sel salah ditandai. Stop menonaktifkan Import. Hanya baris benar yang masuk. | ⬜ | ⬜ | | v3.39.15 |
 | TC-KD-SB9 | MongoDB: Filter, Sort, halaman berikutnya, Edit dengan JSON rusak, lalu buka Indexes. | Kaki menampilkan `find` setara, jumlah, dan waktu. Baris rusak ditandai dan Save mati. | ⬜ | ⬜ | | v3.39.15 |
 | TC-KD-SB10 | Sambungkan user MySQL tanpa password. Jalankan SELECT dengan salah ketik di baris ketiga, klik Go to line. Buka Settings. | Koneksi berhasil. Editor memilih baris yang salah. Settings memuat enam driver built in. | ⬜ | ⬜ | | v3.39.15 |
+
+## KD · TLS dan Windows auth SQL Server (v3.39.16)
+
+Server uji: lihat bagian SQL Server di atas. MT4 dan MT5 butuh Windows dan SQL Server yang menerima akun Windows.
+
+| ID | Langkah | Hasil yang diharapkan | Windows | Linux | Catatan | Versi |
+|---|---|---|---|---|---|---|
+| TC-KD-MT1 | SQL Server bawaan (Docker, sertifikat buatan sendiri). Edit koneksi, buka SSL, pilih Require, Test connection. Lalu hidupkan Trust server certificate dan ulangi. | Tes pertama gagal di langkah auth dengan pesan sertifikat yang menyebut Trust server certificate. Tes kedua berhasil. | ⬜ | ⬜ | | v3.39.16 |
+| TC-KD-MT2 | Pilih Prefer, Save and connect. Jalankan `SELECT encrypt_option FROM sys.dm_exec_connections WHERE session_id = @@SPID`. Ulangi dengan Off. | Prefer memberi `TRUE`, Off memberi `FALSE`. | ⬜ | ⬜ | | v3.39.16 |
+| TC-KD-MT3 | SQL Server dengan sertifikat dari CA yang dipercaya komputer ini. SSL Require, Trust server certificate mati. Ulangi lewat tunnel SSH. | Keduanya tersambung. Sertifikat diperiksa terhadap nama host SQL Server, bukan 127.0.0.1. | ⬜ | ⬜ | | v3.39.16 |
+| TC-KD-MT4 | Windows: koneksi baru SQL Server, Sign in with Windows account, User kosong, Save and connect. Jalankan `SELECT SUSER_SNAME()`. | Hasilnya akun Windows yang sedang login. | ⬜ | ⬜ | | v3.39.16 |
+| TC-KD-MT5 | Windows: Windows account dengan User `DOMAIN\nama` dan password. Ulangi dengan password salah. | Pertama tersambung sebagai akun itu. Kedua ditolak dengan pesan user name atau password. | ⬜ | ⬜ | | v3.39.16 |
+| TC-KD-MT6 | Setelah memasang versi ini: Check for updates, sambungkan Redis dan MongoDB dengan SSL. Di macOS atau Linux buka form SQL Server. | Tidak ada yang berhenti mendadak. Pilihan Windows account mati dengan keterangan. | ⬜ | ⬜ | | v3.39.16 |
