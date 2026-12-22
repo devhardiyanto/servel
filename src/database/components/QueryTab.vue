@@ -11,9 +11,9 @@ import { queryEditorExtensions, queryLanguage } from '../queryEditor'
 import DataGrid, { type CellPos } from './DataGrid.vue'
 import ExportModal from './ExportModal.vue'
 import { pageRowIndices } from '../exportText'
-import LockChip from './LockChip.vue'
 import QueryError from './QueryError.vue'
 import QueryPlanTree from './QueryPlanTree.vue'
+import QueryTarget from './QueryTarget.vue'
 import QueryWritePreview from './QueryWritePreview.vue'
 import { shortcutKey } from '../databaseShortcuts'
 import { indexCandidate } from '../queryIndex'
@@ -328,17 +328,7 @@ onBeforeUnmount(() => {
       <button type="button" class="kd-btn sm" :disabled="busy || !ready || !text" @click="manualPreview">Preview changes</button>
       <label v-if="connection && kind !== 'sqlite' && !tab.embedded" class="dq-check"><input v-model="analyze" type="checkbox" :disabled="busy"> Analyze</label>
       <span class="kd-sp"></span>
-      <div class="dq-target">
-        <select v-model="tab.connId" class="kd-input" aria-label="Connection" :title="connection?.name" :disabled="busy || tab.embedded">
-          <option :value="null">Choose a connection</option>
-          <option v-for="c in targets" :key="c.id" :value="c.id">{{ c.name }}</option>
-        </select>
-        <select v-model="tab.queryDatabase" class="kd-input" aria-label="Database" :title="database" :disabled="busy || !databases.length || tab.embedded">
-          <option v-if="!databases.length" value="">Default database</option>
-          <option v-for="name in databases" :key="name">{{ name }}</option>
-        </select>
-        <LockChip v-if="connection?.production" :conn-id="connection.id" compact />
-      </div>
+      <QueryTarget :tab="tab" :connection="connection" :targets="targets" :databases="databases" :database="database" :busy="busy" />
     </div>
     <div v-if="targetError || error" class="dq-notice" role="alert">{{ targetError || error }}</div>
     <div v-if="tab.queryPartial" class="dq-summary">Read-only excerpt of a large SQL file. Use Run SQL file to execute the full file.</div>
