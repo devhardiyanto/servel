@@ -7,7 +7,7 @@ async fn session(kind: DbKind, port: &str, init: &str) -> DbResult<Session> {
     let input = ConnectionInput {
         project_id: None, id: None, name: "acme-shop".into(), kind, host: "127.0.0.1".into(), port: Some(port), user: "dev".into(),
         database: "acme_shop".into(), production: false, color: None, group: None, tunnel: None, tls: TlsMode::Off,
-        advanced: Some(Advanced { timeout_secs: Some(20), charset: None, init_sql: Some(init.into()) }),
+        advanced: Some(Advanced { timeout_secs: Some(20), charset: None, init_sql: Some(init.into()), ..Default::default() }),
     };
     let conn = crate::db::store::from_input(&input, "live".into(), Source::Saved, None);
     open(Target { conn, password: None, tunnel_secret: None }, &mut vec![]).await

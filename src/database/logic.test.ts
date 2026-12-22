@@ -338,6 +338,10 @@ describe('connection options and CSV options (v3.39.15)', () => {
     expect(cleanAdvanced(a, 'postgres')).toEqual({ timeoutSecs: 60, charset: null, initSql: 'SET a = 1;' })
     expect(cleanAdvanced({ timeoutSecs: null, charset: 'utf8', initSql: 'x' }, 'redis')).toBeNull()
     expect(cleanAdvanced({ timeoutSecs: null, charset: '', initSql: ' ' }, 'mysql')).toBeNull()
+    const ms = { timeoutSecs: null, charset: null, initSql: null, trustCertificate: true, windowsAuth: true }
+    expect(cleanAdvanced(ms, 'mssql')).toEqual(ms)
+    expect(cleanAdvanced(ms, 'mysql')).toBeNull()
+    expect(cleanAdvanced({ ...ms, trustCertificate: false, windowsAuth: false }, 'mssql')).toBeNull()
     expect(validateAdvanced({ timeoutSecs: 301, charset: null, initSql: null })).toContain('1 to 300')
     expect(validateAdvanced(null)).toBeNull()
   })

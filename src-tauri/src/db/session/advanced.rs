@@ -158,7 +158,7 @@ mod tests {
     fn timeout_and_charset_have_defaults_and_limits() {
         let c = conn(DbKind::Mysql, Advanced::default());
         assert_eq!((timeout(&c), charset(&c).unwrap()), (STEP_TIMEOUT, "utf8mb4"));
-        let c = conn(DbKind::Mysql, Advanced { timeout_secs: Some(60), charset: Some("utf8".into()), init_sql: None });
+        let c = conn(DbKind::Mysql, Advanced { timeout_secs: Some(60), charset: Some("utf8".into()), ..Default::default() });
         assert_eq!((timeout(&c).as_secs(), charset(&c).unwrap()), (60, "utf8"));
         assert!(check(&conn(DbKind::Mysql, Advanced { timeout_secs: Some(0), ..Default::default() })).is_err());
         assert!(check(&conn(DbKind::Mysql, Advanced { charset: Some("latin1".into()), ..Default::default() })).is_err());

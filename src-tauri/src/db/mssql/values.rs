@@ -5,11 +5,11 @@ use crate::db::sql::Param;
 use crate::db::types::*;
 use tiberius::{ColumnData, FromSql, Query};
 
-/// Galat tiberius ke DbError. Login gagal (18456) dan enkripsi wajib dibedakan.
+/// Galat tiberius ke DbError. Login gagal (18456, 18452) dibedakan.
 pub fn error(e: tiberius::error::Error) -> DbError {
     let detail = e.to_string();
     let kind = match &e {
-        tiberius::error::Error::Server(t) if t.code() == 18456 => DbErrorKind::Auth,
+        tiberius::error::Error::Server(t) if matches!(t.code(), 18456 | 18452) => DbErrorKind::Auth,
         tiberius::error::Error::Server(t) if t.code() == 4060 => DbErrorKind::NotFound,
         tiberius::error::Error::Server(_) => DbErrorKind::Sql,
         tiberius::error::Error::Io { .. } => DbErrorKind::Network,
@@ -18,7 +18,6 @@ pub fn error(e: tiberius::error::Error) -> DbError {
     };
     let msg = match (&e, kind) {
         (tiberius::error::Error::Server(t), DbErrorKind::Sql) => t.message().to_string(),
-        (_, DbErrorKind::Tls) => "This SQL Server requires an encrypted connection. Kova does not support TLS for SQL Server yet; use an SSH tunnel or allow unencrypted connections.".into(),
         _ => message(kind).to_string(),
     };
     DbError::new(kind, msg).with_detail(detail)

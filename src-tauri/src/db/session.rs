@@ -104,6 +104,7 @@ pub async fn open(target: Target, steps: &mut Vec<TestStep>) -> DbResult<Session
 }
 
 pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut Vec<TestStep>, trust: Option<SshHost>) -> DbResult<Session> {
+    crate::tls_provider::install();
     let c = &target.conn;
     let limit = advanced::timeout(c);
     let init = std::sync::Arc::new(advanced::init_statements(c)?);
@@ -250,10 +251,8 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
                 Pool::Lite(p)
             }
             DbKind::Mssql => {
-                if c.tls == TlsMode::Require {
-                    return Err(DbError::new(DbErrorKind::Tls, "Kova does not support TLS for SQL Server yet. Set TLS to Off or Prefer, or connect through an SSH tunnel."));
-                }
-                Pool::Ms(Box::new(super::mssql::MsPool::open(super::mssql::config(&host, port, &c.user, &pw, &c.database), init.to_vec()).await?))
+                let server = super::mssql::Server::new(c, &pw, &host, port)?;
+                Pool::Ms(Box::new(super::mssql::MsPool::open(server, init.to_vec()).await?))
             }
             DbKind::Redis => {
                 use redis::IntoConnectionInfo;

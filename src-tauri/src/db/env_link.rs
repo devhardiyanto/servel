@@ -219,7 +219,7 @@ pub fn resolve(project: &Project, mut conn: Connection) -> DbResult<Resolved> {
     // Redis Auto mengikuti sumber. Jangan teruskan Prefer SQL sebagai TLS tanpa verifikasi.
     conn.tls = match conn.kind {
         DbKind::Redis | DbKind::Mongodb if conn.tls == TlsMode::Require => TlsMode::Require,
-        DbKind::Mysql | DbKind::Mariadb | DbKind::Postgres if input.tls != TlsMode::Require => conn.tls,
+        DbKind::Mysql | DbKind::Mariadb | DbKind::Postgres | DbKind::Mssql if input.tls != TlsMode::Require => conn.tls,
         _ => input.tls,
     };
     conn.has_password = link.overrides.password || !password.is_empty();

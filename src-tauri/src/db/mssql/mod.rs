@@ -1,49 +1,34 @@
 //! SQL Server lewat tiberius. Satu koneksi bersama untuk katalog dan grid
 //! (dipakai bergiliran); query editor dan pencarian membuka koneksi sendiri
-//! agar Stop cukup menutup koneksinya. Tanpa TLS di versi ini.
+//! agar Stop cukup menutup koneksinya.
 
+mod connect;
 mod values;
 pub mod run;
 #[cfg(test)]
 mod live_tests;
+#[cfg(test)]
+mod tls_live_tests;
 
 use crate::db::sql::{Param, Stmt};
 use crate::db::types::*;
 use futures_util::TryStreamExt;
-use tiberius::{AuthMethod, Client, Config, EncryptionLevel, Query};
+use tiberius::{Client, Query};
 use tokio::net::TcpStream;
-use tokio_util::compat::{Compat, TokioAsyncWriteCompatExt};
+use tokio_util::compat::Compat;
 
+pub use connect::Server;
 pub use values::{error, version_label};
-use values::{bind, io};
+use values::bind;
 pub(crate) use values::value;
 
 pub type MsClient = Client<Compat<TcpStream>>;
 pub type MsRow = Vec<Option<Param>>;
 
 pub struct MsPool {
-    config: Config,
+    server: Server,
     init: Vec<String>,
     client: tokio::sync::Mutex<MsClient>,
-}
-
-pub fn config(host: &str, port: u16, user: &str, password: &str, database: &str) -> Config {
-    let mut c = Config::new();
-    c.host(host);
-    c.port(port);
-    c.authentication(AuthMethod::sql_server(user, password));
-    if !database.trim().is_empty() {
-        c.database(database.trim());
-    }
-    c.application_name("Kova");
-    c.encryption(EncryptionLevel::NotSupported);
-    c
-}
-
-pub async fn connect(config: &Config) -> DbResult<MsClient> {
-    let tcp = TcpStream::connect(config.get_addr()).await.map_err(io)?;
-    tcp.set_nodelay(true).map_err(io)?;
-    Client::connect(config.clone(), tcp.compat_write()).await.map_err(error)
 }
 
 fn rows_of(rows: Vec<tiberius::Row>) -> Vec<MsRow> {
@@ -52,15 +37,15 @@ fn rows_of(rows: Vec<tiberius::Row>) -> Vec<MsRow> {
 
 impl MsPool {
     /// `init`: statement SET yang dijalankan di setiap koneksi (KD-C3 Advanced).
-    pub async fn open(config: Config, init: Vec<String>) -> DbResult<Self> {
-        let mut client = connect(&config).await?;
+    pub async fn open(mut server: Server, init: Vec<String>) -> DbResult<Self> {
+        let mut client = server.negotiate().await?;
         run_init(&mut client, &init).await?;
-        Ok(Self { config, init, client: tokio::sync::Mutex::new(client) })
+        Ok(Self { server, init, client: tokio::sync::Mutex::new(client) })
     }
 
     /// Koneksi terpisah untuk query yang bisa dihentikan.
     pub async fn dedicated(&self, database: &str) -> DbResult<MsClient> {
-        let mut client = connect(&self.config).await?;
+        let mut client = self.server.connect().await?;
         run_init(&mut client, &self.init).await?;
         if !database.is_empty() {
             let sql = format!("USE {}", crate::db::sql::Dialect::Mssql.quote(database));
