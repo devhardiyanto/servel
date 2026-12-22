@@ -15,7 +15,7 @@ import ExportModal from './ExportModal.vue'
 import { pageRowIndices } from '../exportText'
 import ErrorState from './ErrorState.vue'
 import Icon from './Icon.vue'
-import Modal from './Modal.vue'
+import RowFilterDialog from './RowFilterDialog.vue'
 import { type ApplyResult, type CellValue, type Filter } from '../api'
 import { editText } from '../cells'
 import {
@@ -366,21 +366,7 @@ function onEsc(e: KeyboardEvent): void {
       :selected="pageRowIndices(selected, buffer.inserts.length)"
       @close="exporting = false"
     />
-    <Modal v-if="chosenFilter" :title="`Filter ${chosenFilter.column}`" @close="chosenFilter = null">
-      <form class="kd-dbody" @submit.prevent="applyFilter">
-        <label class="kd-f">Operator
-          <select v-model="chosenFilter.op" class="kd-input">
-            <option value="eq">Equals</option><option value="ne">Does not equal</option>
-            <option value="lt">Less than</option><option value="le">Less than or equal</option>
-            <option value="gt">Greater than</option><option value="ge">Greater than or equal</option>
-            <option value="contains">Contains</option><option value="notContains">Does not contain</option>
-            <option value="null">Is NULL</option><option value="notNull">Is not NULL</option>
-          </select>
-        </label>
-        <label v-if="chosenFilter.op !== 'null' && chosenFilter.op !== 'notNull'" class="kd-f">Filter value <input v-model="chosenFilter.value" class="kd-input" data-autofocus aria-label="Filter value" /></label>
-        <button type="submit" class="kd-btn sm pri">Apply filter</button>
-      </form>
-    </Modal>
+    <RowFilterDialog v-if="chosenFilter" v-model="chosenFilter" @apply="applyFilter" @close="chosenFilter = null" />
     <ContextMenu v-if="menu" :items="menu.items" :x="menu.x" :y="menu.y" :label="menu.label" :title="menu.label.startsWith('Filter ') ? menu.label : undefined" @close="closeMenu" />
   </div>
 </template>
