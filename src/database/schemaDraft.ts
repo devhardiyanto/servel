@@ -1,4 +1,4 @@
-import type { SchemaEdit } from './api'
+import type { SchemaChanges, SchemaEdit } from './api'
 
 export interface Draft<T> { key: number; before: T | null; value: T; deleted: boolean }
 let nextId = 0
@@ -26,4 +26,13 @@ export function toggleRemoved<T>(rows: Draft<T>[], row: Draft<T>): void {
 
 export function columnNames(value: string): string[] {
   return value.split(',').map((s) => s.trim()).filter(Boolean)
+}
+
+/** Isian baru yang belum lengkap, supaya belum diminta DDL-nya ke backend. */
+export function incomplete(changes: SchemaChanges): string {
+  const values = <T,>(list: SchemaEdit<T>[]) => list.flatMap((edit) => (edit.value ? [edit.value] : []))
+  if (values(changes.columns).some((c) => !c.name.trim() || !c.dataType.trim())) return 'Give every new column a name and a type to see the DDL.'
+  if (values(changes.indexes).some((i) => !i.name.trim() || !i.columns.length)) return 'Give the index a name and at least one column to see the DDL.'
+  if (values(changes.foreignKeys).some((f) => !f.name.trim() || !f.columns.length || !f.targetTable.trim() || !f.targetColumns.length)) return 'Fill in the foreign key name, columns and target to see the DDL.'
+  return ''
 }

@@ -47,6 +47,22 @@ pub(super) fn foreign_keys(t: &TableRef) -> String {
          WHERE f.parent_object_id = OBJECT_ID(?) ORDER BY f.name, k.constraint_column_id")
 }
 
+pub(super) fn info(t: &TableRef) -> String {
+    let s = db(t);
+    let name = t.database.replace('\'', "''");
+    format!("SELECT NULL, CONVERT(sysname, DATABASEPROPERTYEX(N'{name}', 'Collation')), CAST((SELECT SUM(p.rows) FROM {s}.partitions p WHERE p.object_id = OBJECT_ID(?) AND p.index_id IN (0, 1)) AS bigint)")
+}
+
+pub(super) fn references(t: &TableRef) -> String {
+    let s = db(t);
+    format!(
+        "SELECT f.name, CASE WHEN o.schema_id = r.schema_id THEN o.name ELSE sc.name + '.' + o.name END, a.name, REPLACE(f.delete_referential_action_desc, '_', ' ') \
+         FROM {s}.foreign_keys f JOIN {s}.tables o ON o.object_id = f.parent_object_id JOIN {s}.schemas sc ON sc.schema_id = o.schema_id \
+         JOIN {s}.tables r ON r.object_id = f.referenced_object_id JOIN {s}.foreign_key_columns k ON k.constraint_object_id = f.object_id \
+         JOIN {s}.columns a ON a.object_id = k.parent_object_id AND a.column_id = k.parent_column_id \
+         WHERE f.referenced_object_id = OBJECT_ID(?) ORDER BY 2, f.name, k.constraint_column_id")
+}
+
 pub async fn defaults(s: &Session, t: &TableRef) -> DbResult<Defaults> {
     let sys = db(t);
     let sql = format!("SELECT c.name, d.name, d.definition FROM {sys}.default_constraints d JOIN {sys}.columns c ON c.object_id = d.parent_object_id AND c.column_id = d.parent_column_id WHERE d.parent_object_id = OBJECT_ID(?)");

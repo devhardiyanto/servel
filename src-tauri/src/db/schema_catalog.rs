@@ -1,6 +1,8 @@
 use super::{catalog, session::Session, sql::{Dialect, Param}, types::*};
 
+mod info;
 pub mod mssql;
+pub use info::info;
 
 async fn metadata(s: &Session, t: &TableRef, mysql: &str, pg: &str, sqlite: &str, ms: fn(&TableRef) -> String) -> DbResult<Vec<Vec<Option<String>>>> {
     let d = s.dialect()?;
@@ -61,13 +63,16 @@ async fn indexes(s: &Session, t: &TableRef) -> DbResult<Vec<SchemaIndex>> {
     Ok(groups)
 }
 
+fn pg_action(code: &str) -> &'static str {
+    match code { "a" => "NO ACTION", "r" => "RESTRICT", "c" => "CASCADE", "n" => "SET NULL", "d" => "SET DEFAULT", _ => "" }
+}
+
 async fn foreign_keys(s: &Session, t: &TableRef) -> DbResult<Vec<SchemaForeignKey>> {
     let d = s.dialect()?;
     let rows = metadata(s, t,
         "SELECT k.CONSTRAINT_NAME,k.COLUMN_NAME,k.REFERENCED_TABLE_SCHEMA,k.REFERENCED_TABLE_NAME,k.REFERENCED_COLUMN_NAME,r.UPDATE_RULE,r.DELETE_RULE,'1' FROM information_schema.KEY_COLUMN_USAGE k JOIN information_schema.REFERENTIAL_CONSTRAINTS r ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME AND r.TABLE_NAME=k.TABLE_NAME WHERE k.TABLE_SCHEMA=? AND k.TABLE_NAME=? AND k.REFERENCED_TABLE_NAME IS NOT NULL ORDER BY k.CONSTRAINT_NAME,k.ORDINAL_POSITION",
         "SELECT fk.conname::text,a.attname::text,tn.nspname::text,tc.relname::text,ta.attname::text,fk.confupdtype::text,fk.confdeltype::text,CASE WHEN fk.condeferrable OR fk.confmatchtype<>'s' OR NOT fk.convalidated THEN '0' ELSE '1' END FROM pg_constraint fk JOIN pg_class c ON c.oid=fk.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace JOIN pg_class tc ON tc.oid=fk.confrelid JOIN pg_namespace tn ON tn.oid=tc.relnamespace CROSS JOIN LATERAL unnest(fk.conkey,fk.confkey) WITH ORDINALITY k(src,dst,ord) JOIN pg_attribute a ON a.attrelid=c.oid AND a.attnum=k.src JOIN pg_attribute ta ON ta.attrelid=tc.oid AND ta.attnum=k.dst WHERE fk.contype='f' AND n.nspname=? AND c.relname=? ORDER BY fk.conname,k.ord",
         "SELECT 'fk_'||id,\"from\",NULL,\"table\",\"to\",on_update,on_delete,'0' FROM pragma_foreign_key_list(?) ORDER BY id,seq", mssql::foreign_keys).await?;
-    let pg_action = |s: &str| match s { "a" => "NO ACTION", "r" => "RESTRICT", "c" => "CASCADE", "n" => "SET NULL", "d" => "SET DEFAULT", _ => "" };
     let mut groups: Vec<SchemaForeignKey> = vec![];
     for r in rows {
         if groups.last().is_none_or(|g| g.name != value(&r,0)) {

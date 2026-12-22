@@ -44,6 +44,25 @@ pub struct TableSchema {
     pub foreign_keys: Vec<SchemaForeignKey>,
 }
 
+/// Foreign key tabel lain yang menunjuk ke tabel ini.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TableReference {
+    pub table: String,
+    pub columns: Vec<String>,
+    pub on_delete: String,
+}
+
+/// Keterangan di header editor struktur (KD-S1). `rows` perkiraan server.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TableInfo {
+    pub engine: Option<String>,
+    pub collation: Option<String>,
+    pub rows: Option<i64>,
+    pub referenced_by: Vec<TableReference>,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SchemaEdit<T> {

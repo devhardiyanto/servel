@@ -79,6 +79,10 @@ pub struct PlanNode {
     pub operation: String,
     pub relation: Option<String>,
     pub schema: Option<String>,
+    /// Syarat, kunci urut, atau index yang dipakai langkah ini.
+    pub detail: Option<String>,
+    /// Baris yang dibaca sebelum disaring, bila server melaporkannya.
+    pub read_rows: Option<f64>,
     pub actual_rows: Option<f64>,
     pub estimated_rows: Option<f64>,
     pub cost: Option<f64>,

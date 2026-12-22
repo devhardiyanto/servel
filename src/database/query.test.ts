@@ -40,7 +40,7 @@ describe('SQL editor', () => {
   })
 
   it('suggests an identifier-quoted index only for a matching single table predicate', () => {
-    const node: PlanNode = { operation: 'Seq Scan', relation: 'customers', schema: 'public', actualRows: null,
+    const node: PlanNode = { operation: 'Seq Scan', relation: 'customers', schema: 'public', detail: null, readRows: null, actualRows: null,
       estimatedRows: 50, cost: 18, time: null, timeShare: null, fullScan: true, largeSort: false, children: [] }
     expect(indexSuggestion(node, "SELECT * FROM public.customers c WHERE c.email = 'dev@example.test'", 'postgres'))
       .toBe('CREATE INDEX "idx_customers_email" ON "public"."customers" ("email");')

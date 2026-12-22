@@ -62,3 +62,33 @@ async fn postgres_menjalankan_perintah_awal() {
     let error = session(DbKind::Postgres, "KOVA_TEST_POSTGRES_PORT", "SET no_such_setting = 1").await.err().unwrap();
     assert!(error.message.starts_with("A startup command from Advanced failed."), "{}", error.message);
 }
+
+async fn table_info(s: &Session, schema: Option<&str>) -> TableInfo {
+    let q = |sql: &'static str| s.execute_raw(sql);
+    q("DROP TABLE IF EXISTS kova_item").await.unwrap();
+    q("DROP TABLE IF EXISTS kova_order").await.unwrap();
+    q("CREATE TABLE kova_order (id INT PRIMARY KEY)").await.unwrap();
+    q("CREATE TABLE kova_item (id INT PRIMARY KEY, order_id INT, CONSTRAINT kova_fk FOREIGN KEY (order_id) REFERENCES kova_order (id) ON DELETE CASCADE)").await.unwrap();
+    let t = TableRef { database: "acme_shop".into(), schema: schema.map(Into::into), name: "kova_order".into(), kind: "table".into() };
+    let info = crate::db::schema_catalog::info(s, &t).await.unwrap();
+    assert_eq!(info.referenced_by, [TableReference { table: "kova_item".into(), columns: vec!["order_id".into()], on_delete: "CASCADE".into() }]);
+    q("DROP TABLE kova_item").await.unwrap();
+    q("DROP TABLE kova_order").await.unwrap();
+    info
+}
+
+#[tokio::test]
+#[ignore = "butuh MySQL atau MariaDB sementara pada KOVA_TEST_MYSQL_PORT"]
+async fn mysql_menyebut_engine_dan_tabel_yang_menunjuk() {
+    let s = session(DbKind::Mysql, "KOVA_TEST_MYSQL_PORT", "SET SESSION wait_timeout = 77").await.unwrap();
+    let info = table_info(&s, None).await;
+    assert_eq!(info.engine.as_deref(), Some("InnoDB"));
+    assert!(info.collation.is_some() && info.rows == Some(0));
+}
+
+#[tokio::test]
+#[ignore = "butuh PostgreSQL sementara pada KOVA_TEST_POSTGRES_PORT"]
+async fn postgres_menyebut_tabel_yang_menunjuk() {
+    let s = session(DbKind::Postgres, "KOVA_TEST_POSTGRES_PORT", "SET statement_timeout = '7s'").await.unwrap();
+    assert_eq!(table_info(&s, Some("public")).await.engine, None);
+}

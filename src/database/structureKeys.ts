@@ -1,5 +1,5 @@
 // Kolom Key dan kartu index/foreign key di editor struktur (KD-S1).
-import type { DbKind, SchemaColumn, SchemaForeignKey, SchemaIndex } from './api'
+import type { DbKind, TableInfo, SchemaColumn, SchemaForeignKey, SchemaIndex } from './api'
 
 export type KeyTag = 'PK' | 'UNI' | 'FK'
 export type IndexKind = 'primary' | 'unique' | 'index'
@@ -35,4 +35,10 @@ export function foreignKeyActions(kind?: DbKind): string[] {
 export function foreignKeyTarget(f: SchemaForeignKey): string {
   const table = f.targetSchema ? `${f.targetSchema}.${f.targetTable}` : f.targetTable
   return `${f.columns.join(', ')} → ${table}.${f.targetColumns.join(', ')}`
+}
+
+/** `InnoDB · utf8mb4_0900_ai_ci · ~1,284 rows`; bagian yang tidak diketahui dilewati. */
+export function tableSummary(info: TableInfo): string {
+  const rows = info.rows === null ? null : `~${info.rows.toLocaleString('en-US')} ${info.rows === 1 ? 'row' : 'rows'}`
+  return [info.engine, info.collation, rows].filter(Boolean).join(' · ')
 }

@@ -234,7 +234,7 @@ export function openTable(connId: string, table: TableRef, focusColumn?: string,
 }
 
 export function openStructure(connId: string, table: TableRef, suggestedIndex?: Tab['suggestedIndex']): void {
-  openTab({ id: `structure:${tableTabId(connId,table)}`, kind: 'structure', title: `${table.name} · Structure`, connId, table, suggestedIndex })
+  openTab({ id: `structure:${tableTabId(connId,table)}`, kind: 'structure', title: `${table.name} · structure`, connId, table, suggestedIndex })
 }
 
 let toolNumber = 0

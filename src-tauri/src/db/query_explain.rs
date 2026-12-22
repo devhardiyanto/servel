@@ -11,6 +11,14 @@ fn value(node: &Value, key: &str) -> Option<f64> {
 
 fn text(node: &Value, key: &str) -> Option<String> { node.get(key)?.as_str().map(str::to_owned) }
 
+fn pg_detail(node: &Value) -> Option<String> {
+    ["Index Cond", "Hash Cond", "Merge Cond", "Recheck Cond", "Join Filter", "Filter"].iter().find_map(|k| text(node, k))
+        .or_else(|| ["Sort Key", "Group Key"].iter().find_map(|k| {
+            Some(node.get(k)?.as_array()?.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", "))
+        }))
+        .or_else(|| text(node, "Index Name"))
+}
+
 fn pg(node: &Value) -> PlanNode {
     let operation = text(node, "Node Type").unwrap_or_else(|| "Plan".into());
     let loops = value(node, "Actual Loops").unwrap_or(1.0);
@@ -19,7 +27,8 @@ fn pg(node: &Value) -> PlanNode {
         large_sort: operation.contains("Sort") &&
             (value(node, "Actual Rows").or_else(|| value(node, "Plan Rows")).unwrap_or(0.0) >= 1_000.0 ||
                 node.get("Sort Space Type").and_then(Value::as_str) == Some("Disk")),
-        operation, relation: text(node, "Relation Name"), schema: text(node, "Schema"),
+        operation, relation: text(node, "Relation Name"), schema: text(node, "Schema"), detail: pg_detail(node),
+        read_rows: value(node, "Rows Removed by Filter").map(|n| n + value(node, "Actual Rows").unwrap_or(0.0)),
         actual_rows: value(node, "Actual Rows"), estimated_rows: value(node, "Plan Rows"),
         cost: value(node, "Total Cost"), time: value(node, "Actual Total Time").map(|time| time * loops),
         children: node.get("Plans").and_then(Value::as_array).map(|children| children.iter().map(pg).collect()).unwrap_or_default(),
@@ -41,6 +50,7 @@ fn mysql(node: &Value, label: &str) -> Vec<PlanNode> {
         operation: if is_sort { "Filesort".into() } else if let Some(access) = &access {
             if access == "ALL" { "Table scan".into() } else { format!("Table access ({access})") }
         } else { "Query block".into() },
+        detail: text(node, "attached_condition").or_else(|| text(node, "key")),
         relation, schema: None, actual_rows: value(node, "r_rows"), estimated_rows: estimated,
         time: value(node, "r_total_time_ms").or_else(|| value(node, "r_table_time_ms")),
         cost, full_scan: access.as_deref() == Some("ALL"), large_sort: is_sort, children,
@@ -67,13 +77,19 @@ fn mysql_tree(raw: &str) -> Vec<PlanNode> {
         let lower = operation.to_ascii_lowercase();
         let full_scan = lower.starts_with("table scan on ");
         let relation = full_scan.then(|| operation.split_whitespace().nth(3).unwrap_or("").trim_matches('`').to_owned());
+        let (operation, detail) = match operation.split_once(": ") {
+            Some((name, detail)) => (name.to_owned(), Some(detail.to_owned())),
+            None => (operation, None),
+        };
+        // Satu-satunya cara MySQL mengurutkan di luar index.
+        let detail = if operation == "Sort" { detail.map(|d| format!("{d} · filesort")) } else { detail };
         let cost = COST.captures(rest);
         let actual = ACTUAL.captures(rest);
         let estimated_rows = cost.as_ref().and_then(|c| metric(c.get(2)?.as_str()));
         let actual_rows = actual.as_ref().and_then(|c| metric(&c[2]));
         let time = actual.as_ref().and_then(|c| Some(metric(&c[1])? * metric(&c[3])?));
         Some((padding.len(), PlanNode {
-            operation, relation, actual_rows, estimated_rows, time,
+            operation, detail, relation, actual_rows, estimated_rows, time,
             cost: cost.as_ref().and_then(|c| metric(&c[1])), full_scan,
             large_sort: lower.starts_with("sort") && actual_rows.or(estimated_rows).unwrap_or(0.0) >= 1_000.0,
             ..Default::default()
@@ -144,11 +160,13 @@ mod tests {
 
     #[test]
     fn pg_json_has_tree_and_exclusive_share() {
-        let rows = text_row(r#"[{"Plan":{"Node Type":"Sort","Plan Rows":2000,"Actual Total Time":4,"Actual Rows":2000,"Plans":[{"Node Type":"Seq Scan","Relation Name":"customers","Total Cost":18,"Actual Total Time":2}]},"Execution Time":5}]"#);
+        let rows = text_row(r#"[{"Plan":{"Node Type":"Sort","Plan Rows":2000,"Actual Total Time":4,"Actual Rows":2000,"Plans":[{"Node Type":"Seq Scan","Relation Name":"customers","Filter":"(active)","Actual Rows":7,"Rows Removed by Filter":3,"Total Cost":18,"Actual Total Time":2}]},"Execution Time":5}]"#);
         let plan = parse(Dialect::Postgres, &rows, 5, true).unwrap();
         assert!(plan.nodes[0].large_sort);
         assert_eq!(plan.nodes[0].time_share, Some(40.0));
-        assert!(plan.nodes[0].children[0].full_scan);
+        let scan = &plan.nodes[0].children[0];
+        assert!(scan.full_scan);
+        assert_eq!((scan.detail.as_deref(), scan.read_rows), (Some("(active)"), Some(10.0)));
     }
 
     #[test]
@@ -160,6 +178,7 @@ mod tests {
         assert!(plan.nodes[0].children[0].children[0].full_scan);
         let tree = text_row("-> Filter: (customers.id > 0)  (cost=4 rows=2) (actual time=0.1..0.5 rows=2 loops=1)\n    -> Table scan on customers  (cost=3 rows=5) (actual time=0.1..0.2 rows=5 loops=1)");
         let plan = parse(Dialect::Mysql, &tree, 2, true).unwrap();
+        assert_eq!((plan.nodes[0].operation.as_str(), plan.nodes[0].detail.as_deref()), ("Filter", Some("(customers.id > 0)")));
         assert!(plan.nodes[0].children[0].full_scan);
         assert_eq!(plan.nodes[0].children[0].estimated_rows, Some(5.0));
     }

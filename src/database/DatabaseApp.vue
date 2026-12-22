@@ -5,6 +5,7 @@
 import './db.css'
 import './nosql.css'
 import './tools.css'
+import './structure.css'
 import { computed, onBeforeUnmount, onMounted, ref, KeepAlive } from 'vue'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import MenuBar from '@/editor/MenuBar.vue'
@@ -208,7 +209,7 @@ function tabKey(e: KeyboardEvent, i: number): void {
 
 const TAB_ICONS: Record<string, string> = {
   table: 'table', search: 'search', findData: 'search', object: 'schema', diagram: 'schema', schemaDiff: 'diff', dataCompare: 'diff',
-  transfer: 'swap', tabularImport: 'import', databaseDump: 'export', settings: 'settings', query: 'code', structure: 'column',
+  transfer: 'swap', tabularImport: 'import', databaseDump: 'export', settings: 'settings', query: 'code', structure: 'key',
 }
 function tabIcon(kind: string): string {
   return TAB_ICONS[kind] ?? 'db'

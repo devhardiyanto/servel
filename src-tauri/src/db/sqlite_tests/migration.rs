@@ -23,6 +23,8 @@ async fn sqlite_structure_and_diagram_round_trip() {
     let invoices=diagram.iter().find(|t| t.table.name=="invoices").unwrap();
     assert_eq!(invoices.foreign_keys[0].target_table,"users");
     assert_eq!(invoices.foreign_keys[0].target_columns,["id"]);
+    let info = schema_catalog::info(&s, &table).await.unwrap();
+    assert_eq!(info.referenced_by, [TableReference { table: "invoices".into(), columns: vec!["customer".into()], on_delete: "NO ACTION".into() }]);
     s.close().await;
     std::fs::remove_dir_all(dir).unwrap();
 }

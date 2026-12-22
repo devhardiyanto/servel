@@ -76,6 +76,15 @@ async fn structure_edits_round_trip() {
 
 #[tokio::test]
 #[ignore]
+async fn info_reports_rows_and_references() {
+    let Some(s) = open().await else { return };
+    let info = schema_catalog::info(&s, &table("customers")).await.unwrap();
+    assert_eq!((info.rows, info.collation.as_deref()), (Some(3), Some("SQL_Latin1_General_CP1_CI_AS")));
+    assert_eq!((info.referenced_by[0].table.as_str(), info.referenced_by[0].columns[0].as_str(), info.referenced_by[0].on_delete.as_str()), ("invoices", "customer_id", "NO ACTION"));
+}
+
+#[tokio::test]
+#[ignore]
 async fn diagram_covers_every_schema() {
     let Some(s) = open().await else { return };
     let tables = schema_catalog::diagram(&s, "acme_shop").await.unwrap();

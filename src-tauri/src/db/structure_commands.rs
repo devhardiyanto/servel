@@ -23,6 +23,12 @@ pub async fn db_structure(app: AppHandle, state: State<'_, DbState>, id: String,
     Ok(current(&app, &state, &id, &table).await?.1)
 }
 
+#[tauri::command]
+pub async fn db_structure_info(app: AppHandle, state: State<'_, DbState>, id: String, table: TableRef) -> DbResult<TableInfo> {
+    let s = super::query_commands::query_session(&app, &state, &id, &table.database).await?;
+    schema_catalog::info(&s, &table).await
+}
+
 fn verify(expected: &TableSchema, actual: &TableSchema) -> DbResult<()> {
     if expected != actual {
         return Err(DbError::new(DbErrorKind::Sql, "The table changed since you opened it. Reload its structure before editing."));
