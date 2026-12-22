@@ -57,6 +57,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KD · Alur koneksi dan filter cepat | 5 | 0 | 0 | v3.39.12 |
 | KD · Angka, export, Open in grid, struktur | 6 | 0 | 0 | v3.39.13 |
 | KD · Koneksi project | 3 | 0 | 0 | v3.39.14 |
+| KD · Advanced, opsi CSV, alat schema, MongoDB | 10 | 0 | 0 | v3.39.15 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -929,3 +930,18 @@ Catat di *Catatan putaran*: distro, desktop environment, `docker version`, `dock
 | TC-KD-PC1 | Pilih koneksi kedua di tab Database lalu klik ikon Database di footer dua kali. | Jendela Database fokus ke koneksi kedua tanpa jendela ganda. | ⬜ | ⬜ | | v3.39.14 |
 | TC-KD-PC2 | Tautkan koneksi manual dan ENV. Pilih masing-masing, lalu buka Edit connection. | Sumber dan penanda production sesuai. Nama panjang dapat dibaca lewat tooltip. Nilai ENV tidak muncul di daftar. | ⬜ | ⬜ | | v3.39.14 |
 | TC-KD-PC3 | Dari Overview project tanpa koneksi, klik ikon Database. | Dialog ENV terbuka untuk project yang dipilih. | ⬜ | ⬜ | | v3.39.14 |
+
+## KD · Advanced, opsi CSV, alat schema, MongoDB (v3.39.15)
+
+| ID | Langkah | Hasil yang diharapkan | Windows | Linux | Catatan | Versi |
+|---|---|---|---|---|---|---|
+| TC-KD-SB1 | Edit koneksi MySQL, buka Advanced. Isi timeout 30 dan `SET time_zone = '+07:00'`, Test connection, Save and connect, lalu jalankan `SELECT @@session.time_zone`. | Tes lulus. Query mengembalikan `+07:00`, juga setelah koneksi putus dan tersambung lagi. | ⬜ | ⬜ | | v3.39.15 |
+| TC-KD-SB2 | Di Advanced isi `SET GLOBAL max_connections = 10`, lalu `DELETE FROM users`, lalu timeout 0. | Ketiganya ditolak dengan pesan yang menyebut baris atau batasnya. Koneksi tidak tersimpan. | ⬜ | ⬜ | | v3.39.15 |
+| TC-KD-SB3 | Export tabel ke CSV dengan Semicolon, NULL as `\\N`, tanpa Header row. Ulangi dari hasil query dan Copy to clipboard. | File dan clipboard memakai opsi yang sama. Delimiter kosong menonaktifkan Export. | ⬜ | ⬜ | | v3.39.15 |
+| TC-KD-SB4 | Buka ER diagram, klik satu tabel, Keys only, Auto layout, zoom dengan Ctrl scroll, Export PNG. | Relasi dan kolom FK tersorot. Posisi tersimpan. PNG berisi tipe kolom, kunci, dan garis yang sama. | ⬜ | ⬜ | | v3.39.15 |
+| TC-KD-SB5 | Schema diff dua database dengan kolom, index, dan tabel berbeda. Tukar arah, Compare, Preview SQL, Run. | Objek yang menghapus sesuatu tidak tercentang. Setelah Run, Compare menunjukkan objek itu identical. | ⬜ | ⬜ | | v3.39.15 |
+| TC-KD-SB6 | Ulangi SB5 pada MariaDB dengan koneksi bertipe MySQL dan kolom `DEFAULT NULL`. | Kolom tetap `DEFAULT NULL`, bukan teks `'NULL'`. | ⬜ | ⬜ | | v3.39.15 |
+| TC-KD-SB7 | Data compare, klik tiap kartu angka, hidupkan Delete rows only in target, Preview SQL. Lalu Transfer data dua tabel dan Stop di tengah. | Kartu menyaring baris. DELETE hanya ada saat saklar hidup. Batch yang selesai tetap ada setelah Stop. | ⬜ | ⬜ | | v3.39.15 |
+| TC-KD-SB8 | Import CSV dengan dua baris salah. Coba Stop import, lalu Skip those rows, Download error rows, dan Import. | Sel salah ditandai. Stop menonaktifkan Import. Hanya baris benar yang masuk. | ⬜ | ⬜ | | v3.39.15 |
+| TC-KD-SB9 | MongoDB: Filter, Sort, halaman berikutnya, Edit dengan JSON rusak, lalu buka Indexes. | Kaki menampilkan `find` setara, jumlah, dan waktu. Baris rusak ditandai dan Save mati. | ⬜ | ⬜ | | v3.39.15 |
+| TC-KD-SB10 | Sambungkan user MySQL tanpa password. Jalankan SELECT dengan salah ketik di baris ketiga, klik Go to line. Buka Settings. | Koneksi berhasil. Editor memilih baris yang salah. Settings memuat enam driver built in. | ⬜ | ⬜ | | v3.39.15 |

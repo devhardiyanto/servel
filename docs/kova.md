@@ -4,7 +4,7 @@ Rujukan tetap untuk siapa pun yang melanjutkan jendela utama Kova dari sesi lain
 
 ## 1. Kondisi sekarang
 
-Diperbarui 19 Desember 2026, versi rilis terakhir v3.39.13.
+Diperbarui 22 Desember 2026, versi rilis terakhir v3.39.14.
 
 | Hal | Status |
 |---|---|
