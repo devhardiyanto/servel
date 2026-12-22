@@ -45,7 +45,8 @@ async function go(): Promise<void> {
       </p>
       <ul class="ul-list">
         <li>Grid edits and Save changes</li>
-        <li>Truncate and Drop</li>
+        <li>INSERT, UPDATE and DELETE in query tabs, still with Preview changes</li>
+        <li>Structure edits, Truncate and Drop</li>
       </ul>
       <div class="kd-f">
         <span id="kd-unlock-min" class="lb">Unlock for</span>

@@ -37,6 +37,7 @@ export interface Connection {
   group: string | null
   tunnel: Tunnel | null
   tls: 'off' | 'prefer' | 'require'
+  advanced?: Advanced | null
   source: 'saved' | 'linked' | 'import'
   link?: EnvLink | null
   projectId: string | null
@@ -45,6 +46,15 @@ export interface Connection {
   /** Versi server terakhir yang terlihat (mis. `MySQL 8.4`). */
   serverVersion: string | null
   lastUsed: number | null
+}
+
+/** Opsi lanjutan (KD-C10). `null` = bawaan Kova. */
+export interface Advanced {
+  /** Detik per langkah sambungan, 1 sampai 300. */
+  timeoutSecs: number | null
+  charset: string | null
+  /** Perintah SET atau PRAGMA di setiap koneksi baru. */
+  initSql: string | null
 }
 
 export interface Tunnel {
@@ -72,6 +82,7 @@ export interface ConnectionInput {
   group: string | null
   tunnel: Tunnel | null
   tls: 'off' | 'prefer' | 'require'
+  advanced?: Advanced | null
   /** Koneksi manual yang ditautkan ke project (tanpa env). */
   projectId?: string | null
 }
@@ -177,8 +188,10 @@ export type Change =
 export interface ApplyResult { affected: number; ms: number; statements: number }
 
 export type ExportFormat = 'csv' | 'json' | 'insert' | 'markdown' | 'xlsx'
+/** `delimiter` tepat satu karakter. Hanya dipakai format `csv`. */
+export interface CsvOptions { delimiter: string; header: boolean; nullAs: string }
 /** `rows`: indeks baris halaman yang diekspor (Selected rows, scope `page`). */
-export interface ExportOptions { format: ExportFormat; scope: 'page' | 'all'; query: RowsQuery; path: string; rows?: number[] }
+export interface ExportOptions { format: ExportFormat; scope: 'page' | 'all'; query: RowsQuery; path: string; rows?: number[]; csv?: CsvOptions }
 export interface ExportResult { rows: number; bytes: number; path: string }
 
 /** Kunci production (KD-X1): tulis ke koneksi production butuh izin berbatas waktu. */
@@ -244,8 +257,8 @@ export const dbQueryExecute = (key: string, id: string, database: string, sql: s
   invoke<QueryResult>('db_query_execute', { key, id, database, sql, approval })
 export const dbQueryCancel = (key: string) => invoke<void>('db_query_cancel', { key })
 export const dbQueryPage = (key: string, page: number) => invoke<CellValue[][]>('db_query_page', { key, page })
-export const dbQueryExport = (key: string, path: string, format: ExportFormat, table: string, rows: number[] | null = null) =>
-  invoke<void>('db_query_export', { key, path, format, table, rows })
+export const dbQueryExport = (key: string, path: string, format: ExportFormat, table: string, rows: number[] | null = null, csv?: CsvOptions) =>
+  invoke<void>('db_query_export', { key, path, format, table, rows, csv })
 export const dbQueryRelease = (keys: string[]) => invoke<void>('db_query_release', { keys })
 
 export interface QueryHistoryEntry {

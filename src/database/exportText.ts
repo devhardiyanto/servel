@@ -1,6 +1,6 @@
 // Export halaman grid ke clipboard (KD-D4). Export ke file ditulis backend
 // (`dbExport`); di sini hanya baris yang sudah ada di layar. XLSX hanya ke file.
-import type { CellValue, Column, ExportFormat } from './api'
+import type { CellValue, Column, CsvOptions, ExportFormat } from './api'
 
 function plain(v: CellValue): string | number | boolean | null {
   if (v === null || typeof v !== 'object') return v
@@ -63,8 +63,15 @@ export function hasPartialValues(rows: CellValue[][]): boolean {
   return rows.some((r) => r.some((v) => v !== null && typeof v === 'object'))
 }
 
-export function formatPage(format: ExportFormat, table: string, columns: Column[], rows: CellValue[][], quote: '`' | '"'): string {
-  if (format === 'csv') return toCsv(columns, rows)
+export const CSV_DEFAULTS: CsvOptions = { delimiter: ',', header: true, nullAs: '' }
+
+/** Satu karakter yang tidak dipakai untuk mengutip atau memisah baris. */
+export function validDelimiter(d: string): boolean {
+  return [...d].length === 1 && !/["\r\n]/.test(d)
+}
+
+export function formatPage(format: ExportFormat, table: string, columns: Column[], rows: CellValue[][], quote: '`' | '"', csv: CsvOptions = CSV_DEFAULTS): string {
+  if (format === 'csv') return toCsv(columns, rows, csv.delimiter, csv.header, csv.nullAs)
   if (format === 'json') return toJson(columns, rows)
   if (format === 'markdown') return toMarkdown(columns, rows)
   return toInsert(table, columns, rows, quote)

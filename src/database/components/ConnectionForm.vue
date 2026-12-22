@@ -9,11 +9,12 @@ import ProjectPicker from './ProjectPicker.vue'
 import Modal from './Modal.vue'
 import Icon from './Icon.vue'
 import TestSteps from './TestSteps.vue'
+import ConnectionAdvanced from './ConnectionAdvanced.vue'
 import ConnectionTunnel from './ConnectionTunnel.vue'
 import {
   asDbError, dbEnvSave, dbEnvTest, type EnvLink, type EnvLine, type SshHost, dbSaveConnection, dbTestConnection, type Connection, type ConnectionInput, type DbError, type Secrets, type TestResult,
 } from '../api'
-import { COLORS, colorCss, groupNames, parseConnectionUrl, typeFor, validateInput } from '../connections'
+import { cleanAdvanced, COLORS, colorCss, groupNames, parseConnectionUrl, typeFor, validateAdvanced, validateInput } from '../connections'
 import { confirmSshHost, db, type FormSection } from '../store'
 
 const props = defineProps<{ initial: ConnectionInput; existing: Connection | null; section: FormSection; isNew: boolean; env?: { link: EnvLink; rows: EnvLine[]; pending?: Secrets } }>()
@@ -54,6 +55,8 @@ const type = computed(() => typeFor(form.kind))
 const isFile = computed(() => form.kind === 'sqlite')
 const groups = computed(() => groupNames(db.connections))
 const invalid = computed(() => {
+  const advanced = validateAdvanced(form.advanced)
+  if (advanced) return advanced
   if (!link.value) return validateInput(form)
   const { overrides, keys } = link.value
   if (form.kind === 'mongodb' && keys.url && (form.tunnel || Object.values(overrides ?? {}).some(v => v != null && v !== false))) {
@@ -70,6 +73,7 @@ const SECTIONS: { id: FormSection; label: string }[] = [
   { id: 'general', label: 'General' },
   { id: 'ssl', label: 'SSL' },
   { id: 'tunnel', label: 'Tunnel / Proxy' },
+  { id: 'advanced', label: 'Advanced' },
 ]
 
 function setPort(v: string): void {
@@ -107,7 +111,7 @@ function secrets(): Secrets {
 }
 
 function cleanInput(): ConnectionInput {
-  return { ...form, name: form.name.trim(), host: form.host.trim(), group: form.group?.trim() || null }
+  return { ...form, name: form.name.trim(), host: form.host.trim(), group: form.group?.trim() || null, advanced: cleanAdvanced(form.advanced, form.kind) }
 }
 
 let testRevision = 0
@@ -191,7 +195,7 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
       <nav class="cf-tabs" aria-label="Sections" role="tablist" aria-orientation="vertical">
         <button
           v-for="s in SECTIONS" :key="s.id" type="button" role="tab" :aria-selected="tab === s.id" :class="{ on: tab === s.id }"
-          :disabled="s.id !== 'general' && isFile" :title="s.id === 'tunnel' && isFile ? 'SQLite opens a local file, so it has no tunnel' : undefined" @click="tab = s.id"
+          :disabled="['ssl', 'tunnel'].includes(s.id) && isFile" :title="s.id === 'tunnel' && isFile ? 'SQLite opens a local file, so it has no tunnel' : undefined" @click="tab = s.id"
         >{{ s.label }}<span v-if="s.id === 'tunnel' && form.tunnel" class="kd-tag ok">on</span></button>
       </nav>
 
@@ -304,6 +308,8 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
           v-else-if="tab === 'tunnel'" v-model="form.tunnel" v-model:secret="sshSecret" v-model:touched="sshTouched" :invalid="errFor('ssh')"
           :testing="testing" :result="resultFor === 'tunnel' ? result : null" @test="test('tunnel')"
         />
+
+        <ConnectionAdvanced v-else v-model="form.advanced" :kind="form.kind" />
 
         <div v-if="result && resultFor === 'all' && (!result.ok || env)" class="c6 cf-steps" :class="{ err: !result.ok }">
           <TestSteps :result="result" :tunnel="form.tunnel" :host="env ? '' : isFile ? form.database : `${form.host}${form.port ? ':' + form.port : ''}`" :user="env ? '' : form.user" />

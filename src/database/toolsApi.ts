@@ -10,8 +10,10 @@ export type Difference = 'added' | 'removed' | 'changed' | 'same'
 export interface ColumnDifference {
   name: string; source: SchemaColumn | null; target: SchemaColumn | null; mappedType: string | null; status: Difference
 }
+/** Index atau foreign key yang berbeda; `source` dan `target` ringkasan kolomnya. */
+export interface KeyDifference { kind: 'index' | 'foreignKey'; name: string; source: string | null; target: string | null; status: Difference }
 export interface SchemaDifference {
-  id: string; object: TableRef; status: Difference; columns: ColumnDifference[]; details: string[]; blocked: string | null
+  id: string; object: TableRef; status: Difference; columns: ColumnDifference[]; details: string[]; keys: KeyDifference[]; blocked: string | null
 }
 export interface SqlReview { statements: string[]; fingerprint: string }
 export interface DataCompareInput { pair: DatabasePair; tables: TablePair; sourceKey: string; targetKey: string }
@@ -27,7 +29,7 @@ export interface ImportOptions {
   path: string; sheet: string | null; header: boolean; dateFormat: 'iso' | 'dmy' | 'mdy'; decimalFormat: 'dot' | 'comma'
   mapping: (string | null)[]
 }
-export interface ImportIssue { row: number; message: string }
+export interface ImportIssue { row: number; message: string; column: number | null }
 export interface ImportSample { row: number; values: string[] }
 export interface ImportReview {
   headers: string[]; sheets: string[]; sheet: string | null; mapping: (string | null)[]; sample: ImportSample[]

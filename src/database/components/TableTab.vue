@@ -23,6 +23,7 @@ import {
 } from '../editBuffer'
 import { formatWhere, quoteValue, toggleSort, withFilter } from '../filterText'
 import { copyText, db, openDatabaseTool, openQueryTab, openStructure, pinTabById, requestUnlock, tabCommands, toast, type Tab } from '../store'
+import { queryPreferences } from '../queryState'
 import { MAX_RETRIES } from '../timing'
 import { useTableRows } from './useTableRows'
 
@@ -178,9 +179,6 @@ function headerMenu(column: string, x: number, y: number): void {
   menu.value = { x, y, items, label: `Filter ${column}` }
 }
 
-/** Tulis kondisi ke WHERE dan taruh kursor di dalam tanda kutip. */
-
-
 function copyColumn(column: string): void {
   const ci = columns.value.findIndex((c) => c.name === column)
   void copyText(rows.value.map((r) => { const v = r[ci]; return v === null ? 'NULL' : typeof v === 'object' ? editText(v) : String(v) }).join('\n'), `Copied ${rows.value.length} values of ${column}.`)
@@ -233,11 +231,12 @@ function onEsc(e: KeyboardEvent): void {
 <template>
   <div class="tt" @keydown="onEsc">
     <div v-if="conn?.production && locked" class="kd-banner err">
+      <Icon name="lock" :size="16" class="tt-lock" />
       <div class="bx">
         <span class="bt">{{ conn.name }} is a production connection. Writes are locked.</span>
-        <span class="bm">Cell edits, Row, Delete, Truncate and Drop are off. Reading and Export work.</span>
+        <span class="bm">Cell edits, Row, Delete, Truncate, Drop, DDL, and INSERT, UPDATE or DELETE in query tabs are off. SELECT and Export work.</span>
       </div>
-      <button type="button" class="kd-btn sm danger" @click="requestUnlock(connId)">Unlock writes</button>
+      <button type="button" class="kd-btn sm danger" @click="requestUnlock(connId)">Unlock writes for {{ queryPreferences.unlockMinutes }} minutes</button>
     </div>
     <div v-if="lost" class="kd-banner err" role="status">
       <div class="bx">
@@ -265,7 +264,7 @@ function onEsc(e: KeyboardEvent): void {
         <b>ORDER BY</b>
         <input v-model="orderText" type="text" spellcheck="false" aria-label="ORDER BY" placeholder="id DESC" :aria-invalid="!!orderError" @keydown.enter.prevent="applyWhere" />
       </label>
-      <button type="button" class="kd-btn sm" title="Run again (F5)" @click="tab.embedded ? load() : applyWhere()"><Icon name="refresh" />Refresh</button>
+      <button type="button" class="kd-ib" aria-label="Refresh" title="Run again (F5)" @click="tab.embedded ? load() : applyWhere()"><Icon name="refresh" /></button>
       <ColumnFilter v-model="hidden" :columns="columns" :storage-key="columnStorageKey(connId, table)" />
       <button type="button" class="kd-ib" aria-label="Search rows" title="Search rows (Ctrl F)" @click="searchBar?.show()"><Icon name="search" /></button>
       <span class="kd-sp"></span>
@@ -346,7 +345,7 @@ function onEsc(e: KeyboardEvent): void {
       <span class="kd-sp"></span>
       <span v-if="loading && page" class="kd-spin" aria-label="Loading"></span>
       <span v-if="page" class="kd-help">
-        {{ total !== null ? `${total.toLocaleString()} row${total === 1 ? '' : 's'}` : `rows ${offset + 1} to ${offset + rows.length}` }} · {{ page.ms }} ms
+        {{ total !== null ? `${total.toLocaleString('en-US')} row${total === 1 ? '' : 's'}` : `rows ${offset + 1} to ${offset + rows.length}` }} · {{ page.ms }} ms
       </span>
       <button type="button" class="kd-btn sm" :disabled="offset === 0 || loading" @click="go(-1)">Previous</button>
       <button type="button" class="kd-btn sm" :disabled="!hasNext || loading" @click="go(1)">Next</button>
