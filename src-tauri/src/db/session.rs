@@ -35,6 +35,11 @@ impl Session {
         })
     }
 
+    /// Dari server, bukan tipe koneksi: project sering memakai `mysql` untuk MariaDB.
+    pub fn is_mariadb(&self) -> bool {
+        self.version.starts_with("MariaDB")
+    }
+
     pub fn alive(&self) -> bool {
         self.tunnel.as_ref().is_none_or(|t| t.is_alive())
     }
@@ -179,7 +184,6 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
                     .host(&host)
                     .port(port)
                     .username(&c.user)
-                    .password(&pw)
                     .charset(advanced::charset(c)?)
                     .ssl_mode(match c.tls {
                         TlsMode::Off => MySqlSslMode::Disabled,
@@ -188,6 +192,10 @@ pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut 
                     })
                     .timezone(None)
                     .pipes_as_concat(false);
+                // Password kosong yang tetap dikirim ditolak server untuk user tanpa password.
+                if !pw.is_empty() {
+                    o = o.password(&pw);
+                }
                 if !c.database.trim().is_empty() {
                     o = o.database(c.database.trim());
                 }
@@ -361,3 +369,5 @@ pub use execution::Rows;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod live_tests;

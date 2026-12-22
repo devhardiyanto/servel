@@ -200,17 +200,17 @@ pub async fn db_query_explain(app: AppHandle, state: State<'_, DbState>, key: St
     }
     let safe_select = query::read_candidate(d, &sql);
     let analyze = analyze && d != Dialect::Sqlite && (!conn.production || safe_select);
-    let prefix = match (d, analyze, conn.kind) {
+    let s = query_session(&app, &state, &id, &database).await?;
+    let prefix = match (d, analyze, s.is_mariadb()) {
         (Dialect::Mssql, _, _) => return Err(DbError::new(DbErrorKind::Unsupported, "Explain is not available for SQL Server yet.")),
         (Dialect::Sqlite, _, _) => "EXPLAIN QUERY PLAN",
         (Dialect::Postgres, true, _) => "EXPLAIN (ANALYZE, BUFFERS, VERBOSE, FORMAT JSON)",
         (Dialect::Postgres, false, _) => "EXPLAIN (VERBOSE, FORMAT JSON)",
-        (Dialect::Mysql, true, DbKind::Mariadb) => "ANALYZE FORMAT=JSON",
+        (Dialect::Mysql, true, true) => "ANALYZE FORMAT=JSON",
         (Dialect::Mysql, true, _) => "EXPLAIN ANALYZE",
         (Dialect::Mysql, false, _) => "EXPLAIN FORMAT=JSON",
     };
     let statement = format!("{prefix} {sql}");
-    let s = query_session(&app, &state, &id, &database).await?;
     let rollback = analyze && !safe_select;
     if rollback { check_write(&app, &state, &id)?; }
     let time = lock::now_ms();
