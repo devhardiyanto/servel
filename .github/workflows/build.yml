@@ -61,7 +61,7 @@ jobs:
           node-version: 20
       - name: Check source file lengths
         run: |
-          node --test scripts/check-lines.test.mjs
+          node --test scripts/*.test.mjs
           npm run check:lines
 
   # Unit test Rust (deteksi project, parser php.ini, PECL, kanal kontrol, dst).
@@ -140,6 +140,12 @@ jobs:
           - os: macos-latest
             rust-target: aarch64-apple-darwin
             artifact-name: servel-macos-dmg
+            artifact-glob: |
+              src-tauri/target/release/bundle/dmg/*.dmg
+          # Mesin yang sama dengan release.yml, supaya teruji sebelum rilis.
+          - os: macos-26-intel
+            rust-target: x86_64-apple-darwin
+            artifact-name: servel-macos-intel-dmg
             artifact-glob: |
               src-tauri/target/release/bundle/dmg/*.dmg
           # Linux dibangun di runner tertua yang masih didukung: AppImage
