@@ -6,11 +6,30 @@ name: release
 #   2. Push tag v*.*.* secara manual. Run berhenti di langkah pertama bila tag
 #      tidak sama dengan versi di tauri.conf.json (kasus v3.1.0 dan v3.2.1:
 #      tag dibuat sebelum PR versi di-merge).
+#
+# Melengkapi draft yang platformnya kurang (mis. mesin macOS habis): "Run
+# workflow" dengan `tag` (v3.39.16) dan `target`. Yang dibangun kode di tag itu,
+# bukan main, dan hasilnya masuk ke draft yang sudah ada.
 on:
   push:
     tags:
       - 'v*.*.*'
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Only to complete an existing draft: its tag, e.g. v3.39.16. Leave empty for a normal release of main.'
+        type: string
+        default: ''
+      target:
+        description: 'Only with a tag: the missing platform.'
+        type: choice
+        default: all
+        options:
+          - all
+          - x86_64-pc-windows-msvc
+          - aarch64-apple-darwin
+          - x86_64-apple-darwin
+          - x86_64-unknown-linux-gnu
 
 permissions:
   contents: write
@@ -19,17 +38,36 @@ jobs:
   changelog:
     runs-on: ubuntu-latest
     outputs:
-      tag: ${{ steps.tag.outputs.tag }}
+      tag: ${{ steps.repair.outputs.tag || steps.tag.outputs.tag }}
       prerelease: ${{ steps.flag.outputs.prerelease }}
-      release_id: ${{ steps.draft.outputs.release_id }}
+      release_id: ${{ steps.repair.outputs.release_id || steps.draft.outputs.release_id }}
+      matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - name: Checkout (full history)
         uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
+      - name: Find the draft to complete
+        id: repair
+        if: inputs.tag != '' || (inputs.target && inputs.target != 'all')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          TARGET: ${{ inputs.target }}
+        run: bash scripts/release-repair.sh "$TAG" "$TARGET" >> "$GITHUB_OUTPUT"
+
+      - name: Choose platforms
+        id: matrix
+        shell: bash
+        env:
+          TARGET: ${{ inputs.target || 'all' }}
+        run: echo "matrix=$(node scripts/release-matrix.mjs "$TARGET")" >> "$GITHUB_OUTPUT"
+
       - name: Resolve tag and check it matches the app version
         id: tag
+        if: steps.repair.outputs.tag == ''
         shell: bash
         run: |
           set -e
@@ -66,6 +104,7 @@ jobs:
       # Lihat scripts/release-notes.sh. Draft disunting manual sebelum publish.
       - name: Generate release notes
         id: gen
+        if: steps.repair.outputs.tag == ''
         shell: bash
         env:
           CURRENT_TAG: ${{ steps.tag.outputs.tag }}
@@ -98,7 +137,7 @@ jobs:
         id: flag
         shell: bash
         env:
-          TAG: ${{ steps.tag.outputs.tag }}
+          TAG: ${{ steps.repair.outputs.tag || steps.tag.outputs.tag }}
         run: |
           if [[ "${TAG}" =~ -(beta|rc|alpha) ]]; then
             echo "prerelease=true" >> "$GITHUB_OUTPUT"
@@ -111,6 +150,7 @@ jobs:
       # (kasus v2.5.0). Job build hanya mengunggah ke release_id ini.
       - name: Create draft release
         id: draft
+        if: steps.repair.outputs.tag == ''
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -145,28 +185,16 @@ jobs:
     needs: changelog
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            rust-target: x86_64-pc-windows-msvc
-          - os: macos-latest
-            rust-target: aarch64-apple-darwin
-          # Mesin Intel, bukan macos-latest (arm64): tiap rilis cukup satu
-          # mesin arm64, yang sering habis (22 Desember 2026, v3.39.15 dan
-          # v3.39.16). Versi macOS sama dengan macos-latest agar SDK-nya sama.
-          - os: macos-26-intel
-            rust-target: x86_64-apple-darwin
-          # Linux dibangun di runner tertua yang masih didukung: AppImage
-          # membawa library dari runner, jadi glibc runner = glibc minimum
-          # pengguna (22.04 = glibc 2.35). ubuntu-latest (26.04) butuh 2.43.
-          - os: ubuntu-22.04
-            rust-target: x86_64-unknown-linux-gnu
+      # Daftar platform: scripts/release-matrix.mjs
+      matrix: ${{ fromJSON(needs.changelog.outputs.matrix) }}
 
     runs-on: ${{ matrix.os }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ needs.changelog.outputs.tag }}
 
       - name: Install Linux dependencies
         if: startsWith(matrix.os, 'ubuntu')
