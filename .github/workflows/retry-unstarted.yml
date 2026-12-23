@@ -1,0 +1,38 @@
+name: retry-unstarted
+
+# Mengulang job yang tidak pernah mendapat mesin GitHub ("The job was not
+# acquired by Runner"), terutama macOS arm64. Job yang sempat berjalan lalu
+# gagal tidak pernah diulang di sini. Aturannya di scripts/retry-unstarted.mjs.
+#
+# workflow_run selalu memakai file ini dari main, dan checkout di bawah juga
+# mengambil main, jadi kode dari PR tidak pernah dijalankan dengan izin tulis.
+on:
+  workflow_run:
+    workflows: [release, build]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: retry-unstarted-${{ github.event.workflow_run.id }}
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+      - name: Retry jobs that never got a runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: node scripts/retry-unstarted.mjs "$RUN_ID"

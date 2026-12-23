@@ -151,7 +151,10 @@ jobs:
             rust-target: x86_64-pc-windows-msvc
           - os: macos-latest
             rust-target: aarch64-apple-darwin
-          - os: macos-latest
+          # Mesin Intel, bukan macos-latest (arm64): tiap rilis cukup satu
+          # mesin arm64, yang sering habis (22 Desember 2026, v3.39.15 dan
+          # v3.39.16). Versi macOS sama dengan macos-latest agar SDK-nya sama.
+          - os: macos-26-intel
             rust-target: x86_64-apple-darwin
           # Linux dibangun di runner tertua yang masih didukung: AppImage
           # membawa library dari runner, jadi glibc runner = glibc minimum
