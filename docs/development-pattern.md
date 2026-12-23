@@ -85,6 +85,16 @@ Sesuaikan dengan kebutuhan nyata; jangan membuat abstraksi yang tidak diperlukan
 - Setiap fitur mempertimbangkan state: default, memuat, kosong, berhasil, gagal, nonaktif, retry dan pemulihan, pembatalan, izin ditolak, offline (bila relevan).
 - Jangan menampilkan berhasil sebelum operasi benar-benar berhasil. Jangan membuat tombol tanpa fungsi. Jangan memakai data mock di produksi.
 
+### Pemeriksaan artboard sebelum push (wajib)
+
+Keputusan pemilik 22 Desember 2026: pekerjaan UI tidak di-push sebelum terbukti sesuai artboard.
+
+1. `python3 scripts/artboard-text.py <ID>` untuk teks tombol, label, dan bantuan yang belum ada. Ini saringan awal, bukan bukti.
+2. Jalankan aplikasi dengan data yang sama persis dengan artboard, di ukuran layar artboard, lalu lihat kedua gambar **berdampingan**: tata letak, urutan, jarak, ikon, warna, teks, dan bagian yang hilang.
+3. Jalankan alur di teks "Aksi" artboard, bukan hanya layar diamnya.
+4. Ulangi di 820x640 tema terang.
+5. Selisih yang tersisa ditulis di checklist: disengaja (dengan alasan) atau terbuka. PR menyebut artboard yang dibandingkan.
+
 ## 5. Alur bisnis dan keandalan
 
 - Pahami alur pengguna dari awal sampai akhir, termasuk jalur gagal.

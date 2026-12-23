@@ -59,6 +59,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KD · Koneksi project | 3 | 0 | 0 | v3.39.14 |
 | KD · Advanced, opsi CSV, alat schema, MongoDB | 10 | 0 | 0 | v3.39.15 |
 | KD · TLS dan Windows auth SQL Server | 6 | 0 | 0 | v3.39.16 |
+| KD · Explain dan edit struktur SQL Server | 8 | 0 | 0 | v3.39.17 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -959,3 +960,18 @@ Server uji: lihat bagian SQL Server di atas. MT4 dan MT5 butuh Windows dan SQL S
 | TC-KD-MT4 | Windows: koneksi baru SQL Server, Sign in with Windows account, User kosong, Save and connect. Jalankan `SELECT SUSER_SNAME()`. | Hasilnya akun Windows yang sedang login. | ⬜ | ⬜ | | v3.39.16 |
 | TC-KD-MT5 | Windows: Windows account dengan User `DOMAIN\nama` dan password. Ulangi dengan password salah. | Pertama tersambung sebagai akun itu. Kedua ditolak dengan pesan user name atau password. | ⬜ | ⬜ | | v3.39.16 |
 | TC-KD-MT6 | Setelah memasang versi ini: Check for updates, sambungkan Redis dan MongoDB dengan SSL. Di macOS atau Linux buka form SQL Server. | Tidak ada yang berhenti mendadak. Pilihan Windows account mati dengan keterangan. | ⬜ | ⬜ | | v3.39.16 |
+
+## KD · Explain dan edit struktur SQL Server (v3.39.17)
+
+Server uji: lihat bagian SQL Server di atas.
+
+| ID | Langkah | Hasil yang diharapkan | Windows | Linux | Catatan | Versi |
+|---|---|---|---|---|---|---|
+| TC-KD-ME1 | Tab query SQL Server, `SELECT` dengan JOIN dan WHERE, klik Explain. Hidupkan Analyze dan ulangi. | Pohon rencana dengan tabel, perkiraan baris, dan biaya. Dengan Analyze ada baris aktual dan waktu. | ⬜ | ⬜ | mock: structure_live_tests | v3.39.17 |
+| TC-KD-ME2 | Hidupkan Analyze, jalankan Explain untuk `UPDATE`, setujui konfirmasi, lalu buka tabelnya. Matikan Analyze dan ulangi dengan `DELETE`. | Rencana tampil. Tidak ada baris yang berubah atau hilang. | ⬜ | ⬜ | mock: structure_live_tests | v3.39.17 |
+| TC-KD-ME3 | Structure pada tabel dengan default: ganti `varchar(10)` ke `nvarchar(20)`, ganti nama kolom, isi Comment. Periksa DDL di bawah, Apply ALTER. | DDL melepas dan memasang lagi constraint default dengan nama yang sama. Setelah Apply, struktur termuat ulang dengan nilai baru. | ⬜ | ⬜ | mock: structure_live_tests | v3.39.17 |
+| TC-KD-ME4 | Tambah kolom `nvarchar(255)` NOT NULL dengan default, index unik, dan foreign key. Apply. Lalu hapus semuanya. | Keduanya berhasil. Pilihan On delete tidak memuat RESTRICT. | ⬜ | ⬜ | mock: structure_live_tests | v3.39.17 |
+| TC-KD-ME5 | Ubah tipe kolom yang dipakai index, atau tambah foreign key ke tabel yang tidak ada, bersama perubahan lain. | Pesan menyebut statement dan penyebabnya. Tidak ada perubahan yang tersimpan. | ⬜ | ⬜ | mock: structure_live_tests | v3.39.17 |
+| TC-KD-ME6 | Buka ER diagram database dengan lebih dari satu schema. Import CSV ke tabel dengan kolom IDENTITY. | Diagram memuat semua schema dan relasinya. Kolom IDENTITY tidak ikut dipetakan dan diisi server. | ⬜ | ⬜ | mock: structure_live_tests | v3.39.17 |
+| TC-KD-ME7 | MySQL dan PostgreSQL: Explain dengan Analyze untuk JOIN, klik langkah Sort dan Filter, Copy plan. Bandingkan dengan artboard KD-Q3. | Bagian SQL yang terkait tersorot. Tampilan sama dengan artboard. | ⬜ | ⬜ | | v3.39.17 |
+| TC-KD-ME8 | Structure tabel MySQL: ubah tipe, tambah kolom dan index, Copy SQL, Discard. Ulangi lalu Apply. Hapus satu kolom. Bandingkan dengan artboard KD-S1. | DDL mengikuti perubahan. Discard mengembalikan semuanya. Menghapus kolom meminta konfirmasi. | ⬜ | ⬜ | | v3.39.17 |

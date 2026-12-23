@@ -50,6 +50,7 @@ pub(super) fn register(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<ta
             db::commands::query_commands::db_query_file_open,
             db::commands::query_commands::db_query_file_save,
             db::commands::structure_commands::db_structure,
+            db::commands::structure_commands::db_structure_info,
             db::commands::structure_commands::db_structure_preview,
             db::commands::structure_commands::db_structure_apply,
             db::commands::structure_commands::db_migration_projects,

@@ -11,7 +11,7 @@ use crate::db::store;
 use crate::db::types::*;
 use std::sync::Arc;
 
-async fn open() -> Option<Session> {
+pub(super) async fn open() -> Option<Session> {
     let port: u16 = std::env::var("KOVA_MSSQL_PORT").ok()?.parse().ok()?;
     let input = ConnectionInput {
         project_id: None, id: None, name: "acme".into(), kind: DbKind::Mssql, host: "127.0.0.1".into(), port: Some(port),

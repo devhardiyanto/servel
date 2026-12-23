@@ -2,6 +2,7 @@
 import '@/database/db.css'
 import '@/database/nosql.css'
 import '@/database/tools.css'
+import '@/database/structure.css'
 import { openEditor } from '@/editor/api'
 import type { Project } from '@/types/mise'
 import type { Connection } from '@/database/api'

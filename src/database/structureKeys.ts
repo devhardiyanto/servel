@@ -1,5 +1,5 @@
 // Kolom Key dan kartu index/foreign key di editor struktur (KD-S1).
-import type { SchemaColumn, SchemaForeignKey, SchemaIndex } from './api'
+import type { DbKind, TableInfo, SchemaColumn, SchemaForeignKey, SchemaIndex } from './api'
 
 export type KeyTag = 'PK' | 'UNI' | 'FK'
 export type IndexKind = 'primary' | 'unique' | 'index'
@@ -25,8 +25,20 @@ export function columnKeys(columns: SchemaColumn[], indexes: SchemaIndex[], fore
   return out
 }
 
+/** Aksi foreign key yang dikenal server; SQL Server tidak punya RESTRICT. */
+export function foreignKeyActions(kind?: DbKind): string[] {
+  const all = ['NO ACTION', 'RESTRICT', 'CASCADE', 'SET NULL', 'SET DEFAULT']
+  return kind === 'mssql' ? all.filter((a) => a !== 'RESTRICT') : all
+}
+
 /** `customer_id → customers.id`. */
 export function foreignKeyTarget(f: SchemaForeignKey): string {
   const table = f.targetSchema ? `${f.targetSchema}.${f.targetTable}` : f.targetTable
   return `${f.columns.join(', ')} → ${table}.${f.targetColumns.join(', ')}`
+}
+
+/** `InnoDB · utf8mb4_0900_ai_ci · ~1,284 rows`; bagian yang tidak diketahui dilewati. */
+export function tableSummary(info: TableInfo): string {
+  const rows = info.rows === null ? null : `~${info.rows.toLocaleString('en-US')} ${info.rows === 1 ? 'row' : 'rows'}`
+  return [info.engine, info.collation, rows].filter(Boolean).join(' · ')
 }

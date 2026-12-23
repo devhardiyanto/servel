@@ -281,7 +281,7 @@ export const dbQueryPreferences = () => invoke<QueryPreferences>('db_query_prefe
 export const dbQueryPreferencesSave = (preferences: QueryPreferences) => invoke<QueryPreferences>('db_query_preferences_save', { preferences })
 
 export interface PlanNode {
-  operation: string; relation: string | null; schema: string | null; actualRows: number | null; estimatedRows: number | null
+  operation: string; relation: string | null; schema: string | null; detail: string | null; readRows: number | null; actualRows: number | null; estimatedRows: number | null
   cost: number | null; time: number | null; timeShare: number | null; fullScan: boolean; largeSort: boolean; children: PlanNode[]
 }
 export interface QueryPlan { nodes: PlanNode[]; raw: string; ms: number; analyzed: boolean }
@@ -327,6 +327,8 @@ export interface DiagramTable { table: TableRef; columns: SchemaColumn[]; foreig
 export interface DiagramPosition { table: string; x: number; y: number }
 
 export const dbStructure = (id: string, table: TableRef) => invoke<TableSchema>('db_structure', { id, table })
+export interface TableInfo { engine: string | null; collation: string | null; rows: number | null; referencedBy: { table: string; columns: string[]; onDelete: string }[] }
+export const dbStructureInfo = (id: string, table: TableRef) => invoke<TableInfo>('db_structure_info', { id, table })
 export const dbStructurePreview = (id: string, table: TableRef, expected: TableSchema, changes: SchemaChanges) =>
   invoke<string[]>('db_structure_preview', { id, table, expected, changes })
 export const dbStructureApply = (id: string, table: TableRef, expected: TableSchema, changes: SchemaChanges, reviewed: string[]) =>

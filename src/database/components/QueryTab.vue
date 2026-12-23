@@ -5,18 +5,21 @@ import { drawSelection, EditorView, keymap, lineNumbers } from '@codemirror/view
 import { asDbError, dbQueryCancel, dbQueryExecute, dbQueryExplain, dbQueryPage, dbQueryPreview, dbQueryPreviewRelease, dbQueryRelease,
   type DbKind, type PlanNode, type QueryPlan, type QueryPreview, type QueryResult } from '../api'
 import { emptyBuffer } from '../editBuffer'
-import { confirm, db, openFoundRows, openStructure, tabCommands, withWriteLock, type Tab } from '../store'
+import { confirm, connById, copyText, db, openFoundRows, openStructure, tabCommands, withWriteLock, type Tab } from '../store'
 import { gridSource } from '../gridSource'
 import { queryEditorExtensions, queryLanguage } from '../queryEditor'
 import DataGrid, { type CellPos } from './DataGrid.vue'
 import ExportModal from './ExportModal.vue'
+import Icon from './Icon.vue'
 import { pageRowIndices } from '../exportText'
-import LockChip from './LockChip.vue'
 import QueryError from './QueryError.vue'
 import QueryPlanTree from './QueryPlanTree.vue'
+import QueryTarget from './QueryTarget.vue'
 import QueryWritePreview from './QueryWritePreview.vue'
 import { shortcutKey } from '../databaseShortcuts'
 import { indexCandidate } from '../queryIndex'
+import { planTarget } from '../planView'
+import { kindLabel } from '../connections'
 import { completionCache, loadQueryPreferences, queryPreferences } from '../queryState'
 import { useQueryDocument } from './useQueryDocument'
 
@@ -183,9 +186,26 @@ function suggestIndex(node: PlanNode): void {
   if (props.tab.embedded) return
   openStructure(item.target.id, {
     database: mysql && candidate.schema ? candidate.schema : item.target.database,
-    schema: item.kind === 'postgres' ? candidate.schema ?? 'public' : null,
+    schema: item.kind === 'postgres' || item.kind === 'mssql' ? candidate.schema ?? (item.kind === 'mssql' ? 'dbo' : 'public') : null,
     kind: 'table', name: candidate.table,
   }, { name: candidate.name, column: candidate.column })
+}
+
+const planServer = computed(() => connById(result.value?.target?.id ?? '')?.serverVersion ?? kindLabel(result.value?.kind ?? kind.value))
+
+/** Bagian SQL di editor untuk satu langkah rencana; null bila SQL sudah diubah. */
+function planRange(node: PlanNode) {
+  const sql = result.value?.sql ?? ''
+  const start = text.value.indexOf(sql)
+  const range = sql && start >= 0 ? planTarget(node, sql) : null
+  return range && { anchor: start + range.from, head: start + range.to }
+}
+
+function focusStep(node: PlanNode): void {
+  const range = planRange(node)
+  if (!range || !editor.value) return
+  editor.value.dispatch({ selection: range, effects: EditorView.scrollIntoView(range.anchor, { y: 'center' }) })
+  editor.value.focus()
 }
 
 async function manualPreview(): Promise<void> {
@@ -320,39 +340,33 @@ onBeforeUnmount(() => {
 <template>
   <section class="dq">
     <div class="dq-toolbar" role="toolbar" aria-label="Query">
-      <button type="button" class="kd-btn pri sm" :disabled="busy || !ready" @click="run('cursor')">Run <kbd>{{ shortcutKey('run', queryPreferences.shortcuts).split('+').join(' ') }}</kbd></button>
+      <button type="button" class="kd-btn pri sm" :disabled="busy || !ready" @click="run('cursor')"><Icon name="play" />Run <kbd>{{ shortcutKey('run', queryPreferences.shortcuts).split('+').join(' ') }}</kbd></button>
       <button type="button" class="kd-btn sm" :disabled="busy || !ready || !hasSelection" @click="run('selection')">Run selection</button>
       <button v-if="busy" type="button" class="kd-btn sm" :disabled="stop" @click="cancel">Cancel query</button>
-      <button type="button" class="kd-btn sm" :disabled="!text || tab.queryPartial" @click="formatSql">Format</button>
-      <button type="button" class="kd-btn sm" :disabled="busy || !ready || !text" @click="explain">Explain</button>
-      <button type="button" class="kd-btn sm" :disabled="busy || !ready || !text" @click="manualPreview">Preview changes</button>
-      <label v-if="connection && kind !== 'sqlite' && kind !== 'mssql' && !tab.embedded" class="dq-check"><input v-model="analyze" type="checkbox" :disabled="busy"> Analyze</label>
+      <button type="button" class="kd-btn sm" :disabled="!text || tab.queryPartial" @click="formatSql"><Icon name="format" />Format</button>
+      <button type="button" class="kd-btn sm" :aria-pressed="!!result?.plan && !previewIndex" :disabled="busy || !ready || !text" @click="explain"><Icon name="plan" />Explain</button>
+      <button type="button" class="kd-btn sm" :disabled="busy || !ready || !text" @click="manualPreview"><Icon name="eye" />Preview changes</button>
+      <label v-if="connection && kind !== 'sqlite' && !tab.embedded" class="dq-check"><input v-model="analyze" type="checkbox" :disabled="busy"> Analyze</label>
       <span class="kd-sp"></span>
-      <div class="dq-target">
-        <select v-model="tab.connId" class="kd-input" aria-label="Connection" :title="connection?.name" :disabled="busy || tab.embedded">
-          <option :value="null">Choose a connection</option>
-          <option v-for="c in targets" :key="c.id" :value="c.id">{{ c.name }}</option>
-        </select>
-        <select v-model="tab.queryDatabase" class="kd-input" aria-label="Database" :title="database" :disabled="busy || !databases.length || tab.embedded">
-          <option v-if="!databases.length" value="">Default database</option>
-          <option v-for="name in databases" :key="name">{{ name }}</option>
-        </select>
-        <LockChip v-if="connection?.production" :conn-id="connection.id" compact />
-      </div>
+      <QueryTarget :tab="tab" :connection="connection" :targets="targets" :databases="databases" :database="database" :busy="busy" />
     </div>
     <div v-if="targetError || error" class="dq-notice" role="alert">{{ targetError || error }}</div>
     <div v-if="tab.queryPartial" class="dq-summary">Read-only excerpt of a large SQL file. Use Run SQL file to execute the full file.</div>
     <div ref="host" class="dq-editor" @focusin="loadMetadata"></div>
-    <div v-show="showResults" class="dq-results">
+    <div v-show="showResults" class="dq-results" :class="{ plan: result?.plan && !previewIndex }">
       <div class="dq-result-tabs" role="tablist" aria-label="Query results">
         <button v-for="(item, index) in results" :key="item.key" type="button" role="tab" class="kd-btn quiet sm"
-          :aria-selected="index === resultIndex && !previewIndex" @click="resultIndex = index; previewIndex = false">{{ item.plan ? 'Explain' : item.error || !item.data?.columns.length ? 'Message' : 'Result' }} {{ index + 1 }}<template v-if="item.data?.columns.length"> · {{ rowLabel(item.data.count) }}</template></button>
+          :aria-selected="index === resultIndex && !previewIndex" @click="resultIndex = index; previewIndex = false">{{ item.plan ? 'Explain' : item.error || !item.data?.columns.length ? 'Message' : 'Result' }}{{ item.plan && results.length === 1 ? '' : ` ${index + 1}` }}<template v-if="item.data?.columns.length"> · {{ rowLabel(item.data.count) }}</template></button>
         <button v-if="preview" type="button" class="kd-btn quiet sm" role="tab" :aria-selected="previewIndex" @click="previewIndex = true">Preview changes</button>
         <span class="kd-sp"></span>
         <span v-if="busy && !preview" role="status">Running…</span>
         <span v-else-if="targetLoading" role="status">Connecting…</span>
         <span v-else-if="metadataStatus" role="status">{{ metadataStatus }}</span>
         <span v-else-if="!previewIndex && result?.data" role="status">{{ result.data.columns.length ? (result.data.more ? `${result.data.rows.length} of ${rowLabel(result.data.count)}` : rowLabel(result.data.count)) : `${rowLabel(result.data.affected)} affected` }} · {{ result.data.ms }} ms</span>
+        <template v-else-if="!previewIndex && result?.plan">
+          <span role="status">{{ result.plan.analyzed ? 'EXPLAIN ANALYZE' : 'EXPLAIN' }} · {{ planServer }} · {{ result.plan.ms }} ms</span>
+          <button class="kd-btn sm quiet" type="button" @click="copyText(result.plan.raw)"><Icon name="copy" />Copy plan</button>
+        </template>
         <button v-if="!previewIndex && result?.data?.columns.length" class="kd-btn sm" type="button" @click="exportOpen = true">Export…</button>
         <button v-if="!previewIndex && result?.data?.columns.length && !tab.embedded" class="kd-btn sm" type="button" :disabled="!gridTarget"
           :title="gridTarget ? `Open ${gridTarget.table.name} as an editable table with this filter` : 'Works for a SELECT from one table, filtered with AND'" @click="openInGrid">Open in grid</button>
@@ -367,10 +381,9 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div v-else-if="result?.plan" class="dq-plan" role="tabpanel" aria-label="Execution plan">
-        <div class="dq-summary">{{ result.plan.analyzed ? 'Execution plan with analysis' : 'Estimated execution plan' }} · {{ result.plan.ms }} ms</div>
-        <QueryPlanTree :nodes="result.plan.nodes" :can-suggest="(node) => !tab.embedded && !!suggestion(node)"
-          @suggest="suggestIndex" />
-        <details><summary>Raw output</summary><pre>{{ result.plan.raw }}</pre></details>
+        <QueryPlanTree :nodes="result.plan.nodes" :can-suggest="(node) => !tab.embedded && !!suggestion(node)" :can-focus="(node) => !!planRange(node)"
+          @suggest="suggestIndex" @focus="focusStep" />
+        <details class="dq-raw" open><summary><Icon name="chev" />Raw output<span class="kd-help">as returned by the server</span></summary><pre>{{ result.plan.raw }}</pre></details>
       </div>
       <QueryError v-else-if="result?.error" :line="result.line" :error="result.error" @go="selectLine" />
       <div v-else class="dq-summary">{{ busy ? 'Waiting for results…' : 'Run a statement to see its results.' }}</div>

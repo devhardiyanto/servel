@@ -2,7 +2,7 @@
 use super::{blocking, check_write, open_target, resolve, session, all_connections, DbState};
 use crate::db::{catalog, query, query_history, query_script, sql::{self, Dialect}, store, types::*};
 use crate::db::{lock, query_explain, query_file, query_preview};
-use crate::db::session::Session;
+use crate::db::session::{Pool, Session};
 use std::sync::Arc;
 use std::time::Instant;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -201,8 +201,20 @@ pub async fn db_query_explain(app: AppHandle, state: State<'_, DbState>, key: St
     let safe_select = query::read_candidate(d, &sql);
     let analyze = analyze && d != Dialect::Sqlite && (!conn.production || safe_select);
     let s = query_session(&app, &state, &id, &database).await?;
+    let rollback = analyze && !safe_select;
+    if rollback { check_write(&app, &state, &id)?; }
+    // Rencana SQL Server datang lewat opsi sesi, bukan awalan EXPLAIN, jadi tidak masuk riwayat.
+    if let Pool::Ms(pool) = &s.pool {
+        let started = Instant::now();
+        let plans = tokio::select! {
+            biased;
+            _ = job.stop.clone().wait() => return Err(query::canceled()),
+            plans = pool.showplan(&database, &sql, analyze) => plans?,
+        };
+        return query_explain::showplan::parse(&plans, started.elapsed().as_millis() as u64, analyze);
+    }
     let prefix = match (d, analyze, s.is_mariadb()) {
-        (Dialect::Mssql, _, _) => return Err(DbError::new(DbErrorKind::Unsupported, "Explain is not available for SQL Server yet.")),
+        (Dialect::Mssql, _, _) => unreachable!("dijawab lewat showplan"),
         (Dialect::Sqlite, _, _) => "EXPLAIN QUERY PLAN",
         (Dialect::Postgres, true, _) => "EXPLAIN (ANALYZE, BUFFERS, VERBOSE, FORMAT JSON)",
         (Dialect::Postgres, false, _) => "EXPLAIN (VERBOSE, FORMAT JSON)",
@@ -211,8 +223,6 @@ pub async fn db_query_explain(app: AppHandle, state: State<'_, DbState>, key: St
         (Dialect::Mysql, false, _) => "EXPLAIN FORMAT=JSON",
     };
     let statement = format!("{prefix} {sql}");
-    let rollback = analyze && !safe_select;
-    if rollback { check_write(&app, &state, &id)?; }
     let time = lock::now_ms();
     let started = Instant::now();
     let result = s.execute_query(query::Run { database: &database, sql: &statement, read_only: !rollback,

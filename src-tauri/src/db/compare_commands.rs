@@ -184,7 +184,7 @@ pub async fn db_transfer(
     .await
 }
 
-async fn prepared(s: &Session, t: TableRef, opt: ImportOptions) -> DbResult<tabular::Prepared> {
+pub(in crate::db) async fn prepared(s: &Session, t: TableRef, opt: ImportOptions) -> DbResult<tabular::Prepared> {
     let mut cols = data_move::columns(s, &t).await?;
     let info = crate::db::schema_catalog::structure(s, &t).await?;
     // Generated columns are omitted from INSERT. Other backend-specific
@@ -198,6 +198,10 @@ async fn prepared(s: &Session, t: TableRef, opt: ImportOptions) -> DbResult<tabu
         });
     }
     let dialect = s.dialect()?;
+    // SQL Server menolak nilai eksplisit untuk IDENTITY; server yang mengisinya.
+    if dialect == crate::db::sql::Dialect::Mssql {
+        cols.retain(|c| !c.auto_increment);
+    }
     blocking(move || tabular::prepare(&t, &cols, dialect, &opt)).await
 }
 

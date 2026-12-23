@@ -16,7 +16,7 @@ withDefaults(defineProps<{ name: string; size?: number }>(), { size: 14 })
     <template v-else-if="name === 'func'"><path d="M10.5 3c-2 0-2.5 1-2.8 3L6.8 11c-.3 1.6-.9 2-2.3 2M5 6.5h5" /></template>
     <template v-else-if="name === 'trigger'"><path d="M9 2L4 9h4l-1 5 5-7H8z" /></template>
     <template v-else-if="name === 'column'"><rect x="5.5" y="2.5" width="5" height="11" rx="1" /></template>
-    <template v-else-if="name === 'key'"><circle cx="5.5" cy="8" r="2.5" /><path d="M8 8h5.5M11.5 8v2" /></template>
+    <template v-else-if="name === 'key'"><circle cx="5" cy="10" r="2.5" /><path d="M7 8.5l5.5-5.5M10.5 5l1.5 1.5" /></template>
     <template v-else-if="name === 'index'"><path d="M3 4h10M3 8h7M3 12h4" /></template>
     <template v-else-if="name === 'folder'"><path d="M2.5 4.5h4l1.2 1.5h5.8v6.5h-11z" /></template>
     <template v-else-if="name === 'schema'"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1" /><rect x="9" y="9" width="4.5" height="4.5" rx="1" /><path d="M4.7 7v4.2H9" /></template>
@@ -42,6 +42,10 @@ withDefaults(defineProps<{ name: string; size?: number }>(), { size: 14 })
     <template v-else-if="name === 'zoomin'"><circle cx="7" cy="7" r="4" /><path d="M10 10l3.5 3.5M7 5.5v3M5.5 7h3" /></template>
     <template v-else-if="name === 'zoomout'"><circle cx="7" cy="7" r="4" /><path d="M10 10l3.5 3.5M5.5 7h3" /></template>
     <template v-else-if="name === 'fit'"><path d="M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3" /></template>
+    <template v-else-if="name === 'format'"><path d="M3 4h10M3 8h6M3 12h8" /></template>
+    <template v-else-if="name === 'plan'"><rect x="6" y="2.5" width="4" height="3" rx=".7" /><rect x="2.5" y="10.5" width="4" height="3" rx=".7" /><rect x="9.5" y="10.5" width="4" height="3" rx=".7" /><path d="M8 5.5V8M4.5 10.5V8h7v2.5" /></template>
+    <template v-else-if="name === 'eye'"><path d="M1.8 8S4 4 8 4s6.2 4 6.2 4S12 12 8 12 1.8 8 1.8 8z" /><circle cx="8" cy="8" r="1.8" /></template>
+    <template v-else-if="name === 'edit'"><path d="M3 13l.6-2.8L10.5 3.3l2.2 2.2-6.9 6.9z" /></template>
     <template v-else><circle cx="8" cy="8" r="5" /></template>
   </svg>
 </template>
