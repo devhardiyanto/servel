@@ -1,10 +1,11 @@
 import { queryPreferences } from './queryState'
 import { autocompletion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete'
 import { history, historyKeymap } from '@codemirror/commands'
-import { bracketMatching, defaultHighlightStyle, syntaxHighlighting, syntaxTree } from '@codemirror/language'
+import { bracketMatching, HighlightStyle, syntaxHighlighting, syntaxTree } from '@codemirror/language'
+import { tags as t } from '@lezer/highlight'
 import { MSSQL, MySQL, PostgreSQL, SQLite, sql, type SQLNamespace } from '@codemirror/lang-sql'
 import { EditorView, highlightActiveLine, keymap } from '@codemirror/view'
-import { kovaHighlight, kovaTheme } from '@/editor/theme'
+import { kovaTheme } from '@/editor/theme'
 import type { CompletionTable, DbKind, QueryStatement } from './api'
 
 const quote = (name: string, kind: DbKind) => {
@@ -79,4 +80,11 @@ export function snippetSource(context: CompletionContext): CompletionResult | nu
   return { from: prefix?.from ?? context.pos, options }
 }
 
-export const queryEditorHighlight = (light: boolean) => light ? syntaxHighlighting(defaultHighlightStyle) : kovaHighlight
+/** Warna SQL di editor sama dengan SqlCode (KD-Q1), dari token tema. */
+export const queryEditorHighlight = syntaxHighlighting(HighlightStyle.define([
+  { tag: [t.keyword, t.operatorKeyword, t.modifier, t.typeName], color: 'var(--accent)' },
+  { tag: [t.string, t.special(t.string)], color: 'var(--green)' },
+  { tag: [t.number, t.bool, t.null], color: 'var(--amber)' },
+  { tag: [t.comment, t.lineComment, t.blockComment], color: 'var(--faint)', fontStyle: 'italic' },
+  { tag: t.invalid, color: 'var(--red)' },
+]))

@@ -6,7 +6,7 @@ import './db.css'
 import './nosql.css'
 import './tools.css'
 import './structure.css'
-import { computed, onBeforeUnmount, onMounted, ref, KeepAlive } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, KeepAlive } from 'vue'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import MenuBar from '@/editor/MenuBar.vue'
 import QuickPick, { type PickItem } from '@/editor/QuickPick.vue'
@@ -55,6 +55,7 @@ import {
   openFindData, openConnectionTab, pinTabById, disconnect, upsertConnection, activeTab, closeDialog, closeTab, connById, currentConn, db, live, loadConnections, openSearchTab, openQueryTab, openDatabaseTool, openDatabaseSettings, openStructure, refreshConnection, selectConnection, startClock,
   tabCommands, toast, type TabCommands,
 } from './store'
+import { rememberTabs, restoreTabs } from './tabSession'
 import { hitLabel, hitWhere, openHit, useObjectSearch } from './useSearch'
 
 const tree = ref<InstanceType<typeof ConnectionTree> | null>(null)
@@ -64,8 +65,8 @@ const side = usePanelWidth('database-sidebar', SIDE).width
 
 // --- Ctrl P: koneksi dan objek -------------------------------------------------
 const quickOpen = ref(false)
-const runner = ref(false)
 const inspectingSql = ref(false)
+watch(() => db.fileRunner, (open) => { if (open) inspectingSql.value = false })
 const quickText = ref('')
 const quickSearch = useObjectSearch(quickText)
 const quickItems = computed<PickItem[]>(() => {
@@ -110,10 +111,11 @@ const baseCommands: ShellCmd[] = [
   { label: 'File: Open SQL file…', keys: 'Ctrl O', run: () => openSqlFile() },
   { label: 'Tools: Find data…', keys: 'Ctrl Shift F', run: () => openFindData(cur.value?.id, curDb.value) },
   { label: 'File: Add connection from env…', run: () => { db.dialog = { kind: 'env' } } },
-  { label: 'Tools: Run SQL file…', run: () => { runner.value = true; inspectingSql.value = false } },
+  { label: 'Tools: Run SQL file…', run: () => { db.fileRunner = true; inspectingSql.value = false } },
   { label: 'Tools: Schema diff', run: () => openDatabaseTool('schemaDiff') },
   { label: 'Tools: Data compare', run: () => openDatabaseTool('dataCompare') },
   { label: 'Tools: Data transfer', run: () => openDatabaseTool('transfer') },
+  { label: 'Tools: Flush database…', run: () => { const f = cmds()?.flushDatabase; if (f) f(); else toast('Open a Redis database first.') } },
   { label: 'Tools: Database export', run: () => openDatabaseTool('databaseDump') },
   { label: 'File: New query', keys: 'Ctrl T', run: () => openQueryTab() },
   { label: 'File: New Connection…', keys: 'Ctrl N', run: newConnection },
@@ -198,9 +200,10 @@ function tabKey(e: KeyboardEvent, i: number): void {
 
 // --- status bar ------------------------------------------------------------------
 const cur = computed(() => currentConn())
-const curDb = computed(() => tab.value.queryDatabase || (tab.value.table?.database ?? tab.value.path?.[0] ?? cur.value?.database ?? ''))
+const curDb = computed(() => tab.value.kind === 'redis' ? `db${tab.value.redisDb ?? (cur.value?.database || '0')}` : tab.value.queryDatabase || (tab.value.table?.database ?? tab.value.path?.[0] ?? cur.value?.database ?? ''))
 
 let stopClock: (() => void) | null = null
+let stopTabs: (() => void) | null = null
 async function linkSaved(c: Connection, andConnect: boolean) {
   closeDialog()
   if (db.live[c.id]) await disconnect(c.id)
@@ -215,12 +218,13 @@ let offSelect: UnlistenFn | null = null
 onMounted(async () => {
   window.addEventListener('keydown', onKey)
   stopClock = startClock()
-  void loadQueryPreferences().catch((e) => toast(String(e)))
   try {
     const count = await dbEnvMigrate()
     if (count > 0) toast(`Project connections now come from the env lines you choose. Kova linked ${count} existing ones.`)
   } catch (cause) { toast(asDbError(cause).message) }
-  await loadConnections()
+  await Promise.all([loadConnections(), loadQueryPreferences().catch((e) => toast(String(e)))])
+  if (queryPreferences.value.onStart === 'tabs') await restoreTabs()
+  stopTabs = rememberTabs()
   const initial = new URLSearchParams(location.search).get('conn')
   if (initial) void selectConnection(initial)
   try {
@@ -233,6 +237,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
   stopClock?.()
+  stopTabs?.()
   offSelect?.()
   offLinks?.()
 })
@@ -345,8 +350,8 @@ function unlockDone(ok: boolean): void {
       </div>
     </Modal>
 
-    <QueryFileRunner v-if="runner" v-show="!db.dialog && !inspectingSql" :visible="!db.dialog && !inspectingSql"
-      @close="runner = false; inspectingSql = false" @inspect="inspectingSql = true" />
+    <QueryFileRunner v-if="db.fileRunner" v-show="!db.dialog && !inspectingSql" :visible="!db.dialog && !inspectingSql"
+      @close="db.fileRunner = false" @inspect="inspectingSql = true" />
     <QuickPick
       v-if="quickOpen" v-model="quickText" :items="quickItems" label="Search connections and objects" placeholder="Connection, table, column, view or function"
       :busy="quickSearch.busy.value" :empty="quickText.trim() ? 'No connection or object matches. Only open connections are searched.' : 'Type to search.'"

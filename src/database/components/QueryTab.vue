@@ -345,7 +345,7 @@ onBeforeUnmount(() => {
       <button v-if="busy" type="button" class="kd-btn sm" :disabled="stop" @click="cancel">Cancel query</button>
       <button type="button" class="kd-btn sm" :disabled="!text || tab.queryPartial" @click="formatSql"><Icon name="format" />Format</button>
       <button type="button" class="kd-btn sm" :aria-pressed="!!result?.plan && !previewIndex" :disabled="busy || !ready || !text" @click="explain"><Icon name="plan" />Explain</button>
-      <button type="button" class="kd-btn sm" :disabled="busy || !ready || !text" @click="manualPreview"><Icon name="eye" />Preview changes</button>
+      <button type="button" class="kd-btn sm" :aria-pressed="previewIndex" :disabled="busy || !ready || !text" @click="manualPreview"><Icon name="eye" />Preview changes</button>
       <label v-if="connection && kind !== 'sqlite' && !tab.embedded" class="dq-check"><input v-model="analyze" type="checkbox" :disabled="busy"> Analyze</label>
       <span class="kd-sp"></span>
       <QueryTarget :tab="tab" :connection="connection" :targets="targets" :databases="databases" :database="database" :busy="busy" />
@@ -357,9 +357,10 @@ onBeforeUnmount(() => {
       <div class="dq-result-tabs" role="tablist" aria-label="Query results">
         <button v-for="(item, index) in results" :key="item.key" type="button" role="tab" class="kd-btn quiet sm"
           :aria-selected="index === resultIndex && !previewIndex" @click="resultIndex = index; previewIndex = false">{{ item.plan ? 'Explain' : item.error || !item.data?.columns.length ? 'Message' : 'Result' }}{{ item.plan && results.length === 1 ? '' : ` ${index + 1}` }}<template v-if="item.data?.columns.length"> · {{ rowLabel(item.data.count) }}</template></button>
-        <button v-if="preview" type="button" class="kd-btn quiet sm" role="tab" :aria-selected="previewIndex" @click="previewIndex = true">Preview changes</button>
+        <button v-if="preview" type="button" class="kd-btn quiet sm" role="tab" :aria-selected="previewIndex" @click="previewIndex = true">{{ preview.data ? `Preview: ${preview.deleted ? 'DELETE' : 'UPDATE'} ${preview.table ?? ''}` : 'Preview changes' }}</button>
         <span class="kd-sp"></span>
         <span v-if="busy && !preview" role="status">Running…</span>
+        <span v-else-if="activePreview?.data" role="status">{{ rowLabel(activePreview.data.count) }} · {{ activePreview.data.ms }} ms</span>
         <span v-else-if="targetLoading" role="status">Connecting…</span>
         <span v-else-if="metadataStatus" role="status">{{ metadataStatus }}</span>
         <span v-else-if="!previewIndex && result?.data" role="status">{{ result.data.columns.length ? (result.data.more ? `${result.data.rows.length} of ${rowLabel(result.data.count)}` : rowLabel(result.data.count)) : `${rowLabel(result.data.affected)} affected` }} · {{ result.data.ms }} ms</span>

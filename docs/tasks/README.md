@@ -40,7 +40,8 @@ Setiap versi mengikuti checklist masing-masing, batas 400 baris, pengujian dan d
 | v3.39.14 | Koneksi project | [Audit PC](v3.39.14-project-connections.md) | selesai | v3.39.13 |
 | v3.39.15 | Kova Database: Advanced, CSV, alat schema, MongoDB, Settings | [Audit SB](v3.39.15-kova-database-tools.md) | selesai | v3.39.14 |
 | v3.39.16 | Kova Database: TLS dan Windows auth SQL Server | [Rincian MT](v3.39.16-kova-database-mssql-tls.md) | selesai | v3.39.15 |
-| v3.39.17 | Kova Database: Explain dan edit struktur SQL Server | [Rincian ME](v3.39.17-kova-database-mssql-structure.md) | Menunggu review | v3.39.16 |
+| v3.39.17 | Kova Database: Explain dan edit struktur SQL Server | [Rincian ME](v3.39.17-kova-database-mssql-structure.md) | selesai | v3.39.16 |
+| v3.39.18 | Kova Database: crash Windows dan kesesuaian artboard | [Rincian AP](v3.39.18-kova-database-parity.md) | Menunggu review | v3.39.17 |
 | - | Checklist artboard Kova Database | [kova-database-artboard-checklist.md](kova-database-artboard-checklist.md) | acuan | - |
 | - | Kondisi dan peta pengetahuan Kova (jendela utama) | [../kova.md](../kova.md) | acuan | - |
 | - | Kondisi dan peta pengetahuan Kova Editor | [../kova-editor.md](../kova-editor.md) | acuan | - |

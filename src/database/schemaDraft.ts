@@ -19,6 +19,25 @@ export function edits<T extends { name: string }>(rows: Draft<T>[]): SchemaEdit<
   }))
 }
 
+/** Posisi kolom baru: nama kolom di depannya. Yang sudah di akhir tabel tidak ditulis. */
+export function positions(rows: Draft<{ name: string }>[]): Record<string, string> {
+  const out: Record<string, string> = {}
+  const last = rows.reduce((n, row, i) => (row.before ? i : n), -1)
+  rows.forEach((row, i) => {
+    const previous = rows.slice(0, i).filter((r) => !r.deleted).pop()
+    if (!row.before && !row.deleted && i < last && previous) out[row.value.name] = previous.value.name
+  })
+  return out
+}
+
+/** Geser kolom baru satu baris. Kolom baru tidak bisa mendahului kolom pertama. */
+export function moveRow<T>(rows: Draft<T>[], row: Draft<T>, by: -1 | 1): void {
+  const from = rows.indexOf(row)
+  const to = from + by
+  if (from < 0 || to < 1 || to >= rows.length) return
+  rows.splice(to, 0, rows.splice(from, 1)[0])
+}
+
 export function toggleRemoved<T>(rows: Draft<T>[], row: Draft<T>): void {
   if (row.before) row.deleted = !row.deleted
   else rows.splice(rows.indexOf(row), 1)

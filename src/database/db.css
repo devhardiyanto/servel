@@ -149,13 +149,42 @@ html.kova-db, html.kova-db body, html.kova-db #app { height: 100%; margin: 0; ov
 .kova-db .dq-raw pre { margin: 0; padding: 8px 12px 10px; border-top: 1px solid var(--border); font: 11.5px/1.6 var(--font-mono); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 
 .kova-db .dq:has(.dq-preview) .dq-editor { flex: 0 1 140px; }
-.kova-db .dq-preview pre { max-height: 85px; overflow: auto; margin: 0; padding: 7px 10px; white-space: pre-wrap; font-family: var(--font-mono); }
+.kova-db .dq-preview pre { max-height: 85px; overflow: auto; margin: 0; flex: none; padding: 8px 12px; white-space: pre-wrap; font: 12px/1.6 var(--font-mono); border-bottom: 1px solid var(--border); }
 
 .kova-db .dq-file { display: flex; flex-direction: column; gap: 10px; }
-.kova-db .dq-file-target { display: grid; grid-template-columns: 1fr 1fr minmax(120px, .5fr); gap: 10px; }
-.kova-db .dq-file-log { max-height: 38vh; overflow: auto; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); }
-.kova-db .dq-file-log li { padding: 6px 9px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
-.kova-db .dq-file-error { color: var(--red); }
+.kova-db .dq-file-target { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; font-size: 13px; }
+.kova-db .dq-file-target .kd-tog { margin: 0; }
+.kova-db .dq-file-from { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.kova-db .dq-file-from .kd-input { width: 64px; height: 28px; }
+.kova-db .dq-file-progress { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.kova-db .dq-file-progress progress { flex: 1; height: 4px; appearance: none; border: 0; border-radius: 2px; overflow: hidden; background: var(--surface3); }
+.kova-db .dq-file-progress progress::-webkit-progress-bar { background: var(--surface3); }
+.kova-db .dq-file-progress progress::-webkit-progress-value { background: var(--accent); }
+.kova-db .dq-file-progress.bad progress::-webkit-progress-value { background: var(--red); }
+.kova-db .dq-file-log { flex: none; max-height: 28vh; overflow: auto; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.kova-db .dq-file-log li { display: grid; grid-template-columns: 16px 62px 82px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 28px; padding: 0 10px; font-size: 12px; }
+.kova-db .dq-file-log li + li { border-top: 1px solid var(--border); }
+.kova-db .dq-file-log .kd-icon { color: var(--green); }
+.kova-db .dq-file-log b { font: 500 12px var(--font-mono); }
+.kova-db .dq-file-log code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px var(--font-mono); }
+.kova-db .dq-file-log .res { color: var(--muted); font: 12px var(--font-mono); }
+.kova-db .dq-file-log li.bad { background: color-mix(in srgb, var(--red) 9%, transparent); }
+.kova-db .dq-file-log li.bad :is(.kd-icon, .res) { color: var(--red); }
+.kova-db .dq-file-log li.skip { color: var(--faint); }
+.kova-db .dq-file-fail { flex: none; border: 1px solid color-mix(in srgb, var(--red) 45%, transparent); border-radius: var(--radius-sm); overflow: hidden; }
+.kova-db .dq-file-fail .code { padding: 8px 0; background: var(--bg); overflow: auto; }
+.kova-db .dq-file-fail .code > div { display: flex; font: 12px/20px var(--font-mono); }
+.kova-db .dq-file-fail .code pre { margin: 0; font: inherit; padding-left: 12px; }
+.kova-db .dq-file-fail .no { width: 44px; flex: none; text-align: right; color: var(--faint); }
+.kova-db .dq-file-fail .code .bad { background: color-mix(in srgb, var(--red) 12%, transparent); }
+.kova-db .dq-file-fail .bad .no { color: var(--red); }
+.kova-db .dq-file-fail p { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 12px; color: var(--red); font: 12px/1.5 var(--font-mono); overflow-wrap: anywhere; user-select: text; background: color-mix(in srgb, var(--red) 9%, transparent); }
+.kova-db .dq-file-fail p .kd-icon { flex: none; margin-top: 2px; }
+.kova-db .dq-file-sum { flex: none; display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--green) 40%, transparent); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--green) 7%, transparent); }
+.kova-db .dq-file-sum > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kova-db .dq-file-sum .kd-icon { color: var(--green); margin-top: 2px; }
+.kova-db .dq-file-sum.bad { border-color: color-mix(in srgb, var(--red) 45%, transparent); background: color-mix(in srgb, var(--red) 8%, transparent); }
+.kova-db .dq-file-sum.bad .kd-icon { color: var(--red); }
 
 /* Structure, diagram, and database preferences */
 .kova-db .bs-shell { display: flex; flex-direction: column; min-height: 0; min-width: 0; flex: 1; }
@@ -170,15 +199,18 @@ html.kova-db, html.kova-db body, html.kova-db #app { height: 100%; margin: 0; ov
 .kova-db .bs-settings nav > button:not(.kd-btn):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .kova-db .bs-saving { padding: 0 10px; min-height: 18px; }
 .kova-db .bs-settings-fields { display: block; min-width: 0; border: 0; margin: 0; padding: 12px 16px; overflow: auto; }
-.kova-db .bs-cols { columns: 320px 2; column-gap: 16px; }
-.kova-db .bs-settings-fields section { break-inside: avoid; margin-bottom: 16px; }
+.kova-db .bs-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 14px; align-items: start; }
+.kova-db .tight .bs-set { min-height: 28px; padding-block: 3px; }
+.kova-db .tight .kd-btn.sm { height: 21px; padding: 0 6px; font: 12px var(--font-mono); }
+.kova-db .bs-settings-fields section { margin-bottom: 16px; }
 .kova-db .bs-settings-fields h2 { margin: 0 0 6px; font: 600 12.5px var(--font-sans); color: var(--muted); }
 .kova-db .bs-set { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 40px; padding: 6px 12px; font-size: 13px; }
 .kova-db .bs-set + .bs-set { border-top: 1px solid var(--border); }
 .kova-db .bs-set label { display: flex; flex-direction: column; min-width: 0; }
-.kova-db .bs-set label b { font-weight: 500; }
+.kova-db .bs-set b { font-weight: 500; }
 .kova-db .bs-set .kd-input { width: 140px; height: 28px; flex: none; }
-.kova-db .bs-set .kd-input.num { width: 76px; }
+.kova-db .bs-set .kd-input.wide { width: 158px; }
+.kova-db .bs-set .kd-input.num { width: 76px; text-align: right; font-family: var(--font-mono); }
 @media (max-width: 720px) { .kova-db .bs-settings { grid-template-columns: 130px minmax(0, 1fr); } }
 .kova-db .da .dg { font-size: var(--db-font-size, 13px); }
 .kova-db .bs-light {

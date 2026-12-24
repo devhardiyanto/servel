@@ -272,7 +272,7 @@ export interface QuerySnippet { prefix: string; body: string; enabled: boolean }
 export interface QueryPreferences {
   retention: number; snippets: QuerySnippet[]; confirmWrites: boolean; pageSize: number
   fontSize: number; tabSize: number; unlockMinutes: number; theme: 'follow' | 'dark' | 'light'
-  metadataCompletion: boolean; shortcuts: Record<string, string>
+  metadataCompletion: boolean; onStart: 'tabs' | 'welcome'; remoteReadOnly: boolean; shortcuts: Record<string, string>
 }
 
 export const dbQueryHistory = (id: string | null) => invoke<QueryHistoryEntry[]>('db_query_history', { id })
@@ -305,6 +305,8 @@ export function dbQueryFileRun(key: string, id: string, database: string, path: 
   const progress = new Channel<QueryFileProgress>(onProgress)
   return invoke<QueryFileResult>('db_query_file_run', { key, id, database, path, from, stopOnError, progress })
 }
+export interface QueryFileInfo { bytes: number; lines: number | null; statements: number | null }
+export const dbQueryFileInfo = (id: string, path: string) => invoke<QueryFileInfo>('db_query_file_info', { id, path })
 export const dbQueryFileOpen = (path: string, line: number | null) => invoke<QueryFileText>('db_query_file_open', { path, line })
 export const dbQueryFileSave = (path: string, text: string) => invoke<void>('db_query_file_save', { path, text })
 
@@ -320,6 +322,8 @@ export interface SchemaForeignKey {
 export interface TableSchema { columns: SchemaColumn[]; indexes: SchemaIndex[]; foreignKeys: SchemaForeignKey[] }
 export interface SchemaEdit<T> { original: string | null; value: T | null }
 export interface SchemaChanges {
+  /** Kolom baru → kolom di depannya (MySQL dan MariaDB). */
+  after?: Record<string, string>
   columns: SchemaEdit<SchemaColumn>[]; indexes: SchemaEdit<SchemaIndex>[]; foreignKeys: SchemaEdit<SchemaForeignKey>[]
 }
 export interface MigrationProject { id: string; name: string }

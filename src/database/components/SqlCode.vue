@@ -3,12 +3,12 @@
 import { computed } from 'vue'
 import { sqlTokens } from '../sqlTokens'
 
-const props = defineProps<{ sql: string; label: string }>()
+const props = withDefaults(defineProps<{ sql: string; label: string; focusable?: boolean }>(), { focusable: true })
 const tokens = computed(() => sqlTokens(props.sql))
 </script>
 
 <template>
-  <pre tabindex="0" :aria-label="label"><span v-for="(t, i) in tokens" :key="i" :class="t.kind">{{ t.text }}</span></pre>
+  <pre :tabindex="focusable ? 0 : undefined" :aria-label="label"><span v-for="(t, i) in tokens" :key="i" :class="t.kind">{{ t.text }}</span></pre>
 </template>
 
 <style scoped>

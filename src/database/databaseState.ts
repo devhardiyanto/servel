@@ -82,6 +82,8 @@ export interface TabCommands {
   addRow?: () => void
   deleteRows?: () => void
   exportData?: () => void
+  /** Redis: kosongkan database yang sedang dibuka. */
+  flushDatabase?: () => void
   pending?: () => number
 }
 
@@ -100,6 +102,8 @@ export const db = reactive({
   /** Node terpilih di sidebar (id node). */
   selected: null as string | null,
   dialog: null as Dialog | null,
+  /** Dialog Run SQL file terbuka (menu Tools, database kosong). */
+  fileRunner: false,
   sshPrompt: null as { host: SshHost; answer: (ok: boolean) => void } | null,
   toast: null as Toast | null,
   now: Date.now(),

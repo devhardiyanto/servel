@@ -15,7 +15,9 @@
 .kova-db .st-grid .rn { width: 45px; padding: 0 8px 0 0; text-align: right; color: var(--faint); background: var(--surface); }
 .kova-db .st-grid th.rn { color: var(--muted); }
 .kova-db .st-grid .ck { width: 56px; text-align: center; padding: 0; }
-.kova-db .st-grid .act { width: 34px; text-align: center; padding: 0; }
+.kova-db .st-grid .act { width: 34px; text-align: center; padding: 0; white-space: nowrap; }
+.kova-db .st-grid:has(.added .act .kd-ib + .kd-ib) .act { width: 84px; }
+.kova-db .st-grid .act .kd-ib:disabled { opacity: .35; }
 .kova-db .st-grid .ky { padding: 0 8px; white-space: nowrap; }
 .kova-db .st-grid .ky .kd-tag + .kd-tag { margin-left: 4px; }
 .kova-db .st-grid .ky .uni { color: var(--text); }

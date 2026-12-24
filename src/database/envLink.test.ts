@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { editLines, isPicked, lineRange, mappedKeys, pickBounds, previewValue, remoteMapping, selectedLines, selectionLabel, togglePick } from './envLink'
+import { editLines, guessSource, isPicked, lineRange, mappedKeys, pickBounds, previewValue, remoteMapping, selectedLines, selectionLabel, togglePick } from './envLink'
 
 const lines = ['DB_HOST', '', 'DB_PASSWORD', 'REDIS_HOST'].map((key, i) => ({
   key, line: i + 1, secret: i === 2, comment: !key, usedBy: i ? null : 'main', value: '••••••••',
@@ -51,4 +51,13 @@ describe('Ctrl+Click picks', () => {
     expect(selectionLabel([3, 7], [3, 7])).toBe('Lines 3, 7')
     expect(selectionLabel([4, 4], [])).toBe('Line 4')
   })
+})
+
+it('menyebut key yang dipakai menebak tipe', () => {
+  const row = (key: string, value: string, secret = false) => ({ key, value, secret, line: 1, comment: false, usedBy: null })
+  expect(guessSource('mysql', [row('DB_LOG_CONNECTION', 'mysql'), row('DB_LOG_HOST', '127.0.0.1')], {})).toBe('DB_LOG_CONNECTION=mysql')
+  expect(guessSource('mariadb', [row('DB_CONNECTION', 'mysql')], {})).toBe('DB_CONNECTION=mysql')
+  expect(guessSource('postgres', [row('DB_CONNECTION', 'mysql')], {})).toBe('')
+  expect(guessSource('postgres', [row('DATABASE_URL', '••••', true)], { url: 'DATABASE_URL' })).toBe('DATABASE_URL')
+  expect(guessSource('redis', [row('REDIS_HOST', 'cache')], {})).toBe('REDIS_HOST')
 })

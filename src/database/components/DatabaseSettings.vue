@@ -73,42 +73,48 @@ onMounted(() => { void load() })
         <span class="kd-help bs-saving" role="status">{{ saving ? 'Saving…' : '' }}</span>
         <button class="kd-btn sm quiet" type="button" :disabled="saving" @click="reset">Reset to defaults</button>
       </nav>
-      <fieldset :disabled="saving" class="bs-settings-fields"><div class="bs-cols">
+      <fieldset :disabled="saving" class="bs-settings-fields"><div class="bs-cols"><div>
         <section id="bs-settings-0"><h2>General</h2><div class="kd-card">
-          <div class="bs-set"><label for="st-theme"><b>Theme</b><span class="kd-help">Follow Kova uses the theme of the main window.</span></label>
+          <div class="bs-set"><label for="st-theme"><b>Theme</b><span class="kd-help">Follows the Kova app</span></label>
             <select id="st-theme" class="kd-input" :value="queryPreferences.theme" @change="save({theme: value($event) as QueryPreferences['theme']})">
               <option value="follow">Follow Kova</option><option value="dark">Dark</option><option value="light">Light</option></select></div>
+          <div class="bs-set"><label for="st-start"><b>On start</b><span class="kd-help">Unsaved SQL is skipped</span></label>
+            <select id="st-start" class="kd-input wide" :value="queryPreferences.onStart" @change="save({onStart: value($event) as QueryPreferences['onStart']})">
+              <option value="tabs">Reopen last tabs</option><option value="welcome">Welcome tab</option></select></div>
         </div></section>
         <section id="bs-settings-1"><h2>Editor</h2><div class="kd-card">
-          <div class="bs-set"><label for="st-font"><b>Font size</b><span class="kd-help">SQL editor and data grid.</span></label>
+          <div class="bs-set"><label for="st-font"><b>Font size</b><span class="kd-help">Editor and grid</span></label>
             <input id="st-font" class="kd-input num" type="number" min="10" max="22" :value="queryPreferences.fontSize" @change="save({fontSize: Number(value($event))})"></div>
-          <div class="bs-set"><label for="st-tab"><b>Tab size</b><span class="kd-help">Spaces per indent in the SQL editor.</span></label>
-            <select id="st-tab" class="kd-input num" :value="queryPreferences.tabSize" @change="save({tabSize: Number(value($event))})"><option v-for="n in [2,4,8]" :key="n">{{ n }}</option></select></div>
-          <div class="bs-set"><label for="st-meta"><b>Autocomplete from metadata</b><span class="kd-help">Suggest tables, columns and aliases.</span></label>
+          <div class="bs-set"><span><b>Tab size</b></span>
+            <div id="st-tab" class="kd-seg" role="group" aria-label="Tab size"><button v-for="n in [2,4,8]" :key="n" type="button" :aria-pressed="queryPreferences.tabSize === n" @click="save({tabSize: n})">{{ n }}</button></div></div>
+          <div class="bs-set"><label for="st-meta"><b>Autocomplete from metadata</b><span class="kd-help">Tables, columns, aliases</span></label>
             <button id="st-meta" type="button" role="switch" class="kd-tog" :aria-checked="queryPreferences.metadataCompletion" @click="save({metadataCompletion: !queryPreferences.metadataCompletion})"></button></div>
         </div></section>
         <section id="bs-settings-2"><h2>Query</h2><div class="kd-card">
-          <div class="bs-set"><label for="st-page"><b>Rows per page</b><span class="kd-help">Loaded at a time in query results, 1 to 1,000.</span></label>
+          <div class="bs-set"><label for="st-page"><b>Rows per page</b><span class="kd-help">Loaded at a time in results</span></label>
             <input id="st-page" class="kd-input num" type="number" min="1" max="1000" :value="queryPreferences.pageSize" @change="save({pageSize: Number(value($event))})"></div>
-          <div class="bs-set"><label for="st-hist"><b>History retention</b><span class="kd-help">Queries kept per connection. 0 turns history off.</span></label>
+          <div class="bs-set"><label for="st-hist"><b>History retention</b><span class="kd-help">Kept per connection, 0 is off</span></label>
             <input id="st-hist" class="kd-input num" type="number" min="0" max="5000" :value="queryPreferences.retention" @change="save({retention: Number(value($event))})"></div>
-          <div class="bs-set"><label for="st-conf"><b>Confirm writes</b><span class="kd-help">Preview the rows before UPDATE and DELETE run.</span></label>
+          <div class="bs-set"><label for="st-conf"><b>Confirm writes</b><span class="kd-help">Preview before UPDATE and DELETE run</span></label>
             <button id="st-conf" type="button" role="switch" class="kd-tog" :aria-checked="queryPreferences.confirmWrites" @click="save({confirmWrites: !queryPreferences.confirmWrites})"></button></div>
         </div></section>
-        <section id="bs-settings-3"><h2>Safety</h2><div class="kd-card">
-          <div class="bs-set"><label for="st-unlock"><b>Unlock duration</b><span class="kd-help">How long writes stay open on a production connection.</span></label>
+        </div><div>
+        <section id="bs-settings-3"><h2>Safety defaults</h2><div class="kd-card">
+          <div class="bs-set"><label for="st-remote"><b>Remote connections start read-only</b><span class="kd-help">New ones start as production</span></label>
+            <button id="st-remote" type="button" role="switch" class="kd-tog" :aria-checked="queryPreferences.remoteReadOnly" @click="save({remoteReadOnly: !queryPreferences.remoteReadOnly})"></button></div>
+          <div class="bs-set"><label for="st-unlock"><b>Unlock duration</b><span class="kd-help">Production writes</span></label>
             <select id="st-unlock" class="kd-input" :value="queryPreferences.unlockMinutes" @change="save({unlockMinutes: Number(value($event))})"><option v-for="n in UNLOCK_MINUTES" :key="n" :value="n">{{ n }} minutes</option></select></div>
         </div></section>
-        <section id="bs-settings-4"><h2>Drivers</h2><div class="kd-card">
+        <section id="bs-settings-4"><h2>Drivers</h2><div class="kd-card tight">
           <div v-for="name in drivers" :key="name" class="bs-set"><span>{{ name }}</span><span class="kd-tag ok">built in</span></div>
         </div></section>
-        <section id="bs-settings-5"><h2>Keyboard shortcuts</h2><div class="kd-card">
+        <section id="bs-settings-5"><h2>Keyboard shortcuts</h2><div class="kd-card tight">
           <div v-for="id in shortcutIds" :key="id" class="bs-set"><span>{{ shortcuts[id].label }}</span>
             <button type="button" class="kd-btn sm" :title="recording === id ? 'Press the new keys, or Escape to cancel' : 'Click, then press the new keys'" @click="recording = recording === id ? undefined : id; error = ''"
               @keydown="capture" @blur="recording = undefined"
               :aria-label="`Record shortcut for ${shortcuts[id].label}`">{{ recording === id ? 'Press keys…' : shortcutKey(id,queryPreferences.shortcuts).split('+').join(' ') }}</button></div>
         </div></section>
-      </div></fieldset>
+      </div></div></fieldset>
     </div>
   </section>
 </template>
