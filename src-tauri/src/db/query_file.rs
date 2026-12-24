@@ -92,6 +92,29 @@ pub async fn run(
     Ok(summary)
 }
 
+/// Di atas ini file tidak dihitung dulu: isinya baru dibaca saat dijalankan.
+const INFO_LIMIT: u64 = 64 * 1024 * 1024;
+
+pub fn info(path: &Path, dialect: Dialect) -> DbResult<QueryFileInfo> {
+    let bytes = std::fs::metadata(path).map_err(query::io)?.len();
+    if bytes > INFO_LIMIT { return Ok(QueryFileInfo { bytes, lines: None, statements: None }); }
+    let mut script = Script::open(path, dialect)?;
+    let stop = query::Stop::default();
+    let mut count = 0;
+    let statements = loop {
+        match script.next_statement(&stop) {
+            Ok(Some(_)) => count += 1,
+            Ok(None) => break Some(count),
+            Err(_) => break None,
+        }
+    };
+    let mut reader = BufReader::new(std::fs::File::open(path).map_err(query::io)?);
+    let mut buf = String::new();
+    let mut lines = 0;
+    while query_script::read_line(&mut reader, &mut buf)? > 0 { lines += 1; }
+    Ok(QueryFileInfo { bytes, lines: Some(lines), statements })
+}
+
 pub fn read(path: &Path, line: Option<usize>) -> DbResult<QueryFileText> {
     let file = std::fs::File::open(path).map_err(query::io)?;
     if file.metadata().map_err(query::io)?.len() <= EDITOR_LIMIT {
@@ -146,6 +169,7 @@ mod tests {
             .filename(dir.path().join("fixture.db")).create_if_missing(true)).await.unwrap();
         let mut conn = query::QueryConnection::Lite(pool.acquire().await.unwrap());
         let stop = Arc::new(query::Stop::default());
+        assert_eq!(info(&path, Dialect::Sqlite).unwrap(), QueryFileInfo { bytes: std::fs::metadata(&path).unwrap().len(), lines: Some(5), statements: Some(4) });
         let mut log = Vec::new();
         let first = run(Script::open(&path, Dialect::Sqlite).unwrap(), &mut conn, &stop, 1, true, || Ok(()),
             |entry, _, _, _, _| { log.push(entry); Ok(()) }).await.unwrap();

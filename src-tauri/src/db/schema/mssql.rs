@@ -129,6 +129,9 @@ impl Target<'_> {
 pub fn plan(t: &TableRef, base: &TableSchema, input: &SchemaChanges, defaults: &Defaults) -> DbResult<Vec<String>> {
     if t.kind != "table" { return Err(unsupported("Structure changes require a table.")); }
     identifier(&t.name)?;
+    if !input.after.is_empty() {
+        return Err(unsupported("This database adds new columns at the end of the table."));
+    }
     let ch = changes(base, input)?;
     let schema = t.schema.as_deref().unwrap_or("dbo");
     let system = if t.database.is_empty() { "sys".into() } else { format!("{}.sys", D.quote(&t.database)) };

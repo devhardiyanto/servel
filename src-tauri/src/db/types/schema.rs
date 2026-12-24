@@ -74,6 +74,9 @@ pub struct SchemaEdit<T> {
 #[serde(rename_all = "camelCase")]
 pub struct SchemaChanges {
     pub columns: Vec<SchemaEdit<SchemaColumn>>,
+    /// Kolom baru -> kolom di depannya (hanya MySQL/MariaDB); lainnya di akhir tabel.
+    #[serde(default)]
+    pub after: std::collections::BTreeMap<String, String>,
     pub indexes: Vec<SchemaEdit<SchemaIndex>>,
     pub foreign_keys: Vec<SchemaEdit<SchemaForeignKey>>,
 }

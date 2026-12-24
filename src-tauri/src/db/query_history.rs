@@ -7,7 +7,7 @@ const MAX_RETENTION: usize = 5_000;
 
 impl Default for QueryPreferences {
     fn default() -> Self { Self { retention: 1_000, snippets: vec![], confirm_writes: true, page_size: 200,
-        font_size: 13, tab_size: 4, unlock_minutes: 5, theme: "follow".into(), metadata_completion: true, shortcuts: Default::default() } }
+        font_size: 13, tab_size: 4, unlock_minutes: 5, theme: "follow".into(), metadata_completion: true, on_start: "tabs".into(), remote_read_only: true, shortcuts: Default::default() } }
 }
 
 fn load<T: DeserializeOwned + Default>(path: &Path) -> DbResult<T> {
@@ -44,7 +44,7 @@ pub fn set_preferences(dir: &Path, prefs: QueryPreferences) -> DbResult<QueryPre
     }
     if !(1..=1000).contains(&prefs.page_size) || !(10..=22).contains(&prefs.font_size) ||
         ![2,4,8].contains(&prefs.tab_size) || ![5,15,30,60].contains(&prefs.unlock_minutes) ||
-        !matches!(prefs.theme.as_str(),"follow"|"dark"|"light") || prefs.shortcuts.len()>7 ||
+        !matches!(prefs.on_start.as_str(),"tabs"|"welcome") || !matches!(prefs.theme.as_str(),"follow"|"dark"|"light") || prefs.shortcuts.len()>7 ||
         prefs.shortcuts.values().any(|value| value.is_empty() || value.len()>32) {
         return Err(DbError::new(DbErrorKind::Other,"One or more database settings are outside the supported range."));
     }

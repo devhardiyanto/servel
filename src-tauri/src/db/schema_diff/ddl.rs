@@ -308,6 +308,7 @@ pub(super) fn change(
             &target.foreign_keys,
             |f| &f.name,
         ),
+        ..Default::default()
     };
     schema::plan(to, t, target, &input)
 }

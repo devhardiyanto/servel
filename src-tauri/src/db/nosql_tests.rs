@@ -18,7 +18,8 @@ async fn connect(kind: DbKind, variable: &str) -> Session {
         host: "127.0.0.1".into(),
         port: Some(port.parse().unwrap()),
         user: String::new(),
-        database: String::new(),
+        // Database 15: tes FLUSHDB tidak boleh mengenai db0 server siapa pun.
+        database: if kind == DbKind::Redis { "15".into() } else { String::new() },
         production: false,
         color: None,
         group: None,
@@ -83,8 +84,28 @@ async fn redis_server_lokal_memindai_semua_tipe_dan_mengelola_ttl() {
     assert!(redis::value(&session, key).await.unwrap().ttl.is_some());
     redis::expiry(&session, key, None).await.unwrap();
     assert_eq!(redis::value(&session, key).await.unwrap().ttl, None);
+    let hash = &keys.iter().find(|k| k.kind == "hash").unwrap().token;
+    assert!(redis::value(&session, hash).await.unwrap().bytes.is_some_and(|n| n > 0));
+    redis::set_field(&session, hash, "plan", "team").await.unwrap();
+    assert_eq!(redis::value(&session, hash).await.unwrap().length, 2);
+    // Key yang sudah ada tidak pernah ditimpa oleh tambah atau ganti nama.
+    let new = |name: &str, kind: &str, field: &str| RedisNewKey { name: format!("{prefix}:{name}"), kind: kind.into(), field: field.into(), value: "1".into() };
+    assert!(redis::add(&session, &new("list", "string", "")).await.is_err());
+    assert!(redis::add(&session, &new("n", "zset", "abc")).await.is_err());
+    let mut added = Vec::new();
+    for (kind, field) in [("string", ""), ("hash", "f"), ("list", ""), ("set", ""), ("zset", "2.5"), ("stream", "f")] {
+        added.push(redis::add(&session, &new(&format!("new-{kind}"), kind, field)).await.unwrap());
+    }
+    assert!(redis::rename(&session, &added[0], &format!("{prefix}:list")).await.is_err());
+    added[0] = redis::rename(&session, &added[0], &format!("{prefix}:renamed")).await.unwrap();
+    assert_eq!(redis::value(&session, &added[0]).await.unwrap().kind, "string");
+    assert_eq!(redis::delete(&session, &added).await.unwrap(), 6);
+    assert!(redis::flush(&session, 0).await.is_err());
     let tokens = keys.into_iter().map(|key| key.token).collect::<Vec<_>>();
     assert_eq!(redis::delete(&session, &tokens).await.unwrap(), 6);
+    redis::console(&session, redis::console_command(&format!("SET {prefix} 1")).unwrap()).await.unwrap();
+    redis::flush(&session, 15).await.unwrap();
+    assert!(redis::scan(&session, "0", "").await.unwrap().keys.is_empty());
     session.close().await;
 }
 

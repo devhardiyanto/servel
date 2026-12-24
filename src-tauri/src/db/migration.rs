@@ -50,7 +50,7 @@ fn column(d: Dialect, c: &SchemaColumn, change: bool) -> DbResult<String> {
 }
 
 fn migration_lines<'a>(
-    d: Dialect,
+    d: Dialect, previous: impl Fn(&str) -> Option<&'a str>,
     columns: impl Iterator<Item = Change<'a,SchemaColumn>>, indexes: impl Iterator<Item = Change<'a,SchemaIndex>>,
     keys: impl Iterator<Item = Change<'a,SchemaForeignKey>>,
 ) -> DbResult<Vec<String>> {
@@ -65,7 +65,10 @@ fn migration_lines<'a>(
     for edit in columns {
         match (edit.before,edit.after) {
             (Some(a),None) => lines.push(format!("$table->dropColumn({})",php(&a.name))),
-            (None,Some(b)) => lines.push(column(d,b,false)?),
+            (None,Some(b)) => {
+                let position = previous(&b.name).map(|name| format!("->after({})",php(name))).unwrap_or_default();
+                lines.push(column(d,b,false)? + &position);
+            }
             (Some(a),Some(b)) => {
                 if a.name != b.name { lines.push(format!("$table->renameColumn({}, {})",php(&a.name),php(&b.name))); }
                 let mut renamed = a.clone();
@@ -98,8 +101,8 @@ pub fn generate(d: Dialect, table: &TableRef, base: &TableSchema, input: &Schema
     let cols = || ch.columns.iter().map(|c| (c.before,c.after));
     let idxs = || ch.indexes.iter().map(|c| (c.before,c.after));
     let keys = || ch.foreign_keys.iter().map(|c| (c.before,c.after));
-    let up = migration_lines(d, cols().map(forward),idxs().map(|(before,after)| Change {before,after}),keys().map(|(before,after)| Change {before,after}))?;
-    let down = migration_lines(d, cols().rev().map(reverse),idxs().map(|(before,after)| Change {before: after,after: before}),
+    let up = migration_lines(d, |name| ch.previous(name), cols().map(forward),idxs().map(|(before,after)| Change {before,after}),keys().map(|(before,after)| Change {before,after}))?;
+    let down = migration_lines(d, |_| None, cols().rev().map(reverse),idxs().map(|(before,after)| Change {before: after,after: before}),
         keys().map(|(before,after)| Change {before: after,after: before}))?;
     if up.is_empty() { return Err(schema::unsupported("There are no structure changes to migrate.")); }
     let table_name = table.schema.as_ref().map(|s| format!("{s}.{}",table.name)).unwrap_or_else(|| table.name.clone());
@@ -152,10 +155,11 @@ mod tests {
                 name:"fk_country".into(),columns:vec!["country".into()],target_schema:None,target_table:"countries".into(),
                 target_columns:vec!["code".into()],on_update:"NO ACTION".into(),on_delete:"RESTRICT".into(),editable:true,
             }) }],
+            after: [("state".to_string(), "country".to_string())].into(),
         };
         let php=generate(Dialect::Mysql, &table(),&previous,&input).unwrap();
         assert!(php.contains("Schema::table('customers'"));
-        assert!(php.contains("$table->string('state', 40)->default('new\\'s');"));
+        assert!(php.contains("$table->string('state', 40)->default('new\\'s')->after('country');"));
         assert!(php.contains("$table->index(['state'], 'idx_state');"));
         assert!(php.contains("$table->foreign(['country'], 'fk_country')->references(['code'])->on('countries')"));
         let down=php.split("public function down").nth(1).unwrap();

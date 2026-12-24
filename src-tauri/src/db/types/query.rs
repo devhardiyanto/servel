@@ -61,6 +61,10 @@ pub struct QueryPreferences {
     pub unlock_minutes: u32,
     pub theme: String,
     pub metadata_completion: bool,
+    /// `tabs`: buka lagi tab terakhir; `welcome`: mulai dari tab Welcome.
+    pub on_start: String,
+    /// Koneksi baru ke host lain dimulai sebagai production (terkunci).
+    pub remote_read_only: bool,
     pub shortcuts: BTreeMap<String,String>,
 }
 
@@ -115,6 +119,15 @@ pub struct QueryFileProgress {
     pub error: Option<String>,
     pub ms: u64,
     pub rows: Option<u64>,
+}
+
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QueryFileInfo {
+    pub bytes: u64,
+    /// Kosong bila file terlalu besar untuk dihitung atau SQL-nya tidak bisa dipecah.
+    pub lines: Option<usize>,
+    pub statements: Option<usize>,
 }
 
 #[derive(Debug, Default, Serialize)]
