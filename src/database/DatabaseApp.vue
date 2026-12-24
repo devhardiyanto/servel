@@ -10,7 +10,8 @@ import { computed, onBeforeUnmount, onMounted, ref, KeepAlive } from 'vue'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import MenuBar from '@/editor/MenuBar.vue'
 import QuickPick, { type PickItem } from '@/editor/QuickPick.vue'
-import type { MenuDef, ShellCmd } from '@/editor/menus'
+import type { ShellCmd } from '@/editor/menus'
+import { menuShortcuts, MENUS, tabIcon } from './databaseMenus'
 import { chord } from '@/editor/keys'
 import { showMain } from '@/editor/api'
 import ConnectionTree from './components/ConnectionTree.vue'
@@ -142,22 +143,10 @@ const queryCommands: ShellCmd[] = [
   { label: 'Query: Preview changes', run: () => cmds()?.previewQuery?.() },
 ]
 const displayShortcut = (id: Shortcut) => shortcutKey(id, queryPreferences.value.shortcuts).split('+').join(' ')
-const menuShortcuts: Record<string, Shortcut> = {
-  'File: New query': 'newQuery', 'View: Search Objects…': 'search',
-  'Query: Run': 'run', 'Query: Format SQL': 'format', 'Query: Run selection': 'selection', 'Query: Explain': 'explain',
-}
 const commands = computed(() => {
   const items = tab.value.kind === 'query' ? [...baseCommands.filter((item) => !item.label.startsWith('Edit:')), ...queryCommands] : baseCommands
   return items.map((item) => menuShortcuts[item.label] ? { ...item, keys: displayShortcut(menuShortcuts[item.label]) } : item)
 })
-const MENUS: MenuDef[] = [
-  { id: 'file', label: 'File', mnemonic: 'f', items: ['File: New query', 'File: Open SQL file…', 'File: Save SQL file', 'File: Database settings', 'File: New Connection…', 'File: Add connection from env…', 'File: Import Connections…', '-', 'File: Export Table…', '-', 'File: Close Tab', '-', 'File: Show Kova Main Window'] },
-  { id: 'edit', label: 'Edit', mnemonic: 'e', items: ['Edit: Save Changes', 'Edit: Discard Changes', '-', 'Edit: Add Row', 'Edit: Delete Selected Rows'] },
-  { id: 'view', label: 'View', mnemonic: 'v', items: ['View: Search Objects…', 'View: Search Tab', 'View: Connections', 'View: Filter Sidebar', '-', 'View: Refresh'] },
-  { id: 'query', label: 'Query', mnemonic: 'q', items: ['Query: Run', 'Query: Run selection', 'Query: Run all', '-', 'Query: Format SQL', 'Query: Explain', 'Query: Preview changes'] },
-  { id: 'tools', label: 'Tools', mnemonic: 't', items: ['Tools: Find data…', 'Tools: Run SQL file…', 'Tools: Schema diff', 'Tools: Data compare', 'Tools: Data transfer', 'Tools: Database export'] },
-  { id: 'help', label: 'Help', mnemonic: 'h', items: ['Help: Keyboard Shortcuts', 'Help: Show Kova Main Window'] },
-]
 
 const SHORTCUTS = computed(() => [
   ...shortcutIds.map((id) => [displayShortcut(id), shortcuts[id].label]),
@@ -205,14 +194,6 @@ function tabKey(e: KeyboardEvent, i: number): void {
   e.preventDefault()
   db.active = db.tabs[j].id
   ;(document.querySelectorAll<HTMLElement>('.da-tabs [role="tab"]')[j])?.focus()
-}
-
-const TAB_ICONS: Record<string, string> = {
-  table: 'table', search: 'search', findData: 'search', object: 'schema', diagram: 'schema', schemaDiff: 'diff', dataCompare: 'diff',
-  transfer: 'swap', tabularImport: 'import', databaseDump: 'export', settings: 'settings', query: 'code', structure: 'key',
-}
-function tabIcon(kind: string): string {
-  return TAB_ICONS[kind] ?? 'db'
 }
 
 // --- status bar ------------------------------------------------------------------
