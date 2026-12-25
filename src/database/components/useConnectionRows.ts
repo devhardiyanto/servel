@@ -1,6 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import type { Connection, TreeNode } from '../api'
 import { type GroupMode, groupConnections, hasObjectTree, matchesConnection } from '../connections'
+import { pinnedFirst } from '../pinnedTables'
 import { db, live, nodeId } from '../store'
 
 export type Row =
@@ -66,7 +67,7 @@ export function useConnectionRows() {
     if (st.error) { out.push({ type: 'note', key: k('err'), level, text: st.error.message, tone: 'err', conn: c, retryPath: path }); return }
     const items = st.items ?? []
     if (!items.length) { out.push({ type: 'note', key: k('empty'), level, text: 'Empty', tone: 'muted', conn: c }); return }
-    for (const n of items) {
+    for (const n of pinnedFirst(items, (node) => nodeId(c.id, node.path))) {
       const id = nodeId(c.id, n.path)
       const hit = n.name.toLowerCase().includes(q.value)
       const deep = filtering && n.hasChildren && subtreeMatches(c.id, n.path)

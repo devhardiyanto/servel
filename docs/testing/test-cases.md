@@ -61,6 +61,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KD · TLS dan Windows auth SQL Server | 6 | 0 | 0 | v3.39.16 |
 | KD · Explain dan edit struktur SQL Server | 8 | 0 | 0 | v3.39.17 |
 | KD · Crash Windows dan kesesuaian artboard | 9 | 0 | 0 | v3.39.18 |
+| KD · Kesesuaian artboard, bagian 2 | 8 | 0 | 0 | v3.39.19 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -990,3 +991,16 @@ Server uji: lihat bagian SQL Server di atas.
 | TC-KD-AP7 | MySQL: Structure, tambah kolom, geser ke tengah, Apply. Ulangi dengan Create migration instead. | DDL memuat `AFTER` dan posisi kolomnya benar. Migration memuat `->after()`. | ⬜ | ⬜ | | v3.39.18 |
 | TC-KD-AP8 | Buka database kosong milik project Laravel, klik Run php artisan migrate. | Konfirmasi menyebut project. Setelah selesai daftar tabel muncul; bila gagal, pesan menunjuk ke Logs. | ⬜ | ⬜ | | v3.39.18 |
 | TC-KD-AP9 | Preview changes untuk `UPDATE` dan `DELETE`, lalu Find data. Bandingkan dengan artboard KD-Q4 dan KD-D6. | Nilai lama dan baru tampil di kolom yang diubah. Tampilan sama dengan artboard. | ⬜ | ⬜ | | v3.39.18 |
+
+## KD · Kesesuaian artboard, bagian 2 (v3.39.19)
+
+| ID | Langkah | Hasil yang diharapkan | Windows | Linux | Catatan | Versi |
+|---|---|---|---|---|---|---|
+| TC-KD-AQ1 | Snippets: buat `sel` dengan nama dan isi `SELECT * FROM ${1:table} WHERE ${2:condition}`. Di tab query ketik `sel`, tekan Tab, isi, Tab lagi. | Kursor melompat ke isian berikutnya. Nama snippet tampil di autocomplete. | ⬜ | ⬜ | | v3.39.19 |
+| TC-KD-AQ2 | Jalankan satu query benar dan satu yang salah kolom, lalu buka Query history. Ganti This connection dan All. | Yang gagal bertanda merah dengan pesan server. Open in new tab membuka query-nya. | ⬜ | ⬜ | | v3.39.19 |
+| TC-KD-AQ3 | Klik kanan tabel, Pin to top. Tutup dan buka lagi Kova Database. Lalu Unpin. | Tabel tetap di atas dengan ikon pin, dan kembali ke urutannya setelah Unpin. | ⬜ | ⬜ | | v3.39.19 |
+| TC-KD-AQ4 | Tambah koneksi dari env dengan memilih baris yang sudah dipakai koneksi lain. | Lokasi file tampil, dan ada catatan bahwa ini membuat koneksi kedua. | ⬜ | ⬜ | | v3.39.19 |
+| TC-KD-AQ5 | Buka koleksi MongoDB, lalu Copy dan Edit satu dokumen. | Dokumen tampil dengan ObjectId dan ISODate. Hasil Copy tetap Extended JSON. | ⬜ | ⬜ | | v3.39.19 |
+| TC-KD-AQ6 | Tema terang: ketik di editor query sampai autocomplete muncul. | Semua pilihan terbaca, hanya yang berawalan sama yang ditawarkan. | ⬜ | ⬜ | | v3.39.19 |
+| TC-KD-AQ7 | Kecilkan jendela ke 820x640 dan buka Welcome, Data compare, dan editor dokumen MongoDB. | Tidak ada tombol atau teks yang bertumpuk. | ⬜ | ⬜ | | v3.39.19 |
+| TC-KD-AQ8 | Ctrl F di tabel, pilih Highlight, pindah hasil, lalu Replace. | Hasil disorot kuning, jumlah dan tombol pindah ada di kolom pencarian. | ⬜ | ⬜ | | v3.39.19 |

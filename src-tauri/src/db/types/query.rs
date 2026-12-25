@@ -39,12 +39,17 @@ pub struct QueryHistoryEntry {
     pub ms: u64,
     pub ok: bool,
     pub rows: Option<u64>,
+    /// Pesan server bila gagal; dibuang bersama SQL yang disamarkan.
+    #[serde(default)]
+    pub error: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QuerySnippet {
     pub prefix: String,
+    #[serde(default)]
+    pub name: String,
     pub body: String,
     pub enabled: bool,
 }

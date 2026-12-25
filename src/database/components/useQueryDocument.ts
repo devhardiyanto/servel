@@ -1,5 +1,5 @@
 import { computed, ref, shallowRef, watch } from 'vue'
-import { acceptCompletion, CompletionContext } from '@codemirror/autocomplete'
+import { acceptCompletion, CompletionContext, snippet } from '@codemirror/autocomplete'
 import { save } from '@tauri-apps/plugin-dialog'
 import { Compartment, EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
@@ -142,10 +142,9 @@ export function useQueryDocument(props: { tab: Tab }, id: string) {
     const context = new CompletionContext(view.state, range.head, false)
     const completion = snippetSource(context)
     const text = completion && view.state.sliceDoc(completion.from, range.head)
-    const snippet = queryPreferences.value.snippets.find((s) => s.enabled && s.prefix === text)
-    if (!completion || !snippet) return acceptCompletion(view)
-    view.dispatch({ changes: { from: completion.from, to: range.head, insert: snippet.body },
-      selection: { anchor: completion.from + snippet.body.length } })
+    const match = queryPreferences.value.snippets.find((s) => s.enabled && s.prefix === text)
+    if (!completion || !match) return acceptCompletion(view)
+    snippet(match.body)(view, null, completion.from, range.head)
     return true
   }
 

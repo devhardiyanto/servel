@@ -5,9 +5,10 @@ import type { Connection, TreeNode } from '../api'
 import { connectionUrl, isBrowsable } from '../connections'
 import { shortcutKey } from '../databaseShortcuts'
 import { selectTableSql } from '../mysqlTree'
+import { isPinned, togglePin } from '../pinnedTables'
 import { queryPreferences } from '../queryState'
 import {
-  copyText, db, disconnect, duplicate, editConnection, live, openConnectionTab, openDatabaseTool, openDiagram, openQueryTab,
+  copyText, db, disconnect, duplicate, editConnection, live, nodeId, openConnectionTab, openDatabaseTool, openDiagram, openQueryTab,
   openStructure, openTab, openTable, refreshConnection, remove, selectConnection, tableRefFrom, tableTabId, tabCommands,
 } from '../store'
 
@@ -43,20 +44,26 @@ export interface TableActions {
 export function tableMenu(c: Connection, n: TreeNode, actions: TableActions): MenuItem[] {
   const ref = tableRefFrom(n)
   const what = n.kind === 'view' ? 'view' : 'table'
+  const table = n.kind === 'table'
+  const id = nodeId(c.id, n.path)
+  const target = { connectionId: c.id, database: ref.database }
   const items: MenuItem[] = [
     { label: 'Open data', icon: 'table', keys: 'Enter', run: () => openTable(c.id, ref) },
+    ...(table ? [{ label: 'Structure', icon: 'key', keys: 'Ctrl D', run: () => openStructure(c.id, ref) }] : []),
     { label: `New query on ${n.name}`, icon: 'code', run: () => openQueryTab(selectTableSql(ref, c.kind === 'mysql' || c.kind === 'mariadb', c.kind === 'mssql'), c.id, ref.database) },
+    ...(table ? [{ label: 'ER diagram from here', icon: 'schema', run: () => openDiagram(c.id, ref.database, ref) }] : []),
     { label: '', sep: true },
     { label: 'Export…', icon: 'export', run: () => { openTable(c.id, ref); db.tabs.find((t) => t.id === tableTabId(c.id, ref))!.openExport = true } },
+    ...(table ? [
+      { label: 'Import CSV or Excel…', icon: 'import', run: () => openDatabaseTool('tabularImport', target, null, ref) },
+      { label: 'Compare data…', icon: 'diff', run: () => openDatabaseTool('dataCompare', target, null, ref) },
+    ] : []),
     { label: 'Copy name', icon: 'copy', run: () => copyText(n.name, `Copied ${n.name}.`) },
     { label: 'Copy CREATE statement', icon: 'copy', run: () => actions.copyDdl(c, n) },
+    { label: isPinned(id) ? 'Unpin' : 'Pin to top', icon: 'pin', run: () => togglePin(id) },
     { label: '', sep: true },
   ]
-  if (n.kind === 'table') {
-    items.splice(1, 0, { label: 'Structure', icon: 'column', keys: 'Ctrl D', run: () => openStructure(c.id, ref) },
-      { label: 'ER diagram', icon: 'schema', run: () => openDiagram(c.id, ref.database, ref) },
-      { label: 'Import CSV / Excel…', icon: 'import', run: () => openDatabaseTool('tabularImport', { connectionId: c.id, database: ref.database }, null, ref) },
-      { label: 'Compare data…', icon: 'schema', run: () => openDatabaseTool('dataCompare', { connectionId: c.id, database: ref.database }, null, ref) })
+  if (table) {
     items.push({ label: 'Truncate…', icon: 'trash', danger: true, run: () => actions.truncate(c, n) })
   }
   items.push({ label: `Drop ${what}…`, icon: 'trash', danger: true, run: () => actions.drop(c, n) })

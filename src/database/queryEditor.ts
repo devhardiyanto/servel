@@ -1,5 +1,5 @@
 import { queryPreferences } from './queryState'
-import { autocompletion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete'
+import { autocompletion, snippet, type Completion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete'
 import { history, historyKeymap } from '@codemirror/commands'
 import { bracketMatching, HighlightStyle, syntaxHighlighting, syntaxTree } from '@codemirror/language'
 import { tags as t } from '@lezer/highlight'
@@ -16,7 +16,7 @@ const quote = (name: string, kind: DbKind) => {
 }
 
 function columns(table: CompletionTable, kind: DbKind) {
-  return table.columns.map((c) => ({ label: c.name, apply: quote(c.name, kind), type: 'property', detail: c.type }))
+  return table.columns.map((c) => ({ label: c.name, apply: quote(c.name, kind), type: 'property', detail: `${table.table.name} · ${c.type}` }))
 }
 
 function aliasCompletion(context: CompletionContext, tables: CompletionTable[], kind: DbKind): CompletionResult | null {
@@ -59,9 +59,27 @@ export function queryLanguage(kind: DbKind, tables: CompletionTable[]) {
   ]
 }
 
+const BADGES: Record<string, string> = { property: 'col', keyword: 'kw', snippet: 'sn', type: 'tbl', class: 'tbl', namespace: 'tbl', function: 'fn' }
+function badge(item: Completion): Node {
+  const el = document.createElement('span')
+  el.className = 'ac-badge'
+  el.textContent = BADGES[item.type ?? ''] ?? 'id'
+  el.setAttribute('aria-hidden', 'true')
+  return el
+}
+
+/** Isi snippet di samping daftar (KD-Q2). */
+function snippetInfo(body: string): Node {
+  const el = document.createElement('div')
+  el.className = 'ac-info'
+  el.append(Object.assign(document.createElement('pre'), { textContent: body }))
+  if (body.includes('${')) el.append(Object.assign(document.createElement('p'), { textContent: 'Tab jumps to the next field' }))
+  return el
+}
+
 export const queryEditorExtensions = [
   kovaTheme, highlightActiveLine(), history(), bracketMatching(),
-  autocompletion(), keymap.of(historyKeymap), EditorView.contentAttributes.of({ 'aria-label': 'SQL editor' }),
+  autocompletion({ icons: false, filterStrict: true, addToOptions: [{ render: badge, position: 20 }], optionClass: (item) => `ac-${item.type ?? 'id'}` }), keymap.of(historyKeymap), EditorView.contentAttributes.of({ 'aria-label': 'SQL editor' }),
 ]
 
 export function statementAt(statements: QueryStatement[], text: string, position: number): QueryStatement | undefined {
@@ -75,7 +93,7 @@ export function snippetSource(context: CompletionContext): CompletionResult | nu
   const prefix = context.matchBefore(/[\w-]+$/)
   if (!prefix && !context.explicit) return null
   const options = queryPreferences.value.snippets.filter((s) => s.enabled).map((s) => ({
-    type: 'snippet', detail: 'SQL snippet', label: s.prefix, apply: s.body, boost: 5,
+    type: 'snippet', detail: s.name || 'SQL snippet', label: s.prefix, apply: snippet(s.body), info: () => snippetInfo(s.body), boost: 5,
   }))
   return { from: prefix?.from ?? context.pos, options }
 }

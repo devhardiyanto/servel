@@ -272,7 +272,7 @@ function onEsc(e: KeyboardEvent): void {
       <button type="button" class="kd-btn sm quiet" :disabled="readOnly || !page" :title="locked ? 'Writes are locked on production' : 'Mark selected rows for delete (Delete)'" @click="deleteRows"><Icon name="trash" />Delete</button>
       <button v-if="table.kind === 'table' && !tab.embedded" type="button" class="kd-ib" aria-label="Import CSV or Excel" title="Import CSV or Excel" :disabled="!page" @click="openDatabaseTool('tabularImport', { connectionId: connId, database: table.database }, null, table)"><Icon name="import" /></button>
       <button type="button" class="kd-btn sm quiet" :disabled="!page" @click="exporting = true"><Icon name="export" />Export</button>
-      <button v-if="table.kind === 'table'" type="button" class="kd-btn sm quiet" title="Structure (Ctrl D)" @click="tab.embedded ? emit('structure') : openStructure(connId, table)"><Icon name="column" />Structure</button>
+      <button v-if="table.kind === 'table'" type="button" class="kd-btn sm quiet" title="Structure (Ctrl D)" @click="tab.embedded ? emit('structure') : openStructure(connId, table)"><Icon name="key" />Structure</button>
     </div>
     <p v-if="whereError || orderError" class="tt-err" role="alert">{{ whereError || orderError }}</p>
     <p v-if="readOnlyReason" class="tt-note"><Icon name="lock" :size="12" />Read-only: {{ readOnlyReason }}</p>
@@ -331,11 +331,11 @@ function onEsc(e: KeyboardEvent): void {
     </div>
 
     <div v-if="summary.total" class="tt-pend" role="status">
-      <span class="kd-chip warn">{{ changesLabel(summary.total) }} pending</span>
+      <span class="kd-chip warn">{{ summary.total }} pending change{{ summary.total === 1 ? '' : 's' }}</span>
       <span class="kd-help">{{ summaryText(summary) }} · nothing written yet</span>
       <span class="kd-sp"></span>
       <button type="button" class="kd-btn sm quiet" @click="discard">Discard</button>
-      <button v-if="!tab.embedded" type="button" class="kd-btn sm" @click="save(true)">Preview SQL</button>
+      <button v-if="!tab.embedded" type="button" class="kd-btn sm" @click="save(true)"><Icon name="code" />Preview SQL</button>
       <button type="button" class="kd-btn sm pri" title="Save changes (Ctrl S)" @click="save()">{{ tab.embedded ? 'Review SQL' : 'Save changes' }}</button>
     </div>
 

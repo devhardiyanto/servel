@@ -6,7 +6,7 @@ import { Channel, invoke } from '@tauri-apps/api/core'
 export type DbKind = 'mysql' | 'mariadb' | 'postgres' | 'sqlite' | 'redis' | 'mongodb' | 'mssql'
 
 export interface EnvSource { kind: 'file' | 'environment'; name: string }
-export interface EnvProject { id: string; name: string }
+export interface EnvProject { id: string; name: string; path: string }
 export interface EnvLine { line: number; key: string; value: string; secret: boolean; comment: boolean; usedBy: string | null }
 export type EnvField = 'host' | 'port' | 'database' | 'user' | 'password' | 'url'
 export type EnvKeys = Partial<Record<EnvField, string | null>>
@@ -266,9 +266,9 @@ export const dbQueryExport = (key: string, path: string, format: ExportFormat, t
 export const dbQueryRelease = (keys: string[]) => invoke<void>('db_query_release', { keys })
 
 export interface QueryHistoryEntry {
-  connectionId: string; database: string; sql: string; time: number; ms: number; ok: boolean; rows: number | null
+  connectionId: string; database: string; sql: string; time: number; ms: number; ok: boolean; rows: number | null; error: string | null
 }
-export interface QuerySnippet { prefix: string; body: string; enabled: boolean }
+export interface QuerySnippet { prefix: string; name: string; body: string; enabled: boolean }
 export interface QueryPreferences {
   retention: number; snippets: QuerySnippet[]; confirmWrites: boolean; pageSize: number
   fontSize: number; tabSize: number; unlockMinutes: number; theme: 'follow' | 'dark' | 'light'

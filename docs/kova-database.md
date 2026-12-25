@@ -4,20 +4,20 @@ Rujukan tetap untuk siapa pun (agent atau manusia) yang melanjutkan Kova Databas
 
 ## 1. Kondisi sekarang
 
-Diperbarui 24 Desember 2026 bersama PR v3.39.18.
+Diperbarui 25 Desember 2026 bersama PR v3.39.19.
 
 | Hal | Status |
 |---|---|
-| Versi rilis terakhir | v3.39.17 · [catatan rilis](releases/v3.39.17.md). v3.39.18 menunggu review · [catatan](releases/v3.39.18.md) |
+| Versi rilis terakhir | v3.39.18 · [catatan rilis](releases/v3.39.18.md). v3.39.19 menunggu review · [catatan](releases/v3.39.19.md) |
 | Driver | MySQL, MariaDB, PostgreSQL, SQLite, SQL Server, Redis, MongoDB |
 | Artboard dibangun | 34 dari 34 (termasuk C10 Advanced) |
 | Artboard diaudit terhadap aplikasi | 34 dari 34 · [checklist](tasks/kova-database-artboard-checklist.md) |
-| Selisih terbuka | 25 artboard belum dibandingkan berdampingan ulang; lihat [checklist](tasks/kova-database-artboard-checklist.md) |
+| Selisih terbuka | Tidak ada yang terbuka; selisih yang disengaja ada di [checklist](tasks/kova-database-artboard-checklist.md) |
 | SQL Server belum ada | Schema diff, data compare, transfer, dump, named instance (`host\INSTANCE`), Windows auth di macOS dan Linux |
 | UAT di perangkat belum dijalankan | TC-KD-OT1 sampai OT5, AB1 sampai AB4, MS1 sampai MS5, CN1 sampai CN5, DQ1 sampai DQ5, PC1 sampai PC3, SB1 sampai SB10, MT1 sampai MT6, ME1 sampai ME8, TC-UX42 |
 | Keputusan yang menunggu pemilik | Tidak ada. Backend TLS SQL Server diputuskan rustls (22 Desember 2026) |
 
-Urutan patch berikutnya: 25 artboard sisanya, lalu v3.39.19 (schema diff, compare, transfer, dump SQL Server). Setelah itu v3.40 (Kova Editor Source Control). Urutan ini bisa diubah pemilik; ROADMAP.md yang berlaku.
+Urutan patch berikutnya: v3.39.20 (schema diff, compare, transfer, dump SQL Server). Setelah itu v3.40 (Kova Editor Source Control). Urutan ini bisa diubah pemilik; ROADMAP.md yang berlaku.
 
 ## 2. Peta kode frontend (`src/database/`)
 

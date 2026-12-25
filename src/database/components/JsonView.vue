@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // JSON berwarna dari token tema; teks yang bukan JSON tampil apa adanya.
 import { computed } from 'vue'
-import { jsonTokens } from '../jsonTokens'
+import { jsonTokens, shellValues } from '../jsonTokens'
 import { prettyJson } from '../cells'
 
-const props = defineProps<{ text: string; empty?: string }>()
+const props = defineProps<{ text: string; empty?: string; shell?: boolean }>()
 const pretty = computed(() => prettyJson(props.text))
-const tokens = computed(() => (pretty.value ? jsonTokens(pretty.value) : null))
+const tokens = computed(() => (pretty.value ? jsonTokens(props.shell ? shellValues(pretty.value) : pretty.value) : null))
 </script>
 
 <template>

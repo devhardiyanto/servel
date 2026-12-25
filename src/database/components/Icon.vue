@@ -32,6 +32,9 @@ withDefaults(defineProps<{ name: string; size?: number }>(), { size: 14 })
     <template v-else-if="name === 'up'"><path d="M4 10l4-4 4 4" /></template>
     <template v-else-if="name === 'down'"><path d="M4 6l4 4 4-4" /></template>
     <template v-else-if="name === 'stop'"><rect x="4.5" y="4.5" width="7" height="7" rx=".7" /></template>
+    <template v-else-if="name === 'pin'"><path d="M6 2.5h4M6.8 2.5v4L5 9h6L9.2 6.5v-4M8 9v4.5" /></template>
+    <template v-else-if="name === 'link'"><path d="M6.5 9.5l3-3M7 5l1.5-1.5a2.5 2.5 0 0 1 3.5 3.5L10.5 8.5M9 11l-1.5 1.5A2.5 2.5 0 0 1 4 9l1.5-1.5" /></template>
+    <template v-else-if="name === 'collection'"><rect x="3" y="3.5" width="10" height="3.5" rx="1" /><rect x="3" y="9" width="10" height="3.5" rx="1" /></template>
     <template v-else-if="name === 'dot'"><circle cx="8" cy="8" r="2" /></template>
     <template v-else-if="name === 'copy'"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" /><path d="M11 5V3.5A1 1 0 0 0 10 2.5H3.5a1 1 0 0 0-1 1V10a1 1 0 0 0 1 1H5" /></template>
     <template v-else-if="name === 'export'"><path d="M8 10.5v-8M5 5.5l3-3 3 3M3 13h10" /></template>

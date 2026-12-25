@@ -121,18 +121,18 @@ watch(() => props.readOnly, locked => { if (locked) replacing.value = false })
           spellcheck="false" @keydown.enter.prevent="submit" />
         <span v-if="highlight && text" class="kd-help" role="status">{{ matches.length ? current + 1 : 0 }} of {{ matches.length }}</span>
         <span v-else-if="applied" class="kd-help" role="status" :title="'Filtered by ' + applied.text">{{ total ?? rows }} {{ total === null ? 'on page' : 'rows' }}</span>
-        <button type="button" class="kd-ib" :aria-label="text || applied ? 'Clear search' : 'Close search'" @click="clear">×</button>
+        <template v-if="highlight">
+          <button type="button" class="kd-ib" title="Previous match (Shift F3)" aria-label="Previous match" :disabled="!matches.length" @click="move(true)"><Icon name="up" /></button>
+          <button type="button" class="kd-ib" title="Next match (F3)" aria-label="Next match" :disabled="!matches.length" @click="move(false)"><Icon name="down" /></button>
+          <button type="button" class="ts-aa" :aria-pressed="sensitive" title="Match case" aria-label="Match case" @click="sensitive = !sensitive">Aa</button>
+        </template>
+        <button type="button" class="kd-ib" :aria-label="text || applied ? 'Clear search' : 'Close search'" title="Close (Esc)" @click="clear"><Icon name="x" :size="12" /></button>
       </div>
-      <template v-if="highlight">
-        <button class="kd-btn sm quiet" title="Previous match (Shift F3)" aria-label="Previous match" :disabled="!matches.length" @click="move(true)">↑</button>
-        <button class="kd-btn sm quiet" title="Next match (F3)" aria-label="Next match" :disabled="!matches.length" @click="move(false)">↓</button>
-        <button class="kd-btn sm" :aria-pressed="sensitive" title="Match case" @click="sensitive = !sensitive">Aa</button>
-      </template>
-      <div class="ts-mode">
-        <button class="kd-btn sm" :aria-pressed="!highlight" @click="highlight = false; replacing = false">Filter rows</button>
-        <button class="kd-btn sm" :aria-pressed="highlight" @click="highlight = true">Highlight</button>
+      <div class="kd-seg" role="group" aria-label="Search mode">
+        <button type="button" :aria-pressed="!highlight" @click="highlight = false; replacing = false">Filter rows</button>
+        <button type="button" :aria-pressed="highlight" @click="highlight = true">Highlight</button>
       </div>
-      <button class="kd-btn sm ts-columns" :title="names.join(', ')" :aria-expanded="picking" @click="picking = !picking"><span>Columns: {{ columnLabel }}</span> ▾</button>
+      <button class="kd-btn sm ts-columns" :title="names.join(', ')" :aria-expanded="picking" @click="picking = !picking"><span>Columns: {{ columnLabel }}</span><Icon name="down" :size="12" /></button>
       <button class="kd-btn sm" :aria-pressed="replacing" :disabled="readOnly" title="Replace in loaded rows" @click="replacing = !replacing; highlight = true">Replace</button>
       <button v-if="running" class="kd-btn sm danger" @click="emit('stop')">Stop</button>
       <button v-if="!syntax" class="kd-btn sm quiet" @click="syntax = true">Syntax</button>
@@ -162,7 +162,7 @@ watch(() => props.readOnly, locked => { if (locked) replacing.value = false })
       <b>Syntax</b><span><code>^INV</code> starts with</span><span><code>$-04</code> ends with</span>
       <span><code>~void</code> not containing</span><span><code>=open</code> exact</span><span><code>&gt;100</code> compare</span>
       <code>NULL</code><span><code>TODAY 2026-12</code> dates</span><span><code>a b</code> both</span><span><code>a, b</code> either</span>
-      <button class="kd-ib" aria-label="Hide syntax" @click="syntax = false">×</button>
+      <button class="kd-ib" aria-label="Hide syntax" title="Hide" @click="syntax = false"><Icon name="x" :size="12" /></button>
     </div>
   </div></div>
 </template>
@@ -171,19 +171,20 @@ watch(() => props.readOnly, locked => { if (locked) replacing.value = false })
 .ts-host { display: contents; }
 .ts { border-bottom: 1px solid var(--border); font-size: 12px; }
 .ts-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 5px 12px; }
-.ts-field, .ts-mode, label { display: flex; align-items: center; gap: 4px; }
-.ts-field { flex: 1 1 190px; height: 28px; padding: 0 7px; border-radius: var(--radius-xs); border: 1px solid var(--border-strong); background: var(--bg); color: var(--muted); white-space: nowrap; }
+.ts-field, label { display: flex; align-items: center; gap: 4px; }
+.ts-field { flex: 0 1 320px; height: 28px; padding: 0 7px; border-radius: var(--radius-xs); border: 1px solid var(--border-strong); background: var(--bg); color: var(--muted); white-space: nowrap; }
 .ts-field:focus-within { border-color: var(--accent); }
 .ts-field input { flex: 1; min-width: 70px; padding: 0; background: transparent; border: 0; outline: none; color: var(--text); font: 12px var(--font-mono); }
-.ts-mode { gap: 0; }
-.ts-mode button:first-child { border-radius: var(--radius-xs) 0 0 var(--radius-xs); }
-.ts-mode button:last-child { border-radius: 0 var(--radius-xs) var(--radius-xs) 0; }
+.ts-field .kd-ib { width: 20px; height: 20px; }
+.ts-aa { height: 20px; padding: 0 5px; border: 1px solid var(--border-strong); border-radius: 4px; background: none; color: var(--muted); font: 11px var(--font-sans); }
+.ts-aa[aria-pressed=true] { color: var(--accent); border-color: var(--accent); }
+.ts-aa:focus-visible { outline: 2px solid var(--accent); }
 .ts .kd-btn[aria-pressed=true] { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); border-color: var(--accent); }
 .ts-columns span { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
 .ts-pick { max-height: 124px; overflow: auto; }
 .ts label .kd-input { width: 150px; height: 26px; }
 .ts-syntax { gap: 12px; font-size: 11px; padding-block: 0 3px; }
-.ts-syntax code { color: var(--text); font-family: var(--font-mono); }
+.ts-syntax code { padding: 1px 5px; border: 1px solid var(--border); border-radius: 3px; background: var(--surface2); color: var(--text); font-family: var(--font-mono); }
 .ts-syntax .kd-ib { margin-left: auto; }
 .ts-error { padding: 4px 12px; color: var(--red); }
 </style>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { editLines, guessSource, isPicked, lineRange, mappedKeys, pickBounds, previewValue, remoteMapping, selectedLines, selectionLabel, togglePick } from './envLink'
+import { editLines, guessSource, isPicked, lineRange, mappedKeys, pickBounds, previewValue, remoteMapping, selectedLines, selectionCount, togglePick } from './envLink'
 
 const lines = ['DB_HOST', '', 'DB_PASSWORD', 'REDIS_HOST'].map((key, i) => ({
   key, line: i + 1, secret: i === 2, comment: !key, usedBy: i ? null : 'main', value: '••••••••',
@@ -48,8 +48,6 @@ describe('Ctrl+Click picks', () => {
     expect(pickBounds([2, 9], [])).toEqual([2, 9])
     expect(isPicked(5, [3, 7], [3, 7])).toBe(false)
     expect(isPicked(5, [3, 7], [])).toBe(true)
-    expect(selectionLabel([3, 7], [3, 7])).toBe('Lines 3, 7')
-    expect(selectionLabel([4, 4], [])).toBe('Line 4')
   })
 })
 
@@ -60,4 +58,10 @@ it('menyebut key yang dipakai menebak tipe', () => {
   expect(guessSource('postgres', [row('DB_CONNECTION', 'mysql')], {})).toBe('')
   expect(guessSource('postgres', [row('DATABASE_URL', '••••', true)], { url: 'DATABASE_URL' })).toBe('DATABASE_URL')
   expect(guessSource('redis', [row('REDIS_HOST', 'cache')], {})).toBe('REDIS_HOST')
+})
+
+it('menulis pilihan seperti di desain', () => {
+  expect(selectionCount([13, 18], [], 6)).toBe('6 lines, 13 to 18')
+  expect(selectionCount([4, 4], [], 1)).toBe('Line 4')
+  expect(selectionCount([1, 9], [2, 7], 2)).toBe('2 lines: 2, 7')
 })

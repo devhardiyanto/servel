@@ -25,9 +25,12 @@ export function pickBounds(range: [number, number], picks: number[]): [number, n
   return picks.length ? [picks[0], picks[picks.length - 1]] : range
 }
 
-export function selectionLabel(range: [number, number], picks: number[]): string {
-  if (picks.length) return picks.length === 1 ? `Line ${picks[0]}` : `Lines ${picks.join(', ')}`
-  return range[0] === range[1] ? `Line ${range[0]}` : `Lines ${range[0]} to ${range[1]}`
+/** `6 lines, 13 to 18`. */
+export function selectionCount(range: [number, number], picks: number[], count: number): string {
+  const lines = `${count} line${count === 1 ? '' : 's'}`
+  if (picks.length > 1) return `${lines}: ${picks.join(', ')}`
+  const [from, to] = picks.length ? [picks[0], picks[0]] : range
+  return from === to ? `Line ${from}` : `${lines}, ${from} to ${to}`
 }
 
 /** Hapus pilihan None dan key yang tidak lagi ada dalam blok terpilih. */

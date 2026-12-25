@@ -146,6 +146,7 @@ fn record_query(app: &AppHandle, state: &DbState, id: &str, database: &str, sql:
         connection_id, database: database.into(), sql: sql.into(), time,
         ms: started.elapsed().as_millis() as u64, ok: result.is_ok(),
         rows: result.as_ref().ok().map(|out| if out.result.columns.is_empty() { out.result.affected } else { out.result.count }),
+        error: result.as_ref().err().map(|e| e.detail.as_deref().unwrap_or(&e.message).chars().take(300).collect()),
     };
     let recorded = (|| {
         let _lock = state.history_file.lock().map_err(query::io)?;

@@ -11,7 +11,7 @@
 
 .kova-db .bd-target { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .kova-db .bd-pick { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding-left: 8px; max-width: 220px; min-width: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-xs); background: var(--bg); }
-.kova-db .bd-pick select { min-width: 0; height: 26px; border: 0; background: none; color: var(--text); font: 500 12.5px var(--font-sans); text-overflow: ellipsis; outline: none; }
+.kova-db .bd-pick select { min-width: 0; height: 26px; border: 0; background: none; color: var(--text); font: 500 12.5px var(--font-sans); text-overflow: ellipsis; outline: none; field-sizing: content; }
 .kova-db .bd-pick select option { background: var(--surface); color: var(--text); }
 .kova-db .bd-pick select:disabled { color: var(--faint); }
 .kova-db .bd-pick:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
@@ -31,7 +31,7 @@
 .kova-db .bd-scroll { overflow: auto; min-width: 0; min-height: 0; }
 
 .kova-db .bd-grid { width: 100%; border-collapse: collapse; font: 12px var(--font-mono); }
-.kova-db .bd-grid :is(th, td) { padding: 5px 10px; text-align: left; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); overflow-wrap: anywhere; }
+.kova-db .bd-grid :is(th, td) { padding: 5px 10px; text-align: left; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); overflow-wrap: break-word; }
 .kova-db .bd-grid :is(th, td):last-child { border-right: 0; }
 .kova-db .bd-grid th { background: var(--surface); color: var(--text); font: 600 12px var(--font-sans); white-space: nowrap; }
 .kova-db .bd-grid .rn { width: 1%; min-width: 44px; text-align: right; color: var(--faint); background: var(--surface); white-space: nowrap; overflow-wrap: normal; font-variant-numeric: tabular-nums; }
@@ -42,7 +42,7 @@
 .kova-db .bd-grid .bad { background: color-mix(in srgb, var(--red) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red) 65%, transparent); color: var(--red); }
 .kova-db .bd-grid tr.bad-row > td:not(.bad) { background: color-mix(in srgb, var(--red) 6%, transparent); }
 .kova-db .bd-grid .skip { color: var(--faint); }
-.kova-db .bd-grid :is(th, td) .kd-input { height: 26px; font: 12px var(--font-mono); min-width: 142px; }
+.kova-db .bd-grid :is(th, td) .kd-input { height: 26px; font: 12px var(--font-mono); min-width: 108px; }
 .kova-db .bd-grid th .kd-input { display: block; margin-top: 4px; }
 
 .kova-db .bd-sql { border-top: 1px solid var(--border-strong); flex: none; max-height: 45%; display: flex; flex-direction: column; min-height: 0; }

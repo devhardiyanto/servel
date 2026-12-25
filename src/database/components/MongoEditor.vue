@@ -48,11 +48,11 @@ onMounted(() => void nextTick(() => area.value?.focus()))
 </template>
 
 <style scoped>
-.me { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--border); background: var(--surface); }
+.me { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-left: 1px solid var(--border); background: var(--surface); }
 .me header, .me footer { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; flex: none; }
 .me header { border-bottom: 1px solid var(--border); color: var(--muted); font-size: 12.5px; }
 .me footer { border-top: 1px solid var(--border); padding: 8px 12px; }
-.ed { flex: 1; min-height: 120px; display: flex; background: var(--bg); overflow: hidden; }
+.ed { flex: 1; min-height: 44px; display: flex; background: var(--bg); overflow: hidden; }
 .gut { width: 44px; flex: none; padding: 8px 10px 0 0; overflow: hidden; text-align: right; font: 12px/20px var(--font-mono); color: var(--faint); border-right: 1px solid var(--border); user-select: none; }
 .gut span { display: block; }
 .gut .bad { color: var(--red); font-weight: 600; }

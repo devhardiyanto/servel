@@ -17,7 +17,7 @@ export const MENUS: MenuDef[] = [
 ]
 
 const TAB_ICONS: Record<string, string> = {
-  table: 'table', search: 'search', findData: 'search', object: 'schema', diagram: 'schema', schemaDiff: 'diff', dataCompare: 'diff',
+  table: 'table', search: 'search', findData: 'search', object: 'db', mongo: 'collection', diagram: 'schema', schemaDiff: 'diff', dataCompare: 'diff',
   transfer: 'swap', tabularImport: 'import', databaseDump: 'export', settings: 'settings', query: 'code', structure: 'key',
 }
 export function tabIcon(kind: string): string {

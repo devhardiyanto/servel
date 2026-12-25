@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { jsonTokens } from './jsonTokens'
+import { jsonTokens, shellValues } from './jsonTokens'
 
 const join = (t: { text: string }[]): string => t.map((x) => x.text).join('')
 
@@ -24,5 +24,17 @@ describe('jsonTokens', () => {
   it('teks bukan JSON tetap utuh', () => {
     const text = 'ObjectId(abc) tanpa kutip'
     expect(join(jsonTokens(text))).toBe(text)
+  })
+})
+
+describe('shell values', () => {
+  it('unwraps Extended JSON types but leaves strings and other objects alone', () => {
+    const doc = { _id: { $oid: '6750a1c2' }, ts: { $date: '2026-12-04T10:31:07Z' }, n: { $numberLong: '12' }, text: '{ "$oid": "x" }', o: { $oid: 'a', b: 1 } }
+    const out = shellValues(JSON.stringify(doc, null, 2))
+    expect(out).toContain('"_id": ObjectId("6750a1c2")')
+    expect(out).toContain('"ts": ISODate("2026-12-04T10:31:07Z")')
+    expect(out).toContain('"n": 12')
+    expect(out).toContain(JSON.stringify(doc.text))
+    expect(join(jsonTokens(out))).toBe(out)
   })
 })

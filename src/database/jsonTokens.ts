@@ -1,5 +1,11 @@
 // Memecah teks JSON (sudah dirapikan) menjadi potongan berwarna untuk JsonView.
 // Tidak memvalidasi: teks yang bukan JSON tetap utuh sebagai potongan `text`.
+/** `{ "$oid": "…" }` dan `$date` seperti di shell MongoDB (KD-R2). Hanya untuk tampilan. */
+export function shellValues(json: string): string {
+  return json.replace(/\{\s*"\$oid":\s*("[^"\\]*")\s*\}/g, 'ObjectId($1)').replace(/\{\s*"\$date":\s*("[^"\\]*")\s*\}/g, 'ISODate($1)')
+    .replace(/\{\s*"\$number(?:Int|Long|Double|Decimal)":\s*"(-?[\d.]+(?:[eE][+-]?\d+)?)"\s*\}/g, '$1')
+}
+
 export type JsonTokenKind = 'key' | 'string' | 'number' | 'literal' | 'null' | 'punct' | 'text'
 export interface JsonToken { kind: JsonTokenKind; text: string }
 
