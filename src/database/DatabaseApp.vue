@@ -6,7 +6,7 @@ import './db.css'
 import './nosql.css'
 import './tools.css'
 import './structure.css'
-import { computed, onBeforeUnmount, onMounted, ref, watch, KeepAlive } from 'vue'
+import { computed, onBeforeUnmount, nextTick, onMounted, ref, watch, KeepAlive } from 'vue'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import MenuBar from '@/editor/MenuBar.vue'
 import QuickPick, { type PickItem } from '@/editor/QuickPick.vue'
@@ -66,6 +66,8 @@ const side = usePanelWidth('database-sidebar', SIDE).width
 // --- Ctrl P: koneksi dan objek -------------------------------------------------
 const quickOpen = ref(false)
 const inspectingSql = ref(false)
+// Tab yang baru dibuka atau dipilih tidak boleh tertinggal di luar bar.
+watch(() => db.active, () => void nextTick(() => document.querySelector('.da-tab.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })))
 watch(() => db.fileRunner, (open) => { if (open) inspectingSql.value = false })
 const quickText = ref('')
 const quickSearch = useObjectSearch(quickText)

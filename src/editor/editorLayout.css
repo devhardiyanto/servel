@@ -10,7 +10,7 @@
 .ke-group { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ke-group + .ke-group { border-left: 1px solid var(--border); }
 .ke-group.focused .ke-tabs { box-shadow: inset 0 -1px 0 var(--accent); }
-.ke-tabs { height: 34px; flex: none; display: flex; overflow-x: auto; background: var(--surface); border-bottom: 1px solid var(--border); scrollbar-width: thin; }
+.ke-tabs { height: 34px; flex: none; display: flex; overflow: auto hidden; background: var(--surface); border-bottom: 1px solid var(--border); }
 .ke-tab { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 12px; flex: none; white-space: nowrap; color: var(--muted); border-right: 1px solid var(--border); cursor: pointer; }
 .ke-tab.on { background: var(--bg); color: var(--text); box-shadow: inset 0 2px 0 var(--accent); }
 .ke-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

@@ -1017,3 +1017,4 @@ Server uji: lihat bagian SQL Server di atas.
 | TC-KD-AR4 | SQL Server: Database export Structure and data, lalu jalankan file-nya di database kosong lewat Run SQL file dan SSMS. | Tidak ada galat, jumlah baris sama, dan objek yang tidak ikut terexport disebutkan. | ⬜ | ⬜ | | v3.39.20 |
 | TC-KD-AR5 | SQL Server: buka tabel dengan kolom `datetime` dan `money`, lalu ubah nilainya. | Detik dan empat angka desimal tampil dan tersimpan. | ⬜ | ⬜ | | v3.39.20 |
 | TC-KD-AR6 | SQL Server: di editor query jalankan `CREATE PROCEDURE` yang berisi beberapa statement, `GO`, lalu `EXEC`. | Procedure terbuat utuh dan hasil `EXEC` tampil. | ⬜ | ⬜ | | v3.39.20 |
+| TC-KD-AR7 | Buka lebih banyak tab daripada lebar jendela di Kova Database dan Kova Editor. | Scrollbar tipis tanpa tombol panah, sama dengan sidebar. Di Kova Database tab yang baru dibuka langsung terlihat utuh. | ⬜ | ⬜ | | v3.39.21 |

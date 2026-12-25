@@ -4,11 +4,11 @@ Rujukan tetap untuk siapa pun (agent atau manusia) yang melanjutkan Kova Databas
 
 ## 1. Kondisi sekarang
 
-Diperbarui 25 Desember 2026 bersama PR v3.39.20.
+Diperbarui 25 Desember 2026 bersama PR v3.39.21.
 
 | Hal | Status |
 |---|---|
-| Versi rilis terakhir | v3.39.18 · [catatan rilis](releases/v3.39.18.md). v3.39.19 sudah masuk main · [catatan](releases/v3.39.19.md). v3.39.20 menunggu review · [catatan](releases/v3.39.20.md) |
+| Versi rilis terakhir | v3.39.19 · [catatan rilis](releases/v3.39.19.md). v3.39.20 sudah masuk main · [catatan](releases/v3.39.20.md). v3.39.21 menunggu review · [catatan](releases/v3.39.21.md) |
 | Driver | MySQL, MariaDB, PostgreSQL, SQLite, SQL Server, Redis, MongoDB |
 | Artboard dibangun | 34 dari 34 (termasuk C10 Advanced) |
 | Artboard diaudit terhadap aplikasi | 34 dari 34 · [checklist](tasks/kova-database-artboard-checklist.md) |
