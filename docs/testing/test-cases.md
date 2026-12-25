@@ -371,7 +371,7 @@ Rancangan dan batas: [mail-per-project.md](mail-per-project.md). Belum diuji den
 | ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
 |---|---|---|---|---|---|---|
 | TC-MA1 | Mailpit berhenti; buka tab **Mail** project Laravel. | Banner "Mailpit is not running" dengan **Start Mailpit**; klik: Mailpit masuk ke pilihan service dan menyala. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
-| TC-MA2 | Mailpit lama (sebelum versi ini) masih jalan; start project. | Log project `[mail] … (restart Mailpit to sort mail per project)`; tab Mail menulis "Mailpit cannot sort mail per project yet" dan **Restart Mailpit**. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-MA2 | Mailpit lama (sebelum versi ini) masih jalan; start project. | Log project `[mail] … (open the Mail tab to sort mail per project)`; tab Mail menulis "Mailpit cannot sort mail per project yet" dan **Recreate Mailpit** (sebelum v3.39.20: Restart Mailpit). | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
 | TC-MA3 | Setelah Mailpit di-restart, restart project, kirim mail (`Mail::raw('hi', fn ($m) => $m->to('a@example.com'))`). | Log `[mail] sending to Mailpit on 127.0.0.1:1025 as <penanda>`; mail muncul di tab Mail dalam 5 detik; di Mailpit penuh mail bertag penanda itu. `.env` project tidak berubah. | ✅ | ⬜ | | Verifikasi `MP_TAGS_USERNAME` |
 | TC-MA4 | Dua project mengirim mail. | Tab Mail tiap project hanya menampilkan mail project itu; **Show all mail** menampilkan semuanya. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
 | TC-MA5 | Buka mail HTML dengan gambar dari internet, `<script>`, dan form. | Isi tampil di bingkai putih; script tidak jalan, gambar luar tidak dimuat, form tidak terkirim. **Text** menampilkan bagian teks. **Open in Mailpit** membuka pesan itu di browser. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
@@ -379,6 +379,8 @@ Rancangan dan batas: [mail-per-project.md](mail-per-project.md). Belum diuji den
 | TC-MA7 | **Clear** di tab Mail. | Hanya mail project ini yang terhapus; mail project lain tetap ada di Mailpit. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
 | TC-MA8 | Isi `MAIL_MAILER=log` di tab Environment, restart. Lalu hapus, matikan **Send this project's mail to Mailpit**, restart. | Environment project menang (mail ke log). Saklar mati: Kova tidak mengisi `MAIL_*`; muncul "Restart … to apply." saat diubah ketika berjalan. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
 | TC-MA9 | Project WSL atau mode container. | Tab Mail tidak muncul. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-MA10 | Mailpit dari container lama tanpa setelan Kova (mis. dibuat lewat skrip) sedang jalan; buka tab **Mail**, klik **Recreate Mailpit**, setujui. | Dialog menyebut jumlah mail yang terhapus. Setelah selesai peringatan hilang, dan project yang sedang jalan diminta di-restart. Tidak ada notifikasi crash. Bila gagal, alasannya tampil. | ⬜ | ⬜ | | v3.39.20 |
+| TC-MA11 | Mailpit menyala; di terminal jalankan `wslc remove -f servel_mailpit` (atau `docker rm -f servel_mailpit`). | Notifikasi "Mailpit was removed outside Kova", bukan crash; container dibuat lagi dan menyala. | ⬜ | ⬜ | | v3.39.20 |
 
 ## NP · New project (AT, AU)
 

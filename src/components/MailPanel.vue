@@ -7,6 +7,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiBanner from '@/components/ui/UiBanner.vue'
+import UiModal from '@/components/ui/UiModal.vue'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import UiSegmented from '@/components/ui/UiSegmented.vue'
 import UiToggle from '@/components/ui/UiToggle.vue'
@@ -29,7 +30,8 @@ const services = useServices()
 interface MailStatus {
   available: boolean
   running: boolean
-  tagged: boolean
+  /** null = Mailpit belum menjawab. */
+  tagged: boolean | null
   smtpPort: number | null
   webPort: number | null
   tag: string
@@ -68,7 +70,8 @@ async function refresh(): Promise<void> {
   try {
     const r = await invoke<{ messages?: MailSummary[]; total?: number; messages_count?: number }>('mail_list', {
       projectId: props.project.id,
-      all: showAll.value,
+      // Tanpa tag tidak ada yang cocok dengan pencarian per project.
+      all: showAll.value || status.value.tagged === false,
       start: 0,
     })
     messages.value = r.messages ?? []
@@ -112,15 +115,36 @@ async function startMailpit(): Promise<void> {
   try {
     const sel = services.selectedIds.value
     if (!sel.includes('mailpit')) services.setSelectedIds([...sel, 'mailpit'])
-    if (mailpitState.value === 'running') {
-      await services.restart('mailpit')
-      return
-    }
     const r = await services.start(['mailpit'])
     if (r.kind === 'failed') error.value = r.error
     if (r.kind === 'port-conflict') error.value = 'A Mailpit port is used by another program. Open Services to fix it.'
   } finally {
     busy.value = false
+  }
+}
+
+// Env Mailpit hanya dibaca saat container dibuat, jadi restart tidak cukup.
+const confirmRecreate = ref(false)
+const recreating = ref(false)
+const recreateError = ref('')
+async function recreateMailpit(): Promise<void> {
+  confirmRecreate.value = false
+  recreating.value = true
+  recreateError.value = ''
+  try {
+    await invoke('service_recreate', { id: 'mailpit' })
+    // SMTP baru menjawab beberapa detik setelah container menyala.
+    const until = Date.now() + 30_000
+    do {
+      await new Promise((r) => setTimeout(r, 1000))
+      await refresh()
+    } while (!disposed && status.value?.tagged == null && Date.now() < until)
+    if (status.value?.tagged) changedWhileRunning.value = props.running
+    else recreateError.value = 'Mailpit was created again but still cannot sort mail per project. Its log in Services shows why.'
+  } catch (e) {
+    recreateError.value = `Could not recreate Mailpit: ${String(e)}`
+  } finally {
+    recreating.value = false
   }
 }
 
@@ -151,13 +175,17 @@ const viewOptions = computed(() => [
   { value: 'text', label: 'Text' },
 ])
 
+let disposed = false
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
   void refresh()
   // Pesan baru muncul tanpa tombol Refresh selama tab terbuka.
-  timer = setInterval(() => { if (!selected.value && !document.hidden) void refresh() }, 5000)
+  timer = setInterval(() => { if (!selected.value && !document.hidden && !recreating.value) void refresh() }, 5000)
 })
-onBeforeUnmount(() => clearInterval(timer))
+onBeforeUnmount(() => {
+  disposed = true
+  clearInterval(timer)
+})
 watch(() => props.project.id, () => {
   selected.value = null
   showAll.value = false
@@ -178,8 +206,12 @@ watch(() => props.running, (r) => { if (!r) changedWhileRunning.value = false })
     </div>
 
     <p v-if="error" class="mp-err" role="alert">{{ error }}</p>
+    <p v-if="recreateError && status?.tagged !== true" class="mp-err" role="alert">{{ recreateError }}</p>
 
     <p v-if="!status" class="mp-dim">Checking Mailpit…</p>
+    <UiBanner v-else-if="recreating" tone="info" title="Recreating Mailpit">
+      Kova is creating the container again with its own settings.
+    </UiBanner>
     <UiBanner v-else-if="!status.available" tone="info" title="Mailpit is not in Services">
       Mail per project needs the Mailpit service.
     </UiBanner>
@@ -190,10 +222,10 @@ watch(() => props.running, (r) => { if (!r) changedWhileRunning.value = false })
       </template>
     </UiBanner>
     <template v-else>
-      <UiBanner v-if="!status.tagged" tone="warn" title="Mailpit cannot sort mail per project yet">
-        Restart Mailpit once so it uses Kova's settings, then restart {{ project.name }}. Until then all mail is shown.
+      <UiBanner v-if="status.tagged === false" tone="warn" title="Mailpit cannot sort mail per project yet">
+        Its container was created without Kova's settings, and a restart does not add them. Recreate it once, then restart {{ project.name }}. Until then all mail is shown.
         <template #actions>
-          <UiButton :loading="busy" @click="startMailpit">Restart Mailpit</UiButton>
+          <UiButton @click="confirmRecreate = true">Recreate Mailpit</UiButton>
         </template>
       </UiBanner>
 
@@ -266,6 +298,17 @@ watch(() => props.running, (r) => { if (!r) changedWhileRunning.value = false })
         </ul>
       </template>
     </template>
+
+    <UiModal :open="confirmRecreate" title="Recreate Mailpit?" size="sm" danger @close="confirmRecreate = false">
+      <p>
+        Kova removes the Mailpit container and creates it again with its own settings.
+        {{ total ? `All mail in Mailpit is deleted, for every project (${total.toLocaleString('en-US')} now).` : 'Mailpit has no mail now. Any mail that arrives before then is deleted.' }}
+      </p>
+      <template #footer>
+        <UiButton variant="quiet" size="md" data-autofocus @click="confirmRecreate = false">Cancel</UiButton>
+        <UiButton variant="danger" size="md" @click="recreateMailpit">Recreate Mailpit</UiButton>
+      </template>
+    </UiModal>
   </div>
 </template>
 

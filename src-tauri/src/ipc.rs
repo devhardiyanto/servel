@@ -182,6 +182,7 @@ pub(super) fn register(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<ta
             port_owner::port_owner_stop,
             commands::service_actions::service_shell,
             commands::service_actions::service_delete_data,
+            commands::service_actions::service_recreate,
             commands::service_actions::service_remove,
             sites::container::project_container_info,
             sites::container::project_compose_ps,

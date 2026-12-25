@@ -14,11 +14,14 @@ export interface AutoRestartEvent {
   /** UX-09: restart yang sudah dicoba (opsional untuk event lama). */
   attempts?: number
   lastError?: string | null
+  /** Container dihapus dari luar Kova, bukan mati sendiri. */
+  removed?: boolean
 }
 
 export function autoRestartText(e: AutoRestartEvent): string {
-  return e.gaveUp
-    ? `${e.name} crashed ${(e.attempts ?? e.max) + 1} times in 5 minutes. Kova stopped restarting it.`
+  if (e.gaveUp) return `${e.name} crashed ${(e.attempts ?? e.max) + 1} times in 5 minutes. Kova stopped restarting it.`
+  return e.removed
+    ? `${e.name} was removed outside Kova. Creating it again.`
     : `${e.name} crashed and was restarted (${e.attempt} of ${e.max})`
 }
 

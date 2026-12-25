@@ -307,7 +307,7 @@ pub async fn start<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Result<(),
                         max: crate::heal::MAX_RESTARTS,
                         gave_up,
                         attempts: crate::heal::attempts(d),
-                        last_error: crate::heal::exit_cause(code),
+                        removed: false, last_error: crate::heal::exit_cause(code),
                     },
                 );
                 if !gave_up {

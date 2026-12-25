@@ -136,14 +136,19 @@ pub fn stamp_from(secs: u64) -> String {
     format!("{:04}{:02}{:02}-{:02}{:02}{:02}", y, m, d, rem / 3600, (rem % 3600) / 60, rem % 60)
 }
 
+/// Hentikan lalu hapus container; volume tetap ada.
+async fn drop_container(app: &AppHandle, defs: &[ServiceDef], def: &ServiceDef) -> Result<(), String> {
+    let _ = runtime::stop(app, defs, std::slice::from_ref(&def.id)).await;
+    match runtime::ensure_resolved().await {
+        RuntimeKind::Wslc => runtime::wslc::remove_container(&def.container_name).await,
+        RuntimeKind::Docker => runtime::docker::remove_container(&def.container_name).await,
+    }
+}
+
 async fn wipe(app: &AppHandle, defs: &[ServiceDef], def: &ServiceDef) -> Result<(), String> {
     let source = def.id.to_uppercase();
-    let _ = runtime::stop(app, defs, std::slice::from_ref(&def.id)).await;
+    drop_container(app, defs, def).await?;
     let kind = runtime::ensure_resolved().await;
-    match kind {
-        RuntimeKind::Wslc => runtime::wslc::remove_container(&def.container_name).await?,
-        RuntimeKind::Docker => runtime::docker::remove_container(&def.container_name).await?,
-    }
     for v in volume_names(def) {
         emit_log_line(app, &source, &format!("deleting volume {}", v));
         match kind {
@@ -170,6 +175,17 @@ pub async fn service_delete_data(app: AppHandle, id: String, backup_first: bool)
     Ok(saved)
 }
 
+/// Buat ulang container dari definisi Kova; volume tetap ada. Env container
+/// hanya dibaca saat dibuat, jadi container lama (mis. adopsi WSLC) tidak
+/// pernah mendapat env baru lewat restart.
+#[tauri::command]
+pub async fn service_recreate(app: AppHandle, id: String) -> Result<(), String> {
+    let (defs, def) = def_of(&app, &id).await?;
+    drop_container(&app, &defs, &def).await?;
+    emit_log_line(&app, &def.id.to_uppercase(), "container removed; creating it again with Kova's settings");
+    runtime::start(&app, &defs, std::slice::from_ref(&def.id)).await
+}
+
 /// Remove service (custom): hentikan dan hapus container; volume ikut dihapus
 /// bila `delete_data`. Definisinya dihapus frontend dari config.
 #[tauri::command]
@@ -181,11 +197,7 @@ pub async fn service_remove(app: AppHandle, id: String, delete_data: bool) -> Re
     if delete_data {
         wipe(&app, &defs, &def).await
     } else {
-        let _ = runtime::stop(&app, &defs, std::slice::from_ref(&def.id)).await;
-        match runtime::ensure_resolved().await {
-            RuntimeKind::Wslc => runtime::wslc::remove_container(&def.container_name).await,
-            RuntimeKind::Docker => runtime::docker::remove_container(&def.container_name).await,
-        }
+        drop_container(&app, &defs, &def).await
     }
 }
 

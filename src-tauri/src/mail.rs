@@ -56,10 +56,11 @@ async fn mailpit_ports<R: Runtime>(app: &AppHandle<R>) -> Option<(Ports, bool)> 
     mailpit(app, &defs)
 }
 
-/// Mailpit menawarkan AUTH di jawaban EHLO? Tanpa itu username SMTP membuat
+/// Mailpit menawarkan AUTH di jawaban EHLO? `None` = SMTP belum menjawab
+/// (mis. container baru menyala), jadi belum bisa disimpulkan. Tanpa AUTH, username SMTP membuat
 /// Symfony Mailer gagal ("Failed to find an authenticator"), jadi Kova hanya
 /// mengisi username bila AUTH ada.
-pub async fn smtp_offers_auth(port: u16) -> bool {
+pub async fn smtp_offers_auth(port: u16) -> Option<bool> {
     let attempt = async {
         let stream = TcpStream::connect((HOST, port)).await.ok()?;
         let (r, mut w) = stream.into_split();
@@ -91,7 +92,7 @@ pub async fn smtp_offers_auth(port: u16) -> bool {
         let _ = w.write_all(b"QUIT\r\n").await;
         Some(auth)
     };
-    matches!(tokio::time::timeout(TIMEOUT, attempt).await, Ok(Some(true)))
+    tokio::time::timeout(TIMEOUT, attempt).await.ok().flatten()
 }
 
 /// Env `MAIL_*` untuk dev server dan proses pendamping. `None` = tidak diisi
@@ -117,14 +118,14 @@ pub async fn prepare<R: Runtime>(app: &AppHandle<R>, site: &Project) -> Option<V
     if !running {
         return None;
     }
-    let tagged = smtp_offers_auth(ports.smtp).await;
+    let tagged = smtp_offers_auth(ports.smtp).await == Some(true);
     crate::sites::process::emit_log(
         app,
         &site.name,
         &if tagged {
             format!("[mail] sending to Mailpit on {}:{} as {}", HOST, ports.smtp, tag_for(site))
         } else {
-            format!("[mail] sending to Mailpit on {}:{} (restart Mailpit to sort mail per project)", HOST, ports.smtp)
+            format!("[mail] sending to Mailpit on {}:{} (open the Mail tab to sort mail per project)", HOST, ports.smtp)
         },
         None,
     );
@@ -224,7 +225,8 @@ pub struct MailStatus {
     available: bool,
     running: bool,
     /// Mailpit menerima username SMTP, jadi pesan bisa ditandai per project.
-    tagged: bool,
+    /// `None` = belum menjawab.
+    tagged: Option<bool>,
     smtp_port: Option<u16>,
     web_port: Option<u16>,
     tag: String,
@@ -247,7 +249,7 @@ pub async fn mail_status(app: AppHandle, project_id: String) -> Result<MailStatu
     };
     let tagged = match ports {
         Some(p) if running => smtp_offers_auth(p.smtp).await,
-        _ => false,
+        _ => None,
     };
     Ok(MailStatus {
         available: ports.is_some(),
@@ -355,11 +357,11 @@ mod tests {
     #[tokio::test]
     async fn ehlo_detects_auth() {
         let with = fake_smtp(b"250-mailpit\r\n250-AUTH PLAIN LOGIN\r\n250 ENHANCEDSTATUSCODES\r\n").await;
-        assert!(smtp_offers_auth(with).await);
+        assert_eq!(smtp_offers_auth(with).await, Some(true));
         let without = fake_smtp(b"250-mailpit\r\n250 ENHANCEDSTATUSCODES\r\n").await;
-        assert!(!smtp_offers_auth(without).await);
+        assert_eq!(smtp_offers_auth(without).await, Some(false));
         // Port tanpa pendengar.
         let free = std::net::TcpListener::bind((HOST, 0)).unwrap().local_addr().unwrap().port();
-        assert!(!smtp_offers_auth(free).await);
+        assert_eq!(smtp_offers_auth(free).await, None);
     }
 }
