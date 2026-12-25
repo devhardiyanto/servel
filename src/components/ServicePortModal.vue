@@ -64,7 +64,13 @@ const valid = computed(() => {
 })
 
 /** Contoh baris .env dengan port baru. */
-const preview = computed(() => `${props.def.id.toUpperCase()}_PORT=${value.value || '…'}`)
+const preview = computed(() => {
+  const port = value.value || '…'
+  // Nama yang sama dengan Connect; Laravel tidak membaca MYSQL_PORT.
+  if (props.def.id === 'minio') return `AWS_ENDPOINT=http://127.0.0.1:${port}`
+  const name = { mysql: 'DB', postgres: 'DB', mailpit: 'MAIL' }[props.def.id] ?? props.def.id.toUpperCase().replace(/\W/g, '_')
+  return `${name}_PORT=${port}`
+})
 
 /** Project yang Environment-nya masih menyebut port lama (canvas I9). */
 function projectsUsing(port: number): string[] {
@@ -122,7 +128,8 @@ async function apply(port: number | null): Promise<void> {
       :disabled="saving"
       mono
       :error="check && !check.free ? check.reason : undefined"
-      :help="check?.free ? `${value} is free` : undefined"
+      :help="check?.free && !error ? `${value} is free` : undefined"
+      help-ok
       data-autofocus
       @keydown.enter="valid && apply(Number(value))"
     />

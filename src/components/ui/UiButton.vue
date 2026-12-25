@@ -1,11 +1,10 @@
 <script setup lang="ts">
 // Satu komponen tombol untuk seluruh aplikasi.
 // - default: netral (surface2)
-// - accent:  aksen lembut, aksi utama di dalam panel
-// - primary: aksen solid, satu aksi utama per layar (onboarding, prasyarat)
-// - success / danger: start / stop, hapus
+// - primary: aksen solid, satu aksi utama per area. `accent` tampil sama.
+// - danger:  garis merah; di dialog konfirmasi (UiModal danger) menjadi solid
 // - quiet:   transparan, aksi sekunder
-type Variant = 'default' | 'accent' | 'primary' | 'success' | 'danger' | 'quiet'
+type Variant = 'default' | 'accent' | 'primary' | 'danger' | 'quiet'
 type Size = 'sm' | 'md' | 'lg'
 
 withDefaults(
@@ -62,7 +61,7 @@ withDefaults(
 
 /* Sizes */
 .ui-btn--sm { font-size: var(--text-xs); font-weight: 500; min-height: 26px; padding: 0 10px; }
-.ui-btn--md { font-size: var(--text-sm); font-weight: 500; min-height: 32px; padding: 0 12px; border-radius: var(--radius-sm); }
+.ui-btn--md { font-size: var(--text-sm); font-weight: 500; min-height: 32px; padding: 0 12px; }
 .ui-btn--lg { font-size: var(--text-md); font-weight: 500; padding: var(--space-2) var(--space-6); border-radius: var(--radius-sm); }
 
 /* Variants */
@@ -75,34 +74,24 @@ withDefaults(
 
 .ui-btn--quiet {
   background: transparent;
-  border-color: var(--border-strong);
   color: var(--muted);
 }
-.ui-btn--quiet:hover:not(:disabled) { color: var(--text); background: color-mix(in srgb, var(--text) 5%, transparent); }
+.ui-btn--quiet:hover:not(:disabled) { color: var(--text); background: var(--surface2); }
+
+.ui-btn--danger {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--red) 45%, transparent);
+  color: var(--red);
+}
+.ui-btn--danger:hover:not(:disabled) { background: color-mix(in srgb, var(--red) 10%, transparent); }
 
 .ui-btn--accent,
-.ui-btn--success,
-.ui-btn--danger {
-  --tone: var(--accent);
-  background: color-mix(in srgb, var(--tone) 12%, transparent);
-  border-color: color-mix(in srgb, var(--tone) 42%, transparent);
-  color: var(--tone);
-}
-.ui-btn--success { --tone: var(--green); }
-.ui-btn--danger { --tone: var(--red); }
-.ui-btn--accent:hover:not(:disabled),
-.ui-btn--success:hover:not(:disabled),
-.ui-btn--danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--tone) 22%, transparent);
-  border-color: color-mix(in srgb, var(--tone) 65%, transparent);
-}
-
 .ui-btn--primary {
   background: var(--accent);
-  border-color: var(--accent);
-  color: var(--bg);
+  color: var(--accent-ink);
 }
-.ui-btn--primary:hover:not(:disabled) { opacity: 0.88; }
+.ui-btn--accent:hover:not(:disabled),
+.ui-btn--primary:hover:not(:disabled) { background: var(--accent-hover); }
 
 .ui-btn__spinner {
   width: 0.9em;

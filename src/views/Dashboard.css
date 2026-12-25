@@ -117,17 +117,6 @@
   padding: var(--space-2) var(--space-4) var(--space-1);
 }
 
-.svc-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  min-height: 60px;
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  color: var(--faint);
-}
-
 /* Kolom sama dengan .svc-row (ServiceRow.vue) supaya isi asli tidak bergeser saat muncul. */
 .svc-row-skeleton {
   display: grid;
@@ -146,9 +135,11 @@
 
 .log-wrap {
   margin: 0;
-  height: 184px;
   flex-shrink: 0;
 }
+/* Layar pendek: daftar service didahulukan, Open logs tetap ada. */
+.log-wrap__tail { height: 100px; }
+@media (max-height: 680px) { .log-wrap__tail { display: none; } }
 
 .log-wrap__bar {
   display: flex;

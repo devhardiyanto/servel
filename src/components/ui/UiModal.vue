@@ -57,7 +57,7 @@ function onKey(e: KeyboardEvent): void {
       <div
         ref="panel"
         class="ui-modal"
-        :class="`ui-modal--${size}`"
+        :class="[`ui-modal--${size}`, { 'ui-modal--danger': danger }]"
         :role="danger ? 'alertdialog' : 'dialog'"
         aria-modal="true"
         :aria-labelledby="titleId"
@@ -115,4 +115,6 @@ function onKey(e: KeyboardEvent): void {
   gap: 8px;
   border-top: 1px solid var(--border);
 }
+/* Konfirmasi destruktif: tombol merahnya solid, berbeda dari tombol merah di halaman. */
+.ui-modal--danger .ui-modal__foot :slotted(.ui-btn--danger) { background: var(--red); border-color: transparent; color: var(--red-ink); }
 </style>

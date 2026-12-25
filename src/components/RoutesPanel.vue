@@ -241,7 +241,7 @@ function methodClass(m: string): string {
 .rp-head:hover .rp-uri { color: var(--accent); }
 .rp-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .rp-methods { white-space: nowrap; }
-.rp-m { display: inline-block; font-family: var(--font-mono); font-size: 10px; font-weight: 600; padding: 1px 5px; border-radius: 3px; margin-right: 3px; background: var(--surface2, var(--bg-sunken)); color: var(--text); }
+.rp-m { display: inline-block; font-family: var(--font-mono); font-size: 11px; font-weight: 500; padding: 1px 5px; border-radius: 3px; margin-right: 3px; background: var(--surface2, var(--bg-sunken)); color: var(--text); }
 .rp-m--get { color: var(--green); }
 .rp-m--post { color: var(--accent); }
 .rp-m--put, .rp-m--patch { color: var(--amber); }
@@ -253,7 +253,7 @@ function methodClass(m: string): string {
 .rp-none { padding: 8px 10px; }
 .rp-sel { background: var(--bg-sunken); }
 .rp-pkg .rp-uri { color: var(--muted); }
-.rp-detail-body { display: flex; flex-direction: column; gap: var(--space-2); padding: 4px 10px 10px; }
+.rp-detail-body { overflow-wrap: anywhere; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); padding: 4px 10px 10px; }
 .rp-params { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .rp-row { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 .rp-foot { margin: 0; display: flex; gap: var(--space-3); flex-wrap: wrap; font-size: var(--text-xs); }

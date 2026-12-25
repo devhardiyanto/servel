@@ -204,6 +204,7 @@ const statusLabel = computed(() => (failed.value ? 'failed' : selectedIdle.value
   text-overflow: ellipsis;
 }
 
+.svc-name, .svc-version { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .svc-version {
   font-family: var(--font-mono);
   color: var(--faint);
@@ -249,6 +250,10 @@ const statusLabel = computed(() => (failed.value ? 'failed' : selectedIdle.value
 @container (max-width: 480px) {
   .svc-row { grid-template-columns: 36px 24px minmax(0, 1fr) 84px 32px; }
   .svc-ram, .svc-connect { display: none; }
+}
+@container (max-width: 340px) {
+  .svc-row { grid-template-columns: 36px minmax(0, 1fr) 84px 32px; gap: var(--space-2); }
+  .svc-icon { display: none; }
 }
 .svc-custom { margin-left: var(--space-2); vertical-align: middle; }
 .svc-menu { display: flex; justify-content: center; }

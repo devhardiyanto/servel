@@ -59,9 +59,9 @@ File HTML dan CSS di `artboards/` menjadi sumber kedua mode. Saat menambah layar
 | `KD-C7`–`KD-C9`, `KD-D5`, `KD-D6` | Kova Database 4: koneksi dari env project, cari di tabel dan di database (v3.39) |
 | `KD-C10` | Bagian Advanced di form koneksi (sejak v3.39.15) |
 | `N-F*` | Tab Database di detail project (v3.38) |
-| `WS-K3`, `SB-K3` | Kova Editor Source Control (v3.40) |
-| `WS-K4`, `SB-K4` | Kova Editor extensions (v3.41) |
-| `N-G*` | Template, Open on phone, Sleep idle (v3.42) |
+| `WS-K3`, `SB-K3` | Kova Editor Source Control (v3.41) |
+| `WS-K4`, `SB-K4` | Kova Editor extensions (v3.42) |
+| `N-G*` | Template, Open on phone, Sleep idle (v3.43) |
 | `N-A6`, `N-C4` | Keadaan yang masih tersisa (backlog) |
 | `SB-DB`, `SB-KD*`, `FM-2` | Storyboard dan peta alur Kova Database (diperbarui untuk v3.39) |
 | `C-KovaDB`, `C-Tokens`, `C-Controls`, `C-Patterns`, `C-A11y`, `C-TrayPlan`, `C-KovaNew`, `C-Editor` | Komponen, token, aksesibilitas, rencana tray, komponen Kova Editor |

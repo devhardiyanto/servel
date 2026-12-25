@@ -44,5 +44,5 @@ defineProps<{ title: string; icon?: 'folder' | 'database' | 'lines' | 'search' |
 .ui-empty__ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .ui-empty h3 { margin: 6px 0 0; font-size: var(--text-lg); font-weight: 600; color: var(--text); }
 .ui-empty p { margin: 0; max-width: 400px; color: var(--muted); font-size: var(--text-sm); }
-.ui-empty__acts { display: flex; gap: 8px; margin-top: 8px; }
+.ui-empty__acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
 </style>

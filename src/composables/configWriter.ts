@@ -76,6 +76,8 @@ export function createConfigWriter<T>(io: ConfigIo<T>): ConfigWriter<T> {
     flush: () => enqueue(writeCurrent),
     saveDeferred: (onError) => enqueue(async () => {
       const snapshot = clone(io.get())
+      // Commit yang gagal sudah mengembalikan isinya dan melapor sendiri.
+      if (lastSaved && same(snapshot, lastSaved)) return
       try {
         await io.write(snapshot)
         lastSaved = snapshot

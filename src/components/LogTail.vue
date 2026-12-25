@@ -2,13 +2,16 @@
 import { ref, toRef, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import type { LogLine } from '@/composables/useLogs'
 import { useLogCopy } from '@/composables/useLogCopy'
-import { badgeStyle } from '@/utils/logColors'
+import { sourceColor } from '@/utils/logColors'
 
 const props = withDefaults(defineProps<{
   lines: LogLine[]
   maxHeight?: string
+  /** Kolom nama sumber; dimatikan bila semua baris dari satu project. */
+  showSource?: boolean
 }>(), {
   maxHeight: '200px',
+  showSource: true,
 })
 
 const containerRef = ref<HTMLElement | null>(null)
@@ -57,14 +60,7 @@ onUnmounted(() => {
       :class="{ 'log-line--warn': line.level === 'warn', 'log-line--error': line.level === 'error' }"
     >
       <span class="log-ts">{{ line.ts }}</span>
-      <span
-        class="log-badge"
-        :style="{
-          color: badgeStyle(line.src, line.level).color,
-          borderColor: badgeStyle(line.src, line.level).border,
-          background: badgeStyle(line.src, line.level).background,
-        }"
-      >{{ line.src }}</span>
+      <span v-if="showSource" class="log-src" :title="line.src" :style="{ color: sourceColor(line.src, line.level) }">{{ line.src }}</span>
       <span class="log-text">{{ line.text }}</span>
     </div>
     <div v-if="lines.length === 0" class="log-empty">
@@ -79,7 +75,7 @@ onUnmounted(() => {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   overflow-y: auto;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) 0;
   height: 100%;
   box-sizing: border-box;
   user-select: text;
@@ -93,16 +89,19 @@ onUnmounted(() => {
 
 .log-line {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   line-height: 1.65;
   color: var(--text);
-  word-break: break-all;
+  overflow-wrap: anywhere;
   user-select: text;
 }
 
+.log-line--warn { background: color-mix(in srgb, var(--amber) 6%, transparent); }
+.log-line--error { background: color-mix(in srgb, var(--red) 8%, transparent); }
 .log-line--warn .log-text {
   color: color-mix(in srgb, var(--amber) 80%, var(--text));
 }
@@ -118,21 +117,17 @@ onUnmounted(() => {
   min-width: 56px;
 }
 
-.log-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 6px;
-  border: 1px solid;
-  border-radius: var(--radius-xs);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  flex-shrink: 0;
-  line-height: 1.4;
+.log-src {
+  flex: none;
+  width: 14ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .log-text {
   flex: 1;
+  min-width: 0;
   user-select: text;
 }
 
@@ -140,6 +135,6 @@ onUnmounted(() => {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--faint);
-  padding: var(--space-2) 0;
+  padding: 0 var(--space-3);
 }
 </style>

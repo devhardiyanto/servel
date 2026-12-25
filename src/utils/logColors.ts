@@ -1,42 +1,18 @@
-// Single source of truth for log source colours (Logs view and LogTail).
-// Values mirror the --src-* tokens in assets/styles/tokens.css.
+// Warna sumber log menurut jenisnya: project biru, service ungu, Kova dan alat abu.
+// Merah dan kuning hanya untuk error dan peringatan.
 
-export interface BadgeStyle {
-  color: string
-  border: string
-  background: string
+export type SourceKind = 'project' | 'service' | 'app'
+
+const APP = new Set(['KOVA', 'ENV', 'UP', 'DOWN', 'DOCKER', 'WSLC', 'MISE', 'PHP', 'NODE', 'APP'])
+
+/** Backend menulis id service dengan huruf besar; nama project ditulis apa adanya. */
+export function sourceKind(src = ''): SourceKind {
+  if (!src || APP.has(src)) return 'app'
+  return /[A-Z]/.test(src) && src === src.toUpperCase() ? 'service' : 'project'
 }
 
-export const SOURCE_COLORS: Record<string, string> = {
-  KOVA: '#7cc7e8',
-  ENV: '#7cc7e8',
-  DOCKER: '#8fb4f0',
-  MYSQL: '#f2a97a',
-  POSTGRES: '#8fb4f0',
-  PGSQL: '#8fb4f0',
-  REDIS: '#f19a9a',
-  MAILPIT: '#c9a3f5',
-  PHP: '#a3a8f0',
-  NODE: '#7fd6a4',
-  RABBITMQ: '#f2a97a',
-  MONGODB: '#6cc9a1',
-  MINIO: '#e8b45e',
-  GOTENBERG: '#b9a4f2',
-  MISE: '#a3a8f0',
-  UP: '#7fd6a4',
-  DOWN: '#f0c674',
-}
-
-const ERROR_COLOR = '#f19a9a'
-const WARN_COLOR = '#f0c674'
-const FALLBACK_COLOR = '#a1a1aa'
-
-function tint(c: string): BadgeStyle {
-  return { color: c, border: c + '33', background: c + '0d' }
-}
-
-export function badgeStyle(src?: string, level?: 'warn' | 'error'): BadgeStyle {
-  if (level === 'error') return tint(ERROR_COLOR)
-  if (level === 'warn') return tint(WARN_COLOR)
-  return tint((src && SOURCE_COLORS[src.toUpperCase()]) || FALLBACK_COLOR)
+export function sourceColor(src?: string, level?: 'warn' | 'error'): string {
+  if (level === 'error') return 'var(--red)'
+  if (level === 'warn') return 'var(--amber)'
+  return `var(--src-${sourceKind(src)})`
 }

@@ -22,7 +22,8 @@ defineProps<{
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-6);
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
   padding: var(--space-4) 0;
   border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
 }
@@ -35,7 +36,8 @@ defineProps<{
   display: flex;
   flex-direction: column;
   gap: 3px;
-  flex: 1;
+  /* Kontrol lebar turun ke baris sendiri, bukan menghimpit teksnya. */
+  flex: 1 1 200px;
   min-width: 0;
 }
 
@@ -51,6 +53,7 @@ defineProps<{
   font-size: var(--text-xs);
   color: var(--muted);
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .setting-row__action {

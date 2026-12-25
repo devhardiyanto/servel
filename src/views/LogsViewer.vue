@@ -9,7 +9,7 @@ import UiToggle from '@/components/ui/UiToggle.vue'
 import LaravelLogPanel from '@/components/LaravelLogPanel.vue'
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useLogCopy } from '@/composables/useLogCopy'
-import { badgeStyle } from '@/utils/logColors'
+import { sourceColor } from '@/utils/logColors'
 import UiBanner from '@/components/ui/UiBanner.vue'
 import LogPathLink from '@/editor/LogPathLink.vue'
 import { tabPanelAttrs } from '@/utils/tabs'
@@ -245,14 +245,7 @@ watch(
         :class="{ 'lv-line--error': line.level === 'error', 'lv-line--warn': line.level === 'warn' }"
       >
         <span class="lv-ts">{{ line.ts }}</span>
-        <span
-          class="lv-badge"
-          :style="{
-            color: badgeStyle(line.src, line.level).color,
-            borderColor: badgeStyle(line.src, line.level).border,
-            background: badgeStyle(line.src, line.level).background,
-          }"
-        >{{ line.src }}</span>
+        <span class="lv-src" :title="line.src" :style="{ color: sourceColor(line.src, line.level) }">{{ line.src }}</span>
         <span class="lv-text"><template v-for="(g, k) in segments(line.text)" :key="k"><mark v-if="g.m" class="lv-mark">{{ g.t }}</mark><template v-else>{{ g.t }}</template></template><LogPathLink :text="line.text" :src="line.src" /></span>
       </div>
       <EmptyState
@@ -278,8 +271,8 @@ watch(
 
     <footer v-show="!onLaravel" class="lv-footer">
       <span class="lv-footer__stats">
-        {{ filteredLines.length }}<template v-if="filterWords.length > 0 || problemsOnly"> of {{ tabLines.length }}</template> lines
-        <span v-if="errorCount > 0" class="lv-footer__errors">&nbsp;· {{ errorCount }} errors</span>
+        {{ filteredLines.length }}<template v-if="filterWords.length > 0 || problemsOnly"> of {{ tabLines.length }}</template> {{ filteredLines.length === 1 && !filterWords.length && !problemsOnly ? 'line' : 'lines' }}
+        <span v-if="errorCount > 0" class="lv-footer__errors">&nbsp;· {{ errorCount }} {{ errorCount === 1 ? 'error' : 'errors' }}</span>
         <span v-else class="lv-footer__ok">&nbsp;· 0 errors</span>
       </span>
       <span class="lv-footer__right">

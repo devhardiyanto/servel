@@ -155,7 +155,7 @@ async function launchDatabase(): Promise<void> {
           <UiButton @click="actions.stop(p)"><UiIcon name="stop" />Stop</UiButton>
         </template>
         <template v-else>
-          <UiButton variant="success" :loading="busy" @click="actions.start(p)"><UiIcon v-if="!busy" name="play" />Start</UiButton>
+          <UiButton variant="accent" :loading="busy" @click="actions.start(p)"><UiIcon v-if="!busy" name="play" />Start</UiButton>
           <UiButton :disabled="busy" title="Starts the project and its services first, then opens the browser when the port answers" @click="actions.open(p)"><UiIcon name="external" />Open localhost:{{ p.port }}</UiButton>
         </template>
 
@@ -302,20 +302,6 @@ async function launchDatabase(): Promise<void> {
         </template>
       </dl>
 
-      <DoctorSection v-if="p.path" :project="p" @logs="tab = 'logs'" @environment="tab = 'env'" />
-
-      <ProcessesPanel v-if="!p.runMode || p.runMode === 'command'" :project="p" />
-
-      <RestartOnCrash
-        v-if="p.path"
-        :on="p.restartOnCrash !== false"
-        :subject="p.name"
-        detail="If the dev server stops by itself after it answered, Kova starts it again, up to 3 times in 5 minutes. Each restart is in Logs."
-        @toggle="toggleRestartOnCrash"
-      />
-      <SpeedSection v-if="p.path" :project="p" :running="up" />
-      <DebugSection v-if="p.path" :project="p" :running="up" />
-
       <section class="pd-sec">
         <h3 class="pd-label">Services{{ profile ? ` · profile ${profile.name}` : '' }}</h3>
         <p v-if="!profile" class="pd-dim">No service profile. Pick one in Project settings.</p>
@@ -329,10 +315,23 @@ async function launchDatabase(): Promise<void> {
 
       <section class="pd-sec">
         <h3 class="pd-label">Recent output</h3>
-        <div v-if="recent.length" class="pd-out"><LogTail :lines="recent" max-height="180px" /></div>
+        <LogTail v-if="recent.length" :lines="recent" :show-source="false" max-height="180px" />
         <p v-else class="pd-dim">No output yet. Start the project to see it here.</p>
       </section>
 
+      <DoctorSection v-if="p.path" :project="p" @logs="tab = 'logs'" @environment="tab = 'env'" />
+
+      <ProcessesPanel v-if="!p.runMode || p.runMode === 'command'" :project="p" />
+
+      <RestartOnCrash
+        v-if="p.path"
+        :on="p.restartOnCrash !== false"
+        :subject="p.name"
+        detail="If the dev server stops by itself after it answered, Kova starts it again, up to 3 times in 5 minutes. Each restart is in Logs."
+        @toggle="toggleRestartOnCrash"
+      />
+      <SpeedSection v-if="p.path" :project="p" :running="up" />
+      <DebugSection v-if="p.path" :project="p" :running="up" />
     </div>
 
     <div v-else-if="tab === 'env'" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
@@ -367,7 +366,7 @@ async function launchDatabase(): Promise<void> {
       <UiSegmented v-if="laravelProject" v-model="logSource" :options="logSources" label="Log source" />
       <LaravelLogPanel v-if="laravelProject && logSource === 'laravel'" :project="p" />
       <template v-else>
-        <LogTail v-if="last500.length" :lines="last500" max-height="calc(100vh - 300px)" />
+        <LogTail v-if="last500.length" :lines="last500" :show-source="false" max-height="calc(100vh - 300px)" />
         <p v-else class="pd-dim">No output yet in this session.</p>
         <div class="pd-env-actions">
           <span class="pd-dim">Last 500 lines</span>

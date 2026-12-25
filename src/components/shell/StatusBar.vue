@@ -104,7 +104,7 @@ onUnmounted(() => unlisten?.())
   gap: var(--space-4);
   height: 26px;
   padding: 0 var(--space-4);
-  background: var(--bg-sunken);
+  background: var(--bg);
   border-top: 1px solid var(--border);
   font-size: var(--text-xs);
   color: var(--faint);

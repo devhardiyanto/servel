@@ -7,17 +7,17 @@
  *   halus, bukan garis 1px yang tegas.
  * - Aksen pastel (sky / mint / rose / honey) dengan saturasi rendah.
  * - Radius lebih besar dan konsisten lewat skala token.
- * - Inter untuk teks UI; Space Mono hanya untuk data (versi, port, log).
+ * - Inter untuk teks UI; JetBrains Mono hanya untuk data (versi, port, log).
  */
 :root {
   /* Surfaces */
-  --bg:        #16171b;
-  --bg-sunken: #111216;
-  --surface:   #1e2025;
-  --surface2:  #2a2d34;
+  --bg:        #15171b;
+  --bg-sunken: #111317;
+  --surface:   #1c1f25;
+  --surface2:  #262a32;
   --surface3:  #30353f; /* hover/pressed di atas surface2 */
-  --border:        rgba(255, 255, 255, 0.07);
-  --border-strong: rgba(255, 255, 255, 0.12);
+  --border:        rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
 
   /* Text */
   --text:  #e9eaee;
@@ -26,14 +26,17 @@
   --faint: #9297a4; /* teks redup yang tetap terbaca: 6.1:1 di atas --bg, 5.6:1 di atas --surface, 4.7:1 di atas --surface2 (baris terpilih) */
 
   /* Accents (pastel) */
-  --accent: #7cc7e8;
+  --accent: #6fc3ea;
+  --accent-hover: #8ad0f0;
+  --accent-ink: #0e1a21; /* teks di atas --accent */
   --green:  #7fd6a4;
   --red:    #f19a9a;
+  --red-ink: #2a0f0f; /* teks di atas --red */
   --amber:  #f0c674;
 
   /* Typography */
   --font-sans: 'Inter', system-ui, sans-serif;
-  --font-mono: 'Space Mono', monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
 
   /* Type scale — lima ukuran */
   --text-xs: 12px; /* label kecil, badge, metadata */
@@ -68,20 +71,14 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  /* Log sources — sama dengan SOURCE_COLORS di src/utils/logColors.ts */
-  --src-kova:    #7cc7e8;
-  --src-docker:    #8fb4f0;
-  --src-mysql:     #f2a97a;
-  --src-postgres:  #8fb4f0;
-  --src-redis:     #f19a9a;
-  --src-mailpit:   #c9a3f5;
-  --src-php:       #a3a8f0;
-  --src-node:      #7fd6a4;
-  --src-rabbitmq:  #f2a97a;
-  --src-mongodb:   #6cc9a1;
-  --src-minio:     #e8b45e;
-  --src-gotenberg: #b9a4f2;
-  --src-mise:      #a3a8f0;
+  /* Warna penanda koneksi Kova Database */
+  --blue:   #8fb4f0;
+  --violet: #c9a3f5;
+
+  /* Sumber log menurut jenisnya; dipakai src/utils/logColors.ts */
+  --src-project: var(--accent);
+  --src-service: #c3a6f0;
+  --src-app:     var(--muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

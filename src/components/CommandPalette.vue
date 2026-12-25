@@ -317,6 +317,7 @@ defineExpose({ show })
   border: 0;
   border-bottom: 1px solid var(--border);
   color: var(--text);
+  font-family: var(--font-sans);
   font-size: var(--text-md);
   outline: none;
 }

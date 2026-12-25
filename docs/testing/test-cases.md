@@ -1018,3 +1018,14 @@ Server uji: lihat bagian SQL Server di atas.
 | TC-KD-AR5 | SQL Server: buka tabel dengan kolom `datetime` dan `money`, lalu ubah nilainya. | Detik dan empat angka desimal tampil dan tersimpan. | ⬜ | ⬜ | | v3.39.20 |
 | TC-KD-AR6 | SQL Server: di editor query jalankan `CREATE PROCEDURE` yang berisi beberapa statement, `GO`, lalu `EXEC`. | Procedure terbuat utuh dan hasil `EXEC` tampil. | ⬜ | ⬜ | | v3.39.20 |
 | TC-KD-AR7 | Buka lebih banyak tab daripada lebar jendela di Kova Database dan Kova Editor. | Scrollbar tipis tanpa tombol panah, sama dengan sidebar. Di Kova Database tab yang baru dibuka langsung terlihat utuh. | ⬜ | ⬜ | | v3.39.21 |
+
+## KP · Kesesuaian Kova (v3.40.0)
+
+| ID | Langkah | Hasil yang diharapkan | Windows | Linux | Catatan | Versi |
+|---|---|---|---|---|---|---|
+| TC-KP1 | Buka Projects, pilih project yang berjalan, gulir isi Overview. | Header satu baris dengan Add project bertulisan. Nama project, tombol, dan tab tetap terlihat. | ⬜ | ⬜ | | v3.40.0 |
+| TC-KP2 | Buka tab Queue atau Database, ubah lebar panel, kembali ke Overview, lalu buka lagi. | Tab itu memakai lebar sendiri dan mengingatnya; Overview kembali ke lebar semula. | ⬜ | ⬜ | | v3.40.0 |
+| TC-KP3 | Add project saat config.json dibuat read-only, lalu Save & start. | Pesan Could not save project tampil di dialog dan isian tetap ada. | ⬜ | ⬜ | | v3.40.0 |
+| TC-KP4 | Environment, Edit as .env, tempel beberapa baris termasuk `PORT=8080`, Save. | Kartu menyebut jumlah yang ditambah dan baris PORT yang dilewati. | ⬜ | ⬜ | | v3.40.0 |
+| TC-KP5 | Logs dan Recent output dengan baris error yang panjang. | Baris error berlatar merah, kata utuh, isi sejajar, font JetBrains Mono. | ⬜ | ⬜ | | v3.40.0 |
+| TC-KP6 | Kecilkan jendela ke ukuran terkecil, buka Projects dengan panel detail, Services, dan Settings. | Tidak ada tombol atau teks yang terpotong atau bertumpuk. | ⬜ | ⬜ | | v3.40.0 |

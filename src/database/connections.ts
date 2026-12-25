@@ -68,8 +68,8 @@ export type ColorName = typeof COLORS[number]
 
 const COLOR_VAR: Record<ColorName, string> = {
   green: 'var(--green)',
-  blue: 'var(--src-postgres)',
-  violet: 'var(--src-mailpit)',
+  blue: 'var(--blue)',
+  violet: 'var(--violet)',
   amber: 'var(--amber)',
   red: 'var(--red)',
   grey: 'var(--faint)',

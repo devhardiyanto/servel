@@ -10,9 +10,9 @@ Berikutnya, menunggu persetujuan pemilik: kesesuaian Kova Database dengan artboa
 
 | Target | Branch | Penugasan siap salin |
 |---|---|---|
-| v3.40.0 | `codex/be-source-control` | Kerjakan docs/tasks/v3.40-BE-source-control.md sesuai AGENTS.md. Ikuti WS-K3 dan SB-K3, uji operasi Git di repo sementara dan buka PR ke main tanpa merge atau release. |
-| v3.41.0 | `codex/bf-extensions` | Kerjakan docs/tasks/v3.41-BF-extensions.md sesuai AGENTS.md. Ikuti WS-K4 dan SB-K4, uji siklus instalasi dan batas dukungan ekstensi, lalu buka PR ke main tanpa merge atau release. |
-| v3.42.0 | `codex/bg-templates` | Kerjakan docs/tasks/v3.42-BG-templates-phone-sleep.md sesuai AGENTS.md. Ikuti N-G1 sampai N-G5, uji template, akses ponsel dan sleep idle, lalu buka PR ke main tanpa merge atau release. |
+| v3.41.0 | `codex/be-source-control` | Kerjakan docs/tasks/v3.41-BE-source-control.md sesuai AGENTS.md. Ikuti WS-K3 dan SB-K3, uji operasi Git di repo sementara dan buka PR ke main tanpa merge atau release. |
+| v3.42.0 | `codex/bf-extensions` | Kerjakan docs/tasks/v3.42-BF-extensions.md sesuai AGENTS.md. Ikuti WS-K4 dan SB-K4, uji siklus instalasi dan batas dukungan ekstensi, lalu buka PR ke main tanpa merge atau release. |
+| v3.43.0 | `codex/bg-templates` | Kerjakan docs/tasks/v3.43-BG-templates-phone-sleep.md sesuai AGENTS.md. Ikuti N-G1 sampai N-G5, uji template, akses ponsel dan sleep idle, lalu buka PR ke main tanpa merge atau release. |
 
 Setiap versi mengikuti checklist masing-masing, batas 400 baris, pengujian dan dokumentasi di AGENTS.md. Cantumkan hasil aktual dan UAT yang masih diperlukan.
 
@@ -44,14 +44,19 @@ Setiap versi mengikuti checklist masing-masing, batas 400 baris, pengujian dan d
 | v3.39.18 | Kova Database: crash Windows dan kesesuaian artboard | [Rincian AP](v3.39.18-kova-database-parity.md) | selesai | v3.39.17 |
 | v3.39.19 | Kova Database: 25 artboard sisanya | [Rincian AQ](v3.39.19-kova-database-parity-2.md) | selesai | v3.39.18 |
 | v3.39.20 | Mailpit dan alat schema SQL Server | [Rincian AR](v3.39.20-mailpit-mssql-tools.md) | selesai | v3.39.19 |
-| v3.39.21 | Scrollbar bar tab | [catatan rilis](../releases/v3.39.21.md) | Menunggu review | v3.39.20 |
+| v3.39.21 | Scrollbar bar tab | [catatan rilis](../releases/v3.39.21.md) | selesai | v3.39.20 |
+| v3.40.0 | Kesesuaian Kova: bug dan bagian yang berulang | [Rincian AS](v3.40.0-kova-parity.md) | Menunggu review | v3.39.21 |
+| v3.40.1 | Kesesuaian Kova: Services, Runtimes, Logs, Settings, alur project | [checklist](kova-artboard-checklist.md) | menunggu | v3.40.0 |
+| v3.40.2 | Kesesuaian Kova: Inspector, Laravel log, Queue, Profile, tab Database | [checklist](kova-artboard-checklist.md) | menunggu | v3.40.1 |
+| v3.40.3 | Audit dan kesesuaian Kova Editor | belum ada | menunggu | v3.40.2 |
+| - | Checklist artboard Kova (jendela utama) | [kova-artboard-checklist.md](kova-artboard-checklist.md) | acuan | - |
 | - | Checklist artboard Kova Database | [kova-database-artboard-checklist.md](kova-database-artboard-checklist.md) | acuan | - |
 | - | Kondisi dan peta pengetahuan Kova (jendela utama) | [../kova.md](../kova.md) | acuan | - |
 | - | Kondisi dan peta pengetahuan Kova Editor | [../kova-editor.md](../kova-editor.md) | acuan | - |
 | - | Kondisi dan peta pengetahuan Kova Database | [../kova-database.md](../kova-database.md) | acuan | - |
-| v3.40.0 | BE · Kova Editor: Source Control | [v3.40-BE-source-control.md](v3.40-BE-source-control.md) | menunggu | v3.39.13 |
-| v3.41.0 | BF · Kova Editor: extensions | [v3.41-BF-extensions.md](v3.41-BF-extensions.md) | menunggu | BE |
-| v3.42.0 | BG · Template, Open on phone, Sleep idle | [v3.42-BG-templates-phone-sleep.md](v3.42-BG-templates-phone-sleep.md) | menunggu | BF |
+| v3.41.0 | BE · Kova Editor: Source Control | [v3.41-BE-source-control.md](v3.41-BE-source-control.md) | menunggu | v3.39.13 |
+| v3.42.0 | BF · Kova Editor: extensions | [v3.42-BF-extensions.md](v3.42-BF-extensions.md) | menunggu | BE |
+| v3.43.0 | BG · Template, Open on phone, Sleep idle | [v3.43-BG-templates-phone-sleep.md](v3.43-BG-templates-phone-sleep.md) | menunggu | BF |
 | patch | Sisa kecil | [backlog.md](backlog.md) | kapan saja | - |
 
 Nomor versi mengikuti urutan merge. Bila milestone paralel selesai lebih dulu, ia mengambil nomor versi berikutnya yang belum dipakai, dan nama file/ROADMAP disesuaikan di PR yang sama.

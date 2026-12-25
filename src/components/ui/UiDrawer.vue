@@ -108,7 +108,7 @@ function onKey(e: KeyboardEvent): void {
 .ui-drawer__close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ui-drawer__close svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
 .ui-drawer__body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
-.ui-drawer__foot { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); }
+.ui-drawer__foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); }
 .ui-drawer-enter-active,
 .ui-drawer-leave-active { transition: opacity var(--dur-base) var(--ease); }
 .ui-drawer-enter-active .ui-drawer,

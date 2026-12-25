@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useEngineStatus } from '@/composables/useEngineStatus'
 import { computed, ref, watch } from 'vue'
 import KovaMark from './KovaMark.vue'
 import type { ViewName } from '@/types/navigation'
@@ -58,6 +59,10 @@ function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`
 }
 
+const { engineStatus } = useEngineStatus()
+/** Engine tidak menjawab: jumlah yang berjalan tidak diketahui, bukan nol. */
+const engineDown = computed(() => engineStatus.value === 'down' || engineStatus.value === 'missing')
+
 // `badgeLabel` dibacakan pembaca layar; angkanya sendiri tidak bermakna tanpa konteks.
 const items = computed(() => [
   {
@@ -69,8 +74,8 @@ const items = computed(() => [
   {
     id: 'services' as const,
     label: 'Services',
-    badge: definitions.value.length ? `${runningCount.value}/${definitions.value.length}` : '',
-    badgeLabel: `${runningCount.value} of ${plural(definitions.value.length, 'service', 'services')} running`,
+    badge: definitions.value.length ? `${engineDown.value ? '–' : runningCount.value}/${definitions.value.length}` : '',
+    badgeLabel: engineDown.value ? 'status unknown' : `${runningCount.value} of ${plural(definitions.value.length, 'service', 'services')} running`,
   },
   { id: 'runtimes' as const, label: 'Runtimes', badge: '', badgeLabel: '' },
   {
@@ -121,7 +126,7 @@ const items = computed(() => [
   flex-direction: column;
   gap: 2px;
   padding: var(--space-3) var(--space-2);
-  background: var(--bg-sunken);
+  background: var(--bg);
   border-right: 1px solid var(--border);
   min-height: 0;
 }
@@ -173,6 +178,7 @@ const items = computed(() => [
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--faint);
+  font-family: var(--font-sans);
   font-size: var(--text-xs);
   text-align: left;
   cursor: pointer;

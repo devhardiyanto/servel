@@ -7,6 +7,8 @@ const props = withDefaults(
     modelValue: string
     label?: string
     help?: string
+    /** Bantuan berupa hasil baik ("3001 is free"): ditulis hijau. */
+    helpOk?: boolean
     error?: string
     mono?: boolean
     readonly?: boolean
@@ -100,7 +102,7 @@ function onInput(e: Event): void {
       autocomplete="off"
       @input="onInput"
     />
-    <span v-if="error || help" :id="`${id}-help`" class="ui-field__help" :class="{ 'ui-field__help--err': !!error }">
+    <span v-if="error || help" :id="`${id}-help`" class="ui-field__help" :class="{ 'ui-field__help--err': !!error, 'ui-field__help--ok': helpOk && !error }">
       {{ error || help }}
     </span>
   </div>
@@ -144,4 +146,5 @@ function onInput(e: Event): void {
 }
 .ui-field__help { font-size: var(--text-xs); color: var(--muted); }
 .ui-field__help--err { color: var(--red); }
+.ui-field__help--ok { color: var(--green); }
 </style>
