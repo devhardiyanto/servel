@@ -25,13 +25,13 @@ describe('SQL editor', () => {
     const context = new CompletionContext(state, 'SELECT c.'.length, true)
     const sources = state.languageDataAt<CompletionSource>('autocomplete', context.pos)
     const candidates = await Promise.all(sources.map((source) => source(context)))
-    expect(candidates.flatMap((entry) => entry?.options ?? [])).toContainEqual(expect.objectContaining({ label: 'email', detail: 'text' }))
+    expect(candidates.flatMap((entry) => entry?.options ?? [])).toContainEqual(expect.objectContaining({ label: 'email', detail: 'customers · text' }))
   })
 
   it('only offers snippets that are enabled', () => {
     const previous = queryPreferences.value
     queryPreferences.value = { ...previous, snippets: [
-      { prefix: 'sel', body: 'SELECT 1', enabled: true }, { prefix: 'sel2', body: 'SELECT 2', enabled: false },
+      { prefix: 'sel', name: 'One', body: 'SELECT 1', enabled: true }, { prefix: 'sel2', name: '', body: 'SELECT 2', enabled: false },
     ] }
     try {
       const state = EditorState.create({ doc: 'sel' })

@@ -12,7 +12,7 @@ import { asDbError, dbMongoCreateIndex, dbMongoDelete, dbMongoDropIndex, dbMongo
   dbMongoIndexes, dbMongoSave, dbMongoValidate, dbMongoValidation, type MongoDiagnostic, type MongoFind, type MongoIndexInput, type MongoPage,
   type MongoValidation } from '../api'
 import { errorMessage } from '../databaseTools'
-import { connect, connById, confirm, copyText, live, loadChildren, tabCommands, toast, withWriteLock, type Tab } from '../store'
+import { connect, connById, confirm, copyText, db, live, loadChildren, tabCommands, toast, withWriteLock, type Tab } from '../store'
 
 const props = defineProps<{ tab: Tab }>()
 const id = props.tab.connId!
@@ -191,6 +191,7 @@ async function dropIndex(name: string): Promise<void> {
   finally { writing.value = false }
 }
 
+watch(page, (value) => { db.rowCounts[props.tab.id] = value?.total ?? null })
 tabCommands.set(props.tab.id, { refresh: () => { void load() }, running: () => writing.value, pending: () => Number(pending.value) })
 </script>
 
@@ -233,7 +234,7 @@ tabCommands.set(props.tab.id, { refresh: () => { void load() }, running: () => w
                   <button class="kd-btn sm quiet" type="button" @click="copyText(item.source, 'Document copied.')"><Icon name="copy" />Copy</button>
                   <button class="kd-ib" type="button" aria-label="Delete document" title="Delete document" :disabled="editor || writing || !('_id' in item.data)" @click="deleteDocument(item.source, item.data._id)"><Icon name="trash" /></button>
                 </div>
-                <JsonView class="nr-code" :text="item.source" />
+                <JsonView class="nr-code" shell :text="item.source" />
               </article>
             </template>
             <div v-else-if="items.length" class="bd-table">

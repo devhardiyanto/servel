@@ -38,7 +38,7 @@ pub fn preferences(dir: &Path) -> DbResult<QueryPreferences> { load(&settings(di
 
 pub fn set_preferences(dir: &Path, prefs: QueryPreferences) -> DbResult<QueryPreferences> {
     if prefs.retention > MAX_RETENTION || prefs.snippets.len() > 200 ||
-        prefs.snippets.iter().any(|s| s.prefix.is_empty() || s.prefix.len() > 64 || s.body.len() > 16_384 ||
+        prefs.snippets.iter().any(|s| s.prefix.is_empty() || s.prefix.len() > 64 || s.name.len() > 120 || s.body.len() > 16_384 ||
             !s.prefix.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))) {
         return Err(DbError::new(DbErrorKind::Other, "Enter a retention between 0 and 5000 and valid snippet prefixes and bodies."));
     }
@@ -98,9 +98,11 @@ pub fn append(dir: &Path, mut entry: QueryHistoryEntry) -> DbResult<()> {
     let mut entries: Vec<QueryHistoryEntry> = load(&path)?;
     if entry.sql.len() > 16_384 {
         entry.sql = "-- Statement exceeds the history size limit.".into();
+        entry.error = None;
     } else if entry.sql.split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
         .any(|word| ["PASSWORD", "IDENTIFIED", "CREDENTIAL", "CONNECTION_STRING"].iter().any(|s| word.eq_ignore_ascii_case(s))) {
         entry.sql = "-- Statement may contain credentials.".into();
+        entry.error = None;
     }
     entries.insert(0, entry);
     entries.truncate(retention);
@@ -141,6 +143,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn hidden_statements_lose_their_error_and_old_files_load() {
+        let dir = tempfile::tempdir().unwrap();
+        let entry = |sql: &str| QueryHistoryEntry { connection_id: "one".into(), database: "main".into(), sql: sql.into(),
+            time: 1, ms: 0, ok: false, rows: None, error: Some("near 'hunter2'".into()) };
+        append(dir.path(), entry("SELECT totl FROM invoices")).unwrap();
+        append(dir.path(), entry("ALTER USER acme IDENTIFIED BY 'hunter2'")).unwrap();
+        let list = list(dir.path(), &["one".into()]).unwrap();
+        assert!(list.iter().any(|e| e.error.is_some()));
+        assert!(list.iter().all(|e| !e.sql.starts_with("--") || e.error.is_none()));
+        let old: QuerySnippet = serde_json::from_str(r#"{"prefix":"sel","body":"SELECT 1","enabled":true}"#).unwrap();
+        assert_eq!(old.name, "");
+    }
+
+    #[test]
     fn retention_is_per_connection_and_applies_when_changed() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path();
@@ -149,7 +165,7 @@ mod tests {
         for time in 0..4 {
             for id in ["one", "two"] {
                 append(path, QueryHistoryEntry { connection_id: id.into(), database: "main".into(), sql: "SELECT 1".into(),
-                    time, ms: 0, ok: true, rows: Some(1) }).unwrap();
+                    time, ms: 0, ok: true, rows: Some(1), error: None }).unwrap();
             }
         }
         let ids = ["one".into(), "two".into()];

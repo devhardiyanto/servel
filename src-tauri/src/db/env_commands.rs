@@ -17,7 +17,7 @@ pub(super) fn linked(list: &[Project], conn: Connection) -> DbResult<env_link::R
 #[tauri::command]
 pub fn db_env_projects(app: AppHandle) -> Vec<EnvProject> {
     projects(&app).into_iter().filter(|p| !p.path.trim().is_empty())
-        .map(|p| EnvProject { id: p.id, name: p.name }).collect()
+        .map(|p| EnvProject { id: p.id, name: p.name, path: p.path }).collect()
 }
 
 #[tauri::command]
@@ -273,7 +273,7 @@ mod tests {
         let old = "project:shop";
         query_history::append(root, QueryHistoryEntry {
             connection_id: old.into(), database: "analytics".into(), sql: "SELECT 1".into(),
-            time: 1, ms: 2, ok: true, rows: Some(1),
+            time: 1, ms: 2, ok: true, rows: Some(1), error: None,
         }).unwrap();
         query_history::draft(root, old, Some("SELECT 2".into())).unwrap();
         assert_eq!(migrate_file(&path, root, &[item.clone(), new_project], false).unwrap(), 1);

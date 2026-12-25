@@ -11,6 +11,10 @@ const cur = computed(() => currentConn())
 const curLive = computed(() => (cur.value ? live(cur.value.id) : null))
 const tableInfo = computed(() => {
   const t = activeTab()
+  if (t.kind === 'mongo') {
+    const count = db.rowCounts[t.id]
+    return count == null ? t.title : `${t.title} · ${count.toLocaleString('en-US')} document${count === 1 ? '' : 's'}`
+  }
   if (t.kind !== 'table' || !t.table) return ''
   const n = db.rowCounts[t.id]
   return n == null ? t.table.name : `${t.table.name} · ${n.toLocaleString('en-US')} row${n === 1 ? '' : 's'}`

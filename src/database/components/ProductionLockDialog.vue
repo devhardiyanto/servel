@@ -3,6 +3,7 @@
 // koneksi, lalu Unlock. Selama terbuka, title bar dan status bar menampilkan
 // hitung mundur dengan Lock now.
 import { computed, ref } from 'vue'
+import Icon from './Icon.vue'
 import Modal from './Modal.vue'
 import { asDbError } from '../api'
 import { address } from '../connections'
@@ -60,7 +61,7 @@ async function go(): Promise<void> {
       </div>
       <div class="kd-card ul-card">
         <span class="kd-help">While unlocked, the title bar and the status bar show</span>
-        <span class="ul-chip" aria-hidden="true">Writes unlocked {{ preview }}<span class="b">Lock now</span></span>
+        <span class="ul-chip" aria-hidden="true"><Icon name="unlock" :size="12" />Writes unlocked {{ preview }}<span class="b">Lock now</span></span>
       </div>
       <span class="kd-help">Writes lock again at {{ until }}, when the timer ends, or when you click Lock now.</span>
       <p v-if="error" class="kd-res err" role="alert">{{ error }}</p>
@@ -68,7 +69,7 @@ async function go(): Promise<void> {
     <template #foot>
       <span class="kd-sp"></span>
       <button type="button" class="kd-btn quiet" @click="emit('done', false)">Keep locked</button>
-      <button type="button" class="kd-btn danger solid" :disabled="!ready || busy" @click="go">Unlock for {{ minutes }} minutes</button>
+      <button type="button" class="kd-btn danger solid" :disabled="!ready || busy" @click="go"><Icon name="unlock" />Unlock for {{ minutes }} minutes</button>
     </template>
   </Modal>
 </template>

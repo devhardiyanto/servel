@@ -3,8 +3,9 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { asDbError, dbEnvGuess, dbEnvPreview, dbEnvProjects, dbEnvSources,
   type Connection, type ConnectionInput, type EnvLine, type EnvLink, type EnvProject, type EnvSource, type Secrets } from '../api'
 import { blankInput, inputFrom } from '../connections'
-import { editLines, isPicked, lineRange, mappedKeys, pickBounds, selectedLines, selectionLabel, togglePick } from '../envLink'
+import { editLines, isPicked, lineRange, mappedKeys, pickBounds, selectedLines, selectionCount, togglePick } from '../envLink'
 import { queryPreferences } from '../queryState'
+import Icon from './Icon.vue'
 import ConnectionForm from './ConnectionForm.vue'
 import Modal from './Modal.vue'
 
@@ -34,6 +35,14 @@ const range = computed(() => lineRange(anchor.value, cursor.value))
 const picks = ref<number[]>([])
 const selected = computed(() => selectedLines(lines.value, range.value, picks.value))
 const used = computed(() => [...new Set(selected.value.map(row => row.usedBy).filter(Boolean))])
+const sourcePath = computed(() => {
+  const item = source.value
+  if (!item) return ''
+  if (item.kind !== 'file') return item.name
+  const root = project.value?.path ?? ''
+  const slash = root.includes('\\') ? '\\' : '/'
+  return root ? root.replace(/[\\/]+$/, '') + slash + item.name : item.name
+})
 const title = computed(() => props.existing ? 'Edit connection · ' + props.existing.name : project.value ? 'Add connection from ' + project.value.name + ' env' : 'Add connection from env')
 let revision = 0
 
@@ -174,7 +183,8 @@ async function chooseType(): Promise<void> {
           {{ s.name }}{{ s.kind === 'file' ? ' file' : '' }}
         </button>
       </div>
-      <span class="kd-sp"></span>{{ lines.length }} lines · Secrets are hidden
+      <span v-if="lines.length" class="path" :title="sourcePath"><Icon name="file" /><span>{{ sourcePath }} · {{ lines.length }} lines</span></span>
+      <span class="kd-sp"></span>Secrets are hidden
     </div>
     <div v-if="loading" class="kd-dbody" role="status">Loading env…</div>
     <div v-else-if="!lines.length" class="kd-dbody">
@@ -189,20 +199,20 @@ async function chooseType(): Promise<void> {
           @keydown="onKey($event, i)" @keydown.space.prevent="press($event, row.line)" @keydown.enter.prevent="press($event, row.line)">
           <span class="line-no">{{ row.line }}</span>
           <span v-if="row.key">{{ row.key }}=</span><span class="kd-faint">{{ row.secret ? '••••••••' : row.value }}</span>
-          <span v-if="row.usedBy" class="used-by">{{ row.usedBy }}</span>
+          <span v-if="row.usedBy && lines[i - 1]?.usedBy !== row.usedBy" class="used-by"><Icon name="link" :size="12" />{{ row.usedBy }}</span>
         </div>
       </div>
       <aside class="selection">
-        <b>Selected</b>
-        <span v-if="anchor || picks.length">{{ selectionLabel(range, picks) }} · {{ selected.length }} {{ selected.length === 1 ? 'key' : 'keys' }}</span>
+        <span class="kd-help"><b>Selected</b></span>
+        <span v-if="anchor || picks.length">{{ selectionCount(range, picks, selected.length) }}</span>
         <div class="kd-row chips"><code v-for="row in selected" :key="row.line">{{ row.key }}</code></div>
-        <p v-if="used.length" class="warning">Some lines are already used by {{ used.join(', ') }}. You can link them again.</p>
+        <p v-if="used.length" class="warning"><Icon name="warn" /><span>Some of these lines already make <b>{{ used.join(', ') }}</b>. Selecting them again creates a second connection to the same database.</span></p>
         <span class="kd-help">Drag across lines, or click one and Shift-click another. Ctrl-click adds or removes single lines. The selection becomes one connection.</span>
       </aside>
     </div>
     <div v-if="error" role="alert" class="err">{{ error }}</div>
     <template #foot>
-      <span class="kd-help">Mapped values are read on connection. Local overrides stay separate from your env.</span>
+      <span class="kd-help">Only the key names are kept. Values are read from the env each time you connect.</span>
       <span class="kd-sp"></span>
       <button type="button" class="kd-btn quiet" @click="emit('close')">Cancel</button>
       <button type="button" class="kd-btn pri" :disabled="!selected.length || !!busy" @click="chooseType">Choose type</button>
@@ -220,11 +230,15 @@ async function chooseType(): Promise<void> {
 .env-line:focus-visible, .swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .env-line[aria-selected=true] { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 2px 0 var(--accent); }
 .line-no { width: 40px; flex: none; text-align: right; padding-right: 12px; color: var(--faint); }
-.used { color: var(--muted); }
-.used-by { margin-left: auto; padding-left: 10px; color: var(--amber); font: 12px var(--font-sans); }
+.path { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--muted); font-size: 12px; }
+.path span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.env-line[aria-selected=true] .line-no { color: var(--accent); }
+.used { color: var(--faint); }
+.used-by { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding-left: 10px; font: 12px/22px var(--font-sans); }
 .selection { width: min(280px, 38%); padding: 14px 16px; border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; overflow: auto; }
 .chips { flex-wrap: wrap; }
 .chips code { font: 12px var(--font-mono); border-radius: var(--radius-xs); padding: 2px 6px; border: 1px solid var(--border); background: var(--surface2); overflow-wrap: anywhere; }
-.warning { color: var(--amber); }
+.warning { display: flex; gap: 8px; margin: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--muted); font-size: 12px; }
+.warning .kd-icon { flex: none; margin-top: 2px; color: var(--amber); }
 .err { padding: 8px 16px; color: var(--red); overflow-wrap: anywhere; }
 </style>

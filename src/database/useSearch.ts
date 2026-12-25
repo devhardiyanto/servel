@@ -41,7 +41,7 @@ export function hitLabel(r: SearchResult): string {
 
 /** Ikon per jenis objek. */
 export function hitIcon(r: SearchResult): string {
-  return ({ column: 'column', view: 'view', routine: 'func', trigger: 'trigger' } as Record<string, string>)[r.hit.kind] ?? 'table'
+  return ({ column: 'column', view: 'eye', routine: 'func', trigger: 'trigger' } as Record<string, string>)[r.hit.kind] ?? 'table'
 }
 
 export function hitWhere(r: SearchResult): string {

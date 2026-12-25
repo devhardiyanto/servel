@@ -206,7 +206,7 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
       <span v-if="!env" class="cf-ini" aria-hidden="true">{{ type.initials }}</span>
     </template>
     <template #head>
-      <span class="kd-help">{{ env ? 'Environment · ' + env.link.source.name : 'Manual' }}{{ isNew ? ' · Step 2 of 2' : '' }}</span>
+      <span class="kd-help">{{ [env && `Environment · ${env.link.source.name}`, isNew && 'Step 2 of 2'].filter(Boolean).join(' · ') }}</span>
     </template>
 
     <div class="cf" :inert="saving">
@@ -214,7 +214,7 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
         <button
           v-for="s in SECTIONS" :key="s.id" type="button" role="tab" :aria-selected="tab === s.id" :class="{ on: tab === s.id }"
           :disabled="['ssl', 'tunnel'].includes(s.id) && isFile" :title="s.id === 'tunnel' && isFile ? 'SQLite opens a local file, so it has no tunnel' : undefined" @click="tab = s.id"
-        >{{ s.label }}<span v-if="s.id === 'tunnel' && form.tunnel" class="kd-tag ok">on</span></button>
+        >{{ s.label }}<span v-if="s.id === 'tunnel' && form.tunnel" class="cf-on" role="img" aria-label="on"></span></button>
       </nav>
 
       <form class="cf-body" role="tabpanel" @submit.prevent="save(true)">
@@ -294,7 +294,7 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
 
           <div class="kd-check c6">
             <button
-              id="cf-prod" type="button" role="switch" class="kd-tog danger" :aria-checked="form.production" aria-describedby="cf-prod-h"
+              id="cf-prod" type="button" role="switch" class="kd-tog" :aria-checked="form.production" aria-describedby="cf-prod-h"
               @click="form.production = !form.production; productionTouched = true"
             ></button>
             <span class="cf-sw">

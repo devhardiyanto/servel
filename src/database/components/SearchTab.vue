@@ -47,7 +47,7 @@ defineExpose({ focus: () => input.value?.focus() })
         <template v-if="!connected">Search looks in open connections. Open one in the sidebar first.</template>
         <template v-else-if="!text.trim()">Tables, columns, views, functions in {{ connected }} connection{{ connected === 1 ? '' : 's' }}.</template>
         <template v-else-if="busy">Searching…</template>
-        <template v-else>{{ results.length }} match{{ results.length === 1 ? '' : 'es' }} in {{ inConns }} of {{ searched }} connection{{ searched === 1 ? '' : 's' }}.</template>
+        <template v-else>Tables, columns, views, functions. {{ results.length }} match{{ results.length === 1 ? '' : 'es' }} in {{ inConns }} of {{ searched }} connection{{ searched === 1 ? '' : 's' }}.</template>
         <template v-if="failed.length"> {{ failed.length }} could not be searched.</template>
       </span>
     </div>
@@ -69,11 +69,11 @@ defineExpose({ focus: () => input.value?.focus() })
 
 <style scoped>
 .st { padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1; }
-.st-in { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: var(--radius-xs); border: 1px solid var(--border-strong); background: var(--bg); color: var(--muted); max-width: 720px; }
+.st-in { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: var(--radius-xs); border: 1px solid var(--border-strong); background: var(--bg); color: var(--muted); }
 .st-in:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
 .st-in input { flex: 1; min-width: 0; border: 0; background: none; color: var(--text); font: 13px var(--font-sans); outline: none; height: 30px; }
-.st-list { list-style: none; margin: 0; padding: 0; max-width: 720px; overflow: auto; min-height: 0; }
+.st-list { list-style: none; margin: 0; padding: 0; overflow: auto; min-height: 0; }
 .st-list li { cursor: pointer; }
-.st-list li.on { background: var(--surface2); box-shadow: inset 2px 0 0 var(--accent); }
+.st-list li.on { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .st-list .w { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 12px; }
 </style>

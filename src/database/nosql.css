@@ -71,15 +71,14 @@
 .kova-db .nr-documents { overflow: auto; min-width: 0; min-height: 0; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 .kova-db .nr-document { position: relative; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); flex: none; }
 .kova-db .nr-document.on { border-color: var(--accent); }
-.kova-db .nr-document .nr-code { margin: 0; padding: 10px 12px; background: none; padding-right: 190px; }
-.kova-db .nr-actions { position: absolute; top: 5px; right: 6px; display: flex; align-items: center; gap: 2px; }
+.kova-db .nr-document .nr-code { margin: 0; padding: 10px 12px; background: none; overflow: visible; }
+.kova-db .nr-actions { float: right; margin: 5px 6px 2px 10px; display: flex; align-items: center; gap: 2px; }
 .kova-db .nr-row-act { display: flex; align-items: center; gap: 2px; }
 .kova-db .nr-cmd { font: 12px var(--font-mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 0 1 auto; user-select: text; }
 .kova-db .nr-coll .bd-bar.foot { flex-wrap: nowrap; }
 .kova-db .nr-coll .bd-bar.foot .kd-help { white-space: nowrap; }
 @media (max-width: 860px) {
-  .kova-db .nr-mongo-layout.with-editor { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(100px, 1fr) minmax(220px, 1.4fr); }
-  .kova-db .nr-document .nr-code { padding-right: 12px; padding-top: 34px; }
+  .kova-db .nr-mongo-layout.with-editor { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1.6fr); }
 }
 @container redis (max-width: 700px) {
   .kova-db .nr-split { grid-template-columns: 190px minmax(0, 1fr); }

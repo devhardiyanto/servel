@@ -15,6 +15,7 @@ import {
 } from '../store'
 import { showMain } from '@/editor/api'
 import { useConnectionRows, type Row } from './useConnectionRows'
+import { isPinned } from '../pinnedTables'
 import { formatDetail } from '../treeFormat'
 import { connectionMenu, tableMenu } from './treeMenus'
 
@@ -34,7 +35,7 @@ const filterEl = ref<HTMLInputElement | null>(null)
 const menu = ref<{ x: number; y: number; items: MenuItem[]; label: string } | null>(null)
 
 const ICON: Record<NodeKind, string> = {
-  database: 'db', schema: 'schema', group: 'folder', table: 'table', collection: 'table', view: 'view', routine: 'func', trigger: 'trigger', column: 'column', index: 'index',
+  database: 'db', schema: 'schema', group: 'folder', table: 'table', collection: 'collection', view: 'view', routine: 'func', trigger: 'trigger', column: 'column', index: 'index',
 }
 
 function focusRow(id: string): void {
@@ -308,7 +309,9 @@ defineExpose({
           <span v-else class="tw"></span>
           <span class="ic"><Icon :name="ICON[r.node.kind]" /></span>
           <span class="t">{{ r.node.name }}</span>
+          <span v-if="isPinned(r.id)" class="ic" title="Pinned"><Icon name="pin" :size="12" /></span>
           <span v-if="r.node.detail" class="c">{{ formatDetail(r.node.detail) }}</span>
+          <span v-else-if="r.node.kind === 'database' && r.node.name === r.conn.database" class="c d">default</span>
         </div>
 
         <div v-else class="kdt-note" :class="r.tone" role="presentation" :style="{ paddingLeft: 8 + (r.level - 1) * 14 + 20 + 'px' }">
@@ -330,7 +333,7 @@ defineExpose({
 .kdt { grid-row: 2; border-right: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
 .kdt-add { display: flex; gap: 5px; align-items: center; padding: 6px 14px; color: var(--accent); border: 0; background: transparent; font: inherit; }
 .kdt-add:hover { text-decoration: underline; }
-.kdt-h select { min-width: 0; font-size: 11px; color: inherit; background: transparent; border: 0; }
+.kdt-h select { min-width: 0; height: 26px; margin-left: 4px; padding: 0 4px 0 6px; font: 12px var(--font-sans); color: var(--text); background: var(--bg); border: 1px solid var(--border-strong); border-radius: var(--radius-xs); }
 .kdt-h { height: 34px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 6px 0 14px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .kdt-filter { display: flex; align-items: center; gap: 6px; margin: 0 10px 6px; height: 28px; padding: 0 8px; border-radius: var(--radius-xs); border: 1px solid var(--border-strong); background: var(--bg); color: var(--muted); flex: none; }
 .kdt-filter:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
@@ -347,6 +350,7 @@ defineExpose({
 .kdt-n .ic { display: inline-flex; color: var(--muted); flex: none; }
 .kdt-n .t { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .kdt-n .c { margin-left: auto; padding-left: 8px; font: 11px var(--font-mono); color: var(--faint); }
+.kdt-n .c.d { font-family: var(--font-sans); }
 .kdt-n .kd-tag { margin-left: 2px; }
 .kdt-n .st { margin-left: auto; }
 .kdt-n .on { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none; }

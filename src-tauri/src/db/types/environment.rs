@@ -56,6 +56,7 @@ pub struct EnvLink {
 pub struct EnvProject {
     pub id: String,
     pub name: String,
+    pub path: String,
 }
 
 #[derive(Serialize)]

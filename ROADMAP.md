@@ -787,7 +787,7 @@ Disepakati 1 Desember 2026 setelah UAT v3.29.0.
 
 ## Status per 24 November 2026
 
-Versi terbaru: **v3.39.18**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
+Versi terbaru: **v3.39.19**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
 
 ### Uji di perangkat (prioritas tinggi)
 
@@ -914,10 +914,11 @@ Dikerjakan di sela fitur, per nomor yang disetujui pemilik.
 - [x] **Patch v3.39.16 · Kova Database: TLS dan Windows auth SQL Server**. [Rincian MT-01 sampai MT-09](docs/tasks/v3.39.16-kova-database-mssql-tls.md): SSL Off, Prefer, Require dengan pemeriksaan sertifikat, Trust server certificate, dan masuk dengan akun Windows di Windows. Backend rustls (keputusan pemilik 22 Desember 2026). Uji: TC-KD-MT1 sampai TC-KD-MT6.
 - [x] **Patch v3.39.17 · Kova Database: Explain dan edit struktur SQL Server**. [Rincian ME-01 sampai ME-14](docs/tasks/v3.39.17-kova-database-mssql-structure.md): Showplan XML, Analyze yang selalu di-rollback, Structure dengan DDL T-SQL, ER diagram, dan import CSV. Uji: TC-KD-ME1 sampai TC-KD-ME8.
 - [x] **Patch v3.39.18 · Kova Database: crash Windows dan kesesuaian artboard**. [Rincian AP-01 sampai AP-10](docs/tasks/v3.39.18-kova-database-parity.md): stack main thread, Redis browser, Run SQL file, koneksi env, Settings, posisi kolom.
-- [ ] **Kova Database, sisa kesesuaian artboard**. 25 artboard belum dibandingkan berdampingan ulang ([checklist](docs/tasks/kova-database-artboard-checklist.md)); canvas untuk SSL dan akun Windows SQL Server.
+- [x] **Patch v3.39.19 · Kova Database: 25 artboard sisanya**. [Rincian AQ-01 sampai AQ-11](docs/tasks/v3.39.19-kova-database-parity-2.md): riwayat dan snippet, autocomplete, Pin to top, tab koneksi, MongoDB, jendela sempit.
+- [ ] **Canvas Kova Database**. SSL dan akun Windows SQL Server, serta selisih yang disengaja, belum masuk canvas.
 - [x] **Patch v3.39.11 · Kova Database: SQL Server**. [Driver tiberius](docs/tasks/v3.39.11-kova-database-mssql.md): koneksi, pohon, ringkasan, grid dengan edit, query editor, Export, `DB_CONNECTION=sqlsrv`. Diuji terhadap SQL Server 2022. Uji: TC-KD-MS1 sampai TC-KD-MS5.
 - [x] **Patch v3.39.12 · Kova Database: alur koneksi**. [Audit CN-01 sampai CN-12](docs/tasks/v3.39.12-kova-database-connections.md): kartu tes hijau saat lulus, Ctrl+Klik baris env, menu dengan ikon, hasil cari `tabel.kolom`, filter cepat dari baris aktif. Uji: TC-KD-CN1 sampai TC-KD-CN5.
-- [ ] **v3.39.19 · SQL Server, lanjutan**. TLS dan Windows auth selesai di v3.39.16, Explain dan edit struktur di v3.39.17. Sisanya: schema diff, data compare, transfer, database export.
+- [ ] **v3.39.20 · SQL Server, lanjutan**. TLS dan Windows auth selesai di v3.39.16, Explain dan edit struktur di v3.39.17. Sisanya: schema diff, data compare, transfer, database export.
 - [ ] Lanjutkan milestone berikutnya setelah pekerjaan di atas diverifikasi. Nomor patch disesuaikan dengan urutan rilis aktual.
 
 ## Rencana v3.31+ · desain 4–5 Desember 2026

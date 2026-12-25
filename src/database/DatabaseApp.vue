@@ -304,7 +304,7 @@ function unlockDone(ok: boolean): void {
           </button>
           <button type="button" class="x" :aria-label="`Close ${t.title}`" tabindex="-1" @click="closeTab(t.id)"><Icon name="x" :size="12" /></button>
         </div>
-        <button type="button" class="kd-btn quiet sm dq-add" aria-label="New query tab" :title="`New query (${displayShortcut('newQuery')})`" @click="openQueryTab()">+</button>
+        <button type="button" class="kd-btn quiet sm dq-add" aria-label="New query tab" :title="`New query (${displayShortcut('newQuery')})`" @click="openQueryTab()"><Icon name="plus" /></button>
       </div>
       <div :id="`panel-${db.tabs.indexOf(tab)}`" class="da-panel" role="tabpanel" :aria-label="tab.title">
         <KeepAlive :max="12">
