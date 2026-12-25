@@ -15,7 +15,20 @@ pub struct RedisKeyValue {
     pub ttl: Option<u64>,
     pub length: u64,
     pub partial: bool,
+    /// `MEMORY USAGE`; kosong bila server atau ACL menolaknya.
+    pub bytes: Option<u64>,
     pub data: serde_json::Value,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RedisNewKey {
+    pub name: String,
+    pub kind: String,
+    /// Field hash, skor zset, atau field entri stream.
+    #[serde(default)]
+    pub field: String,
+    pub value: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]

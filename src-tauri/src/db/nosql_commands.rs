@@ -62,6 +62,40 @@ pub async fn db_redis_delete(
     redis::delete(&session, &tokens).await
 }
 
+/// Tambah key baru; key yang sudah ada tidak ditimpa. Hasil: token key.
+#[tauri::command]
+pub async fn db_redis_add(app: AppHandle, state: State<'_, DbState>, id: String, key: RedisNewKey) -> DbResult<String> {
+    authorize(&app, &state, &id)?;
+    let session = session(&app, &state, &id).await?;
+    authorize(&app, &state, &id)?;
+    redis::add(&session, &key).await
+}
+
+#[tauri::command]
+pub async fn db_redis_field(app: AppHandle, state: State<'_, DbState>, id: String, token: String, field: String, value: String) -> DbResult<()> {
+    authorize(&app, &state, &id)?;
+    let session = session(&app, &state, &id).await?;
+    authorize(&app, &state, &id)?;
+    redis::set_field(&session, &token, &field, &value).await
+}
+
+#[tauri::command]
+pub async fn db_redis_rename(app: AppHandle, state: State<'_, DbState>, id: String, token: String, name: String) -> DbResult<String> {
+    authorize(&app, &state, &id)?;
+    let session = session(&app, &state, &id).await?;
+    authorize(&app, &state, &id)?;
+    redis::rename(&session, &token, &name).await
+}
+
+/// Kosongkan satu database. `database` harus sama dengan database sesi ini.
+#[tauri::command]
+pub async fn db_redis_flush(app: AppHandle, state: State<'_, DbState>, id: String, database: u32) -> DbResult<()> {
+    authorize(&app, &state, &id)?;
+    let session = session(&app, &state, &id).await?;
+    authorize(&app, &state, &id)?;
+    redis::flush(&session, database).await
+}
+
 #[tauri::command]
 pub async fn db_redis_console(
     app: AppHandle,

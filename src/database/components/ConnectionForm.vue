@@ -15,10 +15,12 @@ import ConnectionTunnel from './ConnectionTunnel.vue'
 import {
   asDbError, dbEnvSave, dbEnvTest, type EnvLink, type EnvLine, type SshHost, dbSaveConnection, dbTestConnection, type Connection, type ConnectionInput, type DbError, type Secrets, type TestResult,
 } from '../api'
-import { cleanAdvanced, COLORS, colorCss, groupNames, parseConnectionUrl, typeFor, validateAdvanced, validateInput, withAdvanced } from '../connections'
+import { cleanAdvanced, COLORS, colorCss, groupNames, isLocalHost, isRemote, parseConnectionUrl, typeFor, validateAdvanced, validateInput, withAdvanced } from '../connections'
+import { remoteMapping } from '../envLink'
+import { queryPreferences } from '../queryState'
 import { confirmSshHost, db, type FormSection } from '../store'
 
-const props = defineProps<{ initial: ConnectionInput; existing: Connection | null; section: FormSection; isNew: boolean; env?: { link: EnvLink; rows: EnvLine[]; pending?: Secrets } }>()
+const props = defineProps<{ initial: ConnectionInput; existing: Connection | null; section: FormSection; isNew: boolean; env?: { project: string; link: EnvLink; rows: EnvLine[]; pending?: Secrets } }>()
 const emit = defineEmits<{ back: []; changeSource: [input: ConnectionInput, link: EnvLink, pending: Secrets]; close: []; saved: [conn: Connection, connect: boolean] }>()
 
 const form = reactive<ConnectionInput>(JSON.parse(JSON.stringify(props.initial)) as ConnectionInput)
@@ -70,7 +72,20 @@ const invalid = computed(() => {
   if (overrides?.port != null && (!Number.isInteger(overrides.port) || overrides.port < 1 || overrides.port > 65535)) return 'Port must be a number from 1 to 65535.'
   return validateInput({ ...form, host: overrides?.host ?? 'env', database: overrides?.database ?? 'env', port: null })
 })
-const title = computed(() => (props.isNew ? `New ${type.value.label} connection` : `Edit ${props.existing?.name ?? form.name}`))
+// Koneksi baru ke komputer lain dimulai terkunci (KD-X3), sampai saklarnya disentuh.
+const productionTouched = ref(false)
+const remote = computed(() => {
+  if (!link.value) return isRemote(form)
+  const host = link.value.overrides?.host
+  return form.kind !== 'sqlite' && (host == null ? remoteMapping(link.value.keys, props.env?.rows ?? []) : !isLocalHost(host))
+})
+watch(remote, (value) => { if (!link.value && props.isNew && !productionTouched.value) form.production = value && queryPreferences.value.remoteReadOnly })
+const productionHelp = computed(() => {
+  if (!props.isNew || productionTouched.value) return 'Read-only until you unlock writes for a few minutes. Red tag everywhere this connection shows.'
+  if (form.production) return 'On because the host is on another computer. Writes stay locked until you unlock them for a few minutes.'
+  return remote.value ? 'Off. Turn it on to keep writes locked until you unlock them.' : 'Off because the host is on this computer. Remote hosts start on.'
+})
+const title = computed(() => (props.isNew && props.env ? `Add connection from ${props.env.project} env` : props.isNew ? `New ${type.value.label} connection` : `Edit ${props.existing?.name ?? form.name}`))
 
 const SECTIONS: { id: FormSection; label: string }[] = [
   { id: 'general', label: 'General' },
@@ -188,7 +203,7 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
   <Modal :title="title" :width="env ? '940px' : '760px'" @close="!saving && emit('close')">
     <template #lead>
       <button v-if="isNew && !env" type="button" class="kd-ib" aria-label="Back to types" title="Back to types" @click="emit('back')"><Icon name="back" /></button>
-      <span class="cf-ini" aria-hidden="true">{{ type.initials }}</span>
+      <span v-if="!env" class="cf-ini" aria-hidden="true">{{ type.initials }}</span>
     </template>
     <template #head>
       <span class="kd-help">{{ env ? 'Environment · ' + env.link.source.name : 'Manual' }}{{ isNew ? ' · Step 2 of 2' : '' }}</span>
@@ -204,11 +219,14 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
 
       <form class="cf-body" role="tabpanel" @submit.prevent="save(true)">
         <template v-if="tab === 'general'">
-          <div class="kd-f c3">
+          <EnvMapping v-if="env && link" v-model:link="link" v-model:kind="form.kind" v-model:password="password"
+            :rows="env.rows" :saved-password="!!existing?.link?.overrides?.password"
+            @remote="form.production = !!existing?.production || $event && queryPreferences.remoteReadOnly" />
+          <div class="kd-f" :class="env ? 'c2' : 'c3'">
             <label for="cf-name">Name</label>
             <input id="cf-name" v-model="form.name" data-autofocus class="kd-input" type="text" spellcheck="false" :aria-invalid="errFor('name')" />
           </div>
-          <div class="kd-f c3">
+          <div class="kd-f" :class="env ? 'c2' : 'c3'">
             <span class="lb" id="cf-color">Color</span>
             <div class="cf-sws" role="radiogroup" aria-labelledby="cf-color">
               <button
@@ -227,10 +245,7 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
             <span v-if="windowsAuth" id="cf-auth-h" class="kd-help" :class="{ bad: !isWindowsHost }">{{ isWindowsHost ? 'Leave the user empty to use the account signed in to this computer, or enter DOMAIN\\name and its password.' : 'This works only when Kova runs on Windows. Choose SQL Server login on this computer.' }}</span>
           </div>
 
-          <EnvMapping v-if="env && link" v-model:link="link" v-model:kind="form.kind" v-model:password="password"
-            :rows="env.rows" :saved-password="!!existing?.link?.overrides?.password"
-            @remote="form.production = !!existing?.production || $event" @back="changeSource" />
-          <template v-else-if="isFile">
+          <template v-if="isFile && !env">
             <div class="kd-f c6">
               <label for="cf-file">Database file</label>
               <div class="kd-row">
@@ -239,7 +254,7 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
               </div>
             </div>
           </template>
-          <template v-else>
+          <template v-else-if="!env">
             <div class="kd-f c4">
               <label for="cf-host">Host</label>
               <input id="cf-host" v-model="form.host" class="kd-input mono" type="text" spellcheck="false" :aria-invalid="errFor('host')" />
@@ -265,7 +280,7 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
             </div>
           </template>
 
-          <div class="kd-f c3">
+          <div class="kd-f" :class="env ? 'c2' : 'c3'">
             <label for="cf-group">Group</label>
             <input v-if="newGroup" id="cf-group" v-model="form.group" class="kd-input" type="text" placeholder="Group name" @keydown.esc.stop="newGroup = false; form.group = 'Saved'" />
             <select v-else id="cf-group" class="kd-input" :value="form.group ?? 'Saved'" @change="($event.target as HTMLSelectElement).value === '__new' ? (newGroup = true, form.group = '') : (form.group = ($event.target as HTMLSelectElement).value)">
@@ -280,11 +295,11 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
           <div class="kd-check c6">
             <button
               id="cf-prod" type="button" role="switch" class="kd-tog danger" :aria-checked="form.production" aria-describedby="cf-prod-h"
-              @click="form.production = !form.production"
+              @click="form.production = !form.production; productionTouched = true"
             ></button>
             <span class="cf-sw">
               <label for="cf-prod"><b>Production connection</b></label>
-              <span id="cf-prod-h" class="kd-help">Read-only until you unlock writes for a few minutes. Red tag everywhere this connection shows.</span>
+              <span id="cf-prod-h" class="kd-help">{{ productionHelp }}</span>
             </span>
           </div>
 
@@ -324,11 +339,12 @@ const errFor = (field: 'name' | 'host' | 'port' | 'file' | 'ssh') => {
         <span v-else-if="saveError" class="kd-res err">{{ saveError.kind === 'keyring' ? `Couldn't save the password in the system keyring: ${saveError.message}` : saveError.message }}</span>
         <span v-else-if="showErrors && invalid" class="kd-res err">{{ invalid }}</span>
         <span v-else-if="result && resultFor === 'all'" class="kd-res" :class="result.ok ? 'ok' : 'err'">
-          {{ result.ok ? `Connected · ${result.serverVersion ?? type.label} · ${totalMs} ms` : (result.error?.message ?? 'Connection failed.') }}
+          <Icon v-if="result.ok" name="check" />{{ result.ok ? `Connected · ${result.serverVersion ?? type.label} · ${totalMs} ms` : (result.error?.message ?? 'Connection failed.') }}
         </span>
       </span>
       <span class="kd-sp"></span>
-      <button type="button" class="kd-btn quiet" :disabled="saving" @click="emit('close')">Cancel</button>
+      <button v-if="env" type="button" class="kd-btn quiet" :disabled="saving" @click="changeSource">Change source</button>
+      <button type="button" class="kd-btn" :class="{ quiet: !env }" :disabled="saving" @click="emit('close')">Cancel</button>
       <button type="button" class="kd-btn" :disabled="saving || !!testing" @click="save(false)">{{ env ? (existing ? 'Save changes' : 'Add connection') : 'Save' }}</button>
       <button type="button" class="kd-btn pri" :disabled="saving || !!testing" @click="save(true)">Save and connect</button>
     </template>

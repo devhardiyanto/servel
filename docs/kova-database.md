@@ -4,20 +4,20 @@ Rujukan tetap untuk siapa pun (agent atau manusia) yang melanjutkan Kova Databas
 
 ## 1. Kondisi sekarang
 
-Diperbarui 22 Desember 2026 bersama PR v3.39.17.
+Diperbarui 24 Desember 2026 bersama PR v3.39.18.
 
 | Hal | Status |
 |---|---|
-| Versi rilis terakhir | v3.39.16 · [catatan rilis](releases/v3.39.16.md). v3.39.17 menunggu review · [catatan](releases/v3.39.17.md) |
+| Versi rilis terakhir | v3.39.17 · [catatan rilis](releases/v3.39.17.md). v3.39.18 menunggu review · [catatan](releases/v3.39.18.md) |
 | Driver | MySQL, MariaDB, PostgreSQL, SQLite, SQL Server, Redis, MongoDB |
 | Artboard dibangun | 34 dari 34 (termasuk C10 Advanced) |
 | Artboard diaudit terhadap aplikasi | 34 dari 34 · [checklist](tasks/kova-database-artboard-checklist.md) |
-| Selisih terbuka | C8 (tipe bersegmen, petunjuk tebakan), D6 dan Q4 (belum dibandingkan), Q5 (log ringkas), R1 (Add key, Rename, Raw, Filter fields, ukuran, Flush), S1 (posisi kolom baru), X2 (artisan migrate), X3 (On start, Remote start read-only). SSL dan akun Windows SQL Server belum ada di canvas |
+| Selisih terbuka | 25 artboard belum dibandingkan berdampingan ulang; lihat [checklist](tasks/kova-database-artboard-checklist.md) |
 | SQL Server belum ada | Schema diff, data compare, transfer, dump, named instance (`host\INSTANCE`), Windows auth di macOS dan Linux |
 | UAT di perangkat belum dijalankan | TC-KD-OT1 sampai OT5, AB1 sampai AB4, MS1 sampai MS5, CN1 sampai CN5, DQ1 sampai DQ5, PC1 sampai PC3, SB1 sampai SB10, MT1 sampai MT6, ME1 sampai ME8, TC-UX42 |
 | Keputusan yang menunggu pemilik | Tidak ada. Backend TLS SQL Server diputuskan rustls (22 Desember 2026) |
 
-Urutan patch berikutnya: v3.39.18 (34 artboard dibandingkan berdampingan dan selisihnya diselesaikan), v3.39.19 (schema diff, compare, transfer, dump SQL Server). Setelah itu v3.40 (Kova Editor Source Control). Urutan ini bisa diubah pemilik; ROADMAP.md yang berlaku.
+Urutan patch berikutnya: 25 artboard sisanya, lalu v3.39.19 (schema diff, compare, transfer, dump SQL Server). Setelah itu v3.40 (Kova Editor Source Control). Urutan ini bisa diubah pemilik; ROADMAP.md yang berlaku.
 
 ## 2. Peta kode frontend (`src/database/`)
 

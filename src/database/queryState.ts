@@ -9,7 +9,7 @@ export function invalidateCompletion(id: string): void {
 }
 export function defaultQueryPreferences(): QueryPreferences {
   return { retention: 1000, snippets: [], confirmWrites: true, pageSize: 200, fontSize: 13, tabSize: 4,
-    unlockMinutes: 5, theme: 'follow', metadataCompletion: true, shortcuts: {} }
+    unlockMinutes: 5, theme: 'follow', metadataCompletion: true, onStart: 'tabs', remoteReadOnly: true, shortcuts: {} }
 }
 export const queryPreferences = shallowRef<QueryPreferences>(defaultQueryPreferences())
 let saving = Promise.resolve()

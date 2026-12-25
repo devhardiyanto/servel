@@ -36,6 +36,22 @@ export function mappedKeys(keys: EnvKeys, selected: EnvLine[]): EnvKeys {
   return Object.fromEntries(Object.entries(keys).filter(([, name]) => name && names.has(name)))
 }
 
+const DRIVERS: Record<string, string[]> = {
+  mysql: ['mysql', 'mariadb'], mariadb: ['mariadb', 'mysql'], postgres: ['postgres', 'postgresql', 'pgsql'], sqlite: ['sqlite'],
+  mssql: ['sqlsrv', 'mssql', 'sqlserver'], redis: ['redis', 'rediss'], mongodb: ['mongodb', 'mongodb+srv'],
+}
+
+/** Dari mana tipe koneksi ditebak (KD-C8). Kosong bila tipe diganti pengguna. */
+export function guessSource(kind: string, rows: EnvLine[], keys: EnvKeys): string {
+  const known = (value: string) => DRIVERS[kind]?.includes(value.trim().toLowerCase())
+  const named = rows.find(row => /(^|_)(CONNECTION|DRIVER|CLIENT|DIALECT)$/i.test(row.key ?? '') && !row.secret && known(row.value))
+  if (named) return `${named.key}=${named.value.trim()}`
+  const url = rows.find(row => row.key && row.key === keys.url)
+  if (url) return url.key!
+  const prefix = { postgres: /^(PG|POSTGRES)/i, mysql: /^MYSQL/i, mariadb: /^MARIADB/i, redis: /^REDIS/i, mongodb: /^MONGO/i, mssql: /^(MSSQL|SQLSRV)/i }[kind]
+  return rows.find(row => row.key && prefix?.test(row.key))?.key ?? ''
+}
+
 export function previewValue(key: string | null | undefined, selected: EnvLine[]): string {
   const row = selected.find(line => line.key === key)
   if (!row) return ''

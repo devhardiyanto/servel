@@ -2,7 +2,8 @@ import { invoke } from '@tauri-apps/api/core'
 
 export interface RedisKey { token: string; name: string; kind: string }
 export interface RedisScan { cursor: string; keys: RedisKey[] }
-export interface RedisKeyValue { kind: string; ttl: number | null; length: number; partial: boolean; data: unknown }
+export interface RedisKeyValue { kind: string; ttl: number | null; length: number; partial: boolean; bytes: number | null; data: unknown }
+export interface RedisNewKey { name: string; kind: string; field: string; value: string }
 
 export const dbRedisScan = (id: string, cursor: string, pattern: string) =>
   invoke<RedisScan>('db_redis_scan', { id, cursor, pattern })
@@ -12,6 +13,11 @@ export const dbRedisExpiry = (id: string, token: string, seconds: number | null)
   invoke<void>('db_redis_expiry', { id, token, seconds })
 export const dbRedisDelete = (id: string, tokens: string[]) =>
   invoke<number>('db_redis_delete', { id, tokens })
+export const dbRedisAdd = (id: string, key: RedisNewKey) => invoke<string>('db_redis_add', { id, key })
+export const dbRedisField = (id: string, token: string, field: string, value: string) =>
+  invoke<void>('db_redis_field', { id, token, field, value })
+export const dbRedisRename = (id: string, token: string, name: string) => invoke<string>('db_redis_rename', { id, token, name })
+export const dbRedisFlush = (id: string, database: number) => invoke<void>('db_redis_flush', { id, database })
 export const dbRedisConsole = (id: string, input: string) =>
   invoke<unknown>('db_redis_console', { id, input })
 

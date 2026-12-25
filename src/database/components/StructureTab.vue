@@ -7,7 +7,7 @@ import {
   type MigrationProject, type SchemaChanges, type SchemaColumn, type SchemaForeignKey, type SchemaIndex, type TableInfo, type TableSchema,
 } from '../api'
 import { invalidateCompletion } from '../queryState'
-import { changeState, draft, edits, incomplete, toggleRemoved, type Draft } from '../schemaDraft'
+import { changeState, draft, edits, incomplete, moveRow, positions, toggleRemoved, type Draft } from '../schemaDraft'
 import { columnKeys, tableSummary } from '../structureKeys'
 import { confirm, connById, db, openDiagram, openTable, refreshConnection, tabCommands, tableTabId, toast, withWriteLock, type Tab } from '../store'
 import Icon from './Icon.vue'
@@ -37,7 +37,9 @@ const projects = ref<MigrationProject[]>([])
 const projectId = ref('')
 const conn = computed(() => connById(id))
 const mssql = computed(() => conn.value?.kind === 'mssql')
-const diff = computed<SchemaChanges>(() => ({ columns: edits(columns.value), indexes: edits(indexes.value), foreignKeys: edits(foreignKeys.value) }))
+// Hanya MySQL dan MariaDB yang bisa menaruh kolom baru di tengah tabel.
+const movable = computed(() => conn.value?.kind === 'mysql' || conn.value?.kind === 'mariadb')
+const diff = computed<SchemaChanges>(() => ({ after: movable.value ? positions(columns.value) : {}, columns: edits(columns.value), indexes: edits(indexes.value), foreignKeys: edits(foreignKeys.value) }))
 const changes = computed(() => diff.value.columns.length + diff.value.indexes.length + diff.value.foreignKeys.length)
 
 watch(changes, (n) => { db.pending[props.tab.id] = n })
@@ -189,12 +191,16 @@ onMounted(() => {
             <td :class="{ dirty: dirty(r, 'name') }"><input :id="`st-${r.key}`" v-model="r.value.name" :aria-label="`Column ${i + 1} name`" spellcheck="false" :disabled="r.deleted || !r.value.editable"></td>
             <td :class="{ dirty: dirty(r, 'dataType') }"><input v-model="r.value.dataType" :title="r.value.dataType" aria-label="Column type" spellcheck="false" :disabled="r.deleted || !r.value.editable"></td>
             <td class="ck" :class="{ dirty: dirty(r, 'nullable') }"><input v-model="r.value.nullable" type="checkbox" aria-label="Allow null" :disabled="r.deleted || !r.value.editable || r.value.primaryKey"></td>
-            <td :class="{ dirty: dirty(r, 'default') }"><input :value="r.value.default ?? ''" :title="r.value.default ?? ''" aria-label="Default expression" placeholder="none" spellcheck="false" :disabled="r.deleted || !r.value.editable" @input="r.value.default = input($event) || null"></td>
+            <td :class="{ dirty: dirty(r, 'default') }"><input :value="r.value.default ?? ''" :title="r.value.default ?? ''" aria-label="Default expression" :placeholder="r.value.nullable ? 'NULL' : 'none'" spellcheck="false" :disabled="r.deleted || !r.value.editable" @input="r.value.default = input($event) || null"></td>
             <td class="ky"><span v-for="k in keys[r.value.name] ?? []" :key="k" :class="k === 'PK' ? 'pk' : ['kd-tag', k.toLowerCase()]"><Icon v-if="k === 'PK'" name="key" :size="12" />{{ k }}</span></td>
             <td class="ck" :class="{ dirty: dirty(r, 'autoIncrement') }"><input v-model="r.value.autoIncrement" type="checkbox" aria-label="Auto increment" :disabled="r.deleted || !r.value.editable || conn?.kind === 'sqlite' || (mssql && !!r.before)"
               :title="mssql && r.before ? 'SQL Server sets auto increment only when a column is added' : undefined"></td>
             <td :class="{ dirty: dirty(r, 'comment') }"><input v-model="r.value.comment" class="tx" :title="r.value.comment" aria-label="Column comment" :disabled="r.deleted || !r.value.editable || conn?.kind === 'sqlite'"></td>
             <td class="act">
+              <template v-if="movable && !r.before">
+                <button type="button" class="kd-ib" aria-label="Move column up" title="Move up" :disabled="i <= 1" @click="moveRow(columns, r, -1)"><Icon name="up" /></button>
+                <button type="button" class="kd-ib" aria-label="Move column down" title="Move down" :disabled="i === columns.length - 1" @click="moveRow(columns, r, 1)"><Icon name="down" /></button>
+              </template>
               <button v-if="r.value.editable && !r.value.primaryKey" type="button" class="kd-ib" :aria-label="`${r.deleted ? 'Restore' : 'Remove'} ${r.value.name || 'column'}`" :title="r.deleted ? 'Restore' : 'Remove'" @click="toggleRemoved(columns, r)"><Icon :name="r.deleted ? 'refresh' : 'trash'" /></button>
               <span v-else class="st-lock" role="img" aria-label="Protected" :title="r.value.primaryKey ? 'Primary key columns are not removed here' : 'This column uses options that would be lost here'"><Icon name="lock" /></span>
             </td>

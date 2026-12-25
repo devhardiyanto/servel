@@ -27,6 +27,11 @@ withDefaults(defineProps<{ name: string; size?: number }>(), { size: 14 })
     <template v-else-if="name === 'unlock'"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 4.8-1" /></template>
     <template v-else-if="name === 'check'"><path d="M3.5 8.5l3 3 6-7" /></template>
     <template v-else-if="name === 'warn'"><path d="M8 2.5l6 11H2z" /><path d="M8 7v3M8 12v.01" /></template>
+    <template v-else-if="name === 'error'"><circle cx="8" cy="8" r="5.5" /><path d="M6 6l4 4M10 6l-4 4" /></template>
+    <template v-else-if="name === 'terminal'"><path d="M3 5l3 3-3 3M8 11.5h5" /></template>
+    <template v-else-if="name === 'up'"><path d="M4 10l4-4 4 4" /></template>
+    <template v-else-if="name === 'down'"><path d="M4 6l4 4 4-4" /></template>
+    <template v-else-if="name === 'stop'"><rect x="4.5" y="4.5" width="7" height="7" rx=".7" /></template>
     <template v-else-if="name === 'dot'"><circle cx="8" cy="8" r="2" /></template>
     <template v-else-if="name === 'copy'"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" /><path d="M11 5V3.5A1 1 0 0 0 10 2.5H3.5a1 1 0 0 0-1 1V10a1 1 0 0 0 1 1H5" /></template>
     <template v-else-if="name === 'export'"><path d="M8 10.5v-8M5 5.5l3-3 3 3M3 13h10" /></template>

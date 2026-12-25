@@ -39,6 +39,12 @@ pub struct Changes<'a> {
     pub columns: Vec<Change<'a, SchemaColumn>>,
     pub indexes: Vec<Change<'a, SchemaIndex>>,
     pub foreign_keys: Vec<Change<'a, SchemaForeignKey>>,
+    after: &'a std::collections::BTreeMap<String, String>,
+}
+
+impl Changes<'_> {
+    /// Kolom yang mendahului kolom baru `name`, bila posisinya dipilih.
+    pub fn previous(&self, name: &str) -> Option<&str> { self.after.get(name).map(String::as_str) }
 }
 
 pub fn changes<'a>(base: &'a TableSchema, input: &'a SchemaChanges) -> DbResult<Changes<'a>> {
@@ -82,7 +88,12 @@ pub fn changes<'a>(base: &'a TableSchema, input: &'a SchemaChanges) -> DbResult<
             !foreign_keys.iter().any(|c| c.before.is_some_and(|before| before.name == f.name)));
         if indexed || referenced { return Err(unsupported("Remove indexes and foreign keys on a column before dropping it.")); }
     }
-    Ok(Changes { columns, indexes, foreign_keys })
+    for (name, previous) in &input.after {
+        if name == previous || !names.contains(previous.as_str()) || !columns.iter().any(|c| c.before.is_none() && c.after.is_some_and(|c| &c.name == name)) {
+            return Err(invalid("Choose an existing column for the position of the new column."));
+        }
+    }
+    Ok(Changes { columns, indexes, foreign_keys, after: &input.after })
 }
 
 pub fn identifier(name: &str) -> DbResult<&str> {
@@ -190,7 +201,12 @@ pub fn plan(d: Dialect, t: &TableRef, base: &TableSchema, input: &SchemaChanges)
                     after.default.as_deref().is_some_and(|v| matches!(default_value(v),Ok(DefaultValue::CurrentTimestamp)))) {
                     return Err(unsupported("SQLite cannot add an identity, comment, or CURRENT_TIMESTAMP default with ALTER TABLE."));
                 }
-                alter.push(format!("ADD COLUMN {}", column_definition(d,after)?));
+                let position = match ch.previous(&after.name) {
+                    Some(_) if d != Dialect::Mysql => return Err(unsupported("This database adds new columns at the end of the table.")),
+                    Some(previous) => format!(" AFTER {}", d.quote(previous)),
+                    None => String::new(),
+                };
+                alter.push(format!("ADD COLUMN {}{position}", column_definition(d,after)?));
             }
             (Some(a),Some(b)) => {
                 let old = d.quote(&a.name);
@@ -309,6 +325,20 @@ pub(in crate::db) mod tests {
         let lite = plan(Dialect::Sqlite,&table(),&base,&input).unwrap();
         assert_eq!(lite, ["ALTER TABLE \"customers\" ADD COLUMN \"state\" VARCHAR(40) NOT NULL DEFAULT 'new''s'",
             "CREATE UNIQUE INDEX \"customer_state\" ON \"customers\" (\"state\")"]);
+    }
+
+    #[test]
+    fn places_new_columns_only_on_mysql() {
+        let base = TableSchema { columns: vec![text_column("due_at"), text_column("created_at")], ..Default::default() };
+        let input = |previous: &str| SchemaChanges {
+            columns: vec![SchemaEdit { original: None, value: Some(text_column("paid_at")) }],
+            after: [("paid_at".to_string(), previous.to_string())].into(), ..Default::default()
+        };
+        let sql = plan(Dialect::Mysql,&table(),&base,&input("due_at")).unwrap();
+        assert!(sql[0].ends_with(" DEFAULT 'new''s' AFTER `due_at`"), "{sql:?}");
+        assert!(plan(Dialect::Postgres,&table(),&base,&input("due_at")).is_err());
+        assert!(plan(Dialect::Mysql,&table(),&base,&input("missing")).is_err());
+        assert!(plan(Dialect::Mysql,&table(),&base,&input("paid_at")).is_err());
     }
 
     #[test]

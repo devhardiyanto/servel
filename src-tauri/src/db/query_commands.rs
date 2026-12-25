@@ -325,6 +325,12 @@ pub async fn db_query_file_run(app: AppHandle, state: State<'_, DbState>, key: S
 }
 
 #[tauri::command]
+pub async fn db_query_file_info(app: AppHandle, id: String, path: String) -> DbResult<QueryFileInfo> {
+    let d = dialect(resolve(&app, &id)?.kind)?;
+    blocking(move || query_file::info(std::path::Path::new(&path), d)).await
+}
+
+#[tauri::command]
 pub async fn db_query_file_open(path: String, line: Option<usize>) -> DbResult<QueryFileText> {
     blocking(move || query_file::read(std::path::Path::new(&path), line)).await
 }

@@ -320,3 +320,33 @@ pub async fn db_lock(app: AppHandle, state: State<'_, DbState>, id: String) -> D
     }
     Ok(state.locks.lock(&id, c.production))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::future::Future;
+
+    /// Batas ukuran future perintah: Tauri menyalinnya beberapa kali di stack
+    /// main thread, dan v3.39.16 mati di Windows saat ukurannya sekitar 300 KB.
+    const LIMIT: usize = 100 * 1024;
+
+    fn size4<A, B, C, D, F: Future>(_: impl Fn(A, B, C, D) -> F) -> usize {
+        std::mem::size_of::<F>()
+    }
+    fn size5<A, B, C, D, E, F: Future>(_: impl Fn(A, B, C, D, E) -> F) -> usize {
+        std::mem::size_of::<F>()
+    }
+
+    #[test]
+    fn command_futures_stay_small() {
+        let sizes = [
+            ("db_connect", size4(|a, s: State<'static, DbState>, i, t| db_connect(a, s, i, t))),
+            ("db_tree", size4(|a, s: State<'static, DbState>, i, p| db_tree(a, s, i, p))),
+            ("db_connection_test", size5(db_connection_test)),
+            ("db_rows", size5(|a, s: State<'static, DbState>, i, t, q| db_rows(a, s, i, t, q))),
+        ];
+        for (name, size) in sizes {
+            assert!(size < LIMIT, "{name}: {size} bytes; box the large part (see session::open_with_uri)");
+        }
+    }
+}

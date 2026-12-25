@@ -1,49 +1,59 @@
-.kova-db .nr-work {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 0;
-  min-width: 0;
-  overflow: auto;
-  padding: 12px 16px;
-}
+/* Redis browser (KD-R1). Lebar diukur dari tab, karena tab ini juga ada di panel project. */
+.kova-db .nr-work { container: redis / inline-size; display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; }
 .kova-db .nr-work :is(p, h2) { margin: 0; }
-.kova-db .nr-work h2 { font-size: 14px; overflow-wrap: anywhere; }
 .kova-db .nr-work > .dq-notice { flex: none; }
-.kova-db .nr-work .kd-seg button[aria-pressed="true"],
-.kova-db .nr-work .kd-btn[aria-pressed="true"] { color: var(--text); background: var(--surface3); }
 .kova-db .nr-work [role="alert"] { white-space: pre-wrap; overflow-wrap: anywhere; }
-.kova-db .nr-empty { display: grid; justify-items: start; gap: 8px; color: var(--muted); padding: 10px 0; }
-.kova-db .nr-split { display: grid; flex: 1; min-height: 240px; grid-template-columns: minmax(235px, 32%) minmax(0, 1fr); gap: 12px; }
-.kova-db .nr-keys, .kova-db .nr-detail {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  padding: 10px;
-  min-width: 0;
-  overflow: auto;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-xs);
-}
-.kova-db .nr-fields { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; }
-.kova-db .nr-fields > .kd-input { flex: 1; width: auto; min-width: 100px; }
-.kova-db .nr-filter { display: flex; align-items: center; gap: 10px; }
-.kova-db .nr-filter select { flex: 1; }
-.kova-db .nr-key-tree { list-style: none; margin: 0; padding-inline-start: 0; }
-.kova-db .nr-key-tree .nr-key-tree { padding-inline-start: 10px; }
-.kova-db .nr-key-tree summary { cursor: pointer; padding: 3px 1px; overflow-wrap: anywhere; }
-.kova-db .nr-key-tree summary:focus-visible { outline: 2px solid var(--accent); }
-.kova-db .nr-key-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px; align-items: center; }
-.kova-db .nr-key-row button { display: block; text-align: left; overflow: hidden; text-overflow: ellipsis; }
-.kova-db .nr-number { width: 106px; }
-.kova-db .nr-console { display: grid; grid-template-rows: auto minmax(50px, 1fr) auto; flex: 1; gap: 8px; min-height: 0; }
-.kova-db .nr-console-help { align-self: start; display: flex; flex-direction: column; gap: 6px; max-width: 72ch; color: var(--muted); }
-.kova-db .nr-console-help p { margin: 0; }
-.kova-db .nr-output { display: grid; align-content: start; gap: 8px; overflow: auto; }
-.kova-db .nr-code { margin: 4px 0; padding: 8px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 var(--font-mono); background: var(--surface2); }
-.kova-db .nr-fields > label:has(> .kd-input:not(.nr-number)) { display: grid; gap: 4px; }
+.kova-db .nr-empty { display: grid; justify-items: start; gap: 8px; color: var(--muted); padding: 16px; }
+.kova-db .nr-split { display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(220px, 268px) minmax(0, 1fr); }
+.kova-db .nr-keys { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--border); background: var(--surface); }
+.kova-db .nr-keys > header { display: flex; align-items: center; height: 34px; padding: 0 8px 0 12px; font-size: 12.5px; flex: none; color: var(--muted); }
+.kova-db .nr-keys > p { padding: 6px 12px 8px; }
+.kova-db .nr-pick { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 6px; padding: 0 10px 6px; flex: none; }
+.kova-db .nr-find { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-xs); background: var(--bg); color: var(--muted); flex: none; }
+.kova-db .nr-pick select { height: 28px; padding: 0 4px 0 8px; font-size: 12px; }
+.kova-db .nr-keys > .nr-find { margin: 0 10px; }
+.kova-db .nr-find:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
+.kova-db .nr-find input { flex: 1; min-width: 0; height: 26px; border: 0; background: none; color: var(--text); font: 12px var(--font-mono); outline: none; }
+.kova-db .nr-tree { flex: 1; min-height: 0; overflow: auto; }
+.kova-db .nr-tree > p { padding: 4px 12px; }
+.kova-db .nr-keys > footer { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 3px 12px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted); flex: none; }
+.kova-db .nr-keys > footer.sel { min-height: 40px; background: var(--surface2); color: var(--text); font-size: 12.5px; }
+.kova-db .nr-key-tree { list-style: none; margin: 0; padding: 0; }
+.kova-db .nr-key-tree summary { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 calc(8px + var(--depth) * 14px); font: 12px var(--font-mono); list-style: none; }
+.kova-db .nr-key-tree summary .kd-icon { flex: none; color: var(--muted); }
+.kova-db .nr-key-tree details[open] > summary > .kd-icon:first-child { transform: rotate(90deg); }
+.kova-db .nr-key-tree summary .c { margin-left: auto; font-size: 11px; color: var(--faint); }
+.kova-db .nr-key-tree summary:hover, .kova-db .nr-key-row:hover { background: var(--surface2); }
+.kova-db .nr-key-tree summary:focus-visible, .kova-db .nr-key-row button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.kova-db .nr-key-tree .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kova-db .nr-key-row { display: flex; align-items: center; gap: 6px; height: 24px; padding-left: calc(28px + var(--depth) * 14px); }
+.kova-db .nr-key-row.on { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.kova-db .nr-key-row input { width: 14px; height: 14px; margin: 0; flex: none; accent-color: var(--accent); }
+.kova-db .nr-key-row button { flex: 1; min-width: 0; height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 0; border: 0; background: none; color: var(--text); font: 12px var(--font-mono); text-align: left; }
+.kova-db .nr-ty { flex: none; padding: 0 5px; border: 1px solid var(--border-strong); border-radius: 3px; color: var(--muted); font: 10px/14px var(--font-mono); }
+
+.kova-db .nr-detail { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.kova-db .nr-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 8px 12px; border-bottom: 1px solid var(--border); flex: none; }
+.kova-db .nr-head h2 { font: 600 13px var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.kova-db .nr-head .nr-ty { font-size: 11px; line-height: 20px; padding: 0 8px; color: var(--text); }
+.kova-db .nr-head form, .kova-db .nr-head label { white-space: nowrap; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.kova-db .nr-number { width: 92px; height: 28px; }
+.kova-db .nr-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--border); flex: none; }
+.kova-db .nr-tools .nr-find { flex: 0 1 240px; }
+.kova-db .nr-value { flex: 1; min-height: 0; overflow: auto; user-select: text; }
+.kova-db .nr-value .bd-grid td:nth-child(2):not(:last-child) { width: 34%; }
+.kova-db .nr-none { flex: 1; min-height: 0; padding: 16px; }
+.kova-db .nr-code { margin: 4px 0; padding: 8px 12px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 var(--font-mono); }
+.kova-db .nr-text { height: auto; padding: 8px 10px; resize: vertical; }
+.kova-db .nr-runner { display: flex; flex-direction: column; height: clamp(130px, 34%, 260px); flex: none; border-top: 1px solid var(--border-strong); }
+.kova-db .nr-runner > header { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border-bottom: 1px solid var(--border); font-size: 12px; background: var(--surface); }
+.kova-db .nr-runner > header b { flex: none; white-space: nowrap; }
+.kova-db .nr-runner > header .kd-help { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kova-db .nr-runner .out { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px; font: 12px/19px var(--font-mono); user-select: text; }
+.kova-db .nr-runner .out:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.kova-db .nr-runner pre { margin: 0; font: inherit; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.kova-db .nr-runner pre.e { color: var(--red); }
+.kova-db .nr-runner form { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-top: 1px solid var(--border); color: var(--accent); }
 
 /* Koleksi MongoDB (KD-R2) */
 .kova-db .nr-coll { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
@@ -71,6 +81,13 @@
   .kova-db .nr-mongo-layout.with-editor { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(100px, 1fr) minmax(220px, 1.4fr); }
   .kova-db .nr-document .nr-code { padding-right: 12px; padding-top: 34px; }
 }
-@media (max-width: 620px) {
-  .kova-db .nr-split { grid-template-columns: minmax(0, 1fr); }
+@container redis (max-width: 700px) {
+  .kova-db .nr-split { grid-template-columns: 190px minmax(0, 1fr); }
+  .kova-db .nr-pick { grid-template-columns: minmax(0, 1fr); }
+  .kova-db .nr-keys > footer { flex-wrap: wrap; padding-inline: 8px; }
+  .kova-db .nr-keys > footer.sel b { flex-basis: 100%; }
+  .kova-db .nr-runner > header .kd-help { display: none; }
+}
+@container redis (max-width: 480px) {
+  .kova-db .nr-split { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(160px, 45%) minmax(0, 1fr); }
 }

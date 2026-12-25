@@ -5,6 +5,7 @@ use super::errors::{from_detail, from_sqlx};
 use super::sql::Dialect;
 use super::tunnel::SshTunnel;
 use super::types::*;
+use futures_util::future::BoxFuture;
 use sqlx::mysql::{MySqlConnectOptions, MySqlPool, MySqlPoolOptions, MySqlSslMode};
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions, PgSslMode};
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePool, SqlitePoolOptions};
@@ -103,7 +104,13 @@ pub async fn open(target: Target, steps: &mut Vec<TestStep>) -> DbResult<Session
     open_with_uri(target, None, steps, None).await
 }
 
-pub async fn open_with_uri(target: Target, mongo_uri: Option<&str>, steps: &mut Vec<TestStep>, trust: Option<SshHost>) -> DbResult<Session> {
+/// Future semua driver ditaruh di heap: tanpa ini tiap perintah `db_*` ikut
+/// membawanya di stack main thread, yang di Windows hanya 1 MB.
+pub fn open_with_uri<'a>(target: Target, mongo_uri: Option<&'a str>, steps: &'a mut Vec<TestStep>, trust: Option<SshHost>) -> BoxFuture<'a, DbResult<Session>> {
+    Box::pin(connect(target, mongo_uri, steps, trust))
+}
+
+async fn connect(target: Target, mongo_uri: Option<&str>, steps: &mut Vec<TestStep>, trust: Option<SshHost>) -> DbResult<Session> {
     crate::tls_provider::install();
     let c = &target.conn;
     let limit = advanced::timeout(c);

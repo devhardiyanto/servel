@@ -7,8 +7,9 @@ import ErrorState from './ErrorState.vue'
 import { columnMatches } from '../columnFilter'
 import { formatBytes, formatDetail } from '../treeFormat'
 import Icon from './Icon.vue'
-import { dbTableStats, type TableStat, type TreeNode } from '../api'
-import { connById, db, loadChildren, nodeId, openDiagram, openObjectTab, openQueryTab, openTable, tableRefFrom, tabCommands } from '../store'
+import { invoke } from '@tauri-apps/api/core'
+import { asDbError, dbMigrationProjects, dbTableStats, type MigrationProject, type TableStat, type TreeNode } from '../api'
+import { confirm, connById, db, loadChildren, nodeId, openDiagram, openObjectTab, openQueryTab, openTable, tableRefFrom, tabCommands, toast, withWriteLock } from '../store'
 
 const props = defineProps<{ tabId: string; connId: string; path: string[]; title: string }>()
 const conn = computed(() => connById(props.connId))
@@ -43,6 +44,33 @@ const stats = ref<Map<string, TableStat> | null>(null)
 async function loadStats(): Promise<void> {
   try { stats.value = new Map((await dbTableStats(props.connId, props.path)).map((x) => [x.name, x])) }
   catch { stats.value = null }
+}
+
+// Migrate hanya untuk koneksi yang ditautkan ke project Laravel.
+const laravel = ref<MigrationProject | null>(null)
+const migrating = ref(false)
+const migrateError = ref('')
+watch(empty, async (value) => {
+  laravel.value = null
+  if (!value || !conn.value?.link) return
+  laravel.value = (await dbMigrationProjects(props.connId).catch(() => []))[0] ?? null
+}, { immediate: true })
+
+async function migrate(): Promise<void> {
+  const project = laravel.value
+  if (!project || migrating.value) return
+  if (!(await confirm({ title: `Run migrations of ${project.name}?`, action: 'Run php artisan migrate',
+    body: `Artisan uses the active environment of ${project.name}. Tables are created in the database that environment points to, so check that it is ${props.title}.` }))) return
+  migrating.value = true
+  migrateError.value = ''
+  try {
+    const result = await withWriteLock(props.connId, () => invoke<{ code: number | null }>('artisan_run', { projectId: project.id, args: ['migrate'], job: crypto.randomUUID() }))
+    if (!result) return
+    if (result.code === 0) toast('Migrations finished.')
+    else migrateError.value = `php artisan migrate stopped with exit code ${result.code ?? 'unknown'}. The output is in Logs of the Kova main window.`
+    await load(true)
+  } catch (e) { migrateError.value = asDbError(e).message }
+  finally { migrating.value = false }
 }
 
 async function load(force = false): Promise<void> {
@@ -82,8 +110,13 @@ onActivated(() => tabCommands.set(props.tabId, { refresh: () => void load(true) 
     </div>
     <div v-else-if="empty" class="kd-empty">
       <h3>{{ title }} has no tables yet</h3>
-      <p v-if="conn?.source === 'linked'">This database belongs to {{ conn.projectName }}. Run its migrations from Kova or a terminal, then press F5.</p>
-      <p v-else>Create tables with your migrations or another tool, then press F5.</p>
+      <p v-if="laravel">This database belongs to {{ laravel.name }}. Run its migrations, or load tables from a .sql file.</p>
+      <p v-else>Load tables from a .sql file, or create them with your migrations and press F5.</p>
+      <p v-if="migrateError" class="kd-res err" role="alert">{{ migrateError }}</p>
+      <div class="kd-row">
+        <button v-if="laravel" type="button" class="kd-btn pri" :disabled="migrating" @click="migrate"><span v-if="migrating" class="kd-spin" aria-hidden="true"></span><Icon v-else name="play" />{{ migrating ? 'Running migrations…' : 'Run php artisan migrate' }}</button>
+        <button type="button" class="kd-btn" :disabled="migrating" @click="db.fileRunner = true"><Icon name="file" />Run .sql file</button>
+      </div>
     </div>
     <template v-else>
       <div v-if="schemas.length" class="kd-card ot-card">

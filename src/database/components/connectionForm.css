@@ -21,5 +21,6 @@
 .cf-detail { margin: 0; word-break: break-word; user-select: text; }
 .cf-out { min-width: 0; flex: 1 1 200px; overflow: hidden; }
 .cf-out.linked .kd-res { white-space: normal; overflow-wrap: anywhere; }
+.cf-out .kd-res .kd-icon { margin-right: 6px; vertical-align: -2px; }
 .cf-out .kd-res { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 @media (max-width: 720px) { .cf-tabs { width: 112px; } .c1, .c2, .c3, .c4 { grid-column: span 6; } }

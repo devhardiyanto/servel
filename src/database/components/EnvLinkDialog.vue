@@ -4,6 +4,7 @@ import { asDbError, dbEnvGuess, dbEnvPreview, dbEnvProjects, dbEnvSources,
   type Connection, type ConnectionInput, type EnvLine, type EnvLink, type EnvProject, type EnvSource, type Secrets } from '../api'
 import { blankInput, inputFrom } from '../connections'
 import { editLines, isPicked, lineRange, mappedKeys, pickBounds, selectedLines, selectionLabel, togglePick } from '../envLink'
+import { queryPreferences } from '../queryState'
 import ConnectionForm from './ConnectionForm.vue'
 import Modal from './Modal.vue'
 
@@ -143,8 +144,8 @@ async function chooseType(): Promise<void> {
       const guess = await dbEnvGuess(projectId.value, source.value, bounds, chosen)
       const input = last?.input ?? { ...blankInput(guess.kind), id: props.existing?.id ?? null,
         name: props.existing?.name ?? guess.name, group: props.existing?.group ?? null, color: props.existing?.color ?? 'amber',
-        production: !!props.existing?.production || guess.production }
-      draft.value = { pending: last?.pending, input: { ...input, production: input.production || guess.production }, rows: selected.value,
+        production: !!props.existing?.production || (guess.production && queryPreferences.value.remoteReadOnly) }
+      draft.value = { pending: last?.pending, input: { ...input, production: input.production || (guess.production && queryPreferences.value.remoteReadOnly) }, rows: selected.value,
         link: { projectId: projectId.value, source: source.value, lines: bounds, picks: chosen.length ? chosen : undefined,
           overrides: last?.link.overrides, keys: mappedKeys(guess.keys, selected.value) } }
     }
@@ -157,7 +158,7 @@ async function chooseType(): Promise<void> {
 
 <template>
   <ConnectionForm v-if="step === 2 && draft" :initial="draft.input" :existing="props.existing ?? null"
-    :env="draft" section="general" :is-new="!existing" @change-source="changeSource" @close="emit('close')"
+    :env="{ ...draft, project: project?.name ?? 'project' }" section="general" :is-new="!existing" @change-source="changeSource" @close="emit('close')"
     @saved="(connection, connect) => emit('saved', connection, connect)" />
   <Modal v-else :title="title" width="940px" @close="emit('close')">
     <template #head>

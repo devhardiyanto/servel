@@ -60,6 +60,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KD · Advanced, opsi CSV, alat schema, MongoDB | 10 | 0 | 0 | v3.39.15 |
 | KD · TLS dan Windows auth SQL Server | 6 | 0 | 0 | v3.39.16 |
 | KD · Explain dan edit struktur SQL Server | 8 | 0 | 0 | v3.39.17 |
+| KD · Crash Windows dan kesesuaian artboard | 9 | 0 | 0 | v3.39.18 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -975,3 +976,17 @@ Server uji: lihat bagian SQL Server di atas.
 | TC-KD-ME6 | Buka ER diagram database dengan lebih dari satu schema. Import CSV ke tabel dengan kolom IDENTITY. | Diagram memuat semua schema dan relasinya. Kolom IDENTITY tidak ikut dipetakan dan diisi server. | ⬜ | ⬜ | mock: structure_live_tests | v3.39.17 |
 | TC-KD-ME7 | MySQL dan PostgreSQL: Explain dengan Analyze untuk JOIN, klik langkah Sort dan Filter, Copy plan. Bandingkan dengan artboard KD-Q3. | Bagian SQL yang terkait tersorot. Tampilan sama dengan artboard. | ⬜ | ⬜ | | v3.39.17 |
 | TC-KD-ME8 | Structure tabel MySQL: ubah tipe, tambah kolom dan index, Copy SQL, Discard. Ulangi lalu Apply. Hapus satu kolom. Bandingkan dengan artboard KD-S1. | DDL mengikuti perubahan. Discard mengembalikan semuanya. Menghapus kolom meminta konfirmasi. | ⬜ | ⬜ | | v3.39.17 |
+
+## KD · Crash Windows dan kesesuaian artboard (v3.39.18)
+
+| ID | Langkah | Hasil yang diharapkan | Windows | Linux | Catatan | Versi |
+|---|---|---|---|---|---|---|
+| TC-KD-AP1 | Windows: klik ikon database di detail project, untuk project dengan koneksi dan tanpa koneksi. Lalu sambungkan MySQL, PostgreSQL, SQL Server, Redis, dan MongoDB, termasuk yang gagal. | Kova tidak tertutup. Koneksi yang gagal menampilkan pesan. | ⬜ | ⬜ | | v3.39.18 |
+| TC-KD-AP2 | Redis: Add key untuk tiap tipe, Rename ke nama yang sudah ada, tambah Field, Filter fields, ganti Table, JSON, Raw. | Key baru terbuka. Nama yang sudah ada ditolak dan nilainya tidak berubah. | ⬜ | ⬜ | mock: nosql_tests | v3.39.18 |
+| TC-KD-AP3 | Redis: Tools › Flush database di db1, ketik `db1`. | Hanya db1 yang kosong. Koneksi production meminta unlock dulu. | ⬜ | ⬜ | mock: nosql_tests | v3.39.18 |
+| TC-KD-AP4 | Tools › Run SQL file dengan file yang gagal di tengah. Lalu Open line in editor dan Run again. | Potongan SQL dan nomor baris benar, sisa statement ditandai skipped, dan ringkasannya cocok. | ⬜ | ⬜ | | v3.39.18 |
+| TC-KD-AP5 | Tambah koneksi dari env dengan host lokal, lalu dengan host lain. Ganti tipe. | Keterangan tebakan dan alasan Production sesuai. Host lain dimulai sebagai production. | ⬜ | ⬜ | | v3.39.18 |
+| TC-KD-AP6 | Settings: On start Reopen last tabs, buka dua tabel dan satu file SQL, tutup jendela, buka lagi. Ulangi dengan Welcome tab. | Tab yang sama terbuka lagi. Dengan Welcome, jendela mulai dari Welcome. | ⬜ | ⬜ | | v3.39.18 |
+| TC-KD-AP7 | MySQL: Structure, tambah kolom, geser ke tengah, Apply. Ulangi dengan Create migration instead. | DDL memuat `AFTER` dan posisi kolomnya benar. Migration memuat `->after()`. | ⬜ | ⬜ | | v3.39.18 |
+| TC-KD-AP8 | Buka database kosong milik project Laravel, klik Run php artisan migrate. | Konfirmasi menyebut project. Setelah selesai daftar tabel muncul; bila gagal, pesan menunjuk ke Logs. | ⬜ | ⬜ | | v3.39.18 |
+| TC-KD-AP9 | Preview changes untuk `UPDATE` dan `DELETE`, lalu Find data. Bandingkan dengan artboard KD-Q4 dan KD-D6. | Nilai lama dan baru tampil di kolom yang diubah. Tampilan sama dengan artboard. | ⬜ | ⬜ | | v3.39.18 |

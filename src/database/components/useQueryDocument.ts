@@ -90,7 +90,7 @@ export function useQueryDocument(props: { tab: Tab }, id: string) {
   function editorOptions() {
     const prefs = queryPreferences.value
     return [EditorState.tabSize.of(prefs.tabSize), EditorView.theme({ '&': { fontSize: prefs.fontSize + 'px' } }),
-      queryEditorHighlight(prefs.theme === 'light')]
+      queryEditorHighlight]
   }
   watch(() => queryPreferences.value, () => editor.value?.dispatch({ effects: preferences.reconfigure(editorOptions()) }))
   function replaceText(value: string): void {

@@ -199,6 +199,7 @@ pub async fn value(session: &Session, token: &str) -> DbResult<RedisKeyValue> {
         let limit = if kind == "string" { TEXT_LIMIT } else { SAMPLE };
         (length > limit as u64, run(&mut connection, &preview).await?)
     };
+    let bytes = run::<Option<u64>>(&mut connection, redis::cmd("MEMORY").arg("USAGE").arg(key_arg)).await.unwrap_or(None);
     let data = reply(data, 0);
     let data = if kind == "hash" || kind == "zset" {
         match data {
@@ -215,6 +216,7 @@ pub async fn value(session: &Session, token: &str) -> DbResult<RedisKeyValue> {
         ttl: (ttl >= 0).then_some(ttl as u64),
         length,
         partial,
+        bytes,
         data,
     })
 }
@@ -252,6 +254,9 @@ pub async fn delete(session: &Session, tokens: &[String]) -> DbResult<u64> {
     }
     run(&mut connection(session)?, &command).await
 }
+
+mod edit;
+pub use edit::{add, flush, rename, set_field};
 
 /// The console accepts one command with Redis-style quotes. Arguments stay separate on the wire.
 pub struct ConsoleCommand {
@@ -316,7 +321,8 @@ pub fn console_command(input: &str) -> DbResult<ConsoleCommand> {
         .to_ascii_uppercase();
     let writes = match name.as_str() {
         "KEYS" => return Err(unsupported("Use SCAN or the Keys browser to find keys incrementally.")),
-        "FLUSHALL" | "FLUSHDB" => return Err(unsupported("Use the Keys browser to select and confirm deletion of specific keys.")),
+        "FLUSHDB" => return Err(unsupported("Not run: FLUSHDB empties this database. Use Tools › Flush database, which asks you to type its name first.")),
+        "FLUSHALL" => return Err(unsupported("Not run: FLUSHALL empties every database on this server. Flush one database at a time from Tools.")),
         "CONFIG" | "SHUTDOWN" | "DEBUG" => return Err(unsupported("Use your Redis administration tools for server-level commands.")),
         "DEL" | "UNLINK" => return Err(unsupported("Use Delete in the Keys browser to review and confirm the selected keys.")),
         "PING" | "ECHO" | "DBSIZE" | "SCAN" | "TYPE" | "TTL" | "PTTL" | "EXISTS" |

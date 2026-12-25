@@ -283,7 +283,7 @@ defineExpose({
             @click="headerClick($event, x.c.name)" @keydown="headerKey($event, x.c.name)" @contextmenu.prevent="emit('headerMenu', x.c.name, $event.clientX, $event.clientY)"
           >
             <span class="nm">
-              <span v-if="x.c.primaryKey" class="pk" title="Primary key">PK</span>{{ x.c.name }}
+              <span v-if="x.c.primaryKey" class="pk" title="Primary key">PK</span>{{ x.c.name }}<template v-if="preview?.updated.includes(x.c.name)"> → new</template>
               <span v-if="sortOf(x.c.name)" class="so">{{ sortOf(x.c.name)!.dir === 'asc' ? '↑' : '↓' }}<sub v-if="sorts.length > 1">{{ sortOf(x.c.name)!.n }}</sub></span>
             </span>
             <span class="ty">{{ x.c.type }}</span>

@@ -88,6 +88,8 @@ src-tauri/src/sites/recovery/validation.rs, tests.rs
 
 Rujukan nyata: `src-tauri/src/lib.rs`, `ipc.rs`, `startup.rs`, `sites/process/`, `commands/config/`, `dumps/`, `db/`.
 
+**Ukuran future perintah.** Tauri menyusun future setiap perintah async di main thread, dan stack bawaan Windows hanya 1 MB (v3.39.16 mati karenanya). Fungsi async yang memuat driver, klien HTTP, atau banyak cabang besar mengembalikan `BoxFuture` (`Box::pin`). Tes `command_futures_stay_small` dan `scripts/check-stack.mjs` menjaganya.
+
 ## 4. State management
 
 - Single source of truth. `ref` untuk state yang berubah, `computed` untuk turunan, `watch` hanya untuk efek samping yang perlu. Jangan menyimpan salinan state turunan.
