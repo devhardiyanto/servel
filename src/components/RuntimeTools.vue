@@ -19,9 +19,9 @@ import { useConfig } from '@/composables/useConfig'
 import { useVersionContext } from '@/composables/useVersionContext'
 import { useToast } from '@/composables/useToast'
 import { toolLabel, type RuntimeTool } from '@/composables/useRuntimeInstall'
+import RuntimeUseModal from '@/components/RuntimeUseModal.vue'
 import AddToolModal from '@/components/AddToolModal.vue'
 import { wslDistro } from '@/utils/wsl'
-import { frameworkTool } from '@/utils/framework'
 
 import { useDistroTools } from '@/composables/useDistroTools'
 import { useToolInstallActions } from '@/composables/useToolInstallActions'
@@ -171,18 +171,6 @@ async function run(fn: () => Promise<unknown>, done: string): Promise<void> {
 }
 
 const usingRow = ref<VersionRow | null>(null)
-const usePick = ref('')
-const useShowAll = ref(false)
-/** Projects of this tool: detected kind, or a mise.toml that already pins it. */
-const useCandidates = computed(() => {
-  const all = projectsWithFolder.value
-  if (useShowAll.value) return all
-  return all.filter((p) => frameworkTool(p.kind) === tool.value || !!currentFor(p.name))
-})
-watch(usingRow, (r) => {
-  useShowAll.value = false
-  usePick.value = r ? (useCandidates.value.find((p) => currentFor(p.name) !== r.version)?.id ?? useCandidates.value[0]?.id ?? '') : ''
-})
 const removingRow = ref<VersionRow | null>(null)
 
 function onMenu(r: VersionRow, id: string): void {
@@ -198,7 +186,7 @@ function currentFor(name: string): string {
   return rows.value.find((x) => x.usedBy.includes(name))?.version ?? ''
 }
 
-async function useIn(projectId = usePick.value): Promise<void> {
+async function useIn(projectId: string): Promise<void> {
   const r = usingRow.value
   const p = config.value.projects.find((x) => x.id === projectId)
   if (!r || !p) return
@@ -354,27 +342,7 @@ const tabs = computed(() => TOOLS.value.map((t) => ({ value: t.value, label: t.l
     </div>
 
     <AddToolModal :open="addToolOpen" :distros="distros" @close="addToolOpen = false" @added="(t) => (tool = t)" />
-    <UiModal :open="!!usingRow" :title="usingRow ? `Use ${meta.label} ${usingRow.version} in a project` : ''" @close="usingRow = null">
-      <p class="rtt-text">Kova writes <code class="rtt-mono">{{ tool }} = "{{ usingRow?.version }}"</code> to the project's mise.toml.</p>
-      <div class="rtt-pick" role="radiogroup" :aria-label="`Project for ${meta.label} ${usingRow?.version}`">
-        <label v-for="p in useCandidates" :key="p.id" class="rtt-pick__row">
-          <input v-model="usePick" type="radio" name="rtt-use" :value="p.id" />
-          <span class="rtt-pick__lbl">
-            <span class="rtt-pick__name">{{ p.name }}</span>
-            <span class="rtt-dim">{{ currentFor(p.name) ? `now ${meta.label} ${currentFor(p.name)} · mise.toml` : `uses the global ${meta.label}` }}</span>
-          </span>
-        </label>
-        <p v-if="useCandidates.length === 0" class="rtt-dim">No project uses {{ meta.label }} yet.</p>
-      </div>
-      <p class="rtt-dim">
-        <template v-if="!useShowAll">Only projects that use {{ meta.label }} are listed. </template>The project restarts only when you say so.
-        <button v-if="!useShowAll && useCandidates.length < projectsWithFolder.length" type="button" class="rtt-link" @click="useShowAll = true">Show all projects</button>
-      </p>
-      <template #footer>
-        <UiButton variant="quiet" size="md" @click="usingRow = null">Cancel</UiButton>
-        <UiButton variant="primary" size="md" :disabled="!usePick" @click="useIn()">Use {{ meta.label }} {{ usingRow?.version }}</UiButton>
-      </template>
-    </UiModal>
+    <RuntimeUseModal :version="usingRow?.version ?? null" :tool="tool" :label="meta.label" :projects="projectsWithFolder" :current-for="currentFor" @close="usingRow = null" @use="useIn" />
 
     <UiModal :open="!!removingRow" :title="removingRow ? `Remove ${meta.label} ${removingRow.version}?` : ''" size="sm" danger @close="removingRow = null">
       <p class="rtt-text">mise uninstalls it from this PC. No project or the global config asks for it. You can install it again later.</p>

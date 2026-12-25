@@ -1,5 +1,3 @@
-.engine-checked { font-size: var(--text-xs); color: var(--faint); white-space: nowrap; }
-.engine-suggest { margin: var(--space-2) 0; }
 .view-settings {
   display: flex;
   flex-direction: column;
@@ -78,54 +76,12 @@
   gap: calc(var(--space-8) + var(--space-2)) var(--space-5);
 }
 .settings-col { display: flex; flex-direction: column; gap: calc(var(--space-8) + var(--space-2)); min-width: 0; }
-.status-pill {
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  border-radius: 20px;
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  border: 1px solid;
-}
 
-.status-pill--green {
-  background: color-mix(in srgb, var(--green) 12%, transparent);
-  border-color: color-mix(in srgb, var(--green) 35%, transparent);
-  color: var(--green);
-}
 
-.status-pill--red {
-  background: color-mix(in srgb, var(--red) 12%, transparent);
-  border-color: color-mix(in srgb, var(--red) 35%, transparent);
-  color: var(--red);
-}
 
-.status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
 
-.settings-note {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-xs);
-  color: var(--muted);
-  line-height: 1.6;
-}
-.settings-note code {
-  display: block;
-  margin-top: 4px;
-  font-family: var(--font-mono);
-  color: var(--text);
-  user-select: text;
-}
-.settings-note--inline code { display: inline; margin: 0; }
 .settings-error {
   margin: 0 0 var(--space-2);
   font-size: var(--text-xs);
   color: var(--red);
 }
-.engine-confirm { margin: 0; line-height: 1.6; }

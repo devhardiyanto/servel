@@ -7,12 +7,8 @@ import { dbOpenWindow } from '@/database/api'
 import { useToast } from '@/composables/useToast'
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
-import PortOwnerBanner from '@/components/PortOwnerBanner.vue'
-import OpenOutcomeCard from '@/components/OpenOutcomeCard.vue'
-import RestartLimitCard from '@/components/RestartLimitCard.vue'
-import { useOpenOutcome } from '@/composables/useOpenOutcome'
+import ProjectRunBanners from '@/components/ProjectRunBanners.vue'
 import UiButton from '@/components/ui/UiButton.vue'
-import UiBanner from '@/components/ui/UiBanner.vue'
 import UiMenu from '@/components/ui/UiMenu.vue'
 import { tabPanelAttrs } from '@/utils/tabs'
 import UiTabs from '@/components/ui/UiTabs.vue'
@@ -53,19 +49,16 @@ const tab = actions.detailTab
 
 const p = computed(() => props.project)
 const state = computed(() => runtime.stateOf(p.value.id))
-const info = computed(() => runtime.infoOf(p.value.id))
 const busy = computed(() => !!actions.busy.value[p.value.id])
-const error = computed(() => actions.errors.value[p.value.id] ?? '')
 const up = computed(() => state.value === 'running' || state.value === 'unresponsive')
-const startAgain = async () => ((await actions.start(p.value)) ? null : actions.errors.value[p.value.id] || 'the project did not start')
-const outcome = computed(() => useOpenOutcome().outcomes.value[p.value.id] ?? null)
 
+const overview = useProjectOverview(p)
 const {
-  busyPort, portSuggestion, printedPort, usePort, openPrinted, buildFailed, buildStep, statusLine,
+  statusLine,
   runsInWsl, containerLabel, composeContainers, containerNetwork, tools, profile, profileServices,
   toggleRestartOnCrash, openingNow, openSteps, recent, last500, imageInfo, imageLine, inBuild,
   sourceLabel, toolLabel,
-} = useProjectOverview(p)
+} = overview
 const environment = useProjectEnvironment(p)
 const { envs, activeName, activeChanges, defaultCount, terminalTitle, runningEnv, restartToApply } = environment
 const {
@@ -176,59 +169,7 @@ async function launchDatabase(): Promise<void> {
         </ol>
         <p class="pd-sopen-note">Cancel stops the dev server started for this Open. Services stay on.</p>
       </section>
-      <RestartLimitCard kind="project" :id="p.id" :running="state === 'running'" :start="startAgain" @log="actions.viewLog(p)" />
-      <OpenOutcomeCard
-        v-if="outcome && !openingNow"
-        :project="p"
-        :outcome="outcome"
-        :services="p.startServices ? profileServices.map((x) => x.name) : []"
-      />
-      <PortOwnerBanner
-        v-if="busyPort"
-        :key="busyPort"
-        :port="busyPort"
-        :subject="p.name"
-        :suggestion="portSuggestion"
-        :suggestion-label="portSuggestion ? `Use ${portSuggestion} and start` : undefined"
-        @use-port="usePort"
-        @stopped="actions.start(p)"
-      />
-      <UiBanner v-else-if="error && !outcome" tone="err" :title="`Something went wrong with ${p.name}`">{{ error }}</UiBanner>
-      <UiBanner v-else-if="buildFailed" tone="err" title="The image did not build">
-        <span v-if="buildStep">{{ buildStep[0].toUpperCase() + buildStep.slice(1) }}: </span><code v-if="info?.lastLine" class="pd-lastline">{{ info.lastLine }}</code>
-        <template #actions>
-          <UiButton @click="actions.viewLog(p)">View log</UiButton>
-          <UiButton @click="openIn('vscode')">Open in VS Code</UiButton>
-          <UiButton variant="accent" :loading="busy" @click="actions.start(p)">Retry</UiButton>
-        </template>
-      </UiBanner>
-      <UiBanner
-        v-else-if="state === 'exited' && !outcome"
-        tone="err"
-        :title="info?.exitCode != null ? `Stopped with exit code ${info.exitCode}` : 'Stopped'"
-      >
-        <code v-if="info?.lastLine" class="pd-lastline">{{ info.lastLine }}</code>
-        <template #actions>
-          <UiButton @click="actions.viewLog(p)">View log</UiButton>
-          <UiButton @click="tab = 'env'">Environment</UiButton>
-          <UiButton variant="accent" :loading="busy" @click="actions.start(p)">Start again</UiButton>
-        </template>
-      </UiBanner>
-      <UiBanner v-else-if="state === 'unresponsive' && printedPort" tone="warn" :title="`Nothing answers on :${p.port}`">
-        The app printed <code class="pd-mono">http://localhost:{{ printedPort }}/</code>. Its command probably ignores the port Kova sets.
-        <template #actions>
-          <UiButton variant="accent" :loading="busy" @click="usePort(printedPort)">Use {{ printedPort }} for {{ p.name }}</UiButton>
-          <UiButton @click="openPrinted"><UiIcon name="external" />Open localhost:{{ printedPort }}</UiButton>
-          <UiButton @click="actions.viewLog(p)">View log</UiButton>
-        </template>
-      </UiBanner>
-      <UiBanner v-else-if="state === 'unresponsive'" tone="warn" :title="`Running, but nothing answers on :${p.port}`">
-        Still checking; this changes to Running as soon as the app answers. If it listens on another port, add {port} to the command.
-        <template #actions>
-          <UiButton @click="actions.editingId.value = p.id">Edit command</UiButton>
-          <UiButton @click="actions.viewLog(p)">View log</UiButton>
-        </template>
-      </UiBanner>
+      <ProjectRunBanners :p="p" :overview="overview" @edit-in="openIn('vscode')" @env="tab = 'env'" />
       <p v-if="!canRun(p)" class="pd-note">{{ missingReason(p) }}</p>
 
       <dl class="pd-grid">

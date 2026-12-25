@@ -67,6 +67,14 @@ const {
   startIgnoringConflicts,
 } = useServices()
 
+const serviceGroups = computed(() =>
+  [
+    { label: 'Core', items: coreServices.value },
+    { label: 'Additional', items: additionalServices.value },
+    { label: 'Custom', items: customServices.value },
+  ].filter((g) => g.items.length > 0),
+)
+
 const profiles = computed(() => useConfig().config.value.profiles)
 const activeProfileId = computed(() => useConfig().config.value.activeProfileId)
 const activeProfileName = computed(() => profiles.value.find((p) => p.id === activeProfileId.value)?.name ?? 'this profile')
@@ -266,50 +274,20 @@ function focusFirstSwitch(): void {
         </template>
       </UiBanner>
       <div class="services-table">
-        <template v-if="coreServices.length > 0">
-          <h2 class="svc-group-label">Core</h2>
-          <template v-for="def in coreServices" :key="def.id">
-            <ServiceRow
-              :def="def"
-              :state="uiState[def.id]"
-              :connect-open="connectId === def.id"
-              :unknown="engineStatus === 'down' || engineStatus === 'missing'"
-              @toggle="toggle"
-              @connect="toggleConnect"
-              @start="startOne"
-              @menu="onServiceMenu"
-            />
-          </template>
-        </template>
-        <template v-if="additionalServices.length > 0">
-          <h2 class="svc-group-label">Additional</h2>
-          <template v-for="def in additionalServices" :key="def.id">
-            <ServiceRow
-              :def="def"
-              :state="uiState[def.id]"
-              :connect-open="connectId === def.id"
-              :unknown="engineStatus === 'down' || engineStatus === 'missing'"
-              @toggle="toggle"
-              @connect="toggleConnect"
-              @start="startOne"
-              @menu="onServiceMenu"
-            />
-          </template>
-        </template>
-        <template v-if="customServices.length > 0">
-          <h2 class="svc-group-label">Custom</h2>
-          <template v-for="def in customServices" :key="def.id">
-            <ServiceRow
-              :def="def"
-              :state="uiState[def.id]"
-              :connect-open="connectId === def.id"
-              :unknown="engineStatus === 'down' || engineStatus === 'missing'"
-              @toggle="toggle"
-              @connect="toggleConnect"
-              @start="startOne"
-              @menu="onServiceMenu"
-            />
-          </template>
+        <template v-for="g in serviceGroups" :key="g.label">
+          <h2 class="svc-group-label">{{ g.label }}</h2>
+          <ServiceRow
+            v-for="def in g.items"
+            :key="def.id"
+            :def="def"
+            :state="uiState[def.id]"
+            :connect-open="connectId === def.id"
+            :unknown="engineDown"
+            @toggle="toggle"
+            @connect="toggleConnect"
+            @start="startOne"
+            @menu="onServiceMenu"
+          />
         </template>
         <template v-if="definitions.length === 0 && !serviceError">
           <p class="svc-loading" role="status">Asking {{ engineLabel }} for status…</p>
