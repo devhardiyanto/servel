@@ -224,7 +224,7 @@ pub(super) fn setup(
                                 &format_down_message(def, id),
                             );
                             if prev_running == Some(true) && !runtime::take_stop_request(id) {
-                                heal::service_crashed(&app_handle, id, def.map(|d| d.name.as_str()).unwrap_or(id));
+                                heal::service_down(&app_handle, id, def.map(|d| d.name.as_str()).unwrap_or(id), false);
                             }
                         }
                     }
@@ -246,7 +246,7 @@ pub(super) fn setup(
                             &format_down_message(def, id),
                         );
                         if prev.get(id) == Some(&true) && !runtime::take_stop_request(id) {
-                            heal::service_crashed(&app_handle, id, def.map(|d| d.name.as_str()).unwrap_or(id));
+                            heal::service_down(&app_handle, id, def.map(|d| d.name.as_str()).unwrap_or(id), true);
                         }
                     }
                 }

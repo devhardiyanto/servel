@@ -35,6 +35,12 @@ pub async fn run(
 }
 
 async fn body(client: &mut MsClient, sql: &str, row: &mut impl FnMut(MsRow) -> DbResult<()>) -> DbResult<Outcome> {
+    // `execute` memakai sp_executesql, yang mengembalikan SET dan USE saat selesai
+    // dan menolak CREATE VIEW, PROCEDURE, FUNCTION, atau TRIGGER.
+    if matches!(crate::db::query::keyword(sql).as_str(), "SET" | "USE" | "CREATE" | "ALTER") {
+        simple(client, sql).await?;
+        return Ok(Outcome { columns: vec![], affected: 0 });
+    }
     let reads = matches!(crate::db::query::keyword(sql).as_str(), "SELECT" | "WITH" | "EXEC" | "EXECUTE" | "SP_HELP" | "DBCC" | "VALUES");
     if !reads {
         let done = client.execute(sql, &[]).await.map_err(error)?;

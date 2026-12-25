@@ -12,23 +12,11 @@ pub async fn ddl(s: &Session, table: &TableRef) -> DbResult<String> {
         }
         Dialect::Mssql => {
             if table.kind == "view" {
-                let r = s.query_text(&stmt(d, "SELECT OBJECT_DEFINITION(OBJECT_ID(?))", vec![t(&d.table(table))])).await?;
+                let r = s.query_text(&stmt(d, &format!("SELECT definition FROM {}.sys.sql_modules WHERE object_id = OBJECT_ID(?)", d.quote(&table.database)), vec![t(&d.table(table))])).await?;
                 return Ok(r.first().and_then(|row| row[0].clone()).unwrap_or_default().trim_end().to_string());
             }
-            let cols = columns(s, table).await?;
-            let mut lines: Vec<String> = cols
-                .iter()
-                .map(|c| {
-                    let mut l = format!("  {} {}", d.quote(&c.name), c.full_type);
-                    if c.auto_increment { l.push_str(" IDENTITY(1,1)"); }
-                    l.push_str(if c.nullable { " NULL" } else { " NOT NULL" });
-                    if let Some(df) = &c.default { l.push_str(&format!(" DEFAULT {}", df)); }
-                    l
-                })
-                .collect();
-            let pk: Vec<String> = cols.iter().filter(|c| c.primary_key).map(|c| d.quote(&c.name)).collect();
-            if !pk.is_empty() { lines.push(format!("  PRIMARY KEY ({})", pk.join(", "))); }
-            Ok(format!("CREATE TABLE {} (\n{}\n);", d.table(table), lines.join(",\n")))
+            let script = crate::db::mssql::script::table(s, table, &table.database).await?;
+            Ok(std::iter::once(&script.create).chain(script.tail()).map(|sql| format!("{sql};")).collect::<Vec<_>>().join("\n\n"))
         }
         Dialect::Sqlite => {
             let r = s

@@ -36,7 +36,7 @@ export interface ImportReview {
   issues: ImportIssue[]; valid: number; invalid: number; fingerprint: string
 }
 export type DumpMode = 'structure' | 'data' | 'both'
-export interface DumpResult { tables: number; rows: number }
+export interface DumpResult { tables: number; rows: number; skipped: string[] }
 
 export const dbDatabaseTables = (target: DatabaseTarget, includeViews = false) => invoke<TableRef[]>('db_database_tables', { target, includeViews })
 export const dbSchemaDiff = (input: DatabasePair) => invoke<SchemaDifference[]>('db_schema_diff', { input })

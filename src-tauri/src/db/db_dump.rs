@@ -11,6 +11,8 @@ use sqlparser::ast::{Statement, TableConstraint};
 use std::io::{BufWriter, Write};
 use std::path::Path;
 
+mod mssql;
+
 fn write_statement(file: &mut impl Write, sql: &str) -> DbResult<()> {
     if !sql.trim().is_empty() {
         writeln!(file, "{};\n", sql.trim().trim_end_matches(';')).map_err(query::io)?;
@@ -67,9 +69,6 @@ pub async fn dump(
     mode: DumpMode,
 ) -> DbResult<DumpResult> {
     let d = s.dialect()?;
-    if d == Dialect::Mssql {
-        return Err(DbError::new(DbErrorKind::Unsupported, "Database export is not available for SQL Server yet."));
-    }
     if d == Dialect::Sqlite {
         let input = std::fs::canonicalize(&s.conn.database).ok();
         if input.is_some() && input == std::fs::canonicalize(path).ok() {
@@ -84,11 +83,21 @@ pub async fn dump(
     let mut result = DumpResult {
         tables: tables.len(),
         rows: 0,
+        skipped: vec![],
     };
     let parent = path
         .parent()
         .ok_or_else(|| query::io("Choose a destination folder."))?;
     let mut temp = tempfile::NamedTempFile::new_in(parent).map_err(query::io)?;
+    if d == Dialect::Mssql {
+        let mut file = BufWriter::new(temp.as_file_mut());
+        writeln!(file, "-- Kova Database SQL export\n").map_err(query::io)?;
+        mssql::write(s, database, &tables, &mut file, mode, &mut result).await?;
+        file.flush().map_err(query::io)?;
+        drop(file);
+        temp.persist(path).map_err(query::io)?;
+        return Ok(result);
+    }
     {
         let mut file = BufWriter::new(temp.as_file_mut());
         writeln!(file, "-- Kova Database SQL export\n").map_err(query::io)?;

@@ -1,4 +1,4 @@
-use crate::db::{catalog, schema_catalog, session::Session, sql::{Dialect, Param}, types::*};
+use crate::db::{catalog, mssql::{modules, script::{self, TableScript}}, schema::mssql::Defaults, schema_catalog, session::Session, sql::{Dialect, Param}, types::*};
 use std::collections::BTreeSet;
 
 #[derive(Clone)]
@@ -6,11 +6,14 @@ pub struct Object {
     pub table: TableRef,
     pub schema: Option<TableSchema>,
     pub definition: String,
+    /// SQL Server saja: definisi lengkap dan constraint default asli.
+    pub script: Option<TableScript>,
+    pub defaults: Defaults,
 }
 
 pub async fn objects(s: &Session, database: &str, groups: &[&str]) -> DbResult<Vec<TableRef>> {
     let d = s.dialect()?;
-    let schemas = if d == Dialect::Postgres {
+    let schemas = if matches!(d, Dialect::Postgres | Dialect::Mssql) {
         catalog::tree(s, &[database.to_owned()])
             .await?
             .into_iter()
@@ -61,7 +64,8 @@ async fn routine_definition(s: &Session, t: &TableRef) -> DbResult<String> {
              FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = ? AND p.proname = ? ORDER BY 1",
             vec![Param::Text(t.schema.clone().unwrap_or_else(|| "public".into())),name]),
         Dialect::Sqlite => return Ok(String::new()),
-        Dialect::Mssql => return Err(DbError::new(DbErrorKind::Unsupported, "Schema tools are not available for SQL Server yet.")),
+        // Dibaca bersama view lewat `mssql::modules`.
+        Dialect::Mssql => return Ok(String::new()),
     };
     let rows = s.query_text(&q).await?;
     if rows.is_empty()
@@ -74,8 +78,24 @@ async fn routine_definition(s: &Session, t: &TableRef) -> DbResult<String> {
     serde_json::to_string(&rows).map_err(crate::db::query::io)
 }
 
-pub(super) async fn snapshot(s: &Session, database: &str) -> DbResult<Vec<Object>> {
+/// `into`: database tempat DDL SQL Server akan dijalankan.
+pub(super) async fn snapshot(s: &Session, database: &str, into: &str) -> DbResult<Vec<Object>> {
     let mut result = Vec::new();
+    if s.dialect()? == Dialect::Mssql {
+        for table in objects(s, database, &["tables"]).await? {
+            result.push(Object {
+                schema: Some(schema_catalog::structure(s, &table).await?),
+                script: Some(script::table(s, &table, into).await?),
+                defaults: schema_catalog::mssql::defaults(s, &table).await?,
+                definition: String::new(),
+                table,
+            });
+        }
+        result.extend(modules::list(s, database).await?.into_iter().filter(|m| m.object.kind != "trigger").map(|m| Object {
+            table: m.object, schema: None, definition: m.definition.unwrap_or_default(), script: None, defaults: Defaults::default(),
+        }));
+        return Ok(result);
+    }
     for table in objects(s, database, &["tables", "views", "routines"]).await? {
         let (schema, definition) = match table.kind.as_str() {
             "table" => (
@@ -89,6 +109,8 @@ pub(super) async fn snapshot(s: &Session, database: &str) -> DbResult<Vec<Object
             table,
             schema,
             definition,
+            script: None,
+            defaults: Defaults::default(),
         });
     }
     Ok(result)

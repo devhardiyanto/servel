@@ -6,7 +6,7 @@ fn table() -> TableRef {
 
 fn column(name: &str, ty: &str, default: Option<&str>) -> SchemaColumn {
     SchemaColumn { name: name.into(), data_type: ty.into(), nullable: false, default: default.map(Into::into), auto_increment: false,
-        primary_key: false, comment: String::new(), editable: true }
+        primary_key: false, comment: String::new(), editable: true, generated: false }
 }
 
 fn edit(before: &SchemaColumn, after: Option<SchemaColumn>) -> SchemaChanges {

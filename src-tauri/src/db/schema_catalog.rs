@@ -38,10 +38,15 @@ async fn columns(s: &Session, t: &TableRef) -> DbResult<Vec<SchemaColumn>> {
                 raw
             } else { format!("'{}'", raw.replace('\'', "''")) }
         });
+        let generated = match d {
+            Dialect::Mysql => ["virtual generated", "stored generated", "persistent generated"].iter().any(|g| extra.contains(g)),
+            Dialect::Mssql => extra.contains("computed"),
+            _ => extra.contains("generated"),
+        };
         SchemaColumn { name: c.name, data_type: c.full_type, nullable: c.nullable, default,
             auto_increment: c.auto_increment, primary_key: c.primary_key,
             comment: row.map(|r| value(r,1)).unwrap_or("").into(),
-            editable: !extra.contains("generated") && (d != Dialect::Mysql || extra.is_empty() || extra == "auto_increment") }
+            editable: !extra.contains("generated") && (d != Dialect::Mysql || extra.is_empty() || extra == "auto_increment"), generated }
     }).collect())
 }
 

@@ -313,6 +313,8 @@ export const dbQueryFileSave = (path: string, text: string) => invoke<void>('db_
 export interface SchemaColumn {
   name: string; dataType: string; nullable: boolean; default: string | null
   autoIncrement: boolean; primaryKey: boolean; comment: string; editable: boolean
+  /** Diisi server (computed, generated, rowversion), jadi tidak bisa ditulis. */
+  generated?: boolean
 }
 export interface SchemaIndex { name: string; columns: string[]; unique: boolean; editable: boolean }
 export interface SchemaForeignKey {

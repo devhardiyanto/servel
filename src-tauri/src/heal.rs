@@ -77,6 +77,8 @@ pub struct AutoRestart {
     pub gave_up: bool,
     /// UX-09: restart otomatis yang sudah dicoba dalam jendela ini.
     pub attempts: usize,
+    /// Container dihapus dari luar Kova, bukan mati sendiri.
+    pub removed: bool,
     /// Penyebab terakhir yang aman ditampilkan (bukan keluaran proses).
     pub last_error: Option<String>,
 }
@@ -112,9 +114,18 @@ pub fn log_line(d: Decision) -> String {
     }
 }
 
+/// Baris log `[kova]` untuk service; container yang hilang tidak disebut crash.
+fn service_log_line(d: Decision, removed: bool) -> String {
+    match d {
+        Decision::Restart(_) if removed => "[kova] the container was removed outside Kova; creating it again".into(),
+        _ => log_line(d),
+    }
+}
+
 /// Service berhenti tanpa diminta: nyalakan lagi bila diizinkan. Dipanggil
-/// dari loop status service; restart berjalan di task sendiri.
-pub fn service_crashed(app: &tauri::AppHandle, id: &str, name: &str) {
+/// dari loop status service; restart berjalan di task sendiri. `removed` =
+/// container-nya tidak ada lagi (mis. dihapus lewat terminal).
+pub fn service_down(app: &tauri::AppHandle, id: &str, name: &str, removed: bool) {
     let enabled = {
         use tauri::Manager;
         app.try_state::<Mutex<crate::commands::config::ConfigState>>()
@@ -129,15 +140,19 @@ pub fn service_crashed(app: &tauri::AppHandle, id: &str, name: &str) {
     // Sumber log service = id huruf besar (sama dengan `runtime::follow`),
     // supaya baris [kova] muncul di tab service itu di Logs.
     let source = id.to_uppercase();
-    crate::commands::util::emit_log_line(app, &source, &log_line(d));
+    crate::commands::util::emit_log_line(app, &source, &service_log_line(d, removed));
     match d {
         Decision::GiveUp(_) => {
             crate::notify::gave_up(app, name);
-            emit(app, AutoRestart { kind: "service", id: id.into(), name: name.into(), attempt: 0, max: MAX_RESTARTS, gave_up: true, attempts: attempts(d), last_error: Some("the container stopped".into()) });
+            emit(app, AutoRestart { kind: "service", id: id.into(), name: name.into(), attempt: 0, max: MAX_RESTARTS, gave_up: true, attempts: attempts(d), removed, last_error: Some(if removed { "the container was removed" } else { "the container stopped" }.into()) });
         }
         Decision::Restart(n) => {
-            crate::notify::restarted(app, name, n);
-            emit(app, AutoRestart { kind: "service", id: id.into(), name: name.into(), attempt: n, max: MAX_RESTARTS, gave_up: false, attempts: attempts(d), last_error: None });
+            if removed {
+                crate::notify::recreated(app, name);
+            } else {
+                crate::notify::restarted(app, name, n);
+            }
+            emit(app, AutoRestart { kind: "service", id: id.into(), name: name.into(), attempt: n, max: MAX_RESTARTS, gave_up: false, attempts: attempts(d), removed, last_error: None });
             let app = app.clone();
             let id = id.to_string();
             tauri::async_runtime::spawn(async move {
@@ -198,6 +213,13 @@ mod tests {
         assert_eq!(attempts(Decision::GiveUp(MAX_RESTARTS + 1)), MAX_RESTARTS);
         assert_eq!(exit_cause(Some(1)).as_deref(), Some("the process exited with code 1"));
         assert_eq!(exit_cause(None), None);
+    }
+
+    #[test]
+    fn a_removed_container_is_not_called_a_crash() {
+        assert!(!service_log_line(Decision::Restart(1), true).contains("crash"));
+        assert_eq!(service_log_line(Decision::Restart(1), false), log_line(Decision::Restart(1)));
+        assert_eq!(service_log_line(Decision::GiveUp(4), true), log_line(Decision::GiveUp(4)));
     }
 
     #[test]

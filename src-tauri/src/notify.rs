@@ -68,6 +68,15 @@ pub fn restarted<R: Runtime>(app: &AppHandle<R>, name: &str, attempt: usize) {
     );
 }
 
+/// Container service dihapus dari luar Kova dan dibuat lagi.
+pub fn recreated<R: Runtime>(app: &AppHandle<R>, service: &str) {
+    send(
+        app,
+        &format!("{} was removed outside Kova", service),
+        "Kova is creating its container again. To keep it off, turn it off in Services.",
+    );
+}
+
 /// Terlalu sering crash; Kova berhenti menyalakannya lagi.
 pub fn gave_up<R: Runtime>(app: &AppHandle<R>, name: &str) {
     send(

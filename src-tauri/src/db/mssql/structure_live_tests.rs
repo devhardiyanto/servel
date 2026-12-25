@@ -43,7 +43,7 @@ async fn structure_edits_round_trip() {
     assert!(base.indexes.iter().all(|i| !i.editable));
 
     let state = SchemaColumn { name: "state ]x".into(), data_type: "nvarchar(20)".into(), nullable: true, comment: "Status faktur, it's".into(), ..status.clone() };
-    let note = SchemaColumn { name: "note".into(), data_type: "nvarchar(50)".into(), nullable: false, default: Some("'b''é'".into()), comment: "n".into(), primary_key: false, auto_increment: false, editable: true };
+    let note = SchemaColumn { name: "note".into(), data_type: "nvarchar(50)".into(), nullable: false, default: Some("'b''é'".into()), comment: "n".into(), primary_key: false, auto_increment: false, editable: true, generated: false };
     let mut made = get(&base, "made");
     made.default = Some("GETDATE()".into());
     let mut change = columns(vec![(Some("status"), Some(state.clone())), (None, Some(note.clone())), (Some("made"), Some(made))]);

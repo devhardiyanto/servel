@@ -371,7 +371,7 @@ mod tests {
 mod completion;
 pub use completion::completion;
 
-mod mssql;
+pub(in crate::db) mod mssql;
 
 mod stats;
 pub use stats::{table_stats, TableStat};

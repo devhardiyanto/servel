@@ -189,14 +189,7 @@ pub(in crate::db) async fn prepared(s: &Session, t: TableRef, opt: ImportOptions
     let info = crate::db::schema_catalog::structure(s, &t).await?;
     // Generated columns are omitted from INSERT. Other backend-specific
     // clauses only restrict structural edits, and may be valid for data.
-    if s.dialect()? == crate::db::sql::Dialect::Postgres {
-        cols.retain(|c| {
-            info.columns
-                .iter()
-                .find(|m| m.name == c.name)
-                .is_none_or(|m| m.editable)
-        });
-    }
+    cols.retain(|c| !info.columns.iter().any(|m| m.name == c.name && m.generated));
     let dialect = s.dialect()?;
     // SQL Server menolak nilai eksplisit untuk IDENTITY; server yang mengisinya.
     if dialect == crate::db::sql::Dialect::Mssql {

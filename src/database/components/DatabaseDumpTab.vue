@@ -49,6 +49,10 @@ async function run(): Promise<void> {
       </div>
       <p v-if="busy" class="kd-help kd-row" role="status"><span class="kd-spin" aria-hidden="true"></span>Exporting {{ source?.database }}…</p>
       <p v-else-if="result" class="kd-res ok" role="status">Exported {{ result.tables.toLocaleString('en-US') }} tables and {{ result.rows.toLocaleString('en-US') }} rows.</p>
+      <div v-if="result?.skipped.length" class="kd-res du-skip" role="status">
+        <p>{{ result.skipped.length === 1 ? 'One item is' : `${result.skipped.length.toLocaleString('en-US')} items are` }} not fully in the file:</p>
+        <ul><li v-for="item in result.skipped" :key="item">{{ item }}</li></ul>
+      </div>
       <p v-if="error" class="kd-res err du-err" role="alert">{{ error }}</p>
       <div><button type="button" class="kd-btn pri" :disabled="!source || busy" @click="run"><Icon name="export" />Export to .sql…</button></div>
     </div>
@@ -57,4 +61,7 @@ async function run(): Promise<void> {
 
 <style scoped>
 .du-err { white-space: pre-line; }
+.du-skip { display: block; max-height: 240px; overflow: auto; }
+.du-skip p, .du-skip ul { margin: 0; }
+.du-skip ul { padding-left: 18px; }
 </style>

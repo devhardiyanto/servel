@@ -3,6 +3,8 @@
 //! agar Stop cukup menutup koneksinya.
 
 mod connect;
+pub mod modules;
+pub mod script;
 mod plan;
 mod values;
 pub mod run;
@@ -12,6 +14,8 @@ mod live_tests;
 mod structure_live_tests;
 #[cfg(test)]
 mod tls_live_tests;
+#[cfg(test)]
+mod tools_live_tests;
 
 use crate::db::sql::{Param, Stmt};
 use crate::db::types::*;
@@ -68,12 +72,15 @@ impl MsPool {
         query_on(&mut client, stmt).await
     }
 
+    /// Koneksi sendiri: baris dibaca sambil koneksi bersama tetap bisa menulis
+    /// (transfer antar database di server yang sama), dan pembacaan yang
+    /// dihentikan tidak meninggalkan sisa hasil di koneksi bersama.
     pub async fn scan<F, Fut>(&self, stmt: &Stmt, mut consume: F) -> DbResult<()>
     where
         F: FnMut(MsRow) -> Fut + Send,
         Fut: std::future::Future<Output = DbResult<()>> + Send,
     {
-        let mut client = self.client.lock().await;
+        let mut client = self.dedicated("").await?;
         let mut q = Query::new(stmt.sql.as_str());
         bind(&mut q, &stmt.params);
         let mut rows = q.query(&mut client).await.map_err(error)?.into_row_stream();

@@ -69,6 +69,16 @@ pub fn objects_sql(database: &str, schema: &str, group: &str) -> Option<Stmt> {
     Some(stmt(D, &sql, vec![t(schema)]))
 }
 
+/// Tipe kolom `c` lengkap dengan panjang, presisi, atau skalanya; `ty` = ekspresi nama tipe.
+pub fn type_name(ty: &str) -> String {
+    format!(
+        "CASE WHEN {ty} IN ('varchar','char','varbinary','binary') THEN {ty} + '(' + CASE WHEN c.max_length = -1 THEN 'max' ELSE CAST(c.max_length AS varchar(10)) END + ')' \
+         WHEN {ty} IN ('nvarchar','nchar') THEN {ty} + '(' + CASE WHEN c.max_length = -1 THEN 'max' ELSE CAST(c.max_length / 2 AS varchar(10)) END + ')' \
+         WHEN {ty} IN ('decimal','numeric') THEN {ty} + '(' + CAST(c.precision AS varchar(10)) + ',' + CAST(c.scale AS varchar(10)) + ')' \
+         WHEN {ty} IN ('datetime2','time','datetimeoffset') THEN {ty} + '(' + CAST(c.scale AS varchar(10)) + ')' ELSE {ty} END"
+    )
+}
+
 /// Tujuh kolom sama dengan dialek lain: nama, tipe lengkap, tipe dasar, YES/NO, PRI, auto_increment, default.
 pub fn columns_sql(table: &TableRef) -> Stmt {
     let d = db(&table.database);
@@ -76,17 +86,14 @@ pub fn columns_sql(table: &TableRef) -> Stmt {
         D,
         &format!(
             "SELECT c.name, \
-             CASE WHEN ty.name IN ('varchar','char','varbinary','binary') THEN ty.name + '(' + CASE WHEN c.max_length = -1 THEN 'max' ELSE CAST(c.max_length AS varchar(10)) END + ')' \
-             WHEN ty.name IN ('nvarchar','nchar') THEN ty.name + '(' + CASE WHEN c.max_length = -1 THEN 'max' ELSE CAST(c.max_length / 2 AS varchar(10)) END + ')' \
-             WHEN ty.name IN ('decimal','numeric') THEN ty.name + '(' + CAST(c.precision AS varchar(10)) + ',' + CAST(c.scale AS varchar(10)) + ')' \
-             WHEN ty.name IN ('datetime2','time','datetimeoffset') THEN ty.name + '(' + CAST(c.scale AS varchar(10)) + ')' ELSE ty.name END, \
+             {}, \
              ty.name, CASE WHEN c.is_nullable = 1 THEN 'YES' ELSE 'NO' END, \
              CASE WHEN EXISTS (SELECT 1 FROM {d}.sys.index_columns ic JOIN {d}.sys.indexes i ON i.object_id = ic.object_id AND i.index_id = ic.index_id \
                WHERE i.is_primary_key = 1 AND ic.object_id = c.object_id AND ic.column_id = c.column_id) THEN 'PRI' ELSE '' END, \
              CASE WHEN c.is_identity = 1 THEN 'auto_increment' ELSE '' END, dc.definition \
              FROM {d}.sys.columns c JOIN {d}.sys.types ty ON ty.user_type_id = c.user_type_id \
              LEFT JOIN {d}.sys.default_constraints dc ON dc.object_id = c.default_object_id \
-             WHERE c.object_id = OBJECT_ID(?) ORDER BY c.column_id"
+             WHERE c.object_id = OBJECT_ID(?) ORDER BY c.column_id", type_name("ty.name")
         ),
         vec![t(&D.table(table))],
     )

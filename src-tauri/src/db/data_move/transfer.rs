@@ -48,9 +48,6 @@ pub async fn transfer(
     authorize: impl Fn() -> DbResult<()> + Send + Sync,
     progress: impl Fn(TransferProgress) -> DbResult<()> + Send + Sync,
 ) -> DbResult<TransferSummary> {
-    if source.conn.kind == DbKind::Mssql || target.conn.kind == DbKind::Mssql {
-        return Err(DbError::new(DbErrorKind::Unsupported, "Transfer is not available for SQL Server yet."));
-    }
     let mut summary = TransferSummary::default();
     for transfer in tables {
         if stop.stopped() {
@@ -64,6 +61,10 @@ pub async fn transfer(
             columns(target, &transfer.tables.target)
         )?;
         let mapping = checked_mapping(&left, &right, &transfer.columns)?;
+        let locked = super::generated(target, &transfer.tables.target).await?;
+        if let Some((_, j)) = mapping.iter().find(|(_, j)| locked.contains(&right[*j].name)) {
+            return Err(schema::unsupported(format!("The server fills {} itself. Skip that column in the mapping.", right[*j].name)));
+        }
         let d = target.dialect()?;
         if d == Dialect::Mysql && transfer.mode == TransferMode::UpdateByKey {
             return Err(schema::unsupported(

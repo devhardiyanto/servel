@@ -371,7 +371,7 @@ Rancangan dan batas: [mail-per-project.md](mail-per-project.md). Belum diuji den
 | ID | Langkah | Hasil yang diharapkan | W | L | Bukti | Catatan |
 |---|---|---|---|---|---|---|
 | TC-MA1 | Mailpit berhenti; buka tab **Mail** project Laravel. | Banner "Mailpit is not running" dengan **Start Mailpit**; klik: Mailpit masuk ke pilihan service dan menyala. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
-| TC-MA2 | Mailpit lama (sebelum versi ini) masih jalan; start project. | Log project `[mail] … (restart Mailpit to sort mail per project)`; tab Mail menulis "Mailpit cannot sort mail per project yet" dan **Restart Mailpit**. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-MA2 | Mailpit lama (sebelum versi ini) masih jalan; start project. | Log project `[mail] … (open the Mail tab to sort mail per project)`; tab Mail menulis "Mailpit cannot sort mail per project yet" dan **Recreate Mailpit** (sebelum v3.39.20: Restart Mailpit). | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
 | TC-MA3 | Setelah Mailpit di-restart, restart project, kirim mail (`Mail::raw('hi', fn ($m) => $m->to('a@example.com'))`). | Log `[mail] sending to Mailpit on 127.0.0.1:1025 as <penanda>`; mail muncul di tab Mail dalam 5 detik; di Mailpit penuh mail bertag penanda itu. `.env` project tidak berubah. | ✅ | ⬜ | | Verifikasi `MP_TAGS_USERNAME` |
 | TC-MA4 | Dua project mengirim mail. | Tab Mail tiap project hanya menampilkan mail project itu; **Show all mail** menampilkan semuanya. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
 | TC-MA5 | Buka mail HTML dengan gambar dari internet, `<script>`, dan form. | Isi tampil di bingkai putih; script tidak jalan, gambar luar tidak dimuat, form tidak terkirim. **Text** menampilkan bagian teks. **Open in Mailpit** membuka pesan itu di browser. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
@@ -379,6 +379,8 @@ Rancangan dan batas: [mail-per-project.md](mail-per-project.md). Belum diuji den
 | TC-MA7 | **Clear** di tab Mail. | Hanya mail project ini yang terhapus; mail project lain tetap ada di Mailpit. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
 | TC-MA8 | Isi `MAIL_MAILER=log` di tab Environment, restart. Lalu hapus, matikan **Send this project's mail to Mailpit**, restart. | Environment project menang (mail ke log). Saklar mati: Kova tidak mengisi `MAIL_*`; muncul "Restart … to apply." saat diubah ketika berjalan. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
 | TC-MA9 | Project WSL atau mode container. | Tab Mail tidak muncul. | ✅ | ⬜ | | UAT pemilik 1 Des 2026 |
+| TC-MA10 | Mailpit dari container lama tanpa setelan Kova (mis. dibuat lewat skrip) sedang jalan; buka tab **Mail**, klik **Recreate Mailpit**, setujui. | Dialog menyebut jumlah mail yang terhapus. Setelah selesai peringatan hilang, dan project yang sedang jalan diminta di-restart. Tidak ada notifikasi crash. Bila gagal, alasannya tampil. | ⬜ | ⬜ | | v3.39.20 |
+| TC-MA11 | Mailpit menyala; di terminal jalankan `wslc remove -f servel_mailpit` (atau `docker rm -f servel_mailpit`). | Notifikasi "Mailpit was removed outside Kova", bukan crash; container dibuat lagi dan menyala. | ⬜ | ⬜ | | v3.39.20 |
 
 ## NP · New project (AT, AU)
 
@@ -1004,3 +1006,14 @@ Server uji: lihat bagian SQL Server di atas.
 | TC-KD-AQ6 | Tema terang: ketik di editor query sampai autocomplete muncul. | Semua pilihan terbaca, hanya yang berawalan sama yang ditawarkan. | ⬜ | ⬜ | | v3.39.19 |
 | TC-KD-AQ7 | Kecilkan jendela ke 820x640 dan buka Welcome, Data compare, dan editor dokumen MongoDB. | Tidak ada tombol atau teks yang bertumpuk. | ⬜ | ⬜ | | v3.39.19 |
 | TC-KD-AQ8 | Ctrl F di tabel, pilih Highlight, pindah hasil, lalu Replace. | Hasil disorot kuning, jumlah dan tombol pindah ada di kolom pencarian. | ⬜ | ⬜ | | v3.39.19 |
+
+## KD · Alat schema SQL Server (v3.39.20)
+
+| ID | Langkah | Hasil yang diharapkan | Windows | Linux | Catatan | Versi |
+|---|---|---|---|---|---|---|
+| TC-KD-AR1 | SQL Server: Tools, Schema diff antara dua database. Centang tabel baru, tabel berubah, dan satu view, Preview SQL, lalu jalankan. Compare lagi. | Semua yang dijalankan menjadi sama. Yang perlu dikerjakan sendiri diblokir dengan alasan. | ⬜ | ⬜ | | v3.39.20 |
+| TC-KD-AR2 | SQL Server: Transfer data antara dua database di server yang sama, tabel dengan IDENTITY, mode Append, Skip, dan Update. Coba Stop di tabel besar. | Nilai id sama dengan sumbernya, transfer tidak macet, Stop berhenti dan koneksi tetap bisa dipakai. | ⬜ | ⬜ | | v3.39.20 |
+| TC-KD-AR3 | Transfer dan Data compare dari MySQL atau PostgreSQL ke SQL Server, dengan kolom tanggal, boolean, dan UUID. | Nilai sama, dan Data compare tidak menandai baris yang isinya sama. | ⬜ | ⬜ | | v3.39.20 |
+| TC-KD-AR4 | SQL Server: Database export Structure and data, lalu jalankan file-nya di database kosong lewat Run SQL file dan SSMS. | Tidak ada galat, jumlah baris sama, dan objek yang tidak ikut terexport disebutkan. | ⬜ | ⬜ | | v3.39.20 |
+| TC-KD-AR5 | SQL Server: buka tabel dengan kolom `datetime` dan `money`, lalu ubah nilainya. | Detik dan empat angka desimal tampil dan tersimpan. | ⬜ | ⬜ | | v3.39.20 |
+| TC-KD-AR6 | SQL Server: di editor query jalankan `CREATE PROCEDURE` yang berisi beberapa statement, `GO`, lalu `EXEC`. | Procedure terbuat utuh dan hasil `EXEC` tampil. | ⬜ | ⬜ | | v3.39.20 |

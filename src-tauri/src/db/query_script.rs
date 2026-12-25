@@ -30,6 +30,8 @@ pub struct Splitter {
     prefix: Vec<String>,
     trigger: bool,
     trigger_depth: u32,
+    /// SQL Server: isi procedure, function, dan trigger hanya berakhir di `GO`.
+    module: bool,
 }
 
 impl Splitter {
@@ -37,7 +39,7 @@ impl Splitter {
         Self {
             dialect, context: Context::Sql, delimiter: ";".into(), pending: String::new(),
             code_line: None, start: 0, line: 1, offset: 0, prefix: vec![],
-            trigger: false, trigger_depth: 0,
+            trigger: false, trigger_depth: 0, module: false,
         }
     }
 
@@ -49,6 +51,7 @@ impl Splitter {
         self.prefix.clear();
         self.trigger = false;
         self.trigger_depth = 0;
+        self.module = false;
         let leading = sql.len() - sql.trim_start().len();
         let from = self.start + leading;
         line.map(|line| QueryStatement { sql: sql.trim().into(), from, to: end, line })
@@ -76,6 +79,22 @@ impl Splitter {
                 return Ok(vec![]);
             }
         }
+        if self.dialect == Dialect::Mssql && matches!(self.context, Context::Sql) {
+            let mut parts = line.split_whitespace();
+            if parts.next().is_some_and(|s| s.eq_ignore_ascii_case("GO")) {
+                match parts.next() {
+                    Some(n) if n.parse::<u32>().is_ok() => return Err(DbError::new(DbErrorKind::Unsupported, format!("GO with a repeat count is not supported (line {}).", self.line))),
+                    Some(n) if !n.starts_with("--") => {}
+                    _ => {
+                        let statement = self.flush(self.offset);
+                        self.offset += line.len();
+                        self.start = self.offset;
+                        self.line += 1;
+                        return Ok(statement.into_iter().collect());
+                    }
+                }
+            }
+        }
         let b = line.as_bytes();
         let mut out = Vec::new();
         let mut segment = 0;
@@ -101,7 +120,7 @@ impl Splitter {
                     i += tag.len();
                     self.context = Context::Sql;
                 }
-                Context::Sql if rest.starts_with(self.delimiter.as_bytes()) && self.trigger_depth == 0 => {
+                Context::Sql if rest.starts_with(self.delimiter.as_bytes()) && self.trigger_depth == 0 && !self.module => {
                     self.append(&line[segment..i])?;
                     i += self.delimiter.len();
                     if let Some(statement) = self.flush(self.offset + i) { out.push(statement); }
@@ -142,6 +161,14 @@ impl Splitter {
                         if token == "BEGIN" || token == "CASE" && self.trigger_depth > 0 { self.trigger_depth += 1; }
                         if token == "END" { self.trigger_depth = self.trigger_depth.saturating_sub(1); }
                     }
+                    self.code_line.get_or_insert(self.line);
+                    i = end;
+                }
+                Context::Sql if self.dialect == Dialect::Mssql && self.prefix.len() < 4 && word(b[i]) => {
+                    let end = i + rest.iter().position(|b| !word(*b)).unwrap_or(rest.len());
+                    self.prefix.push(line[i..end].to_ascii_uppercase());
+                    self.module |= matches!(self.prefix.iter().map(String::as_str).collect::<Vec<_>>().as_slice(),
+                        ["CREATE" | "ALTER", "PROC" | "PROCEDURE" | "FUNCTION" | "TRIGGER"] | ["CREATE", "OR", "ALTER", "PROC" | "PROCEDURE" | "FUNCTION" | "TRIGGER"]);
                     self.code_line.get_or_insert(self.line);
                     i = end;
                 }
@@ -216,6 +243,17 @@ mod tests {
         assert!(s[0].sql.ends_with("END"));
         assert_eq!(s[0].line, 3);
         assert_eq!(s[1].sql, "SELECT `a;b`");
+    }
+
+    #[test]
+    fn mssql_batches_end_at_go() {
+        let sql = "CREATE TABLE a (go int); SELECT 1\nGO\nCREATE OR ALTER PROC p AS BEGIN SELECT 1; SELECT 'x\nGO\n'; END;\ngo -- done\nSELECT 2;\nSELECT\n  go FROM a\n";
+        let s = split(sql, Dialect::Mssql).unwrap();
+        let text: Vec<_> = s.iter().map(|s| s.sql.as_str()).collect();
+        assert_eq!(text, ["CREATE TABLE a (go int)", "SELECT 1", "CREATE OR ALTER PROC p AS BEGIN SELECT 1; SELECT 'x\nGO\n'; END;", "SELECT 2", "SELECT\n  go FROM a"]);
+        assert_eq!((s[2].line, s[3].line), (3, 7));
+        assert_eq!(&sql[s[3].from..s[3].to], "SELECT 2;");
+        assert!(split("SELECT 1\nGO 5\n", Dialect::Mssql).is_err());
     }
 
     #[test]
