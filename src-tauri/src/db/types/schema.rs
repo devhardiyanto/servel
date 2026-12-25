@@ -12,6 +12,9 @@ pub struct SchemaColumn {
     pub primary_key: bool,
     pub comment: String,
     pub editable: bool,
+    /// Nilainya dihitung server (computed, generated, rowversion), jadi tidak bisa diisi.
+    #[serde(default)]
+    pub generated: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -279,4 +282,9 @@ pub enum DumpMode { Structure, Data, Both }
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct DumpResult { pub tables: usize, pub rows: u64 }
+pub struct DumpResult {
+    pub tables: usize,
+    pub rows: u64,
+    /// Objek yang tidak ikut ditulis, satu baris per alasan.
+    pub skipped: Vec<String>,
+}

@@ -306,7 +306,7 @@ pub(in crate::db) mod tests {
 
     pub(in crate::db) fn text_column(name: &str) -> SchemaColumn {
         SchemaColumn { name: name.into(), data_type: "varchar(40)".into(), nullable: false,
-            default: Some("'new''s'".into()), auto_increment: false, primary_key: false, comment: String::new(), editable: true }
+            default: Some("'new''s'".into()), auto_increment: false, primary_key: false, comment: String::new(), editable: true, generated: false }
     }
 
     #[test]

@@ -11,7 +11,7 @@ async fn sqlite_structure_and_diagram_round_trip() {
     assert!(structure.indexes.iter().any(|i| i.unique && !i.editable));
     let input = SchemaChanges {
         columns: vec![SchemaEdit { original: None, value: Some(SchemaColumn { name:"state".into(),
-            data_type:"TEXT".into(),nullable:false,default:Some("'active'".into()),auto_increment:false,primary_key:false,comment:String::new(),editable:true }) }],
+            data_type:"TEXT".into(),nullable:false,default:Some("'active'".into()),auto_increment:false,primary_key:false,comment:String::new(),editable:true, generated: false }) }],
         indexes: vec![SchemaEdit { original: None, value: Some(SchemaIndex { name:"users_state".into(),columns:vec!["state".into()],unique:false,editable:true }) }],
         ..Default::default()
     };

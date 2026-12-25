@@ -146,6 +146,8 @@ pub fn render_literal(d: Dialect, p: &Param) -> String {
     match p {
         Param::Null => "NULL".into(),
         Param::Int(n) => n.to_string(),
+        // Tanpa eksponen, SQL Server membacanya sebagai decimal (paling banyak 38 digit).
+        Param::Float(f) if d == Dialect::Mssql && *f != 0.0 && !(1e-6..1e15).contains(&f.abs()) => format!("{:e}", f),
         Param::Float(f) if f.is_finite() => format!("{}", f),
         Param::Float(f) => format!("'{}'", f),
         Param::Bool(b) => match d {
@@ -271,6 +273,7 @@ pub fn cell_param(v: &CellValue) -> DbResult<Option<Param>> {
 pub(super) fn value_param(b: &mut SqlBuf, d: Dialect, col: &ColumnMeta, p: Param) {
     let p = match (d, p) {
         (Dialect::Mysql | Dialect::Sqlite, Param::Bool(x)) => Param::Int(x as i64),
+        (Dialect::Mssql, Param::Text(s)) => Param::Text(mssql::write_text(&col.base, s)),
         (_, p) => p,
     };
     let cast = if d == Dialect::Postgres { pg_cast(col, &p) } else { None };
@@ -366,7 +369,7 @@ pub fn select_cell(d: Dialect, t: &TableRef, cols: &[ColumnMeta], key: &Key, col
     let expr = match (d, col.class) {
         (Dialect::Postgres, ValueClass::CastText) => format!("CAST({} AS text)", d.quote(&col.name)),
         (Dialect::Mysql, ValueClass::CastText) => format!("CAST({} AS CHAR)", d.quote(&col.name)),
-        (Dialect::Mssql, ValueClass::CastText) => mssql::cast_text(&d.quote(&col.name)),
+        (Dialect::Mssql, ValueClass::CastText) => mssql::cast_text(&d.quote(&col.name), &col.base),
         _ => d.quote(&col.name),
     };
     let top = if d == Dialect::Mssql { "TOP 2 " } else { "" };

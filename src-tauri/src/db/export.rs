@@ -59,7 +59,7 @@ impl<W: Write> Exporter<W> {
         Ok(e)
     }
 
-    fn put(&mut self, s: &str) -> std::io::Result<()> {
+    pub(super) fn put(&mut self, s: &str) -> std::io::Result<()> {
         self.out.write_all(s.as_bytes())?;
         self.bytes += s.len() as u64;
         Ok(())

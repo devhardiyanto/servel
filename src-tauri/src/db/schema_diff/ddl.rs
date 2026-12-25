@@ -3,6 +3,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// Common portable types; an engine-only construct must be reviewed manually.
 pub fn map_type(value: &str, from: Dialect, to: Dialect) -> DbResult<String> {
+    if from == Dialect::Mssql && to == Dialect::Mssql {
+        return Ok(value.into());
+    }
     let canonical = schema::data_type(value)?;
     if from == to {
         return Ok(canonical);
@@ -157,7 +160,7 @@ pub(super) fn adapt_keys(
         .cloned()
         .map(|mut key| {
             key.target_schema = match (from, to) {
-                (Dialect::Postgres, Dialect::Postgres) => key.target_schema,
+                (Dialect::Postgres, Dialect::Postgres) | (Dialect::Mssql, Dialect::Mssql) => key.target_schema,
                 (_, Dialect::Postgres) => Some("public".into()),
                 (_, Dialect::Mysql) => Some(table.database.clone()),
                 _ => None,
@@ -285,6 +288,16 @@ pub(super) fn change(
     from: Dialect,
     to: Dialect,
 ) -> DbResult<Vec<String>> {
+    schema::plan(to, t, target, &edits_between(source, target, from, to, t)?)
+}
+
+pub(super) fn edits_between(
+    source: &TableSchema,
+    target: &TableSchema,
+    from: Dialect,
+    to: Dialect,
+    t: &TableRef,
+) -> DbResult<SchemaChanges> {
     let mut column_edits = Vec::new();
     for c in columns(Some(source), Some(target), from, to)
         .into_iter()
@@ -300,7 +313,7 @@ pub(super) fn change(
             value,
         });
     }
-    let input = SchemaChanges {
+    Ok(SchemaChanges {
         columns: column_edits,
         indexes: edits(&source.indexes, &target.indexes, |i| &i.name),
         foreign_keys: edits(
@@ -309,8 +322,7 @@ pub(super) fn change(
             |f| &f.name,
         ),
         ..Default::default()
-    };
-    schema::plan(to, t, target, &input)
+    })
 }
 
 #[cfg(test)]

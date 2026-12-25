@@ -72,9 +72,9 @@ Keterangan: ✅ selesai · 🟡 sebagian, ada selisih terbuka · ⬜ belum.
 |---|---|---|---|---|
 | S1 | Editor struktur tabel | ✅ v3.38 (BD); SQL Server v3.39.17 | ✅ v3.39.18 | Dibandingkan berdampingan. Disengaja: kolom auto increment dan tombol hapus, ikon Data dan ER diagram, baris index bisa diedit. Posisi kolom (`AFTER`) untuk MySQL dan MariaDB. |
 | S2 | ER diagram | ✅ v3.38 (BD) | ✅ v3.39.19 | Sesuai (SB-05). |
-| S3 | Schema diff | ✅ v3.38 (BD) | ✅ v3.39.19 | SQL dibuat lewat Preview SQL, bukan otomatis (SB-07). Tidak tersedia untuk SQL Server. |
-| S4 | Data compare dan transfer | ✅ v3.38 (BD) | ✅ v3.39.19 | Transfer berupa tab, bukan dialog (SB-09). Tidak tersedia untuk SQL Server. |
-| S5 | Import CSV/Excel dan export database | ✅ v3.38 (BD) | ✅ v3.39.19 | Import dan export dua tab terpisah; import selalu satu transaksi (SB-12). Export database tidak tersedia untuk SQL Server. |
+| S3 | Schema diff | ✅ v3.38 (BD) | ✅ v3.39.19 | SQL dibuat lewat Preview SQL, bukan otomatis (SB-07). SQL Server sejak v3.39.20, hanya antar SQL Server. |
+| S4 | Data compare dan transfer | ✅ v3.38 (BD) | ✅ v3.39.19 | Transfer berupa tab, bukan dialog (SB-09). SQL Server sejak v3.39.20. |
+| S5 | Import CSV/Excel dan export database | ✅ v3.38 (BD) | ✅ v3.39.19 | Import dan export dua tab terpisah; import selalu satu transaksi (SB-12). Export SQL Server sejak v3.39.20, dengan daftar yang tidak ikut terexport. |
 
 ## R · Redis dan MongoDB
 

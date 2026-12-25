@@ -119,7 +119,9 @@ pub fn select_expr(d: Dialect, c: &ColumnMeta, prefix: &str) -> String {
         (Dialect::Mysql, ValueClass::CastText) => format!("CAST({} AS CHAR) AS {}", q, d.quote(&c.name)),
         (Dialect::Mysql, ValueClass::UInt) if base == "bit" => format!("CAST({} AS UNSIGNED) AS {}", q, d.quote(&c.name)),
         (Dialect::Postgres, ValueClass::CastText) => format!("CAST({} AS text) AS {}", q, d.quote(&c.name)),
-        (Dialect::Mssql, ValueClass::CastText) => format!("{} AS {}", super::mssql::cast_text(&q), d.quote(&c.name)),
+        (Dialect::Mssql, ValueClass::CastText) => format!("{} AS {}", super::mssql::cast_text(&q, &base), d.quote(&c.name)),
+        // Driver tidak membaca tipe CLR; bentuk binernya bisa ditulis kembali apa adanya.
+        (Dialect::Mssql, _) if matches!(base.as_str(), "geography" | "geometry" | "hierarchyid") => format!("CAST({} AS varbinary(max)) AS {}", q, d.quote(&c.name)),
         _ => q,
     }
 }

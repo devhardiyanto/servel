@@ -7,6 +7,7 @@ use super::{
     types::*,
 };
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::LazyLock;
 
 type Row = Vec<Option<Param>>;
 const COMPARE_CAP: u64 = 10_000;
@@ -74,7 +75,11 @@ async fn comparable(
     key: usize,
 ) -> DbResult<BTreeMap<String, Row>> {
     let mut stmt = select(s.dialect()?, t, cols);
-    stmt.sql.push_str(&format!(" LIMIT {}", COMPARE_CAP + 1));
+    if s.dialect()? == Dialect::Mssql {
+        stmt.sql.insert_str("SELECT ".len(), &format!("TOP ({}) ", COMPARE_CAP + 1));
+    } else {
+        stmt.sql.push_str(&format!(" LIMIT {}", COMPARE_CAP + 1));
+    }
     let classes = cols.iter().map(|c| c.class).collect::<Vec<_>>();
     let rows = s.query(&stmt, Some(&classes)).await?.rows;
     if rows.len() as u64 > COMPARE_CAP {
@@ -92,6 +97,28 @@ async fn comparable(
     Ok(values)
 }
 
+/// Kolom yang nilainya diisi server (computed, rowversion, generated).
+pub async fn generated(s: &Session, t: &TableRef) -> DbResult<BTreeSet<String>> {
+    Ok(super::schema_catalog::structure(s, t).await?.columns.into_iter().filter(|c| c.generated).map(|c| c.name).collect())
+}
+
+/// SQL Server menulis nilai yang sama dengan cara lain: `bit`, huruf besar
+/// UUID, pemisah `T`, dan nol di belakang pecahan detik.
+fn equivalent(a: &Option<Param>, b: &Option<Param>) -> bool {
+    static STAMP: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"^(\d{4}-\d\d-\d\d[ T])?\d\d:\d\d:\d\d(\.\d+)?$").unwrap());
+    static UUID: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"(?i)^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$").unwrap());
+    let plain = |v: &Option<Param>| match v {
+        Some(Param::Bool(x)) => Some(Param::Int(i64::from(*x))),
+        Some(Param::Text(s)) if STAMP.is_match(s) => {
+            let s = s.replace('T', " ");
+            Some(Param::Text(if s.contains('.') { s.trim_end_matches('0').trim_end_matches('.').into() } else { s }))
+        }
+        Some(Param::Text(s)) if UUID.is_match(s) => Some(Param::Text(s.to_ascii_lowercase())),
+        v => v.clone(),
+    };
+    plain(a) == plain(b)
+}
+
 pub struct Compared {
     pub result: DataComparison,
     pub statements: Vec<(Stmt, bool)>,
@@ -103,15 +130,15 @@ pub async fn compare(
     input: &DataCompareInput,
     delete: bool,
 ) -> DbResult<Compared> {
-    if source.conn.kind == DbKind::Mssql || target.conn.kind == DbKind::Mssql {
-        return Err(DbError::new(DbErrorKind::Unsupported, "Data compare is not available for SQL Server yet."));
-    }
+    let ms = |s: &Session| s.conn.kind == DbKind::Mssql;
+    let same: fn(&Option<Param>, &Option<Param>) -> bool = if ms(source) != ms(target) { equivalent } else { |a, b| a == b };
     check_table(&input.tables.source, &input.pair.source.database)?;
     check_table(&input.tables.target, &input.pair.target.database)?;
     let (left_cols, right_cols) = tokio::try_join!(
         columns(source, &input.tables.source),
         columns(target, &input.tables.target)
     )?;
+    let locked = generated(target, &input.tables.target).await?;
     let a = index(&left_cols, &input.source_key)?;
     let b = index(&right_cols, &input.target_key)?;
     let pairs: Vec<_> = left_cols
@@ -124,7 +151,8 @@ pub async fn compare(
             right_cols
                 .iter()
                 .position(|c| c.name == col.name)
-                .filter(|&j| j != b)
+                // Kolom yang diisi server tidak bisa disamakan; IDENTITY hanya sebagai kunci.
+                .filter(|&j| j != b && !locked.contains(&right_cols[j].name) && !(ms(target) && right_cols[j].auto_increment))
                 .map(|j| (i, j))
         })
         .collect();
@@ -150,7 +178,7 @@ pub async fn compare(
         let r = right.get(id);
         let (key, status, cells) = match (l, r) {
             (Some(l), Some(r)) => {
-                let changed: Vec<_> = pairs.iter().filter(|&&(i, j)| l[i] != r[j]).collect();
+                let changed: Vec<_> = pairs.iter().filter(|&&(i, j)| !same(&l[i], &r[j])).collect();
                 if changed.is_empty() {
                     result.same += 1;
                     (&l[a], Difference::Same, vec![])
@@ -232,3 +260,19 @@ use statements::sync_stmt;
 
 mod transfer;
 pub use transfer::transfer;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn values_written_differently_by_mssql_are_equal() {
+        let t = |s: &str| Some(Param::Text(s.into()));
+        assert!(equivalent(&t("2026-12-01 10:00:00.0000000"), &t("2026-12-01 10:00:00")));
+        assert!(equivalent(&t("2026-12-01T10:00:00.12"), &t("2026-12-01 10:00:00.120")));
+        assert!(equivalent(&t("6F9619FF-8B86-D011-B42D-00C04FC964FF"), &t("6f9619ff-8b86-d011-b42d-00c04fc964ff")));
+        assert!(equivalent(&Some(Param::Bool(true)), &Some(Param::Int(1))));
+        assert!(!equivalent(&t("Open"), &t("open")));
+        assert!(!equivalent(&t("10:00:00.1"), &t("10:00:01")));
+    }
+}

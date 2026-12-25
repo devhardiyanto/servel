@@ -62,7 +62,7 @@ async function chooseTarget(entry:Item,targetId:string): Promise<void> {
   const schema=await dbStructure(target.value.connectionId,t)
   if (entry.targetId!==targetId) return
   entry.targetCols=schema.columns
-  entry.mapping=Object.fromEntries(entry.sourceCols.map((s) => [s.name,entry.targetCols.some((c)=>c.name===s.name) ? s.name : null]))
+  entry.mapping=Object.fromEntries(entry.sourceCols.map((s) => [s.name,entry.targetCols.some((c)=>c.name===s.name && !c.generated) ? s.name : null]))
 }
 
 async function next(): Promise<void> {
@@ -180,7 +180,7 @@ async function stop(): Promise<void> {
           <thead><tr><th>Source column</th><th>Target column</th><th>State</th></tr></thead>
           <tbody><tr v-for="c in item.sourceCols" :key="c.name"><td>{{ c.name }} <span class="kd-faint">{{ c.dataType }}</span></td>
             <td><select v-model="item.mapping[c.name]" class="kd-input" :aria-label="`Map ${c.name}`" :disabled="!item.targetId">
-              <option :value="null">Skip column</option><option v-for="dest in item.targetCols" :key="dest.name" :value="dest.name">{{ dest.name }} · {{ dest.dataType }}</option>
+              <option :value="null">Skip column</option><option v-for="dest in item.targetCols" :key="dest.name" :value="dest.name" :disabled="dest.generated">{{ dest.name }} · {{ dest.dataType }}</option>
             </select></td>
             <td><span class="kd-tag" :class="item.mapping[c.name] ? 'ok' : 'warn'">{{ !item.mapping[c.name] ? 'skipped' : item.targetCols.find((d) => d.name===item!.mapping[c.name])?.dataType.toLowerCase()===c.dataType.toLowerCase() ? 'same type' : 'converted' }}</span></td>
           </tr></tbody>

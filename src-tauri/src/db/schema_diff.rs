@@ -13,7 +13,11 @@ pub use snapshot::{objects, Object};
 use snapshot::snapshot;
 
 fn mapped_schema(source: &TableRef, target: Dialect) -> Option<String> {
-    (target == Dialect::Postgres).then(|| source.schema.clone().unwrap_or_else(|| "public".into()))
+    match target {
+        Dialect::Postgres => Some(source.schema.clone().unwrap_or_else(|| "public".into())),
+        Dialect::Mssql => Some(source.schema.clone().unwrap_or_else(|| "dbo".into())),
+        _ => None,
+    }
 }
 
 fn object_id(t: &TableRef, dialect: Dialect) -> String {
@@ -23,6 +27,7 @@ fn object_id(t: &TableRef, dialect: Dialect) -> String {
 mod ddl;
 use ddl::{adapt_keys, change, columns, create};
 mod keys;
+mod mssql;
 
 struct Entry {
     diff: SchemaDifference,
@@ -86,6 +91,9 @@ fn entry(
         schema: mapped_schema(&sample.table, to),
         ..sample.table.clone()
     };
+    if to == Dialect::Mssql {
+        return mssql::entry(id, object, a, b);
+    }
     let fields = columns(
         a.and_then(|v| v.schema.as_ref()),
         b.and_then(|v| v.schema.as_ref()),
@@ -204,10 +212,14 @@ fn entry(
 async fn entries(source: &Session, target: &Session, pair: &DatabasePair) -> DbResult<Vec<Entry>> {
     let from = source.dialect()?;
     let to = target.dialect()?;
+    if (from == Dialect::Mssql) != (to == Dialect::Mssql) {
+        return Err(schema::unsupported("Schema diff compares SQL Server only with another SQL Server database."));
+    }
     let (a, b) = tokio::try_join!(
-        snapshot(source, &pair.source.database),
-        snapshot(target, &pair.target.database)
+        snapshot(source, &pair.source.database, &pair.target.database),
+        snapshot(target, &pair.target.database, &pair.target.database)
     )?;
+    let rank: BTreeMap<_, _> = a.iter().enumerate().map(|(i, o)| (object_id(&o.table, to), i)).collect();
     let mut left = BTreeMap::new();
     let mut right = BTreeMap::new();
     for object in a {
@@ -218,7 +230,7 @@ async fn entries(source: &Session, target: &Session, pair: &DatabasePair) -> DbR
     for object in b {
         right.insert(object_id(&object.table, to), object);
     }
-    Ok(left
+    let mut out: Vec<_> = left
         .keys()
         .chain(right.keys())
         .cloned()
@@ -234,7 +246,12 @@ async fn entries(source: &Session, target: &Session, pair: &DatabasePair) -> DbR
                 &pair.target.database,
             )
         })
-        .collect())
+        .collect();
+    // Modul SQL Server datang terurut menurut dependensinya.
+    if to == Dialect::Mssql {
+        out.sort_by_key(|e| rank.get(&e.diff.id).copied().unwrap_or(usize::MAX));
+    }
+    Ok(out)
 }
 
 pub async fn compare(
@@ -271,12 +288,16 @@ pub async fn plan(
     let mut changes = Vec::new();
     let mut drops = Vec::new();
     let mut selected: BTreeSet<_> = selected.iter().map(String::as_str).collect();
+    let mut schemas = BTreeSet::new();
     for entry in entries(source, target, pair).await? {
         if !selected.remove(entry.diff.id.as_str()) {
             continue;
         }
         if let Some(reason) = entry.diff.blocked {
             return Err(schema::unsupported(reason));
+        }
+        if entry.diff.status == Difference::Added {
+            schemas.extend(entry.diff.object.schema.clone());
         }
         creates.extend(entry.creates);
         changes.extend(entry.changes);
@@ -293,6 +314,12 @@ pub async fn plan(
         ));
     }
     drops.sort_by_key(|(table, _)| *table);
+    if target.dialect()? == Dialect::Mssql {
+        let known = super::mssql::modules::schemas(target, &pair.target.database).await?;
+        let missing = schemas.iter().filter(|n| !known.iter().any(|k| k.eq_ignore_ascii_case(n)));
+        let sql = missing.map(|n| super::mssql::modules::run_in(&pair.target.database, &format!("CREATE SCHEMA {}", Dialect::Mssql.quote(n))));
+        creates.splice(0..0, sql.collect::<Vec<_>>());
+    }
     creates.extend(changes);
     creates.extend(drops.into_iter().map(|(_, sql)| sql));
     Ok(review(creates))

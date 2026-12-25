@@ -7,6 +7,7 @@ fn db(t: &TableRef) -> String { format!("{}.sys", Dialect::Mssql.quote(&t.databa
 
 /// Nama, komentar, dan penanda kolom yang ditolak editor: computed, rowguid,
 /// sparse, kolom periode, dimask, atau collation yang akan hilang saat ALTER.
+/// `computed` menandai kolom yang nilainya diisi server (189 = rowversion).
 /// `d(...)` memberi nilai cadangan untuk kolom katalog yang belum ada sebelum 2016.
 pub(super) fn columns(t: &TableRef) -> String {
     let s = db(t);
@@ -14,7 +15,7 @@ pub(super) fn columns(t: &TableRef) -> String {
     format!(
         "SELECT x.name, x.comment, x.flag FROM (VALUES (0, 0)) d(generated_always_type, is_masked) CROSS APPLY (\
          SELECT c.name, CAST(p.value AS nvarchar(3750)) AS comment, c.column_id, \
-         CASE WHEN c.is_computed = 1 OR c.is_rowguidcol = 1 OR c.is_sparse = 1 OR generated_always_type <> 0 OR is_masked = 1 \
+         CASE WHEN c.is_computed = 1 OR generated_always_type <> 0 OR c.system_type_id = 189 THEN 'generated computed' WHEN c.is_rowguidcol = 1 OR c.is_sparse = 1 OR is_masked = 1 \
          OR c.collation_name <> CONVERT(sysname, DATABASEPROPERTYEX(N'{name}', 'Collation')) THEN 'generated' ELSE '' END AS flag \
          FROM {s}.columns c LEFT JOIN {s}.extended_properties p ON p.class = 1 AND p.major_id = c.object_id AND p.minor_id = c.column_id AND p.name = N'MS_Description' \
          WHERE c.object_id = OBJECT_ID(?)) x ORDER BY x.column_id")

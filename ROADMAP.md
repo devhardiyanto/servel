@@ -787,7 +787,7 @@ Disepakati 1 Desember 2026 setelah UAT v3.29.0.
 
 ## Status per 24 November 2026
 
-Versi terbaru: **v3.39.19**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
+Versi terbaru: **v3.39.20**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
 
 ### Uji di perangkat (prioritas tinggi)
 
@@ -918,7 +918,7 @@ Dikerjakan di sela fitur, per nomor yang disetujui pemilik.
 - [ ] **Canvas Kova Database**. SSL dan akun Windows SQL Server, serta selisih yang disengaja, belum masuk canvas.
 - [x] **Patch v3.39.11 · Kova Database: SQL Server**. [Driver tiberius](docs/tasks/v3.39.11-kova-database-mssql.md): koneksi, pohon, ringkasan, grid dengan edit, query editor, Export, `DB_CONNECTION=sqlsrv`. Diuji terhadap SQL Server 2022. Uji: TC-KD-MS1 sampai TC-KD-MS5.
 - [x] **Patch v3.39.12 · Kova Database: alur koneksi**. [Audit CN-01 sampai CN-12](docs/tasks/v3.39.12-kova-database-connections.md): kartu tes hijau saat lulus, Ctrl+Klik baris env, menu dengan ikon, hasil cari `tabel.kolom`, filter cepat dari baris aktif. Uji: TC-KD-CN1 sampai TC-KD-CN5.
-- [ ] **v3.39.20 · SQL Server, lanjutan**. TLS dan Windows auth selesai di v3.39.16, Explain dan edit struktur di v3.39.17. Sisanya: schema diff, data compare, transfer, database export.
+- [x] **Patch v3.39.20 · Mailpit dan alat schema SQL Server**. [Rincian AR-01 sampai AR-11](docs/tasks/v3.39.20-mailpit-mssql-tools.md): Recreate Mailpit, schema diff, data compare, transfer, database export, dan pemisah `GO`. Uji: TC-MA10, TC-MA11, TC-KD-AR1 sampai TC-KD-AR6.
 - [ ] Lanjutkan milestone berikutnya setelah pekerjaan di atas diverifikasi. Nomor patch disesuaikan dengan urutan rilis aktual.
 
 ## Rencana v3.31+ · desain 4–5 Desember 2026
