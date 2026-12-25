@@ -37,9 +37,11 @@ function openMiseDocs(): void {
 <template>
   <div class="section-block">
     <RuntimeTools v-if="versionCtx.isMise.value" />
-    <EmptyState v-else-if="miseCtx" title="mise is not installed" icon="lines">
+    <h1 v-if="miseCtx && !versionCtx.isMise.value" class="rts-title">Runtimes</h1>
+    <EmptyState v-if="miseCtx && !versionCtx.isMise.value" title="mise is not installed" icon="lines">
       Kova uses mise to install and switch PHP, Node, Go and Python. Install it once; your projects' mise.toml files keep working.
       <code class="setting-value-mono">{{ isWindowsHost ? 'winget install jdx.mise' : 'curl https://mise.run | sh' }}</code>
+      <span v-if="miseError" class="rts-err">{{ miseError }}</span>
       <template #actions>
         <UiButton v-if="isWindowsHost" variant="primary" :loading="installingMise" @click="installMise">Install mise</UiButton>
         <UiButton variant="quiet" @click="openMiseDocs">I'll install it myself</UiButton>
@@ -47,7 +49,7 @@ function openMiseDocs(): void {
     </EmptyState>
   </div>
 
-  <div class="section-block">
+  <div v-if="versionCtx.isMise.value || runtimeLoc.loc.value" class="section-block">
     <h2 class="section-title">Version manager<template v-if="runtimeLoc.loc.value"> in {{ runtimeLoc.loc.value }}</template></h2>
 
     <!-- Lokasi WSL (canvas L8): mise milik distro, bukan milik Windows. -->
@@ -90,5 +92,10 @@ function openMiseDocs(): void {
     <p v-if="miseError" class="section-hint section-hint--note">{{ miseError }}</p>
   </div>
 </template>
+
+<style scoped>
+.rts-err { display: block; margin-top: var(--space-2); color: var(--red); }
+.rts-title { margin: 0; font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.015em; color: var(--text); }
+</style>
 
 <style scoped src="./sections.css"></style>

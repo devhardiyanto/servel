@@ -40,9 +40,9 @@ export function connectionInfo(def: ServiceDef): ConnectInfo {
         fields: [
           { label: 'Host', value: HOST },
           { label: 'Port', value: port },
-          { label: 'Database', value: db },
           { label: 'User', value: user },
           { label: 'Password', value: password || '(empty)' },
+          { label: 'Database', value: db },
         ],
         url: `mysql://${user}${password ? `:${password}` : ''}@${HOST}:${port}/${db}`,
         env: lines([
@@ -64,9 +64,9 @@ export function connectionInfo(def: ServiceDef): ConnectInfo {
         fields: [
           { label: 'Host', value: HOST },
           { label: 'Port', value: port },
-          { label: 'Database', value: db },
           { label: 'User', value: user },
           { label: 'Password', value: password || '(not required)' },
+          { label: 'Database', value: db },
         ],
         url: `postgresql://${user}${password ? `:${password}` : ''}@${HOST}:${port}/${db}`,
         env: lines([
@@ -180,9 +180,14 @@ export function connectionInfo(def: ServiceDef): ConnectInfo {
       const url = env.match(/=(https?:\/\/\S+)/)?.[1] ?? `${HOST}:${port}`
       return {
         fields: [
-          { label: 'Host', value: HOST },
-          { label: 'Port', value: port },
-          ...(def.custom ? [{ label: 'Network name', value: `${def.containerName}:${def.ports[0]?.container ?? port}` }] : []),
+          ...(def.custom
+            ? [
+                { label: 'URL', value: url },
+                { label: 'Network name', value: `${def.containerName}:${def.ports[0]?.container ?? port}` },
+                { label: 'Image', value: def.image },
+                ...(def.volumes?.length ? [{ label: 'Data', value: def.volumes.map((v) => v.split(':')[0]).join(', ') }] : []),
+              ]
+            : [{ label: 'Host', value: HOST }, { label: 'Port', value: port }]),
         ],
         url,
         env,

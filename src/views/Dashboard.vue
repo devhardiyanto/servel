@@ -2,13 +2,14 @@
 import UiButton from '@/components/ui/UiButton.vue'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import UiInput from '@/components/ui/UiInput.vue'
-import { onMounted, computed, inject, ref } from 'vue'
+import { onMounted, computed, inject, nextTick, ref, watch } from 'vue'
 import { useLogs } from '@/composables/useLogs'
 import { useServices } from '@/composables/useServices'
 import { useConfig } from '@/composables/useConfig'
 import { useEngineRecovery } from '@/composables/useEngineRecovery'
 import { SetViewKey } from '@/types/navigation'
-import LogTail from '@/components/LogTail.vue'
+import { sourceColor } from '@/utils/logColors'
+import { useSourceLabel } from '@/composables/useSourceLabel'
 import ServiceRow from '@/components/ServiceRow.vue'
 import ServiceDetail from '@/components/ServiceDetail.vue'
 import PanelSplitter from '@/components/ui/PanelSplitter.vue'
@@ -29,14 +30,37 @@ const setView = inject(SetViewKey)!
 // Panel Connect: satu service terbuka sekaligus.
 const connectId = ref<string | null>(null)
 // Lebar panel service bisa diseret; seret habis ke kanan = tutup panel.
-const SVC_PANEL = { default: 320, min: 280, max: 480 }
+const SVC_PANEL = { default: 400, min: 300, max: 560 }
 const svcPanel = usePanelWidth('services', SVC_PANEL)
+/** Panel ditutup pengguna: jangan dibuka lagi sendiri selama Kova berjalan. */
+const PANEL_CLOSED = 'kova-services-panel-closed'
 function toggleConnect(id: string): void {
   connectId.value = connectId.value === id ? null : id
+  if (connectId.value) sessionStorage.removeItem(PANEL_CLOSED)
+  else sessionStorage.setItem(PANEL_CLOSED, '1')
 }
+function closePanel(): void {
+  connectId.value = null
+  sessionStorage.setItem(PANEL_CLOSED, '1')
+}
+/** Jendela lebar: panel Connect langsung terbuka untuk service pertama yang dipakai. */
+function openFirstPanel(): void {
+  if (connectId.value || engineDown.value || window.innerWidth < 1100 || sessionStorage.getItem(PANEL_CLOSED)) return
+  const ids = definitions.value.map((d) => d.id)
+  connectId.value = ids.find((id) => uiState.value[id]?.status === 'running') ?? ids.find((id) => uiState.value[id]?.selected) ?? ids[0] ?? null
+}
+// Service yang baru dibuka (mis. custom service baru di kelompok paling bawah) dibawa ke layar.
+watch(connectId, async (id) => {
+  if (!id) return
+  await nextTick()
+  document.querySelector('.svc-row:has(.svc-id[aria-expanded="true"])')?.scrollIntoView({ block: 'nearest' })
+})
 const connectDef = computed(() => definitions.value.find((d) => d.id === connectId.value) ?? null)
 
 const { lines: logLines } = useLogs()
+const sourceLabel = useSourceLabel()
+/** Satu baris terakhir saja; log lengkap ada di layar Logs. */
+const lastLog = computed(() => logLines.value[logLines.value.length - 1] ?? null)
 const {
   engineStatus, engine, engineLabel, engineLastError, refreshingEngine,
   handleEngineRefresh, canSwitchToWslc, switchToWslc,
@@ -106,8 +130,10 @@ const isLinux = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.u
 const engineDown = computed(() => engineStatus.value === 'down' || engineStatus.value === 'missing')
 const primaryIsStop = computed(() => selectedIdle.value.length === 0 && selectedRunning.value.length > 0)
 const startLabel = computed(() => `Start ${target.value}`)
+/** Satu port bentrok dan panel service itu terbuka: penjelasannya sudah di panel. */
+const conflictBanner = computed(() => portConflicts.value.length > 0 && !portConflicts.value.every((c) => c.serviceId === connectId.value))
 const headerMenu = computed<MenuItem[]>(() => [
-  { id: 'stop-all', label: 'Stop all services', disabled: hasStopping.value || runningCount.value === 0, hint: runningCount.value === 0 ? 'none running' : undefined },
+  { id: 'stop-all', label: 'Stop all services', icon: 'stop', disabled: hasStopping.value || runningCount.value === 0, hint: runningCount.value === 0 ? 'none running' : undefined },
 ])
 function onHeaderMenu(id: string): void {
   if (id === 'stop-all') void stopAll()
@@ -152,6 +178,7 @@ onMounted(async () => {
 
   // Container yang hidup lagi sendiri setelah reboot (unless-stopped) tampil dengan switch ON.
   reconcileSelectedWithRunning()
+  openFirstPanel()
 })
 
 
@@ -230,7 +257,7 @@ function focusFirstSwitch(): void {
     </UiBanner>
 
     <UiBanner
-      v-if="portConflicts.length > 0"
+      v-if="conflictBanner"
       tone="warn"
       :title="portConflicts.length === 1 ? `Port ${portConflicts[0].port} is taken by another program` : 'Ports are taken by other programs'"
     >
@@ -283,6 +310,7 @@ function focusFirstSwitch(): void {
             :state="uiState[def.id]"
             :connect-open="connectId === def.id"
             :unknown="engineDown"
+            :port-taken="portConflicts.some((c) => c.serviceId === def.id)"
             @toggle="toggle"
             @connect="toggleConnect"
             @start="startOne"
@@ -312,18 +340,19 @@ function focusFirstSwitch(): void {
       </div>
       <div v-if="definitions.length > 0" class="sw-summary">
         <span v-if="engineDown">Status unknown until {{ engineLabel }} answers</span>
-        <span v-else>{{ runningCount }} running<template v-if="runningRamMb > 0"> · {{ runningRamMb >= 1024 ? `${(runningRamMb / 1024).toFixed(1)} GB` : `${Math.round(runningRamMb)} MB` }}</template></span>
+        <span v-else>{{ runningCount }} running<template v-if="runningRamMb > 0"> · {{ runningRamMb >= 1024 ? `${(runningRamMb / 1024).toFixed(1)} GB` : `${Math.round(runningRamMb)} MB` }}</template><template v-if="startingCount > 0"> · {{ startingCount }} starting</template></span>
         <span class="sw-sp"></span>
         <span>Engine: {{ engineLabel }}</span>
       </div>
     </section>
 
     <section class="log-wrap">
-      <div class="log-wrap__bar">
-        <h2 class="log-wrap__label">Logs</h2>
-        <UiButton variant="quiet" @click="setView('logs')">Open logs</UiButton>
-      </div>
-      <LogTail class="log-wrap__tail" :lines="logLines" max-height="100px" />
+      <h2 class="log-wrap__label">Logs</h2>
+      <p class="log-wrap__last" :class="{ 'log-wrap__last--err': lastLog?.level === 'error' }" :title="lastLog?.text">
+        <template v-if="lastLog"><span class="log-wrap__src" :style="{ color: sourceColor(lastLog.src, lastLog.level) }">{{ sourceLabel(lastLog.src) }}</span>{{ lastLog.text }}</template>
+        <template v-else>No output yet</template>
+      </p>
+      <UiButton variant="quiet" @click="setView('logs')">Open logs</UiButton>
     </section>
     </div>
 
@@ -333,7 +362,7 @@ function focusFirstSwitch(): void {
       v-bind="{ min: SVC_PANEL.min, max: SVC_PANEL.max, defaultWidth: SVC_PANEL.default }"
       controls="svc-detail"
       :label="`Resize ${connectDef.name} details`"
-      @collapse="connectId = null"
+      @collapse="closePanel"
     />
     <aside
       v-if="connectDef"
@@ -342,7 +371,7 @@ function focusFirstSwitch(): void {
       :aria-label="`${connectDef.name} details`"
       :style="{ width: `${svcPanel.width.value}px` }"
     >
-      <ServiceDetail :key="connectDef.id" :def="connectDef" :focus-tab="detailTab?.id === connectDef.id ? detailTab : null" @close="connectId = null" />
+      <ServiceDetail :key="connectDef.id" :def="connectDef" :focus-tab="detailTab?.id === connectDef.id ? detailTab : null" @close="closePanel" />
     </aside>
 
     <AddServiceModal :open="addOpen" :edit="editDef" @close="addOpen = false; editDef = null" @saved="onCustomSaved" />

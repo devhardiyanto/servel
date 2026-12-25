@@ -19,7 +19,7 @@ export interface AutoRestartEvent {
 }
 
 export function autoRestartText(e: AutoRestartEvent): string {
-  if (e.gaveUp) return `${e.name} crashed ${(e.attempts ?? e.max) + 1} times in 5 minutes. Kova stopped restarting it.`
+  if (e.gaveUp) return `${e.name} keeps crashing. Kova restarted it ${e.attempts ?? e.max} times in 5 minutes and stopped trying.`
   return e.removed
     ? `${e.name} was removed outside Kova. Creating it again.`
     : `${e.name} crashed and was restarted (${e.attempt} of ${e.max})`

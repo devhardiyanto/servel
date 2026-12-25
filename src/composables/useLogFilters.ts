@@ -97,6 +97,7 @@ export function useLogFilters() {
         name: p.name,
         runnable: !!p.command,
         total: lines.value.filter((l) => l.src === p.name).length,
+        state: projectRuntime.stateOf(p.id),
         errors: lines.value.filter((l) => l.src === p.name && l.level === 'error').length,
       }))
       // Project tanpa perintah tidak pernah punya output; jangan jadi chip kosong.
@@ -168,11 +169,15 @@ export function useLogFilters() {
     return { label: activeSource.value.label, match: activeSource.value.match }
   })
 
+  /** Sumber yang sudah dibersihkan: layar kosongnya berbeda dari yang belum pernah berisi. */
+  const clearedSources = ref(new Set<string>())
+  const wasCleared = computed(() => clearedSources.value.has(clearTarget.value.label) || clearedSources.value.has('all'))
   function clearView(): void {
     const target = clearTarget.value
     const snap = logs.removeWhere((l) => target.match(l.src))
     const removed = snap.removed.length
     if (removed === 0) return
+    clearedSources.value = new Set(clearedSources.value).add(target.label)
     const what = target.label === 'all' ? 'all logs' : `${target.label} logs`
     toast.show(`Cleared ${what} (${removed.toLocaleString()} line${removed === 1 ? '' : 's'})`, {
       action: {
@@ -277,6 +282,6 @@ export function useLogFilters() {
     lines, activeTab, sourceTabs, laravelProjects, laravelName, laravelProject, onLaravel,
     projectFilter, projectActions, focusedProject, focusedInfo, focusedState, projectChips,
     scopedProject, partFilter, partChips, problemsOnly, textFilter, filterWords, filteredLines,
-    tabLines, clearTarget, clearView, copyView, segments, errorCount, exportLogs, autoScroll,
+    tabLines, clearTarget, wasCleared, clearView, copyView, segments, errorCount, exportLogs, autoScroll,
   }
 }

@@ -6013,7 +6013,7 @@ dependencies = [
 
 [[package]]
 name = "servel"
-version = "3.40.0"
+version = "3.40.1"
 dependencies = [
  "aes 0.8.4",
  "base64 0.22.1",

@@ -95,7 +95,8 @@ watch(
 const uiCfg = useConfig()
 // Setting yang gagal disimpan sudah dikembalikan oleh useConfig; beri tahu sekali.
 watch(uiCfg.saveFailed, (msg) => {
-  if (!msg) return
+  // Settings menampilkannya sebagai kartu dengan Try again.
+  if (!msg || currentView.value === 'settings') return
   updatedToast.error(`Could not save the setting, so it was changed back: ${msg}`)
   uiCfg.saveFailed.value = ''
 })
@@ -236,7 +237,10 @@ function onOpenFolderKey(e: KeyboardEvent): void {
     <span class="quitting__title">{{ quitting.stopServices ? 'Stopping services…' : 'Quitting…' }}</span>
     <span class="quitting__hint">Kova closes when everything has stopped.</span>
   </div>
-  <template v-else-if="currentView === null"></template>
+  <div v-else-if="currentView === null" class="shell" aria-busy="true">
+    <NavRail current="projects" />
+    <main class="shell-main"><ProjectsView loading /></main>
+  </div>
   <Onboarding v-else-if="currentView === 'onboarding'" />
   <div v-else class="shell">
     <NavRail :current="currentView" @go="setView" @palette="palette?.show()" />

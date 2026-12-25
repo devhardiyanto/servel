@@ -74,7 +74,10 @@ async function openDataDir(): Promise<void> {
       <span class="about-desc">Local dev environment manager</span>
       <span class="about-version">v{{ version || '...' }}</span>
     </div>
+  </div>
 
+  <div class="section-block">
+    <h2 class="section-title">Updates</h2>
     <p v-if="updateBannerVisible" class="update-progress-note">
       {{ updatePhase === 'ready' ? `Kova ${latestVersion} is ready to install.` : `Kova ${latestVersion} is available.` }}
       Use the update panel in the lower right corner.
@@ -130,6 +133,9 @@ async function openDataDir(): Promise<void> {
     <SettingRow label="Diagnostics" desc="Versions, engine and paths, for bug reports">
       <UiButton @click="copyDiagnostics">Copy info</UiButton>
     </SettingRow>
+    <SettingRow label="mise" desc="Installs and switches PHP, Node, Go and Python">
+      <span class="setting-value-mono">{{ versionCtx.ctx.value?.miseVersion ? `v${versionCtx.ctx.value.miseVersion}` : 'not installed' }}</span>
+    </SettingRow>
     <SettingRow label="Data folder" :desc="dataDir || '…'">
       <UiButton :disabled="!dataDir" @click="openDataDir">Open</UiButton>
     </SettingRow>
@@ -146,7 +152,6 @@ async function openDataDir(): Promise<void> {
   padding: var(--space-3) 0;
   background: none;
   border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
   border-radius: 0;
 }
 .settings-content--cards .update-row { margin-top: 0; padding: var(--space-3) 0; }

@@ -18,6 +18,8 @@ let saveTimer: ReturnType<typeof setTimeout> | null = null
 
 // Isi config tidak dicetak ke console: memuat nilai Environment (password, kunci API).
 const saveFailed = ref('')
+/** Nilai yang gagal disimpan (sudah dikembalikan), untuk Try again di Settings. */
+const saveFailedPatch = ref<Partial<ConfigState>>({})
 
 const writer = createConfigWriter<ConfigState>({
   get: () => config.value,
@@ -40,7 +42,12 @@ function scheduleSave(): void {
   saveTimer = setTimeout(() => {
     saveTimer = null
     // Canvas S-Settings › Error: toggle kembali ke nilai tersimpan dan pesan tampil.
-    void writer.saveDeferred((err) => (saveFailed.value = String(err)))
+    const wanted = JSON.parse(JSON.stringify(config.value)) as ConfigState
+    void writer.saveDeferred((err) => {
+      const keys = (Object.keys(wanted) as (keyof ConfigState)[]).filter((k) => JSON.stringify(wanted[k]) !== JSON.stringify(config.value[k]))
+      saveFailedPatch.value = Object.fromEntries(keys.map((k) => [k, wanted[k]]))
+      saveFailed.value = String(err)
+    })
   }, 500)
 }
 
@@ -311,6 +318,12 @@ export function useConfig() {
 
   return {
     saveFailed,
+    saveFailedPatch,
+    retryFailedSave(): void {
+      saveFailed.value = ''
+      Object.assign(config.value, saveFailedPatch.value)
+      scheduleSave()
+    },
     config,
     loaded,
     loadError,

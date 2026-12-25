@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import UiBanner from '@/components/ui/UiBanner.vue'
+import { sentence } from '@/utils/sentence'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiToggle from '@/components/ui/UiToggle.vue'
 import UiSegmented from '@/components/ui/UiSegmented.vue'
 import { useToast } from '@/composables/useToast'
-import { ref, computed, inject, onMounted } from 'vue'
+import { ref, computed, inject, onMounted, onUnmounted } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { getVersion } from '@tauri-apps/api/app'
 import { appDataDir } from '@tauri-apps/api/path'
@@ -33,6 +35,9 @@ const {
   config,
   loaded,
   load,
+  saveFailed,
+  saveFailedPatch,
+  retryFailedSave,
   setAutoStart,
   setAutoStartProjects,
   setRememberSession,
@@ -41,6 +46,14 @@ const {
   setUiScale,
   setStopServicesOnQuit,
 } = useConfig()
+
+const SETTING_NAMES: Record<string, string> = {
+  autoStart: 'Start services', autoStartProjects: 'Start projects', rememberSession: 'Remember last session',
+  minimizeToTray: 'Keep running in the tray', notifications: 'Notify me', uiScale: 'Interface size',
+  stopServicesOnQuit: 'Stop services when Kova quits',
+}
+const failedNames = computed(() => Object.keys(saveFailedPatch.value).map((k) => SETTING_NAMES[k]).filter(Boolean).join(', '))
+onUnmounted(() => (saveFailed.value = ''))
 
 /** Which projects the "start on launch" switch covers, as on the canvas. */
 const launchProjectsDesc = computed(() => {
@@ -133,6 +146,10 @@ onMounted(async () => {
       </nav>
 
       <main class="settings-content" :class="{ 'settings-content--cards': props.mode === 'settings' }">
+        <UiBanner v-if="saveFailed" class="settings-failed" tone="err" :title="failedNames ? `${failedNames} was not saved` : 'The setting was not saved'" dismissible @dismiss="saveFailed = ''">
+          {{ sentence(saveFailed) }} The setting was put back.
+          <template #actions><UiButton variant="accent" @click="retryFailedSave">Try again</UiButton></template>
+        </UiBanner>
         <template v-if="activeNav === 'general'">
           <div class="settings-col">
           <div class="section-block">
@@ -214,8 +231,6 @@ onMounted(async () => {
             </SettingRow>
           </div>
 
-          </div>
-          <div class="settings-col">
           <div class="section-block">
             <h2 class="section-title">Development tools</h2>
             <SettingRow label="Kova Editor" desc="Adds an Open in Kova Editor button to each project.">
@@ -227,13 +242,15 @@ onMounted(async () => {
             <DefenderSetting />
           </div>
 
+          </div>
+          <div class="settings-col">
+          <EngineSettings :state="engineSettings" />
+          <CommandLineSettings :platform="platform" :integration="integration" />
+
           <div v-if="editorSpike" class="section-block">
             <h2 class="section-title">Editor</h2>
             <KovaEditorSettings />
           </div>
-
-          <EngineSettings :state="engineSettings" />
-          <CommandLineSettings :platform="platform" :integration="integration" />
 
           <ResetSettings />
           </div>

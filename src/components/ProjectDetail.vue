@@ -30,6 +30,7 @@ import SpeedSection from '@/components/SpeedSection.vue'
 import RestartOnCrash from '@/components/RestartOnCrash.vue'
 import { useEditorEntry } from '@/composables/useEditorEntry'
 import DoctorSection from '@/components/DoctorSection.vue'
+import { useServices } from '@/composables/useServices'
 import { useProjectRuntime } from '@/composables/useProjectRuntime'
 import { useProjectActions, canRun, missingReason } from '@/composables/useProjectActions'
 import { wslLinuxPath } from '@/utils/wsl'
@@ -44,6 +45,7 @@ const ProjectDatabasePanel = defineAsyncComponent(() => import('@/components/Pro
 const props = defineProps<{ project: Project }>()
 
 const runtime = useProjectRuntime()
+const services = useServices()
 const actions = useProjectActions()
 const tab = actions.detailTab
 
@@ -54,7 +56,7 @@ const up = computed(() => state.value === 'running' || state.value === 'unrespon
 
 const overview = useProjectOverview(p)
 const {
-  statusLine,
+  statusLine, building, buildFailed,
   runsInWsl, containerLabel, composeContainers, containerNetwork, tools, profile, profileServices,
   toggleRestartOnCrash, openingNow, openSteps, recent, last500, imageInfo, imageLine, inBuild,
   sourceLabel, toolLabel,
@@ -123,7 +125,7 @@ async function launchDatabase(): Promise<void> {
       <div class="pd-titlerow">
         <div class="pd-title">
           <h2 class="pd-name">{{ p.name }}</h2>
-          <StatusDot :state="state" :label="statusLine" />
+          <StatusDot :state="actions.dotOf(p)" :label="statusLine" />
         </div>
         <UiMenu :items="actions.menuItems(p)" :label="`More actions for ${p.name}`" @select="actions.onMenu(p, $event)" />
       </div>
@@ -140,11 +142,11 @@ async function launchDatabase(): Promise<void> {
           <UiButton :disabled="busy" @click="actions.restart(p)"><UiIcon name="restart" />Restart</UiButton>
         </template>
         <template v-else-if="openingNow">
-          <UiButton disabled loading>Opening localhost:{{ p.port }}</UiButton>
+          <UiButton variant="accent" disabled loading>Opening localhost:{{ p.port }}</UiButton>
           <UiButton @click="actions.cancelOpen(p)">Cancel</UiButton>
         </template>
         <template v-else-if="state === 'starting'">
-          <UiButton disabled loading>Starting…</UiButton>
+          <UiButton variant="accent" disabled loading>Starting…</UiButton>
           <UiButton @click="actions.stop(p)"><UiIcon name="stop" />Stop</UiButton>
         </template>
         <template v-else>
@@ -175,6 +177,18 @@ async function launchDatabase(): Promise<void> {
       <dl class="pd-grid">
         <dt>Type</dt>
         <dd><FrameworkChip v-if="p.kind" :kind="p.kind" /><template v-else>Not detected</template></dd>
+        <template v-if="!envs.length">
+          <dt>Environment</dt>
+          <dd class="pd-dim">{{ defaultCount ? `Default · ${defaultCount} ${defaultCount === 1 ? 'variable' : 'variables'}` : 'No variables' }}</dd>
+        </template>
+        <template v-else>
+          <dt>Environment</dt>
+          <dd class="pd-rt">
+            <UiChip tone="accent">{{ activeName || 'Default' }}</UiChip>
+            <span v-if="activeName && !restartToApply" class="pd-dim">{{ activeChanges }}</span>
+            <span v-if="restartToApply" class="pd-dim">running with {{ runningEnv || 'Default' }} · restart to apply</span>
+          </dd>
+        </template>
         <dt>Command</dt>
         <dd class="pd-mono pd-wrap">{{ containerLabel ? (p.runMode === 'compose' ? 'docker compose up --build' : 'build + run') : p.command || 'No command set' }}</dd>
         <dt>Port</dt>
@@ -200,9 +214,14 @@ async function launchDatabase(): Promise<void> {
           <dd>
             <ul class="pd-containers">
               <li v-for="c in composeContainers" :key="c.service">
+                <StatusDot :state="c.state === 'running' ? 'running' : 'stopped'" />
                 <span class="pd-mono">{{ c.service }}</span>
                 <span v-if="c.ports.length" class="pd-mono pd-dim">:{{ c.ports.join(', :') }}</span>
                 <span :class="c.state === 'running' ? 'pd-ok' : 'pd-dim'">{{ c.state }}</span>
+              </li>
+              <li v-for="name in p.container?.skipComposeServices ?? []" :key="`kova-${name}`">
+                <StatusDot :state="services.uiState.value[name]?.status === 'running' ? 'running' : 'stopped'" />
+                <span class="pd-mono">{{ name }}</span><span class="pd-dim">Kova service · shared</span>
               </li>
             </ul>
           </dd>
@@ -210,18 +229,6 @@ async function launchDatabase(): Promise<void> {
         <template v-else-if="runsInWsl">
           <dt>Runs in</dt>
           <dd>WSL · {{ runsInWsl }} <span class="pd-mono pd-muted">{{ wslLinuxPath(p.path) }}</span></dd>
-        </template>
-        <template v-if="!envs.length">
-          <dt>Environment</dt>
-          <dd class="pd-dim">{{ defaultCount ? `Default · ${defaultCount} ${defaultCount === 1 ? 'variable' : 'variables'}` : 'No variables' }}</dd>
-        </template>
-        <template v-else>
-          <dt>Environment</dt>
-          <dd class="pd-rt">
-            <UiChip tone="accent">{{ activeName || 'Default' }}</UiChip>
-            <span v-if="activeName && !restartToApply" class="pd-dim">{{ activeChanges }}</span>
-            <span v-if="restartToApply" class="pd-dim">running with {{ runningEnv || 'Default' }} · restart to apply</span>
-          </dd>
         </template>
         <template v-if="tools === null">
           <dt>Runtime</dt>
@@ -254,7 +261,7 @@ async function launchDatabase(): Promise<void> {
         </ul>
       </section>
 
-      <section class="pd-sec">
+      <section v-if="!building && !buildFailed" class="pd-sec">
         <h3 class="pd-label">Recent output</h3>
         <LogTail v-if="recent.length" :lines="recent" :show-source="false" max-height="180px" />
         <p v-else class="pd-dim">No output yet. Start the project to see it here.</p>

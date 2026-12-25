@@ -6,6 +6,7 @@ import { useServices } from '@/composables/useServices'
 import { isActive, useProjectRuntime } from '@/composables/useProjectRuntime'
 import { canRun, useProjectActions } from '@/composables/useProjectActions'
 import { PROJECTS_PANEL, usePanelWidth } from '@/composables/usePanelWidth'
+import UiIcon, { type IconName } from '@/components/ui/UiIcon.vue'
 import FrameworkLogo from '@/components/ui/FrameworkLogo.vue'
 import ServiceLogo from '@/components/ui/ServiceLogo.vue'
 import { filterCommands, projectCommandMeta, type PaletteCommand } from '@/utils/palette'
@@ -68,10 +69,10 @@ const commands = computed<PaletteCommand[]>(() => {
   for (const g of groups) {
     const inGroup = config.value.projects.filter((p) => groupIdOf(p, groups) === g.id)
     if (inGroup.some((p) => canRun(p) && !isActive(projectRt.stateOf(p.id)))) {
-      list.push({ id: `g-start-${g.id}`, label: `Start group ${g.name}`, group: 'Group', keywords: 'all projects run', run: () => actions.startGroup(g.id) })
+      list.push({ id: `g-start-${g.id}`, label: `Start group ${g.name}`, group: 'Group', first: true, keywords: 'all projects run', run: () => actions.startGroup(g.id) })
     }
     if (inGroup.some((p) => isActive(projectRt.stateOf(p.id)))) {
-      list.push({ id: `g-stop-${g.id}`, label: `Stop group ${g.name}`, group: 'Group', keywords: 'all projects', run: () => actions.stopGroup(g.id) })
+      list.push({ id: `g-stop-${g.id}`, label: `Stop group ${g.name}`, group: 'Group', first: true, keywords: 'all projects', run: () => actions.stopGroup(g.id) })
     }
   }
   list.push({
@@ -176,6 +177,20 @@ const artisanResults = computed<PaletteCommand[]>(() => {
   }))
 })
 
+function iconOf(cmd: PaletteCommand): IconName {
+  const verb = cmd.label.split(' ')[0]
+  if (cmd.id.startsWith('db-')) return 'database'
+  if (artisanMode.value || cmd.id === 'artisan') return 'terminal'
+  const by: Record<string, IconName> = { Start: 'play', Stop: 'stop', Restart: 'restart', Open: 'external', Add: 'plus', New: 'folder-plus' }
+  return by[verb] ?? 'chevron'
+}
+/** Kata yang dicari ditebalkan di label. */
+function parts(label: string): { t: string; m: boolean }[] {
+  const words = (artisanMode.value ? artisanQuery.value : query.value).split(/\s+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  if (!words.length) return [{ t: label, m: false }]
+  return label.split(new RegExp(`(${words.join('|')})`, 'ig')).map((t, i) => ({ t, m: i % 2 === 1 })).filter((x) => x.t)
+}
+
 const results = computed(() => (artisanMode.value ? artisanResults.value : filterCommands(commands.value, query.value)))
 
 watch(query, () => { active.value = 0 })
@@ -239,7 +254,7 @@ defineExpose({ show })
 <template>
   <div v-if="open" class="cp-overlay" @mousedown.self="hide">
     <div class="cp" role="dialog" aria-modal="true" aria-label="Command palette" @keydown="onKey">
-      <input
+      <div class="cp-search"><UiIcon name="search" :size="16" /><input
         ref="inputEl"
         v-model="query"
         class="cp-input"
@@ -251,7 +266,7 @@ defineExpose({ show })
         aria-expanded="true"
         aria-controls="cp-list"
         :aria-activedescendant="results.length ? `cp-opt-${active}` : undefined"
-      />
+      /></div>
       <ul id="cp-list" ref="listEl" class="cp-list" role="listbox" aria-label="Commands">
         <li
           v-for="(cmd, i) in results"
@@ -264,7 +279,7 @@ defineExpose({ show })
           @mousemove="active = i"
           @click="run(cmd)"
         >
-          <span class="cp-label"><FrameworkLogo v-if="cmd.kind" class="cp-logo" :kind="cmd.kind" :size="13" /><ServiceLogo v-else-if="cmd.service" class="cp-logo" :id="cmd.service" :size="13" />{{ cmd.label }}</span>
+          <span class="cp-label"><UiIcon class="cp-act" :name="iconOf(cmd)" /><FrameworkLogo v-if="cmd.kind" class="cp-logo" :kind="cmd.kind" :size="13" /><ServiceLogo v-else-if="cmd.service" class="cp-logo" :id="cmd.service" :size="13" /><template v-for="(x, k) in parts(cmd.label)" :key="k"><b v-if="x.m">{{ x.t }}</b><template v-else>{{ x.t }}</template></template></span>
           <span class="cp-group">{{ cmd.group }}</span>
         </li>
         <template v-if="artisanMode && results.length === 0">
@@ -311,11 +326,15 @@ defineExpose({ show })
   box-shadow: var(--shadow-md);
   overflow: hidden;
 }
+.cp-search { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-4); border-bottom: 1px solid var(--border); color: var(--muted); }
+.cp-act { margin-right: 10px; vertical-align: -2px; color: var(--muted); }
+.cp-label b { font-weight: 600; color: var(--text); }
 .cp-input {
-  padding: var(--space-4);
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-4) 0;
   background: transparent;
   border: 0;
-  border-bottom: 1px solid var(--border);
   color: var(--text);
   font-family: var(--font-sans);
   font-size: var(--text-md);

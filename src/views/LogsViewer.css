@@ -46,25 +46,23 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 6px var(--space-4);
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
 }
+.lv-header .lv-chips { flex: 1 1 100%; }
 
 /* Baris kedua: proses di dalam project terpilih, sedikit menjorok. */
 .lv-laravel { flex: 1; min-height: 0; overflow: auto; padding: var(--space-3) var(--space-5); background: var(--bg); }
 
-.lv-chips--parts { padding-left: calc(var(--space-4) + var(--space-3)); }
+.lv-chips--parts { padding: 6px var(--space-5); border-bottom: 1px solid var(--border); }
 
 .lv-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: var(--font-mono);
+  height: 26px;
+  font-family: var(--font-sans);
   font-size: var(--text-xs);
-  padding: 2px 10px;
-  border-radius: 999px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: transparent;
   color: var(--muted);
@@ -205,7 +203,7 @@
 }
 
 .lv-footer__stats {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--text-xs);
   color: var(--muted);
 }

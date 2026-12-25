@@ -28,7 +28,7 @@ watch(() => props.version, (v) => {
 </script>
 
 <template>
-  <UiModal :open="!!version" :title="version ? `Use ${label} ${version} in a project` : ''" @close="emit('close')">
+  <UiModal :open="!!version" :title="version ? `Use ${label} ${version} in a project` : ''" size="sm" @close="emit('close')">
     <p class="rtt-text">Kova writes <code class="rtt-mono">{{ tool }} = "{{ version }}"</code> to the project's mise.toml.</p>
     <div class="rtt-pick" role="radiogroup" :aria-label="`Project for ${label} ${version}`">
       <label v-for="p in useCandidates" :key="p.id" class="rtt-pick__row">

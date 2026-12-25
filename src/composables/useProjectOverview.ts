@@ -7,6 +7,7 @@ import { useConfig } from '@/composables/useConfig'
 import { useLogs } from '@/composables/useLogs'
 import { useServices } from '@/composables/useServices'
 import { useEngineStatus } from '@/composables/useEngineStatus'
+import { lastStepIndex } from '@/utils/buildPhase'
 import { useToast } from '@/composables/useToast'
 import { useProjectRuntime, isActive } from '@/composables/useProjectRuntime'
 import type { Project, ToolCurrent } from '@/types/mise'
@@ -42,10 +43,17 @@ export function useProjectOverview(p: Ref<Project>) {
     const n = info.value?.printedPort ?? null
     return n && n !== p.value.port ? n : null
   })
-  async function usePort(port: number | null): Promise<void> {
+  async function usePort(port: number | null, kind: 'moved' | 'printed' = 'moved'): Promise<void> {
     if (!port) return
-    actions.setError(p.value.id, '')
-    await updateProject(p.value.id, { port })
+    const { id, port: from = 0 } = p.value
+    actions.setError(id, '')
+    try {
+      await updateProject(id, { port })
+    } catch (e) {
+      toast.error(`Could not save the port: ${String(e)}`)
+      return
+    }
+    actions.portNotes.value = { ...actions.portNotes.value, [id]: { kind, from, to: port } }
     const updated = config.value.projects.find((x) => x.id === p.value.id)
     if (updated) await (isActive(state.value) ? actions.restart(updated) : actions.start(updated))
   }
@@ -55,14 +63,7 @@ export function useProjectOverview(p: Ref<Project>) {
     const error = await openLocalhost(port, () => printedPort.value === port && isActive(state.value))
     if (error) toast.error(error)
   }
-  // Mode Dockerfile (canvas K2/K4): skrip run mencetak "$ <engine> build …" lalu
-  // "$ <engine> run …". Langkah terakhir yang tercetak menentukan fasenya.
-  const lastStep = computed(() => {
-    for (let i = projectLines.value.length - 1; i >= 0; i--) {
-      if (projectLines.value[i].text.startsWith('$ ')) return i
-    }
-    return -1
-  })
+  const lastStep = computed(() => lastStepIndex(projectLines.value))
   const inBuild = computed(
     () => p.value.runMode === 'dockerfile' && lastStep.value >= 0 && /^\$ \S+ build /.test(projectLines.value[lastStep.value].text),
   )
@@ -76,6 +77,13 @@ export function useProjectOverview(p: Ref<Project>) {
     return ''
   })
   const buildFailed = computed(() => state.value === 'exited' && inBuild.value)
+  const building = computed(() => state.value === 'starting' && inBuild.value)
+  /** Keluaran build, tampil di atas Overview selama membangun dan setelah gagal. */
+  const buildLines = computed(() => (building.value || buildFailed.value ? projectLines.value.slice(lastStep.value).slice(-200) : []))
+  const buildProgress = computed(() => {
+    const m = /^step (\d+) of (\d+)$/.exec(buildStep.value)
+    return m ? { value: Number(m[1]), max: Number(m[2]) } : null
+  })
 
   const statusLine = computed(
     () =>
@@ -275,7 +283,7 @@ export function useProjectOverview(p: Ref<Project>) {
   }
 
   return {
-    busyPort, portSuggestion, printedPort, usePort, openPrinted, buildFailed, buildStep, statusLine,
+    busyPort, portSuggestion, printedPort, usePort, openPrinted, buildFailed, building, buildLines, buildProgress, buildStep, statusLine,
     runsInWsl, containerLabel, composeContainers, containerNetwork, tools, profile, profileServices,
     toggleRestartOnCrash, openingNow, openSteps, recent, last500, imageInfo, imageLine, inBuild,
     sourceLabel, toolLabel,

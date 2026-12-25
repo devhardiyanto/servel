@@ -151,7 +151,6 @@ const readyOptions = [
     <div class="asm-grid">
       <UiInput v-model="name" label="Name" placeholder="e.g. Elasticsearch" :disabled="!!edit" data-autofocus />
       <UiInput v-model="image" label="Image" mono placeholder="e.g. elasticsearch:8.15.0" help="From Docker Hub or a registry this PC can reach" />
-      <UiInput v-model="innerPort" label="Port in the container" mono placeholder="e.g. 9200" />
       <UiInput
         v-model="hostPort"
         label="Port on this PC"
@@ -160,6 +159,7 @@ const readyOptions = [
         :error="portCheck && !portCheck.free ? portCheck.reason : undefined"
         :help="portCheck?.free ? `${hostPort} is free` : undefined" help-ok
       />
+      <UiInput v-model="innerPort" label="Port in the container" mono placeholder="e.g. 9200" />
     </div>
     <UiInput v-model="envText" as="textarea" :rows="3" mono label="Environment" placeholder="KEY=value" help="One KEY=VALUE per line" />
     <UiInput v-model="dataPath" label="Data folder in the container" mono placeholder="e.g. /usr/share/elasticsearch/data" :help="dataPath ? `Kept in the volume servel_${id.replace(/-/g, '_')}_data when the service stops` : 'Leave empty if the service keeps no data'" />

@@ -27,6 +27,8 @@ import PanelSplitter from '@/components/ui/PanelSplitter.vue'
 import { PROJECTS_PANEL, PROJECTS_WIDE_PANEL, WIDE_TABS, usePanelWidth } from '@/composables/usePanelWidth'
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 
+/** Kova baru dibuka: kerangka tampil sebelum config terbaca. */
+defineProps<{ loading?: boolean }>()
 const { config, loaded, loadError, load } = useConfig()
 
 const retrying = ref(false)
@@ -147,7 +149,7 @@ watch(selectedId, () => (actions.detailTab.value = 'overview'))
       <p>Services and runtimes still work.</p>
     </div>
   </div>
-  <div v-else-if="!loaded" class="pv-state" aria-busy="true" aria-label="Loading projects">
+  <div v-else-if="!loaded || loading" class="pv-state" aria-busy="true" aria-label="Loading projects">
     <h1 class="pv-title">Projects</h1>
     <div v-for="n in 3" :key="n" class="pv-skel">
       <SkeletonBox width="38%" height="14px" />

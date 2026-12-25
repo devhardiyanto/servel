@@ -5,6 +5,7 @@
 import { computed, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import UiModal from '@/components/ui/UiModal.vue'
+import UiBanner from '@/components/ui/UiBanner.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { useConfig } from '@/composables/useConfig'
@@ -134,7 +135,7 @@ async function apply(port: number | null): Promise<void> {
       @keydown.enter="valid && apply(Number(value))"
     />
     <p class="spm-text">Connect values and Copy .env use the new port. Projects that already have {{ saved?.from ?? current }} in their .env or Environment tab need the new value, e.g. <code class="spm-mono">{{ preview }}</code>.</p>
-    <p v-if="error" class="spm-err" role="alert">{{ error }}</p>
+    <UiBanner v-if="error" tone="err" :title="saved?.port === Number(value) || saved?.input === value ? `${def.name} did not restart` : 'Could not change the port'">{{ error }}</UiBanner>
     <template #footer>
       <UiButton v-if="overridden" variant="quiet" size="md" :disabled="saving" @click="apply(null)">Use the default port</UiButton>
       <UiButton size="md" :disabled="saving" @click="emit('close')">{{ saved ? 'Close' : 'Cancel' }}</UiButton>
@@ -147,5 +148,4 @@ async function apply(port: number | null): Promise<void> {
 <style scoped>
 .spm-text { margin: 0; color: var(--muted); font-size: var(--text-sm); }
 .spm-mono { font-family: var(--font-mono); font-size: var(--text-xs); }
-.spm-err { margin: 0; color: var(--red); font-size: var(--text-sm); }
 </style>

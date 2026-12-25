@@ -25,6 +25,7 @@ const {
 
 <template>
       <div class="pd-envbar">
+        <span class="pd-envlabel" aria-hidden="true">Environment</span>
         <UiInput
           as="select"
           width="180px"
@@ -43,6 +44,8 @@ const {
           :title="envDirty ? 'Save or undo your changes first' : `Delete ${activeName}`"
           @click="deleteEnvOpen = true"
         ><UiIcon name="trash" /></UiButton>
+      </div>
+      <div class="pd-envbar pd-envbar--2">
         <UiButton variant="quiet" :disabled="envDirty" @click="openNewEnv"><UiIcon name="plus" />New environment</UiButton>
         <span class="pd-sp"></span>
         <UiButton variant="quiet" @click="textMode ? toRows() : toText()">{{ textMode ? 'Edit as rows' : 'Edit as .env' }}</UiButton>
@@ -106,7 +109,7 @@ const {
         as="textarea"
         :rows="12"
         mono
-        :label="activeName ? `${activeName} · only the values that differ from Default` : 'One KEY=VALUE per line'"
+        :label="activeName ? `${activeName} · only the values that differ from Default` : 'Default · one KEY=VALUE per line'"
         help="Comments (#), blank lines, export and quoted values are fine. PORT is set in Project settings."
         placeholder="APP_ENV=local"
       />
@@ -140,10 +143,10 @@ const {
           >&times;</UiButton>
         </div>
         </template>
-        <div><UiButton @click="addRow"><UiIcon name="plus" />Add variable</UiButton></div>
+        <div><UiButton variant="quiet" @click="addRow"><UiIcon name="plus" />Add variable</UiButton></div>
       </template>
       <UiBanner v-if="envError" tone="err" title="Check the variables">{{ envError }}</UiBanner>
-    <UiModal :open="newEnvOpen" title="New environment" size="sm" @close="newEnvOpen = false">
+    <UiModal :open="newEnvOpen" title="New environment" :subtitle="p.name" size="sm" @close="newEnvOpen = false">
       <div class="pd-modal">
         <UiInput
           v-model="newEnvName"
@@ -181,9 +184,11 @@ const {
 .pd-dim { margin: 0; color: var(--faint); font-size: var(--text-xs); }
 .pd-sp { flex: 1; }
 .pd-envbar { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.pd-envlabel { font-size: var(--text-xs); color: var(--muted); }
+.pd-envbar--2 { margin: calc(-1 * var(--space-2)) 0; }
 .pd-modal { display: flex; flex-direction: column; gap: var(--space-4); }
 .pd-text { margin: 0; line-height: 1.6; }
-.pd-env { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--space-2); align-items: center; }
+.pd-env { display: grid; grid-template-columns: minmax(104px, 2fr) minmax(0, 3.5fr) auto; gap: var(--space-2); align-items: center; }
 .pd-env-group { margin: var(--space-2) 0 0; font-size: var(--text-xs); font-weight: 600; color: var(--muted); }
 .pd-env-group span { margin-left: var(--space-2); font-weight: 400; color: var(--faint); }
 .pd-envhelp { display: flex; align-items: center; gap: var(--space-2); }

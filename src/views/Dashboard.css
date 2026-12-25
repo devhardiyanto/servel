@@ -135,18 +135,15 @@
 
 .log-wrap {
   margin: 0;
+  padding: 0 var(--space-2);
   flex-shrink: 0;
-}
-/* Layar pendek: daftar service didahulukan, Open logs tetap ada. */
-.log-wrap__tail { height: 100px; }
-@media (max-height: 680px) { .log-wrap__tail { display: none; } }
-
-.log-wrap__bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--space-2) 4px;
+  gap: var(--space-3);
 }
+.log-wrap__last { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 var(--text-xs) var(--font-mono); color: var(--muted); }
+.log-wrap__last--err { color: var(--red); }
+.log-wrap__src { margin-right: var(--space-2); }
 
 .log-wrap__label {
   font-family: var(--font-sans);
@@ -163,7 +160,7 @@
   overflow-x: hidden;
   overflow-y: auto;
   padding: var(--space-5);
-  background: var(--bg-sunken);
+  background: var(--surface);
   border-left: 1px solid var(--border);
   display: flex;
   flex-direction: column;

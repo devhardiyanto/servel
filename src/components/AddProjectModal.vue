@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Project } from '@/types/mise'
 // Add project: project tersimpan hanya setelah Save; Cancel tidak meninggalkan apa pun.
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { open as openDialog } from '@tauri-apps/plugin-dialog'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -26,6 +26,8 @@ const existing = ref<Project | null>(null)
 watch(path, (dir) => {
   existing.value = dir ? config.value.projects.find((p) => samePath(p.path, dir)) ?? null : null
 }, { flush: 'sync' })
+
+const existingGroup = computed(() => (config.value.groups ?? []).find((g) => g.id === existing.value?.groupId)?.name ?? '')
 
 async function pick(): Promise<void> {
   pickError.value = ''
@@ -74,8 +76,8 @@ async function save(start: boolean): Promise<void> {
 <template>
   <UiModal v-if="existing" :open="adding && !!path" :title="`${existing.name} already uses this folder`" size="sm" @close="close">
     <p>
-      <code class="apm-path">{{ path }}</code> is already the project {{ existing.name }}.
-      A folder can belong to one project only.
+      <code class="apm-path">{{ path }}</code> is already the project {{ existing.name }}{{ existingGroup ? ` in the ${existingGroup} group` : '' }}.
+      Adding it again would run two copies on different ports.
     </p>
     <template #footer>
       <UiButton variant="quiet" size="md" @click="close">Cancel</UiButton>
@@ -83,7 +85,7 @@ async function save(start: boolean): Promise<void> {
       <UiButton variant="primary" size="md" data-autofocus @click="showExisting">Show {{ existing.name }}</UiButton>
     </template>
   </UiModal>
-  <UiModal v-else :open="adding && !!path" title="Add project" @close="close">
+  <UiModal v-else :open="adding && !!path" title="Add project" :subtitle="path" @close="close">
     <AddProjectForm v-if="path" ref="form" :key="path" :path="path" />
     <template #footer>
       <UiButton variant="quiet" size="md" @click="close">Cancel</UiButton>

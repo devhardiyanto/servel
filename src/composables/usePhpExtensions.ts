@@ -1,5 +1,6 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
+import { useToast } from '@/composables/useToast'
 
 /** Mirror `PhpExtStatus` di src-tauri/src/php_ext.rs. */
 interface PhpExt {
@@ -43,7 +44,7 @@ export function usePhpExtensions(props: { focusVersion?: string | null }) {
   /** Extensions being written and checked with php -m; each row shows its own state. */
   const pending = ref(new Set<string>())
   const actionError = ref('')
-  const notice = ref('')
+  const toast = useToast()
   const installName = ref('')
 
   async function load(): Promise<void> {
@@ -63,7 +64,6 @@ export function usePhpExtensions(props: { focusVersion?: string | null }) {
   async function chooseVersion(v: string): Promise<void> {
     selected.value = v
     actionError.value = ''
-    notice.value = ''
     await load()
   }
 
@@ -82,7 +82,6 @@ export function usePhpExtensions(props: { focusVersion?: string | null }) {
     const enable = !ext.loaded
     rolledBackExt.value = ''
     actionError.value = ''
-    notice.value = ''
     try {
       // The backend serialises writes, so other toggles can be clicked meanwhile.
       status.value = await invoke<PhpExtStatus>('php_ext_set', {
@@ -90,7 +89,7 @@ export function usePhpExtensions(props: { focusVersion?: string | null }) {
         name: ext.name,
         enable,
       })
-      notice.value = `${ext.name} ${enable ? 'enabled' : 'disabled'}. Restart running PHP projects to pick it up.`
+      toast.show(`${ext.name} ${enable ? 'enabled' : 'disabled'} for PHP ${status.value.version}. Restart running PHP projects to pick it up.`)
     } catch (err) {
       actionError.value = String(err)
       rolledBackExt.value = enable ? ext.name : ''
@@ -105,10 +104,9 @@ export function usePhpExtensions(props: { focusVersion?: string | null }) {
     if (busy.value || pending.value.size) return
     busy.value = '__https'
     actionError.value = ''
-    notice.value = ''
     try {
       status.value = await invoke<PhpExtStatus>('php_ext_fix_https', { version: selected.value || null })
-      notice.value = 'HTTPS certificates set. Restart running PHP projects to pick them up.'
+      toast.show('HTTPS certificates set. Restart running PHP projects to pick them up.')
     } catch (err) {
       actionError.value = String(err)
     } finally {
@@ -125,10 +123,9 @@ export function usePhpExtensions(props: { focusVersion?: string | null }) {
     }
     busy.value = '__install'
     actionError.value = ''
-    notice.value = ''
     try {
       status.value = await invoke<PhpExtStatus>('php_ext_install', { version: selected.value || null, name })
-      notice.value = `${name} installed and enabled. Restart running PHP projects to pick it up.`
+      toast.show(`${name} installed and enabled for PHP ${status.value.version}. Restart running PHP projects to pick it up.`)
       installName.value = ''
     } catch (err) {
       actionError.value = String(err)
@@ -166,7 +163,7 @@ export function usePhpExtensions(props: { focusVersion?: string | null }) {
 
   return {
     versions, selected, status, loading, loadError, chooseVersion,
-    busy, pending, actionError, notice, installName, rolledBack, rolledBackExt, rollbackCause,
+    busy, pending, actionError, installName, rolledBack, rolledBackExt, rollbackCause,
     toggle, fixHttps, installExt,
   }
 }

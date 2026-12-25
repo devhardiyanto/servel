@@ -5,6 +5,7 @@ import { computed, watch } from 'vue'
 import UiBanner from '@/components/ui/UiBanner.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { useRestartLimits } from '@/composables/useRestartLimits'
+import { useToast } from '@/composables/useToast'
 import { keyOf, limitText } from '@/utils/restartLimit'
 
 const props = defineProps<{ kind: 'project' | 'service'; id: string; running: boolean; start: () => Promise<string | null> }>()
@@ -15,6 +16,13 @@ const limit = computed(() => store.limits.value[keyOf(props.kind, props.id)] ?? 
 
 // Pulih (dinyalakan dari mana pun): kartu tidak relevan lagi.
 watch(() => props.running, (up) => up && store.clear(props.kind, props.id), { immediate: true })
+
+/** Berhasil lewat tombol ini: kartu hilang, jadi hasilnya disebut di toast. */
+async function again(): Promise<void> {
+  const name = limit.value?.name
+  await store.startAgain(props.kind, props.id, props.start)
+  if (!limit.value && name) useToast().show(`${name} started. The automatic restart counter was reset.`)
+}
 </script>
 
 <template>
@@ -22,7 +30,7 @@ watch(() => props.running, (up) => up && store.clear(props.kind, props.id), { im
     {{ limitText(limit) }}
     <template #actions>
       <UiButton @click="emit('log')">View log</UiButton>
-      <UiButton variant="accent" :loading="limit.busy" :disabled="limit.busy" @click="store.startAgain(kind, id, start)">Start again</UiButton>
+      <UiButton variant="accent" :loading="limit.busy" :disabled="limit.busy" @click="again">Start again</UiButton>
     </template>
   </UiBanner>
 </template>

@@ -3,6 +3,7 @@ import { ref, toRef, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import type { LogLine } from '@/composables/useLogs'
 import { useLogCopy } from '@/composables/useLogCopy'
 import { sourceColor } from '@/utils/logColors'
+import { useSourceLabel } from '@/composables/useSourceLabel'
 
 const props = withDefaults(defineProps<{
   lines: LogLine[]
@@ -14,6 +15,7 @@ const props = withDefaults(defineProps<{
   showSource: true,
 })
 
+const sourceLabel = useSourceLabel()
 const containerRef = ref<HTMLElement | null>(null)
 const linesRef = toRef(props, 'lines')
 const { handleKeydown, handleCopy, focusContainer } = useLogCopy(containerRef, linesRef)
@@ -60,7 +62,7 @@ onUnmounted(() => {
       :class="{ 'log-line--warn': line.level === 'warn', 'log-line--error': line.level === 'error' }"
     >
       <span class="log-ts">{{ line.ts }}</span>
-      <span v-if="showSource" class="log-src" :title="line.src" :style="{ color: sourceColor(line.src, line.level) }">{{ line.src }}</span>
+      <span v-if="showSource" class="log-src" :title="line.src" :style="{ color: sourceColor(line.src, line.level) }">{{ sourceLabel(line.src) }}</span>
       <span class="log-text">{{ line.text }}</span>
     </div>
     <div v-if="lines.length === 0" class="log-empty">
