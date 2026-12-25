@@ -14,7 +14,7 @@ Diperbarui 22 Desember 2026, versi rilis terakhir v3.39.14.
 | Belum diuji dengan sistem asli | Dumps dan Inspector di Windows, New project Laravel/Vue/Nuxt, Mail per project dengan Mailpit asli, Debug dengan Xdebug asli, project di WSL untuk New project 2, Mail, Debug |
 | Keputusan pemilik yang terbuka | Ganti nama repo (lalu endpoint updater dan README), code signing |
 | Batasan tetap | WSLC tanpa jaringan antar-container dan restart policy; dependensi project tidak dipasang otomatis; `php -S` / `artisan serve` satu request sekaligus di Windows; private key updater hilang berarti pengguna tidak bisa auto-update; RAM Kova di macOS tampil lebih kecil |
-| Berikutnya | v3.40 (Kova Editor Source Control), v3.41 (extensions), v3.42 (Save as template, Buka di HP, Sleep idle). Lihat ROADMAP |
+| Berikutnya | v3.41 (Kova Editor Source Control), v3.42 (extensions), v3.43 (Save as template, Buka di HP, Sleep idle). Lihat ROADMAP |
 
 Nama: aplikasi bernama Kova sejak v3.0.0. Repo, bundle id `com.devhardiyanto.servel`, folder data, dan perintah `servel` tetap demi kompatibilitas sampai v4.0.
 

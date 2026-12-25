@@ -161,7 +161,7 @@ function failedTime(s: string): string {
             Jobs that throw after their last try land here with the exception, so you can retry them.
           </EmptyState>
           <div v-else class="qp-wrap">
-            <table class="qp-table">
+            <table class="qp-table qp-table--jobs">
               <caption class="qp-sr">Failed jobs of {{ project.name }}</caption>
               <thead>
                 <tr>
@@ -293,7 +293,18 @@ function failedTime(s: string): string {
 .qp-nowrap { white-space: nowrap; }
 .qp-exc { color: var(--red); overflow-wrap: anywhere; min-width: 180px; }
 .qp-acts { white-space: nowrap; text-align: right !important; }
-.qp-acts :deep(.ui-btn) + :deep(.ui-btn) { margin-left: 4px; }
+.qp-acts :deep(.ui-btn + .ui-btn) { margin-left: 8px; }
+.qp-table--jobs td:first-child { min-width: 220px; }
+.qp-table--jobs td:nth-child(2) { white-space: nowrap; }
+/* Panel sempit: tiap job menjadi satu blok, supaya nama utuh dan tombolnya terlihat. */
+@container pd (max-width: 640px) {
+  .qp-table--jobs thead { display: none; }
+  .qp-table--jobs, .qp-table--jobs tbody { display: block; }
+  .qp-table--jobs tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .qp-table--jobs td { padding: 0; border: 0; min-width: 0; }
+  .qp-table--jobs td:first-child, .qp-table--jobs .qp-exc { flex: 1 1 100%; }
+  .qp-table--jobs .qp-acts { margin-left: auto; padding-top: 4px; }
+}
 .qp-out { margin: 0; max-height: 220px; overflow: auto; font-family: var(--font-mono); font-size: var(--text-xs); white-space: pre-wrap; overflow-wrap: anywhere; }
 .qp-modal { margin: 0; font-size: var(--text-sm); }
 .qp-modal code { font-family: var(--font-mono); font-size: var(--text-xs); }

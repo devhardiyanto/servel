@@ -8,7 +8,7 @@ Diperbarui 25 Desember 2026 bersama PR v3.39.21.
 
 | Hal | Status |
 |---|---|
-| Versi rilis terakhir | v3.39.19 · [catatan rilis](releases/v3.39.19.md). v3.39.20 sudah masuk main · [catatan](releases/v3.39.20.md). v3.39.21 menunggu review · [catatan](releases/v3.39.21.md) |
+| Versi rilis terakhir | v3.39.20 · [catatan rilis](releases/v3.39.20.md). v3.39.21 sudah masuk main · [catatan](releases/v3.39.21.md) |
 | Driver | MySQL, MariaDB, PostgreSQL, SQLite, SQL Server, Redis, MongoDB |
 | Artboard dibangun | 34 dari 34 (termasuk C10 Advanced) |
 | Artboard diaudit terhadap aplikasi | 34 dari 34 · [checklist](tasks/kova-database-artboard-checklist.md) |
@@ -17,7 +17,7 @@ Diperbarui 25 Desember 2026 bersama PR v3.39.21.
 | UAT di perangkat belum dijalankan | TC-KD-OT1 sampai OT5, AB1 sampai AB4, MS1 sampai MS5, CN1 sampai CN5, DQ1 sampai DQ5, PC1 sampai PC3, SB1 sampai SB10, MT1 sampai MT6, ME1 sampai ME8, AR1 sampai AR6, TC-UX42 |
 | Keputusan yang menunggu pemilik | Tidak ada. Backend TLS SQL Server diputuskan rustls (22 Desember 2026) |
 
-Patch berikutnya: v3.40 (Kova Editor Source Control). Urutan ini bisa diubah pemilik; ROADMAP.md yang berlaku.
+Patch berikutnya: v3.40 (kesesuaian Kova dan Kova Editor), lalu v3.41 (Kova Editor Source Control). Urutan ini bisa diubah pemilik; ROADMAP.md yang berlaku.
 
 ## 2. Peta kode frontend (`src/database/`)
 

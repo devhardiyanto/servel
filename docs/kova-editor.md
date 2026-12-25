@@ -12,8 +12,8 @@ Diperbarui 19 Desember 2026.
 | Status rilis | Label Experimental dilepas di v3.30.0. Saklar di Settings ("Kova Editor: Adds an Open in Kova Editor button to each project"), menyala secara bawaan |
 | Selesai di kode | Spike 1 sampai 3, MVP 1 sampai 5 (AI sampai AP), KE1 (AY · v3.33: shell, menu bar, Quick Open, view Kova, Tinker, tampilan kosong) |
 | Menunggu uji Windows | Checklist M1 sampai M5 di [kova-editor-spike.md](testing/kova-editor-spike.md); Phpactor belum diuji di Windows (Windows memakai Intelephense) |
-| Berikutnya | v3.40 · KE2 Source Control (perubahan, stage, commit, diff, branch, pull/push lewat `git` di PATH). v3.41 · KE3 extensions deklaratif dari Open VSX dan KE4 spike extension host |
-| Belum ada | UI git (di v3.40), extensions (v3.41), keybinding selain gaya VS Code (Vim tidak direncanakan), Language tools di Projects (opsional) |
+| Berikutnya | v3.41 · KE2 Source Control (perubahan, stage, commit, diff, branch, pull/push lewat `git` di PATH). v3.42 · KE3 extensions deklaratif dari Open VSX dan KE4 spike extension host |
+| Belum ada | UI git (di v3.41), extensions (v3.42), keybinding selain gaya VS Code (Vim tidak direncanakan), Language tools di Projects (opsional) |
 
 ## 2. Fitur
 
@@ -50,7 +50,7 @@ Chunk sendiri (`?view=editor`), jendela utama hanya menambah sekitar 3 KB.
 | Cari | `search.rs` (ripgrep) |
 | Bahasa | `lsp.rs` dan `lsp/` (`servers`, `session`, `protocol`), `format.rs`. Hook `KOVA_LSPDEBUG` untuk log protokol |
 | Terminal dan Tinker | `term.rs` (ConPTY), `tinker.rs` dan `tinker/` (`launch`, `output`, `statements`) |
-| Integrasi | `kova.rs` (project, workspace, tasks), `git.rs` (status file; dasar untuk Source Control v3.40) |
+| Integrasi | `kova.rs` (project, workspace, tasks), `git.rs` (status file; dasar untuk Source Control v3.41) |
 | Tes | `tests.rs` dan `*/tests.rs` |
 
 Capability `editor.json` khusus jendela `editor-*` (antara lain izin menutup jendela).
@@ -58,7 +58,7 @@ Capability `editor.json` khusus jendela `editor-*` (antara lain izin menutup jen
 ## 5. Pola kerja khusus Kova Editor
 
 1. Desain di artboard `WS-*` (S titik masuk, W workspace, E editor, F file, L LSP, K Kova dan rencana KE2 sampai KE4, A aksesibilitas) dan storyboard `SB-ED1` sampai `SB-ED4` di [docs/design/](design/README.md). Komponen di `C-Editor`.
-2. Source Control v3.40: artboard `WS-K3` dan `SB-K3`, file tugas [v3.40-BE-source-control.md](tasks/v3.40-BE-source-control.md). Extensions v3.41: `WS-K4`, `SB-K4`, [v3.41-BF-extensions.md](tasks/v3.41-BF-extensions.md).
+2. Source Control v3.41: artboard `WS-K3` dan `SB-K3`, file tugas [v3.41-BE-source-control.md](tasks/v3.41-BE-source-control.md). Extensions v3.42: `WS-K4`, `SB-K4`, [v3.42-BF-extensions.md](tasks/v3.42-BF-extensions.md).
 3. Semua operasi file divalidasi di Rust terhadap folder milik jendela; jangan menambah perintah yang menerima path bebas.
 4. Teks UI bahasa Inggris, pintasan gaya VS Code. Fitur baru masuk palet dan menu bar (`menus.ts`) sekaligus.
 5. Uji Windows dicatat di [kova-editor-spike.md](testing/kova-editor-spike.md) dan test case `TC-*` di [test-cases.md](testing/test-cases.md).

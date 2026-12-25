@@ -13,6 +13,7 @@ import EditorOpenMenu from '@/components/EditorOpenMenu.vue'
 import WorkspacePreviewModal from '@/components/WorkspacePreviewModal.vue'
 import { editorSpike } from '@/editor/api'
 import UiInput from '@/components/ui/UiInput.vue'
+import StatusDot from '@/components/ui/StatusDot.vue'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import { useProjectActions } from '@/composables/useProjectActions'
 import { useServices } from '@/composables/useServices'
@@ -23,7 +24,7 @@ import SkeletonBox from '@/components/ui/SkeletonBox.vue'
 import UiBanner from '@/components/ui/UiBanner.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import PanelSplitter from '@/components/ui/PanelSplitter.vue'
-import { PROJECTS_PANEL, usePanelWidth } from '@/composables/usePanelWidth'
+import { PROJECTS_PANEL, PROJECTS_WIDE_PANEL, WIDE_TABS, usePanelWidth } from '@/composables/usePanelWidth'
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 
 const { config, loaded, loadError, load } = useConfig()
@@ -40,7 +41,7 @@ watch(loadError, async (e) => {
   } catch {
     configFile.value = ''
   }
-})
+}, { immediate: true })
 async function openConfigDir(): Promise<void> {
   if (configDir.value) await invoke('project_open_in', { target: 'folder', path: configDir.value }).catch(() => {})
 }
@@ -68,8 +69,13 @@ const runningServices = computed(() =>
 )
 
 // Panel detail: lebar bisa diseret dan panel bisa ditutup.
-const PANEL = PROJECTS_PANEL
-const panel = usePanelWidth('projects', PANEL)
+const panel = usePanelWidth('projects', PROJECTS_PANEL)
+const widePanel = usePanelWidth('projects-wide', PROJECTS_WIDE_PANEL)
+const PANEL = computed(() => (WIDE_TABS.includes(actions.detailTab.value) ? PROJECTS_WIDE_PANEL : PROJECTS_PANEL))
+const panelWidth = computed({
+  get: () => (PANEL.value === PROJECTS_WIDE_PANEL ? widePanel : panel).width.value,
+  set: (w: number) => { (PANEL.value === PROJECTS_WIDE_PANEL ? widePanel : panel).width.value = w },
+})
 
 const selectedId = ref<string | null>(null)
 /**
@@ -150,32 +156,34 @@ watch(selectedId, () => (actions.detailTab.value = 'overview'))
     </div>
   </div>
   <div v-else class="pv" :class="{ 'pv--empty': !config.projects.length }">
+    <header class="pv-bar">
+      <h1 class="pv-title">Projects <span v-if="config.projects.length" class="pv-count">{{ config.projects.length }}</span></h1>
+      <div v-if="config.projects.length" class="pv-search">
+        <UiIcon name="search" class="pv-search__i" />
+        <UiInput
+          v-model="query"
+          type="search"
+          placeholder="Search projects"
+          aria-label="Search projects"
+          @keydown.esc="query = ''"
+        />
+      </div>
+      <span class="pv-sp"></span>
+      <!-- Tanpa project, Add project ada di empty state; jangan dobel. -->
+      <EditorOpenMenu v-if="editorSpike && config.projects.length" />
+      <template v-if="config.projects.length">
+        <UiButton size="md" title="New group" :disabled="!!actions.draftGroup.value" @click="newGroup"><UiIcon name="folder-plus" /><span class="pv-newgroup-label">New group</span></UiButton>
+        <UiButton size="md" title="New project from a template" @click="actions.creating.value = true"><UiIcon name="file-plus" /><span class="pv-new-label">New project</span></UiButton>
+        <UiButton variant="primary" size="md" title="Add project" @click="actions.adding.value = true"><UiIcon name="plus" /><span class="pv-add-label">Add project</span></UiButton>
+      </template>
+    </header>
+    <div class="pv-row">
     <section class="pv-list" aria-label="Project list" @keydown.esc="onListEsc">
-      <header class="pv-bar">
-        <h1 class="pv-title">Projects <span v-if="config.projects.length" class="pv-count">{{ config.projects.length }}</span></h1>
-        <div v-if="config.projects.length" class="pv-search">
-          <UiIcon name="search" class="pv-search__i" />
-          <UiInput
-            v-model="query"
-            type="search"
-            placeholder="Search projects"
-            aria-label="Search projects"
-            @keydown.esc="query = ''"
-          />
-        </div>
-        <span class="pv-sp"></span>
-        <!-- Tanpa project, Add project ada di empty state; jangan dobel. -->
-        <EditorOpenMenu v-if="editorSpike && config.projects.length" />
-        <template v-if="config.projects.length">
-          <UiButton size="md" title="New group" :disabled="!!actions.draftGroup.value" @click="newGroup"><UiIcon name="folder-plus" /><span class="pv-newgroup-label">New group</span></UiButton>
-          <UiButton size="md" title="New project from a template" @click="actions.creating.value = true"><UiIcon name="plus" /><span class="pv-new-label">New project</span></UiButton>
-          <UiButton variant="primary" size="md" title="Add project" @click="actions.adding.value = true"><UiIcon name="folder" /><span class="pv-add-label">Add project</span></UiButton>
-        </template>
-      </header>
       <ScaffoldJobRow />
       <ProjectsPanel :selected-id="selectedId" :query="query" :details-open="!panel.collapsed.value" @select="choose" @clear-search="query = ''" />
       <div v-if="config.projects.length" class="pv-strip">
-        <span>{{ runningServices.length ? `${runningServices.join(' · ')} running` : 'No services running' }}</span>
+        <StatusDot :state="runningServices.length ? 'running' : 'stopped'" />
+        <span class="pv-strip__text" :title="runningServices.join(', ')">{{ runningServices.length ? `${runningServices.join(' · ')} running` : 'No services running' }}</span>
         <UiButton variant="quiet" @click="setView('services')">Services</UiButton>
       </div>
     </section>
@@ -183,13 +191,13 @@ watch(selectedId, () => (actions.detailTab.value = 'overview'))
     <template v-if="config.projects.length">
       <template v-if="!panel.collapsed.value">
         <PanelSplitter
-          v-model:width="panel.width.value"
+          v-model:width="panelWidth"
           v-bind="{ min: PANEL.min, max: PANEL.max, defaultWidth: PANEL.default }"
           controls="pv-detail"
           label="Resize project details"
           @collapse="closePanel"
         />
-        <aside id="pv-detail" class="pv-detail" aria-label="Project details" :style="{ width: `${panel.width.value}px` }">
+        <aside id="pv-detail" class="pv-detail" aria-label="Project details" :style="{ width: `${panelWidth}px` }">
           <ProjectDetail v-if="selected" :key="selected.id" :project="selected" />
           <p v-else class="pv-empty">Select a project to see its status, environment and output.</p>
         </aside>
@@ -206,6 +214,7 @@ watch(selectedId, () => (actions.detailTab.value = 'overview'))
         <span class="sr-only">{{ selected ? `Show ${selected.name} details` : 'Show project details' }}</span>
       </button>
     </template>
+    </div>
     <ProjectDialogs />
     <AddProjectModal @added="actions.selectRequest.value = $event" />
     <NewProjectModal @added="actions.selectRequest.value = $event" />
@@ -237,48 +246,47 @@ watch(selectedId, () => (actions.detailTab.value = 'overview'))
 
 .pv {
   display: flex;
+  flex-direction: column;
   height: 100%;
   min-height: 0;
+  /* Header menyesuaikan lebar layar, bukan lebar daftar. */
+  container: pv / inline-size;
 }
+.pv-row { flex: 1; display: flex; min-height: 0; }
 .pv-list {
   flex: 1;
   min-width: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: 18px 20px 16px;
-  /* Header dan kartu menyesuaikan lebar daftar, bukan lebar jendela:
+  padding: 4px 20px 16px;
+  /* Kartu menyesuaikan lebar daftar, bukan lebar jendela:
      panel detail yang terbuka mempersempit daftar. */
   container: pv-list / inline-size;
 }
 .pv-detail {
   flex: none;
-  max-width: 60%;
+  max-width: calc(100% - 240px);
   min-width: 0;
   /* Isi yang lebih lebar dari panel tidak boleh menggeser panel ke samping. */
-  overflow-x: hidden;
-  overflow-y: auto;
-  padding: 16px;
+  overflow: hidden;
   background: var(--surface);
   border-left: 1px solid var(--border);
+  border-top: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
 }
 .pv-list { display: flex; flex-direction: column; gap: var(--space-4); }
-.pv-bar { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.pv-bar { flex: none; display: flex; align-items: center; gap: var(--space-2); min-width: 0; padding: 16px 20px 12px; }
+.pv-bar .pv-title { margin-right: var(--space-3); }
 .pv-bar :deep(.ui-btn) { flex: none; }
-/* Daftar menyempit (panel detail dilebarkan): tombol header jadi ikon
-   bertahap supaya tidak terpotong; label tetap terbaca pembaca layar. */
+/* Layar menyempit: tombol sekunder menjadi ikon, lalu Search pindah ke baris
+   sendiri. Add project selalu bertulisan. */
 .pv-newgroup-label, .pv-new-label, .pv-add-label { white-space: nowrap; }
-@container pv-list (max-width: 720px) {
+@container pv (max-width: 860px) {
   .pv-newgroup-label, .pv-new-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .pv-search { flex-basis: 200px; min-width: 96px; }
 }
-@container pv-list (max-width: 560px) {
-  .pv-add-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-}
-/* Daftar sempit: Search pindah ke baris sendiri supaya tombol tidak terpotong. */
-@container pv-list (max-width: 560px) {
+@container pv (max-width: 540px) {
   .pv-bar { flex-wrap: wrap; row-gap: var(--space-2); }
   .pv-search { order: 5; flex: 1 1 100%; }
 }
@@ -291,12 +299,13 @@ watch(selectedId, () => (actions.detailTab.value = 'overview'))
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
+  border: 1px dashed var(--border-strong);
   border-radius: var(--radius-sm);
   font-size: var(--text-xs);
   color: var(--muted);
 }
-.pv-empty { margin: 0; font-size: var(--text-sm); color: var(--faint); }
+.pv-strip__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-empty { margin: 16px; font-size: var(--text-sm); color: var(--faint); }
 /* Panel tertutup: strip tipis di tepi kanan untuk membukanya lagi. */
 .pv-reopen {
   flex: none;
@@ -316,9 +325,9 @@ watch(selectedId, () => (actions.detailTab.value = 'overview'))
 .pv-reopen svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Jendela sempit (900–1000 px): panel tetap di kanan supaya klik kartu
-   langsung terlihat hasilnya; panel dibatasi separuh lebar layar. */
+   langsung terlihat hasilnya; daftar menyisakan nama dan status. */
 @media (max-width: 1000px) {
-  .pv-detail { max-width: 52%; }
-  .pv-list { padding: 16px 14px 12px; }
+  .pv-bar { padding: 14px 14px 10px; }
+  .pv-list { padding: 4px 14px 12px; }
 }
 </style>

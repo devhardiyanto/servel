@@ -353,11 +353,11 @@ defineExpose({ clear: () => { batches.value = [] }, count: computed(() => batche
 .ip-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .ip-chev { align-self: center; color: var(--muted); transition: transform var(--dur-fast) var(--ease); }
 .ip-chev--open { transform: rotate(90deg); }
-.ip-meth { font: 600 10px var(--font-mono); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); }
+.ip-meth { font: 500 11px var(--font-mono); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); }
 .ip-meth--post, .ip-meth--put, .ip-meth--patch { color: var(--amber); }
 .ip-meth--delete { color: var(--red); }
-.ip-title { font-family: var(--font-mono); min-width: 0; overflow-wrap: anywhere; flex: 1; }
-.ip-chip { font-size: 10px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+.ip-title { font-family: var(--font-mono); min-width: 0; overflow-wrap: anywhere; flex: 1 1 220px; }
+.ip-chip { font-size: 11px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
 .ip-chip--warn { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 50%, transparent); }
 .ip-time, .ip-ms, .ip-status { color: var(--faint); font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
 .ip-open { padding: 0 10px 10px; display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--text-xs); }

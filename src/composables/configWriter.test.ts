@@ -69,4 +69,17 @@ describe('createConfigWriter', () => {
     await expect(f).rejects.toThrow('denied')
     expect(t.mem().projects).toEqual(['acme-shop'])
   })
+
+  it('tidak menulis lagi setelah commit gagal dikembalikan', async () => {
+    const t = setup({ projects: [], theme: 'dark' })
+    const errors: unknown[] = []
+    const failed = t.writer.commit(() => t.setMem({ ...t.mem(), projects: ['a'] })).catch((e) => e)
+    const later = t.writer.saveDeferred((e) => errors.push(e))
+    await tick()
+    t.pending[0].reject('disk full')
+    expect(await failed).toBe('disk full')
+    await later
+    expect(t.writes).toHaveLength(1)
+    expect(errors).toEqual([])
+  })
 })

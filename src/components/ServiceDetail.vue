@@ -165,7 +165,7 @@ function dismissPortChange(): void {
         <span v-if="ui?.memMb != null" class="sd-mono">{{ Math.round(ui.memMb) }} MB</span>
       </div>
       <div class="sd-actions">
-        <UiButton :variant="running ? 'default' : 'success'" :disabled="busy" @click="toggleRun">{{ running ? 'Stop' : 'Start' }}</UiButton>
+        <UiButton :variant="running ? 'default' : 'accent'" :disabled="busy" @click="toggleRun">{{ running ? 'Stop' : 'Start' }}</UiButton>
         <UiButton v-if="info.webUrl" variant="quiet" @click="openUrl(info.webUrl!)">Open web UI</UiButton>
       </div>
     </header>

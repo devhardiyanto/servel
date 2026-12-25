@@ -345,7 +345,7 @@ function focusFirstSwitch(): void {
         <h2 class="log-wrap__label">Logs</h2>
         <UiButton variant="quiet" @click="setView('logs')">Open logs</UiButton>
       </div>
-      <LogTail :lines="logLines" max-height="148px" />
+      <LogTail class="log-wrap__tail" :lines="logLines" max-height="100px" />
     </section>
     </div>
 

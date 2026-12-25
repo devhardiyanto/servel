@@ -116,8 +116,10 @@ export function useProjectEnvironment(p: Ref<Project>) {
     if (textMode.value) envText.value = serializeDotenv(effectiveRows(rows.value))
     envError.value = ''
   }
+  // Dua sumber terpisah: satu getter berisi array dianggap berubah setiap kali
+  // config disimpan, lalu membuang isian dan catatan yang sedang tampil.
   watch(
-    () => [p.value.id, activeName.value],
+    [() => p.value.id, activeName],
     () => {
       textMode.value = false
       pasteNote.value = null
@@ -136,7 +138,10 @@ export function useProjectEnvironment(p: Ref<Project>) {
 
   function rowsFromText(): Row[] {
     const r = parseDotenv(envText.value)
-    if (r.skipped.length) noteFor(`${r.entries.length} variables · ${r.skipped.length} skipped`, r.skipped)
+    const saved = savedMap(activeName.value)
+    const added = r.entries.filter((e) => !(e.k in saved)).length
+    const replaced = r.entries.filter((e) => e.k in saved && saved[e.k] !== e.v).length
+    if (r.skipped.length) noteFor(summarize(added, replaced, r.skipped.length), r.skipped)
     return buildRows(activeName.value, Object.fromEntries(r.entries.map((e) => [e.k, e.v])))
   }
 

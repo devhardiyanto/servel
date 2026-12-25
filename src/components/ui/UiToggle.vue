@@ -39,15 +39,15 @@ withDefaults(
   height: var(--h);
   padding: 0;
   border-radius: var(--radius-md);
-  background: var(--surface2);
-  border: 1px solid var(--border);
+  background: var(--surface3);
+  border: 1px solid var(--border-strong);
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
 }
 .ui-toggle--sm { --w: 32px; --h: 18px; --k: 12px; }
 .ui-toggle--on {
-  background: color-mix(in srgb, var(--accent) 35%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: var(--accent);
+  border-color: transparent;
 }
 .ui-toggle:disabled { cursor: not-allowed; opacity: 0.6; }
 .ui-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -63,6 +63,6 @@ withDefaults(
 }
 .ui-toggle--on .ui-toggle__knob {
   transform: translateX(calc(var(--w) - var(--k) - 6px));
-  background: var(--accent);
+  background: var(--accent-ink);
 }
 </style>

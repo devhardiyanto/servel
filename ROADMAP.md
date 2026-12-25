@@ -787,7 +787,7 @@ Disepakati 1 Desember 2026 setelah UAT v3.29.0.
 
 ## Status per 24 November 2026
 
-Versi terbaru: **v3.39.21**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
+Versi terbaru: **v3.40.0**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
 
 ### Uji di perangkat (prioritas tinggi)
 
@@ -1040,16 +1040,25 @@ Keputusan pemilik 11–12 Desember 2026: koneksi project tidak lagi dibuat otoma
 - [x] **KD-D5** Cari di tabel: Filter rows di server (OR semua kolom, sintaks `^ $ ~ = > NULL TODAY`, spasi = dan, koma = atau), Highlight dengan next/prev, Replace lewat daftar perubahan.
 - [x] **KD-D6** Cari di seluruh database: tabel bertahap, read-only, batas waktu per tabel, Stop, hasil per tabel dengan Open row / Open all.
 
-### BE · v3.40: Kova Editor KE2, Source Control
+### v3.40: kesesuaian Kova dan Kova Editor dengan canvas
+
+Keputusan pemilik 25 Desember 2026: didahulukan dari Source Control, yang mundur ke v3.41 (extensions v3.42, template v3.43). Dasarnya [checklist audit 126 artboard](docs/tasks/kova-artboard-checklist.md). Tombol utama dan font kode mengikuti canvas; Services tetap tabel dengan saklar; bagian yang lebih baru di aplikasi dipertahankan dan canvas yang diperbarui.
+
+- [x] **v3.40.0** Bug dan bagian yang berulang. [Rincian AS-01 sampai AS-12](docs/tasks/v3.40.0-kova-parity.md).
+- [ ] **v3.40.1** Services, Runtimes, Logs, Settings, dan alur project.
+- [ ] **v3.40.2** Inspector, Laravel log, Queue, Profile, dan tab Database.
+- [ ] **v3.40.3** Audit Kova Editor, lalu perbaikannya.
+
+### BE · v3.41: Kova Editor KE2, Source Control
 
 - [ ] **K3** Source Control: perubahan, stage/unstage, commit, diff, branch, pull/push lewat git di PATH. Tanpa UI merge conflict lanjutan di versi pertama.
 
-### BF · v3.41: Kova Editor KE3–KE4, extensions
+### BF · v3.42: Kova Editor KE3–KE4, extensions
 
 - [ ] **K4 · KE3** Extensions dari Open VSX yang deklaratif saja (tema, ikon, snippet, grammar), dipasang per pengguna.
 - [ ] **KE4 · Spike extension host.** Bisakah extension berbasis kode berjalan (Node terpisah, API minimum)? Hasil: keputusan lanjut atau berhenti di KE3.
 
-### BG · v3.42: template, Buka di HP, Sleep idle
+### BG · v3.43: template, Buka di HP, Sleep idle
 
 - [ ] **N-G1, G2** Save as template dari project yang ada; muncul di New project.
 - [ ] **N-G3** Buka di HP: alamat LAN + QR, dengan peringatan firewall.

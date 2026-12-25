@@ -184,8 +184,7 @@ const xhprofText = computed(() => {
                 <UiSegmented v-model="view" :options="views" label="Show" />
                 <template v-if="view === 'table'">
                   <UiInput v-model="query" type="search" aria-label="Search functions" placeholder="Search functions" width="220px" />
-                  <UiToggle size="sm" label="Only this project's code" :on="ownOnly" @click="ownOnly = !ownOnly" />
-                  <span class="pp-small">Only this project's code</span>
+                  <span class="pp-own"><UiToggle size="sm" label="Only this project's code" :on="ownOnly" @click="ownOnly = !ownOnly" /><span class="pp-small">Only this project's code</span></span>
                 </template>
               </div>
               <div v-if="view === 'table'" class="pp-table-wrap">
@@ -254,6 +253,7 @@ const xhprofText = computed(() => {
 .pp-card--armed { border-color: var(--accent); }
 .pp-strong { margin: 0; font-weight: 500; display: flex; gap: var(--space-2); align-items: center; }
 .pp-dim { margin: 0; color: var(--faint); font-size: var(--text-xs); }
+.pp-own { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
 .pp-small { font-size: var(--text-xs); color: var(--muted); }
 .pp-hint { color: var(--amber); font-size: var(--text-xs); display: inline-flex; gap: var(--space-1); align-items: center; }
 .pp-ok { margin: 0; color: var(--green); font-size: var(--text-xs); }

@@ -279,7 +279,7 @@ function onOpenFolderKey(e: KeyboardEvent): void {
 @media (prefers-reduced-motion: reduce) { .quitting__spinner { animation: none; } }
 .shell {
   display: grid;
-  grid-template-columns: 188px 1fr;
+  grid-template-columns: 200px 1fr;
   grid-template-rows: 1fr auto;
   height: 100vh;
   overflow: hidden;

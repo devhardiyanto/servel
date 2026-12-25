@@ -249,7 +249,9 @@ const levelTone = (l: string) => (ERROR_LEVELS.includes(l) ? 'err' : l === 'WARN
 .ll-lvl--err { color: var(--red); }
 .ll-lvl--warn { color: var(--amber); }
 .ll-lvl--info { color: var(--muted); }
-.ll-msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ll-item:has(> .ll-head .ll-lvl--err) { background: color-mix(in srgb, var(--red) 8%, transparent); }
+.ll-lvl--err ~ .ll-msg { color: color-mix(in srgb, var(--red) 80%, var(--text)); }
+.ll-msg { font: 400 var(--text-xs) var(--font-mono); overflow-wrap: anywhere; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ll-item--open .ll-msg { white-space: normal; }
 .ll-count { flex: none; font-size: var(--text-xs); color: var(--muted); }
 .ll-body { padding: 4px 10px 10px 10px; display: flex; flex-direction: column; gap: 6px; }

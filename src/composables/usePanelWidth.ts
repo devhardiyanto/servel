@@ -39,4 +39,7 @@ export function usePanelWidth(name: string, opts: { default: number; min: number
 }
 
 /** Ukuran panel detail Projects; dipakai layar Projects dan palet perintah. */
-export const PROJECTS_PANEL = { default: 430, min: 320, max: 640 }
+export const PROJECTS_PANEL = { default: 430, min: 320, max: 900 }
+/** Tab dengan tabel atau waterfall mengingat lebarnya sendiri; daftar project menyempit. */
+export const PROJECTS_WIDE_PANEL = { default: 750, min: 430, max: 1100 }
+export const WIDE_TABS = ['dumps', 'profile', 'routes', 'queue', 'database']

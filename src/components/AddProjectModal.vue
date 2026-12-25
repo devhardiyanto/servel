@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import type { Project } from '@/types/mise'
 // Add project: project tersimpan hanya setelah Save; Cancel tidak meninggalkan apa pun.
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { open as openDialog } from '@tauri-apps/plugin-dialog'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -19,8 +20,12 @@ const path = ref('')
 const form = ref<InstanceType<typeof AddProjectForm> | null>(null)
 const pickError = ref('')
 
-/** Project yang sudah memakai folder terpilih. */
-const existing = computed(() => (path.value ? config.value.projects.find((p) => samePath(p.path, path.value)) ?? null : null))
+/** Project yang sudah memakai folder terpilih. Dicek sekali saat folder dipilih:
+ * selama menyimpan, project baru ini sendiri sudah masuk daftar. */
+const existing = ref<Project | null>(null)
+watch(path, (dir) => {
+  existing.value = dir ? config.value.projects.find((p) => samePath(p.path, dir)) ?? null : null
+}, { flush: 'sync' })
 
 async function pick(): Promise<void> {
   pickError.value = ''
@@ -82,11 +87,12 @@ async function save(start: boolean): Promise<void> {
     <AddProjectForm v-if="path" ref="form" :key="path" :path="path" />
     <template #footer>
       <UiButton variant="quiet" size="md" @click="close">Cancel</UiButton>
-      <UiButton size="md" :disabled="!form?.ready || form?.saving" @click="save(false)">Save</UiButton>
+      <UiButton size="md" :disabled="!form?.ready || form?.portBlocked || form?.saving" @click="save(false)">Save</UiButton>
       <UiButton
         variant="primary"
         size="md"
-        :disabled="!form?.ready || !form?.canStart || form?.saving"
+        :disabled="!form?.ready || !form?.canStart || form?.portBlocked"
+        :loading="form?.saving"
         @click="save(true)"
       >Save &amp; start</UiButton>
     </template>

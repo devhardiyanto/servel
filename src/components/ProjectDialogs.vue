@@ -246,7 +246,7 @@ async function confirmRemove(): Promise<void> {
             label="Port on this PC"
             mono
             placeholder="8000"
-            :help="portState?.free ? `${form.port} is free` : ''"
+            :help="portState?.free ? `${form.port} is free` : ''" help-ok
             :error="portState && !portState.free ? portState.reason : ''"
           />
           <UiInput
@@ -294,7 +294,7 @@ async function confirmRemove(): Promise<void> {
         mono
         width="140px"
         placeholder="8000"
-        :help="portState?.free ? `${form.port} is free` : ''"
+        :help="portState?.free ? `${form.port} is free` : ''" help-ok
         :error="portState && !portState.free ? portState.reason : ''"
       />
       <div v-if="portState && !portState.free && portState.suggestion">

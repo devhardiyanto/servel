@@ -158,7 +158,7 @@ const readyOptions = [
         mono
         placeholder="9200"
         :error="portCheck && !portCheck.free ? portCheck.reason : undefined"
-        :help="portCheck?.free ? `${hostPort} is free` : undefined"
+        :help="portCheck?.free ? `${hostPort} is free` : undefined" help-ok
       />
     </div>
     <UiInput v-model="envText" as="textarea" :rows="3" mono label="Environment" placeholder="KEY=value" help="One KEY=VALUE per line" />

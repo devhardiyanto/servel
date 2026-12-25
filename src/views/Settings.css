@@ -79,6 +79,7 @@
 }
 .settings-col { display: flex; flex-direction: column; gap: calc(var(--space-8) + var(--space-2)); min-width: 0; }
 .status-pill {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 5px;

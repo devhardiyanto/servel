@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sentence } from '@/utils/sentence'
 // Isi form tambah project: deteksi jenis folder, cek port, lalu simpan.
 // Dipakai modal Add project dan langkah "First project" di onboarding;
 // tombolnya milik pemanggil (save() diekspos).
@@ -135,9 +136,11 @@ const portHelp = computed(() => {
   return portState.value.free ? `${form.value.port} is free` : ''
 })
 
+const saveFailed = ref(false)
 /** Simpan project baru. Mengembalikan project (atau null bila form belum benar). */
 async function save(start = false): Promise<Project | null> {
   formError.value = ''
+  saveFailed.value = false
   const name = form.value.name.trim()
   if (!name) {
     formError.value = 'Name is required.'
@@ -193,7 +196,8 @@ async function save(start = false): Promise<Project | null> {
     }
     return project
   } catch (err) {
-    formError.value = String(err)
+    saveFailed.value = true
+    formError.value = `${sentence(String(err))} The project was not added and nothing was started.`
     return null
   } finally {
     saving.value = false
@@ -201,7 +205,8 @@ async function save(start = false): Promise<Project | null> {
 }
 
 const ready = computed(() => !detecting.value && !detectError.value)
-defineExpose({ save, ready, saving, canStart: computed(() => runMode.value !== 'command' || !!form.value.command.trim()) })
+const portBlocked = computed(() => portState.value?.free === false)
+defineExpose({ save, ready, saving, portBlocked, canStart: computed(() => runMode.value !== 'command' || !!form.value.command.trim()) })
 </script>
 
 <template>
@@ -209,8 +214,7 @@ defineExpose({ save, ready, saving, canStart: computed(() => runMode.value !== '
     <div class="apf-path" :title="path">{{ path }}</div>
 
     <div v-if="detecting" class="apf-detecting" aria-busy="true">
-      <span class="apf-spinner" aria-hidden="true"></span>
-      Detecting project type…
+      <span><span class="apf-spinner" aria-hidden="true"></span>Detecting project type…</span>
       <SkeletonBox width="100%" height="32px" />
       <SkeletonBox width="60%" height="32px" />
     </div>
@@ -238,7 +242,7 @@ defineExpose({ save, ready, saving, canStart: computed(() => runMode.value !== '
 
       <div class="apf-row">
         <UiInput v-model="form.name" label="Name" />
-        <UiInput v-model="form.port" label="Port" mono width="120px" :help="portHelp" :error="portState && !portState.free ? portState.reason : ''" />
+        <UiInput v-model="form.port" label="Port" mono width="120px" :help="portHelp" :help-ok="!!portHelp" :error="portState && !portState.free ? portState.reason : ''" />
       </div>
       <div v-if="portState && !portState.free && portState.suggestion" class="apf-use">
         <UiButton @click="form.port = String(portState.suggestion)">Use {{ portState.suggestion }}</UiButton>
@@ -288,7 +292,7 @@ defineExpose({ save, ready, saving, canStart: computed(() => runMode.value !== '
         </div>
       </template>
 
-      <UiBanner v-if="formError" tone="err" title="Check the form">{{ formError }}</UiBanner>
+      <UiBanner v-if="formError" tone="err" :title="saveFailed ? 'Could not save project' : 'Check the form'">{{ formError }}</UiBanner>
     </template>
   </div>
 </template>

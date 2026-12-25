@@ -1,7 +1,7 @@
 {
   "name": "servel",
   "private": true,
-  "version": "3.39.21",
+  "version": "3.40.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -42,7 +42,7 @@
   },
   "devDependencies": {
     "@fontsource/inter": "^5.0.0",
-    "@fontsource/space-mono": "^5.0.0",
+    "@fontsource/jetbrains-mono": "^5.3.1",
     "@tauri-apps/cli": "~2.12.0",
     "@vitejs/plugin-vue": "^6.0.11",
     "typescript": "^5.0.0",

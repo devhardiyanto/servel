@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sentence } from '@/utils/sentence'
 // Update Kova di pojok kanan bawah: tersedia, unduh, siap restart, atau gagal.
 // Hide hanya menyembunyikan panel; unduhan tetap jalan dan status bar
 // menampilkan progresnya (klik untuk membuka lagi). Unduhan diverifikasi
@@ -109,7 +110,7 @@ function onEsc(): void {
     </template>
 
     <template v-else-if="phase === 'error'">
-      <p class="up-text">{{ u.installError.value }} Nothing was installed; you are still on {{ u.currentVersion.value }}.</p>
+      <p class="up-text">{{ sentence(u.installError.value) }} Nothing was installed; you are still on {{ u.currentVersion.value }}.</p>
       <div class="up-acts">
         <UiButton variant="quiet" @click="u.openReleasePage()">Open release page</UiButton>
         <UiButton @click="u.download()">Try again</UiButton>
