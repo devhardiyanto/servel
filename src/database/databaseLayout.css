@@ -13,7 +13,7 @@
 .da-act button[aria-pressed="true"]::before { content: ""; position: absolute; left: -5px; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: var(--text); }
 .da-act button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .da-main { grid-row: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.da-tabs { height: 34px; flex: none; display: flex; align-items: stretch; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: thin; }
+.da-tabs { height: 34px; flex: none; display: flex; align-items: stretch; background: var(--surface); border-bottom: 1px solid var(--border); overflow: auto hidden; }
 .da-tab { display: flex; align-items: center; gap: 2px; padding: 0 6px 0 0; flex: none; border-right: 1px solid var(--border); color: var(--muted); }
 .da-tab.on { background: var(--bg); color: var(--text); box-shadow: inset 0 2px 0 var(--accent); }
 .da-tab.on.prod { box-shadow: inset 0 2px 0 var(--red); }
