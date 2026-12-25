@@ -219,7 +219,7 @@ jobs:
 
       - name: Check main thread stack (Windows)
         if: startsWith(matrix.os, 'windows')
-        run: node scripts/check-stack.mjs src-tauri/target/${{ matrix.rust-target }}/release/servel.exe
+        run: node scripts/check-stack.mjs src-tauri/target/${{ matrix.rust-target }}/release/kova.exe
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@v7
