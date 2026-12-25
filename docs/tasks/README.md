@@ -45,6 +45,7 @@ Setiap versi mengikuti checklist masing-masing, batas 400 baris, pengujian dan d
 | v3.39.19 | Kova Database: 25 artboard sisanya | [Rincian AQ](v3.39.19-kova-database-parity-2.md) | selesai | v3.39.18 |
 | v3.39.20 | Mailpit dan alat schema SQL Server | [Rincian AR](v3.39.20-mailpit-mssql-tools.md) | selesai | v3.39.19 |
 | v3.39.21 | Scrollbar bar tab | [catatan rilis](../releases/v3.39.21.md) | Menunggu review | v3.39.20 |
+| - | Checklist artboard Kova (jendela utama) | [kova-artboard-checklist.md](kova-artboard-checklist.md) | acuan | - |
 | - | Checklist artboard Kova Database | [kova-database-artboard-checklist.md](kova-database-artboard-checklist.md) | acuan | - |
 | - | Kondisi dan peta pengetahuan Kova (jendela utama) | [../kova.md](../kova.md) | acuan | - |
 | - | Kondisi dan peta pengetahuan Kova Editor | [../kova-editor.md](../kova-editor.md) | acuan | - |
