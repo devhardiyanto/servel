@@ -66,6 +66,17 @@ export function previewLines(text: string, edits: TextEdit[]): { line: number; b
   })
 }
 
+/** Potong awal baris yang sama supaya bagian yang berubah terlihat di kotak sempit. */
+export function trimCommon(before: string, after: string, keep = 24): { before: string; after: string } {
+  const a = before.trimStart()
+  const b = after.trimStart()
+  let n = 0
+  while (n < a.length && n < b.length && a[n] === b[n]) n++
+  const cut = n - keep
+  if (cut <= 1) return { before: a, after: b }
+  return { before: `…${a.slice(cut)}`, after: `…${b.slice(cut)}` }
+}
+
 /** WorkspaceEdit LSP → edit per URI. Operasi file (create/rename/delete)
  * belum didukung dan dihitung di `skipped`. */
 export function workspaceEditFiles(edit: unknown): { files: { uri: string; edits: TextEdit[] }[]; skipped: number } {

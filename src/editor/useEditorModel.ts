@@ -8,7 +8,7 @@ import SearchPanel from './SearchPanel.vue'
 import { type PickItem } from './QuickPick.vue'
 import { type MenuItem } from './ContextMenu.vue'
 import { type Server } from './lsp'
-import { baseName, isInside, relPath, samePath } from './paths'
+import { baseName, relPath, rootFor, samePath, tabHints } from './paths'
 import type { Group, Tab } from './editorTypes'
 
 export function useEditorModel() {
@@ -20,9 +20,9 @@ export function useEditorModel() {
   const wsName = ref('')
   const multi = computed(() => roots.value.length > 1)
   const rootName = computed(() => wsName.value || baseName(root.value) || root.value)
-  /** Folder workspace yang memuat path. */
+  /** Folder workspace terdalam yang memuat path. */
   function rootOf(p: string): string {
-    return roots.value.find((r) => isInside(p, r)) ?? root.value
+    return rootFor(roots.value, p) ?? root.value
   }
   /** Path untuk ditampilkan: relatif ke foldernya, dengan nama folder bila workspace. */
   function relOf(p: string): string {
@@ -42,6 +42,13 @@ export function useEditorModel() {
   const focused = computed<Group>(() => groups.value[fg.value] ?? groups.value[0])
   const current = computed<Tab | null>(() => focused.value.tabs[focused.value.active] ?? null)
   const allTabs = computed(() => groups.value.flatMap((g) => g.tabs))
+  /** Keterangan di samping nama tab (folder, atau folder induk bila namanya sama). */
+  const hints = computed(() => {
+    const paths = allTabs.value.map((t) => t.path)
+    const list = tabHints(paths, roots.value)
+    return new Map(paths.map((p, i) => [p, list[i]]))
+  })
+  const hintOf = (t: Tab): string => hints.value.get(t.path) ?? ''
   const cursor = reactive({ line: 1, col: 1, sel: 0 })
 
   function activeOf(g: Group): Tab | null {
@@ -112,9 +119,10 @@ export function useEditorModel() {
     panelTab.value = 'terminal'
     void nextTick(() => termPanel.value?.add())
   }
-  function showPanelTab(tab: PanelTab): void {
+  /** `focus` false: fokus tetap di baris tab (panah kiri/kanan). */
+  function showPanelTab(tab: PanelTab, focus = true): void {
     panelTab.value = tab
-    if (tab === 'terminal') void nextTick(() => termPanel.value?.reveal())
+    if (tab === 'terminal') void nextTick(() => termPanel.value?.reveal(focus))
   }
   function hideTerminal(): void {
     panelOpen.value = false
@@ -168,7 +176,7 @@ export function useEditorModel() {
 
   return {
     win, root, roots, wsName, multi, rootName, rootOf, relOf, sep, loadError, explorer, groups, fg,
-    focused, current, allTabs, cursor, activeOf, groupOfView, locate, tabByPath, viewOf, docOf,
+    focused, current, allTabs, hintOf, cursor, activeOf, groupOfView, locate, tabByPath, viewOf, docOf,
     replaceDoc, indexStale, side, searchPanel, panelOpen, panelTab, outputServer, termPanel,
     togglePanel, toggleTerminal, newTerminal, showPanelTab, hideTerminal, toastState, toast,
     toastAction, menu, dirtyCount, editTick, settingsOpen, ensureGroups, qo, pick, resolvePick,

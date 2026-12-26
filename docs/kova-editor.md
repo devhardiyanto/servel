@@ -4,13 +4,13 @@ Rujukan tetap untuk siapa pun yang melanjutkan Kova Editor dari sesi lain. Atura
 
 ## 1. Kondisi sekarang
 
-Diperbarui 19 Desember 2026.
+Diperbarui 26 Desember 2026.
 
 | Hal | Status |
 |---|---|
 | Posisi | Editor ringan bergaya VS Code di dalam Kova (CodeMirror 6), jendela terpisah per folder atau workspace. Windows native dulu |
 | Status rilis | Label Experimental dilepas di v3.30.0. Saklar di Settings ("Kova Editor: Adds an Open in Kova Editor button to each project"), menyala secara bawaan |
-| Selesai di kode | Spike 1 sampai 3, MVP 1 sampai 5 (AI sampai AP), KE1 (AY · v3.33: shell, menu bar, Quick Open, view Kova, Tinker, tampilan kosong) |
+| Selesai di kode | v3.40.3 (audit terhadap artboard dan 11 perbaikan), spike 1 sampai 3, MVP 1 sampai 5 (AI sampai AP), KE1 (AY · v3.33: shell, menu bar, Quick Open, view Kova, Tinker, tampilan kosong) |
 | Menunggu uji Windows | Checklist M1 sampai M5 di [kova-editor-spike.md](testing/kova-editor-spike.md); Phpactor belum diuji di Windows (Windows memakai Intelephense) |
 | Berikutnya | v3.41 · KE2 Source Control (perubahan, stage, commit, diff, branch, pull/push lewat `git` di PATH). v3.42 · KE3 extensions deklaratif dari Open VSX dan KE4 spike extension host |
 | Belum ada | UI git (di v3.41), extensions (v3.42), keybinding selain gaya VS Code (Vim tidak direncanakan), Language tools di Projects (opsional) |

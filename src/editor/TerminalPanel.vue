@@ -30,8 +30,11 @@ function bytes(m: Msg): Uint8Array | null {
   return null
 }
 
-async function add(opts: TermOpts = {}): Promise<void> {
-  const [{ Terminal }, { FitAddon }] = await Promise.all([import('@xterm/xterm'), import('@xterm/addon-fit')])
+async function add(opts: TermOpts = {}, focus = true): Promise<void> {
+  // xterm mengukur lebar huruf sekali saat dibuka, jadi font harus sudah dimuat.
+  const [{ Terminal }, { FitAddon }] = await Promise.all([
+    import('@xterm/xterm'), import('@xterm/addon-fit'), document.fonts?.load(`13px ${CODE_FONT}`).catch(() => []),
+  ])
   await nextTick()
   if (!host.value) return
   const css = getComputedStyle(document.documentElement)
@@ -54,7 +57,7 @@ async function add(opts: TermOpts = {}): Promise<void> {
   const tab: Tab = { key: ++seq, id: null, term, fit, el, exited: false, title: opts.title ?? `${tabs.value.length + 1}: ${props.folderName}` }
   el.id = `kt-panel-${tab.key}`
   tabs.value = [...tabs.value, tab]
-  show(tabs.value.length - 1)
+  show(tabs.value.length - 1, focus)
   // Ctrl C menyalin bila ada teks terpilih (seperti VS Code); tanpa pilihan
   // diteruskan ke shell sebagai interupsi.
   term.attachCustomKeyEventHandler((e) => {
@@ -84,14 +87,14 @@ async function add(opts: TermOpts = {}): Promise<void> {
   }
   term.onData((data) => { if (tab.id !== null && !tab.exited) void invoke('term_write', { id: tab.id, data }).catch(() => {}) })
   term.onResize(({ cols, rows }) => { if (tab.id !== null && !tab.exited) void invoke('term_resize', { id: tab.id, cols, rows }).catch(() => {}) })
-  term.focus()
+  if (focus) term.focus()
 }
 
-function show(i: number): void {
+function show(i: number, focus = true): void {
   current.value = i
   tabs.value.forEach((t, j) => { t.el.style.display = j === i ? 'block' : 'none' })
   const t = tabs.value[i]
-  if (t) requestAnimationFrame(() => { t.fit.fit(); t.term.focus() })
+  if (t) requestAnimationFrame(() => { t.fit.fit(); if (focus) t.term.focus() })
 }
 
 function close(i: number): void {
@@ -159,9 +162,9 @@ function tabKey(e: KeyboardEvent, i: number): void {
 const vSelect = { mounted: (el: HTMLInputElement) => { el.focus(); el.select() } }
 
 /** Dipanggil saat panel ditampilkan: buka terminal pertama atau fokuskan yang ada. */
-function reveal(): void {
-  if (!tabs.value.length) void add()
-  else show(current.value)
+function reveal(focus = true): void {
+  if (!tabs.value.length) void add({}, focus)
+  else show(current.value, focus)
 }
 /** Ukuran huruf ikut Settings › Editor. */
 function setFontSize(px: number): void {

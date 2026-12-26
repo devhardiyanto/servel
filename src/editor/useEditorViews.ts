@@ -22,13 +22,14 @@ import type { EditorModel } from './useEditorModel'
 interface Callbacks {
   scheduleBackup: () => void
   scheduleBulb: () => void
+  moveBulb: () => void
   saveOnFocusChange: () => void
   globalKey: (event: KeyboardEvent) => boolean
 }
 
 export function useEditorViews(model: EditorModel, callbacks: Callbacks) {
   const { groups, fg, focused, cursor, activeOf, groupOfView, docOf, termPanel, editTick } = model
-  const { scheduleBackup, scheduleBulb, saveOnFocusChange, globalKey } = callbacks
+  const { scheduleBackup, scheduleBulb, moveBulb, saveOnFocusChange, globalKey } = callbacks
 
   const wrapComp = new Compartment()
   const styleComp = new Compartment()
@@ -65,6 +66,7 @@ export function useEditorViews(model: EditorModel, callbacks: Callbacks) {
       updateCursor(u.state)
       scheduleBulb()
     }
+    if (u.geometryChanged) moveBulb()
     if (u.docChanged || u.selectionSet) setCrumbPos(g, u.state)
     if (u.docChanged) scheduleSymbols(t)
   }
@@ -86,6 +88,7 @@ export function useEditorViews(model: EditorModel, callbacks: Callbacks) {
       EditorState.readOnly.of(readonly), lsp,
       EditorView.contentAttributes.of({ 'aria-label': 'Editor' }),
       EditorView.updateListener.of(onUpdate),
+      EditorView.domEventObservers({ scroll: moveBulb }),
     ]
   }
   const emptyState = () => EditorState.create({ doc: '', extensions: [kovaTheme, EditorState.readOnly.of(true)] })

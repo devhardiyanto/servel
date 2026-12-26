@@ -1,7 +1,7 @@
 // node --test "src/editor/tests/*.test.mjs"
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { applyTextEdits, lineEditsToTextEdits, minimalChange, previewLines, workspaceEditFiles } from '../edits.ts'
+import { applyTextEdits, lineEditsToTextEdits, minimalChange, previewLines, trimCommon, workspaceEditFiles } from '../edits.ts'
 
 const e = (l1, c1, l2, c2, newText) => ({ range: { start: { line: l1, character: c1 }, end: { line: l2, character: c2 } }, newText })
 
@@ -48,4 +48,10 @@ test('minimal change keeps common ends', () => {
   assert.equal(minimalChange('x', 'x'), null)
   const c = minimalChange('aaa', 'aa')
   assert.equal('aaa'.slice(0, c.from) + c.insert + 'aaa'.slice(c.to), 'aa')
+})
+
+test('long lines are cut before the change', () => {
+  assert.deepEqual(trimCommon('  use A;', '  use B;'), { before: 'use A;', after: 'use B;' })
+  const head = 'x'.repeat(60)
+  assert.deepEqual(trimCommon(`${head}old;`, `${head}new;`), { before: `…${'x'.repeat(24)}old;`, after: `…${'x'.repeat(24)}new;` })
 })

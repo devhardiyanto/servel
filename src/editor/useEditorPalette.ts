@@ -21,7 +21,7 @@ export function useEditorPalette(
   persistence: EditorSave, tabs: EditorTabs, panels: EditorPanels,
 ) {
   const {
-    roots, relOf, explorer, fg, focused, current, allTabs, activeOf, indexStale, side, searchPanel,
+    roots, multi, rootOf, relOf, explorer, fg, focused, current, allTabs, activeOf, indexStale, side, searchPanel,
     togglePanel, toggleTerminal, newTerminal, toast, settingsOpen, qo, resolvePick,
   } = model
   const { toggleWrap } = views
@@ -128,7 +128,7 @@ export function useEditorPalette(
     const q = m ? m[1] : t
     const line = m ? parseInt(m[2], 10) : undefined
     const col = m?.[3] ? parseInt(m[3], 10) : undefined
-    return rank(q, index.value ?? []).map((r) => ({
+    return rank(q, index.value ?? [], 40, multi.value && current.value ? `${baseName(rootOf(current.value.path))}/` : '').map((r) => ({
       label: r.path.split('/').pop() ?? r.path, detail: r.path,
       run: () => openFile(indexAbs.get(r.path) ?? r.path, { line, col }),
     }))
