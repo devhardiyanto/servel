@@ -47,9 +47,10 @@ Setiap versi mengikuti checklist masing-masing, batas 400 baris, pengujian dan d
 | v3.39.21 | Scrollbar bar tab | [catatan rilis](../releases/v3.39.21.md) | selesai | v3.39.20 |
 | v3.40.0 | Kesesuaian Kova: bug dan bagian yang berulang | [Rincian AS](v3.40.0-kova-parity.md) | selesai | v3.39.21 |
 | v3.40.1 | Kesesuaian Kova: Services, Runtimes, Logs, Settings, alur project | [Rincian AT](v3.40.1-kova-screens.md) | selesai | v3.40.0 |
-| v3.40.2 | Kesesuaian Kova: Inspector, Laravel log, Queue, Profile, tab Database | [Rincian AU](v3.40.2-kova-tools.md) | Menunggu review | v3.40.1 |
-| v3.40.3 | Audit dan kesesuaian Kova Editor | belum ada | menunggu | v3.40.2 |
+| v3.40.2 | Kesesuaian Kova: Inspector, Laravel log, Queue, Profile, tab Database | [Rincian AU](v3.40.2-kova-tools.md) | selesai | v3.40.1 |
+| v3.40.3 | Kesesuaian Kova Editor: perbaikan bug hasil audit | [checklist, bagian AV](kova-editor-artboard-checklist.md) | menunggu | v3.40.2 |
 | - | Checklist artboard Kova (jendela utama) | [kova-artboard-checklist.md](kova-artboard-checklist.md) | acuan | - |
+| - | Checklist artboard Kova Editor | [kova-editor-artboard-checklist.md](kova-editor-artboard-checklist.md) | acuan | - |
 | - | Checklist artboard Kova Database | [kova-database-artboard-checklist.md](kova-database-artboard-checklist.md) | acuan | - |
 | - | Kondisi dan peta pengetahuan Kova (jendela utama) | [../kova.md](../kova.md) | acuan | - |
 | - | Kondisi dan peta pengetahuan Kova Editor | [../kova-editor.md](../kova-editor.md) | acuan | - |
