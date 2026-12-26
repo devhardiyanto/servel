@@ -204,10 +204,29 @@ pub const EXPORT_PAGE: u64 = 2000;
 pub const EXPORT_UNKEYED: u64 = 20_000;
 
 /// Sidik jari isi lengkap satu baris, sebelum teks panjang dan biner dipotong untuk grid.
+/// Tiap nilai ditulis sebagai jenis, panjang, lalu byte aslinya. JSON tidak dipakai karena
+/// Infinity, -Infinity, dan NaN menjadi null yang sama di sana.
 fn mark(row: &[Option<sql::Param>]) -> String {
     use sha2::{Digest, Sha256};
-    let bytes = serde_json::to_vec(row).unwrap_or_default();
-    Sha256::digest(&bytes).iter().take(12).map(|b| format!("{b:02x}")).collect()
+    use sql::Param::*;
+    let mut h = Sha256::new();
+    let mut put = |kind: u8, bytes: &[u8]| {
+        h.update([kind]);
+        h.update((bytes.len() as u64).to_le_bytes());
+        h.update(bytes);
+    };
+    for v in row {
+        match v {
+            None => put(0, &[]),
+            Some(Null) => put(1, &[]),
+            Some(Int(n)) => put(2, &n.to_le_bytes()),
+            Some(Float(f)) => put(3, &f.to_bits().to_le_bytes()),
+            Some(Bool(b)) => put(4, &[*b as u8]),
+            Some(Text(s)) => put(5, s.as_bytes()),
+            Some(Bytes(b)) => put(6, b),
+        }
+    }
+    h.finalize().iter().take(12).map(|b| format!("{b:02x}")).collect()
 }
 
 /// Baris halaman untuk Export. SELECT-nya sama dengan grid, termasuk kolomnya: tanpa
@@ -274,4 +293,37 @@ pub async fn export(s: &Session, table: &TableRef, o: &ExportOptions) -> DbResul
     }
     let (rows, bytes) = ex.finish().map_err(io)?;
     Ok(ExportResult { rows, bytes, path: o.path.clone(), stable })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::mark;
+    use crate::db::sql::Param;
+
+    /// CR-146-10: JSON menulis Infinity, -Infinity, dan NaN sebagai null yang sama.
+    #[test]
+    fn marks_tell_every_value_apart() {
+        let rows: Vec<Vec<Option<Param>>> = vec![
+            vec![None],
+            vec![Some(Param::Null)],
+            vec![Some(Param::Float(f64::INFINITY))],
+            vec![Some(Param::Float(f64::NEG_INFINITY))],
+            vec![Some(Param::Float(f64::NAN))],
+            vec![Some(Param::Float(1.0))],
+            vec![Some(Param::Float(1.5))],
+            vec![Some(Param::Int(1))],
+            vec![Some(Param::Bool(true))],
+            vec![Some(Param::Text("1".into()))],
+            vec![Some(Param::Bytes(b"1".to_vec()))],
+            // Batas antar kolom ikut dihitung.
+            vec![Some(Param::Text("ab".into())), Some(Param::Text("c".into()))],
+            vec![Some(Param::Text("a".into())), Some(Param::Text("bc".into()))],
+        ];
+        for (i, a) in rows.iter().enumerate() {
+            assert_eq!(mark(a), mark(&a.clone()));
+            for b in &rows[i + 1..] {
+                assert_ne!(mark(a), mark(b), "{a:?} dan {b:?}");
+            }
+        }
+    }
 }

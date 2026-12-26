@@ -113,3 +113,18 @@ async fn page_and_selected_rows_follow_the_grid_not_an_index() {
     assert!(export(&s, &t, &o).await.is_err());
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[tokio::test]
+async fn selected_row_that_changed_from_infinity_is_refused() {
+    let (s, dir) = setup().await;
+    s.execute_raw("CREATE TABLE loose (code TEXT, score REAL)").await.unwrap();
+    s.execute_raw("INSERT INTO loose VALUES ('Z', 1e999)").await.unwrap();
+    let t = TableRef { name: "loose".into(), ..users() };
+    let mut o = opt(ExportFormat::Csv, &dir, Some(&["code"]));
+    o.scope = "page".into();
+    o.marks = Some(rows_page(&s, &t, &o.query).await.unwrap().marks);
+    assert_eq!(export(&s, &t, &o).await.unwrap().rows, 1);
+    s.execute_raw("UPDATE loose SET score = -1e999").await.unwrap();
+    assert!(export(&s, &t, &o).await.is_err());
+    let _ = std::fs::remove_dir_all(dir);
+}
