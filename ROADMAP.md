@@ -787,7 +787,7 @@ Disepakati 1 Desember 2026 setelah UAT v3.29.0.
 
 ## Status per 24 November 2026
 
-Versi terbaru: **v3.40.3**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
+Versi terbaru: **v3.40.4**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
 
 ### Uji di perangkat (prioritas tinggi)
 
@@ -1048,7 +1048,7 @@ Keputusan pemilik 25 Desember 2026: didahulukan dari Source Control, yang mundur
 - [x] **v3.40.1** Services, Runtimes, Logs, Settings, dan alur project. [Rincian AT-01 sampai AT-12](docs/tasks/v3.40.1-kova-screens.md).
 - [x] **v3.40.2** Inspector, Laravel log, Queue, Profile, dan tab Database. [Rincian AU-01 sampai AU-11](docs/tasks/v3.40.2-kova-tools.md).
 - [x] **v3.40.3** Audit 48 artboard Kova Editor dan perbaikan 11 bug-nya ([rincian](docs/tasks/v3.40.3-kova-editor-fixes.md)).
-- [ ] **v3.40.4** Kova Editor: gaya bersama jendela editor ([checklist](docs/tasks/kova-editor-artboard-checklist.md)).
+- [x] **v3.40.4** Kova Editor: gaya bersama jendela editor. [Rincian AW-01 sampai AW-09](docs/tasks/v3.40.4-kova-editor-shell.md).
 - [ ] **v3.40.5** Kova Editor: layar workspace di Kova, halaman Settings Editor, Open Recent.
 
 ### BE · v3.41: Kova Editor KE2, Source Control

@@ -1,17 +1,17 @@
 # Status artboard ketiga aplikasi
 
-Satu halaman untuk melihat seberapa jauh aplikasi mengikuti desain. Rincian per layar ada di checklist masing-masing. Diperbarui 26 Desember 2026, sesudah v3.40.3 dan sesudah canvas diperbarui.
+Satu halaman untuk melihat seberapa jauh aplikasi mengikuti desain. Rincian per layar ada di checklist masing-masing. Diperbarui 26 Desember 2026, sesudah v3.40.4 dan sesudah canvas diperbarui.
 
 Status: ✅ isi dan susunan sama · 🔵 berbeda karena keputusan atau bukan layar · 🟡 masih ada selisih · ⬜ belum dibangun atau belum bisa dicek.
 
 | Aplikasi | Artboard | ✅ | 🔵 | 🟡 | ⬜ | Rincian |
 |---|---|---|---|---|---|---|
 | Kova | 126 | 80 | 1 | 43 | 2 | [checklist](kova-artboard-checklist.md) |
-| Kova Editor | 48 | 4 | 2 | 37 | 5 | [checklist](kova-editor-artboard-checklist.md) |
+| Kova Editor | 48 | 17 | 2 | 24 | 5 | [checklist](kova-editor-artboard-checklist.md) |
 | Kova Database | 34 | 34 | 0 | 0 | 0 | [checklist](kova-database-artboard-checklist.md) |
-| **Total** | **208** | **118** | **3** | **80** | **7** | |
+| **Total** | **208** | **131** | **3** | **67** | **7** | |
 
-"Sesuai" berarti isi dan susunannya sama, bukan sama per piksel. Angka Kova dan Kova Database berasal dari perbandingan gambar berdampingan (v3.40.2 dan v3.39.19). Angka Kova Editor berasal dari audit v3.40.2, dikurangi 11 bug yang diperbaiki di v3.40.3; layarnya dibandingkan ulang di v3.40.4.
+"Sesuai" berarti isi dan susunannya sama, bukan sama per piksel. Angkanya berasal dari perbandingan gambar berdampingan: Kova v3.40.2, Kova Editor v3.40.4, Kova Database v3.39.19.
 
 Kova Database: SSL dan akun Windows SQL Server ada di aplikasi, tetapi belum digambar di canvas.
 
