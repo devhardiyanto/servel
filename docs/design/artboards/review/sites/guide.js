@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id)
 const hints = {
   'KD-C7': 'Pilih sumber dan blok baris dengan seret atau Shift + klik. Lanjutkan dengan Choose type.',
   'KD-C8': 'Coba Override, lalu Review configuration untuk pengaturan jaringan dan penyimpanan.',
-  'KD-C9': 'Edit connection langsung membuka pemetaan. Connect membuka contoh pencarian tabel.',
+  'KD-C9': 'Edit connection langsung membuka pemetaan. Connect membuka workspace sesuai driver.',
   'KD-D5': 'Cari INV-004, ganti mode, lalu gunakan F3 atau Shift + F3. Replace hanya mengubah contoh lokal.',
   'KD-D6': 'Cari INV-0042, Credit atau mail dengan Enter. Coba Stop atau buka hasil invoices.',
 }

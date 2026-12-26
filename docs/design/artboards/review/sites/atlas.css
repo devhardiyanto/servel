@@ -77,3 +77,6 @@ header button{font-size:13px}
  #stage{padding:8px}
  #size{display:none}
 }
+#stage{min-width:0;min-height:0;overscroll-behavior:contain}
+#tip,#context{overflow-wrap:anywhere}
+@media(max-height:800px){#tip{padding-block:5px}#context{padding-block:6px}}

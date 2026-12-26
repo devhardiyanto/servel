@@ -76,11 +76,12 @@ Bila desain berbeda dengan file tugas, ikuti file tugas.
 
 ### Simulasi Sites · Kova Database
 
-Jalankan `node docs/design/build-review.mjs --sites` dari akar repo. Buka `docs/design/dist/sites/index.html`, pilih artboard, lalu klik **Simulasi**. Mode ini memakai [sumber Sites](artboards/review/sites/), katalog dan pencarian bersama, serta 242 artboard asli. Build tanpa opsi tetap menghasilkan galeri sebelumnya. Sinkronisasi ini manual, dari commit Sites `3ff608a`.
+Jalankan `node docs/design/build-review.mjs --sites` dari akar repo. Buka `docs/design/dist/sites/index.html`, pilih artboard, lalu klik **Simulasi**. Mode ini memakai [sumber Sites](artboards/review/sites/), katalog dan pencarian bersama, serta 242 artboard asli. Build tanpa opsi tetap menghasilkan galeri sebelumnya. Sinkronisasi ini manual, dari commit Sites `9c0f671`.
 
 - KD-C1–C4, C6–C9 dan N-F9 memuat alur koneksi manual, ENV dan ringkasan project.
 - KD-O1–O3 memuat pohon objek, inspector dan pencarian.
 - [KD-D1](https://kova-artboards-d727278.happy-shark-9732.chatgpt.site/#KD-D1/demo) memuat filter AND/OR dan perbandingan WHERE sederhana. Pilih sel selain ID, ubah nilai, lalu klik Stage change.
+- [KD-D4 · Export Columns](artboards/review/KD-D4-columns.html) bisa dibuka langsung atau lewat **KD-D4 → Simulasi → Preview export dialog**. Prototipe ini memakai contoh invoices terpisah dari grid simulasi. Tombol hanya menampilkan ringkasan. Lihat [kriteria penerimaan](../tasks/kova-database-sites-handoff.md#kd-d4--export-columns). Ekspor canvas KD-D4 tetap menjadi acuan versi sebelumnya.
 - KD-D2 menampilkan pratinjau UPDATE. Commit to demo mengubah sampel dalam memori. Rollback membatalkan perubahan tertunda. KD-D3 mengatur kolom dan kepadatan. KD-D4 memakai hasil filter yang sudah di-commit.
 - KD-Q1, S1, R1 dan R2 masih berupa simulasi dasar.
 

@@ -2,9 +2,30 @@
 
 ## Mulai di sini
 
-Baca AGENTS.md, docs/development-pattern.md, docs/coding-architecture.md, docs/kova-database.md dan docs/tasks/kova-database-artboard-checklist.md. Periksa status PR #130 sebelum bekerja. Jika belum digabung, gunakan branch codex/kd-sites-grid untuk meninjau desain. Perubahan desktop terakhir dalam lingkup ini adalah PR #129. Pastikan kondisi main terbaru sebelum membuat branch implementasi.
+Baca AGENTS.md, docs/development-pattern.md, docs/coding-architecture.md, docs/kova-database.md dan docs/tasks/kova-database-artboard-checklist.md. PR #130 sudah masuk main. Dasar implementasi desktop saat serah terima ini adalah v3.40.3 (1b00d91). Bandingkan kode sebelum menambah fitur. Prioritaskan selisih aktual dan pertahankan peningkatan Claude di v3.39.15–v3.40.3.
 
-[Galeri](https://kova-artboards-d727278.happy-shark-9732.chatgpt.site/#KD-C3/demo) dan sumber docs/design/artboards/review/sites/ mengacu ke commit Sites 3ff608a. Gunakan Artboard untuk membandingkan tampilan asli dan Simulasi untuk alur interaktif. Pertahankan integrasi ENV dan perlindungan production. Seluruh data, koneksi, waktu dan hasil server dalam simulasi adalah contoh.
+[Galeri](https://kova-artboards-d727278.happy-shark-9732.chatgpt.site/#KD-C3/demo) dan sumber docs/design/artboards/review/sites/ mengacu ke commit Sites 9c0f671. Gunakan Artboard untuk membandingkan tampilan asli dan Simulasi untuk alur interaktif. Pertahankan integrasi ENV dan perlindungan production. Seluruh data, koneksi, waktu dan hasil server dalam simulasi adalah contoh.
+
+## Peta revisi untuk implementasi
+
+Buka galeri lokal hasil build dengan fragmen seperti `#KD-D4/demo`. Semua sumber ada di
+[review/sites](../design/artboards/review/sites/), kecuali dialog KD-D4 yang ditautkan di bawah.
+Sumber galeri mengikuti revisi 9c0f671. Dialog tambahan mengikuti revisi 002b4b1.
+Pembaruan simulasi di PR #144 juga disertakan di sini. Hindari menerapkan patch yang sama dua kali.
+
+| Acuan | Bagian yang perlu diperiksa | Sumber dan status |
+|---|---|---|
+| Kova, Kova Editor, Kova Database | Navigasi, pencarian, pilihan Artboard dan Simulasi | `viewer.js`, `guide.js`, `atlas.css`. Pertahankan canvas terbaru dari checkout. |
+| N-F9, KD-C1–C9 | Daftar koneksi project, manual, ENV, override, TLS dan SSH | `connections.js`, `profile.js`. Pembaruan mengarahkan Connect ke workspace sesuai driver. |
+| KD-O1–O3 | Pohon objek, menu kontekstual, pencarian dan inspector | `explorer.js`. Acuan yang sudah ada. |
+| KD-D1–D3, D5–D6 | Filter, visibilitas dan lebar kolom, pratinjau perubahan, pencarian | `smart-grid.js`, `demo.js`. Periksa mana yang sudah tersimpan per tabel di desktop. |
+| KD-D4 | Unduhan XLSX dari sampel dan [dialog pemilihan kolom](../design/artboards/review/KD-D4-columns.html) | `data-tools.js`, `workbook.js`. Dialog tambahan hanya menyimulasikan cakupan. |
+| KD-Q1–Q3, S1, S3–S4 | Riwayat, Explain, perbandingan schema dan transfer | `data-tools.js`. Periksa tujuan transfer dan penguncian operasi tulis. |
+| KD-R1–R2 | Redis, MongoDB, pemilihan driver, batas operasi saat terkunci | `stores.js`, `workspace.js`. Uji dengan driver asli secara terpisah. |
+
+Jangan menyimpulkan fitur desktop sudah selesai dari hasil simulasi. Cocokkan tiap perubahan
+dengan checklist modul dan catat hasil sebelum dan sesudah. Untuk patch berikutnya, dahulukan
+keamanan ekspor dan daftar koneksi project. Pilihan fitur tambahan tetap milik pemilik produk.
 
 ## Acuan tampilan (keputusan pemilik, 22 Desember 2026)
 
@@ -46,10 +67,40 @@ Bandingkan jarak, tipografi, kontras, kepadatan, navigasi keyboard dan hierarki 
 
 - C3–C8 memakai pengaturan dan pengujian jaringan tiruan. Verifikasi perilaku driver asli, sertifikat, tunnel, penyimpanan aman, pembatalan dan pemulihan.
 - D1–D3 hanya mendukung perbandingan sederhana dengan satu jenis penghubung per filter. Commit dan Rollback hanya mengubah sampel. Uji transaksi nyata, batas production dan kegagalan parsial secara terpisah.
-- D4 menghasilkan CSV, JSON, Markdown dan SQL INSERT dari sampel. XLSX di Sites hanya pratinjau. Periksa implementasi XLSX desktop yang sudah ada. Uji NULL, delimiter, kutipan, formula spreadsheet dan cakupan kolom.
+- D4 menghasilkan CSV, JSON, Markdown dan SQL INSERT dari sampel. XLSX mengunduh satu lembar Results dengan teks inline dan angka. Periksa implementasi XLSX desktop yang sudah ada. Uji NULL, delimiter, kutipan, formula spreadsheet dan cakupan kolom.
 - Q1–Q3 hanya menerima SELECT contoh. Explain ilustratif. S3 memakai perbedaan skema tetap. S4 melakukan append dalam memori dengan pengecekan ID duplikat. Belum ada simulasi lengkap Q4–Q5, S2 atau S5.
-- R1 menyediakan 16 DB contoh, TTL tanpa jam kedaluwarsa, PING, DBSIZE, TTL, pesan lokal dan slow log statis. R2 mendukung pencarian teks, proyeksi satu field, urutan amount, validasi dokumen, pembuatan collection dan indeks contoh. Filter BSON lengkap dan pengelolaan indeks lanjutan belum disimulasikan.
+- R1 menyediakan 16 DB contoh, TTL tanpa jam kedaluwarsa, PING, DBSIZE, TTL, KEYS *, HGETALL, EXPIRE, kanal pesan lokal dan slow log dengan waktu ilustratif. R2 mendukung pencarian teks dan JSON kesetaraan, proyeksi satu field, urutan amount, validasi dokumen, pembuatan dan penghapusan collection dan indeks contoh. Filter BSON lengkap dan pengelolaan indeks lanjutan belum disimulasikan.
 
 ## Setelah review pemilik
 
 Petakan selisih dengan kode asli sebelum mengubah desktop. Susun PR terpisah sesuai AGENTS.md untuk koneksi, Explorer, grid, query dan ekspor, lalu Redis dan MongoDB. Pertahankan perilaku yang sudah benar. Gunakan composable Vue dan modul Rust per domain, maksimal 400 baris per file. UI bahasa Inggris. Catatan rilis dan kasus uji bahasa Indonesia. Jangan menyalin parser SQL demo atau data contoh ke runtime. Jalankan seluruh quality gate untuk perubahan aplikasi, laporkan keterbatasan native dan driver nyata. Jangan merge atau merilis sendiri.
+
+
+## Prompt implementasi desktop setelah review desain
+
+Kerjakan satu area per PR dari main mengikuti AGENTS.md. Gunakan artboard KD dan checklist desktop terbaru sebagai dasar. Simulasi Sites memperlihatkan usulan interaksi tambahan. Jangan menyalin penyimpanan dalam memori, parser SQL atau data demo ke aplikasi. Mulai dengan menguji apakah ekspor data menghormati pilihan kolom dan filter. Tambahkan tes regresi sebelum mengubah perilaku. Pertahankan dukungan SQL Server, pengamanan production, integrasi ENV dan kemampuan ekspor desktop. Laporkan perubahan kontrak, pengujian native dan risiko tersisa.
+
+Catatan versi: mode Sites menyimpan lencana audit historis v3.39.13 (33 papan). Daftar terkini terdapat di docs/tasks/kova-database-artboard-checklist.md (34 papan termasuk KD-C10). Galeri offline memakai ekspor di checkout saat build. Audit visual aplikasi desktop tidak memvalidasi simulasi Sites.
+
+## KD-D4 · Export Columns
+
+Usulan v3.40.5. Buka [dialog interaktif](../design/artboards/review/KD-D4-columns.html)
+dan bandingkan dengan [artboard awal](../design/artboards/KD-D4.html).
+Uji dengan tabel dan hasil query. Implementasi desktop dan audit visual masih terbuka.
+
+| Langkah | Hasil yang diharapkan |
+|---|---|
+| Buka Export dengan satu kolom tersembunyi | Visible aktif. Lima dari enam kolom masuk, tanpa customer_id. |
+| Pilih All | Enam kolom masuk. Tampilkan peringatan bahwa customer_id ikut diekspor. |
+| Pilih Custom pertama kali | Mulai dari Visible. Tandai kolom tersembunyi dengan “Hidden in grid”. |
+| Hapus semua centang | Export dan Copy nonaktif. Tampilkan “Select at least one column.” |
+| Centang hanya customer_id | Kedua aksi hanya memakai kolom itu. Peringatan tetap terlihat. |
+| Pilih All matching, lalu Copy page | File berisi 311 baris, clipboard 200 baris. Himpunan dan urutan kolom sama. |
+| Pilih Selected lalu XLSX | Ekspor hanya tiga baris sampel. Copy nonaktif untuk XLSX. |
+| Batalkan lalu buka kembali | Visible aktif lagi. Visibilitas kolom di grid tidak berubah. |
+
+Gunakan identitas kolom berdasarkan posisi sumber dan pertahankan urutan tampilan grid.
+Terapkan pilihan yang sama pada header dan nilai di CSV, JSON, Markdown, XLSX serta INSERT.
+Uji dua kolom bernama sama pada hasil JOIN. JSON harus mempertahankan keduanya
+dengan nama keluaran unik atau menolak ekspor dengan penjelasan yang jelas.
+Periksa isi berkas dan clipboard pada desktop. Prototipe hanya menampilkan ringkasan.
