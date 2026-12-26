@@ -787,7 +787,7 @@ Disepakati 1 Desember 2026 setelah UAT v3.29.0.
 
 ## Status per 24 November 2026
 
-Versi terbaru: **v3.40.1**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
+Versi terbaru: **v3.40.2**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
 
 ### Uji di perangkat (prioritas tinggi)
 
@@ -1046,7 +1046,7 @@ Keputusan pemilik 25 Desember 2026: didahulukan dari Source Control, yang mundur
 
 - [x] **v3.40.0** Bug dan bagian yang berulang. [Rincian AS-01 sampai AS-12](docs/tasks/v3.40.0-kova-parity.md).
 - [x] **v3.40.1** Services, Runtimes, Logs, Settings, dan alur project. [Rincian AT-01 sampai AT-12](docs/tasks/v3.40.1-kova-screens.md).
-- [ ] **v3.40.2** Inspector, Laravel log, Queue, Profile, dan tab Database.
+- [x] **v3.40.2** Inspector, Laravel log, Queue, Profile, dan tab Database. [Rincian AU-01 sampai AU-11](docs/tasks/v3.40.2-kova-tools.md).
 - [ ] **v3.40.3** Audit Kova Editor, lalu perbaikannya.
 
 ### BE · v3.41: Kova Editor KE2, Source Control

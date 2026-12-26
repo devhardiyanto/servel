@@ -20,7 +20,7 @@ import {
 import type { Project } from '@/types/mise'
 
 const props = defineProps<{ project: Project; running: boolean; armRequest: boolean }>()
-const emit = defineEmits<{ restart: []; armHandled: [] }>()
+const emit = defineEmits<{ restart: []; armHandled: []; inspector: [] }>()
 const {
   status, error, installing, installError, installNote, arming, pathFilter, skipAssets,
   profile, selectedRun, loadingRun, now, waiting, timedOut, ready, missing, changedWhileRunning,
@@ -54,6 +54,19 @@ async function openFunc(f: ProfileFunc): Promise<void> {
 
 const rows = computed(() => (profile.value ? sortFunctions(profile.value.functions, sortKey.value, query.value, ownOnly.value) : []))
 const selectedName = ref('')
+const steps = computed(() => {
+  const waitingNow = !!status.value?.armed || waiting.value
+  return [
+    { label: `xhprof is installed${status.value?.xhprofVersion ? ` (${status.value.xhprofVersion})` : ''}`, state: 'done' },
+    { label: waitingNow ? 'Waiting for the next request' : 'Record the next request', state: 'now' },
+    { label: 'See where the time went', state: 'todo' },
+  ]
+})
+/** Relasi Eloquent yang dimuat per baris terlihat sebagai getResults yang dipanggil berulang. */
+const relationHint = computed(() => {
+  const f = profile.value?.functions.find((x) => x.calls >= 5 && /Eloquent\\Relations\\\w+::getResults$/.test(x.name))
+  return f ? { name: f.name.split('\\').pop() ?? f.name, calls: f.calls } : null
+})
 const runOptions = computed(() => (status.value?.runs ?? []).map((r) => ({ value: r.id, label: `${clock(r.time)} · ${r.method} ${r.uri}` })))
 
 function clock(t: number): string {
@@ -112,50 +125,7 @@ const xhprofText = computed(() => {
 
       <template v-else>
         <p v-if="installNote" class="pp-ok" role="status">{{ installNote }}</p>
-        <div class="pp-row">
-          <UiToggle size="sm" label="Load xhprof for this project" :on="!!project.profiler" @click="toggleOn" />
-          <span>Load xhprof for this project</span>
-          <span v-if="changedWhileRunning || (project.profiler && running && !status.active)" class="pp-hint">
-            Restart {{ project.name }} to load it.
-            <UiButton size="sm" variant="quiet" @click="emit('restart')">Restart</UiButton>
-          </span>
-        </div>
-        <p class="pp-dim">{{ xhprofText }}</p>
-        <p v-if="project.profiler && !running" class="pp-dim">Start {{ project.name }} to record a request.</p>
-
-        <!-- N-E1: rekam request berikutnya -->
-        <div v-if="status.armed" class="pp-card pp-card--armed" role="status" aria-live="polite">
-          <p class="pp-strong"><span class="pp-dot" aria-hidden="true"></span>Recording armed for the next request</p>
-          <p class="pp-dim">
-            Open or reload a page of {{ project.name }}<template v-if="status.armed.path"> under <code>{{ status.armed.path }}</code></template>.
-            Kova records that one request, then turns recording off. {{ secondsLeft(status.armed, now) }} s left.
-          </p>
-          <div class="pp-row">
-            <UiButton variant="accent" @click="openPage">Open localhost:{{ project.port }}{{ status.armed.path.replace(/\*+$/, '') }}</UiButton>
-            <UiButton @click="cancel">Cancel recording</UiButton>
-          </div>
-        </div>
-        <div v-else-if="ready" class="pp-form">
-          <UiInput v-model="pathFilter" label="Only requests to" placeholder="/invoices" help="Leave empty for any page." mono width="220px" />
-          <div class="pp-row">
-            <UiToggle size="sm" label="Skip assets and Vite requests" :on="skipAssets" @click="skipAssets = !skipAssets" />
-            <span>Skip assets and Vite requests</span>
-          </div>
-          <div class="pp-row">
-            <UiButton variant="accent" :loading="arming" @click="arm">{{ status.runs.length ? 'Record again' : 'Record next request' }}</UiButton>
-            <span class="pp-dim">The recorded request runs slower than normal. Compare functions with each other, not with timings from Inspector.</span>
-          </div>
-        </div>
-        <p v-if="waiting && !status.armed" class="pp-dim" role="status">Recording a request. The result shows up here when it finishes.</p>
-        <UiBanner v-if="timedOut != null && !status.armed" tone="warn" title="Recording timed out">
-          No request matched {{ timedOut || 'any page' }} in 5 minutes. Recording is off again.
-        </UiBanner>
-
-        <!-- N-E2: hasil -->
-        <EmptyState v-if="!status.runs.length && !status.armed" title="No requests recorded yet" icon="lines">
-          Record one request, then open the page you want to measure. Recording slows that request down.
-        </EmptyState>
-        <section v-else-if="status.runs.length" class="pp-result" aria-label="Recorded request">
+        <section v-if="status.runs.length" class="pp-result" aria-label="Recorded request">
           <div class="pp-row">
             <UiInput
               v-if="runOptions.length > 1"
@@ -166,6 +136,8 @@ const xhprofText = computed(() => {
               width="320px"
               @update:model-value="openRun"
             />
+            <span class="pp-sp"></span>
+            <UiButton v-if="ready && !status.armed" :loading="arming" @click="arm">Record again</UiButton>
             <UiButton variant="quiet" :disabled="!selectedRun" @click="discard">Discard</UiButton>
           </div>
           <p v-if="loadingRun" class="pp-dim" role="status">Reading the recording…</p>
@@ -187,6 +159,10 @@ const xhprofText = computed(() => {
                   <span class="pp-own"><UiToggle size="sm" label="Only this project's code" :on="ownOnly" @click="ownOnly = !ownOnly" /><span class="pp-small">Only this project's code</span></span>
                 </template>
               </div>
+              <UiBanner v-if="relationHint" tone="info" :title="`${relationHint.name} ran ${relationHint.calls} times`">
+                A relation was loaded once per row. Requests shows which query repeats.
+                <template #actions><UiButton @click="emit('inspector')">Show in Inspector</UiButton></template>
+              </UiBanner>
               <div v-if="view === 'table'" class="pp-table-wrap">
                 <table class="pp-table">
                   <caption class="pp-sr">Functions in {{ profile.method }} {{ profile.uri }}, sorted by {{ sortKey }}</caption>
@@ -195,12 +171,12 @@ const xhprofText = computed(() => {
                       <th scope="col" :aria-sort="ariaSort('name')"><button type="button" class="pp-sort" @click="sortKey = 'name'">Function</button></th>
                       <th scope="col" class="pp-num" :aria-sort="ariaSort('calls')"><button type="button" class="pp-sort" @click="sortKey = 'calls'">Calls</button></th>
                       <th scope="col" class="pp-num" :aria-sort="ariaSort('incl')"><button type="button" class="pp-sort" @click="sortKey = 'incl'">Inclusive</button></th>
-                      <th scope="col">Share of request</th>
+                      <th scope="col">Share</th>
                       <th scope="col" class="pp-num" :aria-sort="ariaSort('excl')"><button type="button" class="pp-sort" @click="sortKey = 'excl'">Exclusive</button></th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="f in rows" :key="f.name" :class="{ 'pp-own': f.own }">
+                    <tr v-for="f in rows" :key="f.name" :class="{ 'pp-mine': f.own }">
                       <td class="pp-fn">
                         <button
                           v-if="f.file"
@@ -238,6 +214,49 @@ const xhprofText = computed(() => {
             </template>
           </template>
         </section>
+        <ol v-else class="pp-steps" aria-label="How to record a request">
+          <li v-for="(st, n) in steps" :key="st.label" :class="`pp-step pp-step--${st.state}`"><span class="pp-n" aria-hidden="true">{{ n + 1 }}</span><span>{{ st.label }}<span class="sr-only">{{ st.state === 'done' ? ', done' : st.state === 'now' ? ', current step' : '' }}</span></span></li>
+        </ol>
+        <div class="pp-row">
+          <UiToggle size="sm" label="Load xhprof for this project" :on="!!project.profiler" @click="toggleOn" />
+          <span>Load xhprof for this project</span>
+          <span v-if="changedWhileRunning || (project.profiler && running && !status.active)" class="pp-hint">
+            Restart {{ project.name }} to load it.
+            <UiButton size="sm" variant="quiet" @click="emit('restart')">Restart</UiButton>
+          </span>
+        </div>
+        <p class="pp-dim">{{ xhprofText }}</p>
+        <p v-if="project.profiler && !running" class="pp-dim">Start {{ project.name }} to record a request.</p>
+
+        <!-- N-E1: rekam request berikutnya -->
+        <div v-if="status.armed" class="pp-card pp-card--armed" role="status" aria-live="polite">
+          <p class="pp-strong"><span class="pp-dot" aria-hidden="true"></span>Recording armed for the next request</p>
+          <p class="pp-dim">
+            Open or reload a page of {{ project.name }}<template v-if="status.armed.path"> under <code>{{ status.armed.path }}</code></template>.
+            Kova records that one request, then turns recording off. {{ secondsLeft(status.armed, now) }} s left.
+          </p>
+          <div class="pp-row">
+            <UiButton variant="accent" @click="openPage">Open localhost:{{ project.port }}{{ status.armed.path.replace(/\*+$/, '') }}</UiButton>
+            <UiButton @click="cancel">Cancel recording</UiButton>
+          </div>
+        </div>
+        <div v-if="ready || status.armed" class="pp-form">
+          <UiInput v-model="pathFilter" label="Only requests to" placeholder="/invoices" help="Leave empty for any page." mono :disabled="!!status.armed" width="220px" />
+          <div class="pp-row">
+            <UiToggle size="sm" label="Skip assets and Vite requests" :on="skipAssets" :disabled="!!status.armed" @click="skipAssets = !skipAssets" />
+            <span>Skip assets and Vite requests</span>
+          </div>
+          <div v-if="!status.armed" class="pp-row">
+            <UiButton variant="accent" size="md" :loading="arming" @click="arm">{{ status.runs.length ? 'Record again' : 'Record next request' }}</UiButton>
+          </div>
+          <UiBanner v-if="!status.runs.length" tone="warn" title="The recorded request runs slower than normal">Compare functions with each other, not with timings from Inspector.</UiBanner>
+        </div>
+        <p v-if="waiting && !status.armed" class="pp-dim" role="status">Recording a request. The result shows up here when it finishes.</p>
+        <UiBanner v-if="timedOut != null && !status.armed" tone="warn" title="Recording timed out">
+          No request matched {{ timedOut || 'any page' }} in 5 minutes. Recording is off again.
+        </UiBanner>
+
+        <!-- N-E2: hasil -->
       </template>
     </template>
     <p v-if="error" class="pp-err" role="alert">{{ error }}</p>
@@ -277,11 +296,18 @@ const xhprofText = computed(() => {
 .pp-sort:focus-visible, .pp-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 th[aria-sort='descending'] .pp-sort::after { content: ' ↓'; }
 th[aria-sort='ascending'] .pp-sort::after { content: ' ↑'; }
-.pp-fn { font-family: var(--font-mono); overflow-wrap: anywhere; min-width: 220px; }
-.pp-own .pp-fn { font-weight: 600; }
+.pp-fn { font-family: var(--font-mono); overflow-wrap: anywhere; min-width: 150px; }
+.pp-mine .pp-fn { font-weight: 600; }
 .pp-link { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .pp-link:hover { text-decoration: underline; }
-.pp-bar { display: block; width: 120px; height: 8px; border-radius: 2px; background: var(--surface3, var(--border)); overflow: hidden; }
+.pp-bar { display: block; width: 72px; height: 8px; border-radius: 2px; background: var(--surface3, var(--border)); overflow: hidden; }
 .pp-bar span { display: block; height: 100%; background: var(--accent); }
 .pp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pp-sp { flex: 1; }
+.pp-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--text-sm); }
+.pp-step { display: flex; align-items: center; gap: var(--space-2); }
+.pp-step--todo { color: var(--muted); }
+.pp-n { width: 22px; height: 22px; flex: none; display: grid; place-items: center; border: 1px solid var(--border-strong); border-radius: 50%; font-size: var(--text-xs); }
+.pp-step--done .pp-n { border-color: transparent; background: color-mix(in srgb, var(--green) 20%, transparent); color: var(--green); }
+.pp-step--now .pp-n { border-color: transparent; background: var(--accent); color: var(--accent-ink); }
 </style>

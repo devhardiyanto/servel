@@ -328,7 +328,7 @@ defineExpose({
 mark { color: var(--text); background: color-mix(in srgb, var(--amber) 38%, transparent); border-radius: 2px; }
 mark.current { background: color-mix(in srgb, var(--amber) 62%, transparent); outline: 1px solid var(--amber); }
 .dg-wrap { flex: 1; min-height: 0; overflow: auto; }
-.dg { border-collapse: separate; border-spacing: 0; font: 12px var(--font-mono); min-width: 100%; }
+.dg { position: relative; border-collapse: separate; border-spacing: 0; font: 12px var(--font-mono); min-width: 100%; }
 .dg th { position: sticky; top: 0; z-index: 2; text-align: left; font: 600 12px var(--font-sans); color: var(--text); padding: 5px 10px 4px; border-bottom: 1px solid var(--border-strong); border-right: 1px solid var(--border); white-space: nowrap; background: var(--surface); cursor: pointer; user-select: none; }
 .dg th:focus-visible, .dg td:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .dg th .nm { display: flex; align-items: center; gap: 5px; }

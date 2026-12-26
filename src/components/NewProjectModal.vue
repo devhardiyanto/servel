@@ -184,10 +184,25 @@ const title = computed(() => {
 </script>
 
 <template>
-  <UiModal :open="actions.creating.value" :title="title" @close="close">
+  <UiModal :open="actions.creating.value" :title="title" size="lg" @close="close">
     <div v-if="phase === 'form'" class="np">
       <UiSegmented v-model="template" :options="TEMPLATES.map((t) => ({ value: t.id, label: t.label }))" label="Template" />
       <p class="np-dim">{{ info.description }}</p>
+      <fieldset v-if="laravel" class="np-kits">
+        <legend class="np-label">Starter kit</legend>
+        <div class="np-kit-grid" role="radiogroup" aria-label="Starter kit">
+          <label v-for="k in STARTER_KITS" :key="k.id" class="np-kit" :class="{ 'np-kit--on': kit === k.id }">
+            <input v-model="kit" type="radio" name="np-kit" :value="k.id" class="np-kit-input" />
+            <b>{{ k.label }}</b>
+            <span>{{ k.detail }}</span>
+          </label>
+        </div>
+        <UiBanner v-if="kitOffline" tone="warn" title="Starter kits aren't available offline">
+          Composer downloads them from Packagist and GitHub, and neither answered. Connect to the internet, then try again, or choose None.
+          <template #actions><UiButton variant="accent" :loading="checkingOnline" @click="checkOnline">Try again</UiButton></template>
+        </UiBanner>
+        <p v-else-if="kit !== 'none'" class="np-dim">Starter kits are the official Laravel repositories, downloaded with Composer, so this step needs internet. Kova also runs npm install and the first build.</p>
+      </fieldset>
       <UiInput
         v-model="name"
         mono
@@ -214,22 +229,6 @@ const title = computed(() => {
         :disabled="!runtimes"
         :help="runtimes && !runtimes.mise ? 'mise is not installed, so Kova uses the tools on PATH.' : version ? 'Kova also writes mise.toml in the new folder.' : undefined"
       />
-      <fieldset v-if="laravel" class="np-kits">
-        <legend class="np-label">Starter kit</legend>
-        <div class="np-kit-grid" role="radiogroup" aria-label="Starter kit">
-          <label v-for="k in STARTER_KITS" :key="k.id" class="np-kit" :class="{ 'np-kit--on': kit === k.id }">
-            <input v-model="kit" type="radio" name="np-kit" :value="k.id" class="np-kit-input" />
-            <b>{{ k.label }}</b>
-            <span>{{ k.detail }}</span>
-          </label>
-        </div>
-        <div v-if="kitOffline" class="np-offline" role="alert">
-          <b>Starter kits aren't available offline</b>
-          <span>Composer downloads them from Packagist and GitHub, and neither answered. Connect to the internet, then try again.</span>
-          <div><UiButton size="sm" :disabled="checkingOnline" @click="checkOnline">{{ checkingOnline ? 'Checking…' : 'Try again' }}</UiButton></div>
-        </div>
-        <p v-else-if="kit !== 'none'" class="np-dim">Starter kits are the official Laravel repositories, downloaded with Composer, so this step needs internet. Kova also runs npm install and the first build.</p>
-      </fieldset>
       <fieldset v-if="laravel" class="np-services">
         <legend class="np-label">Services</legend>
         <div class="np-row">

@@ -9,6 +9,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiSegmented from '@/components/ui/UiSegmented.vue'
 import UiToggle from '@/components/ui/UiToggle.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import DumpTree from '@/components/DumpTree.vue'
 import InspectorPanel from '@/components/InspectorPanel.vue'
 import { useConfig } from '@/composables/useConfig'
@@ -157,31 +158,33 @@ onBeforeUnmount(() => { offNew?.(); offStatus?.() })
 <template>
   <div class="dp">
     <div class="dp-bar">
-      <span class="dp-state" :class="status?.state" role="status">{{ stateText }}</span>
-      <UiButton :aria-pressed="paused" @click="paused = !paused">{{ paused ? 'Resume' : 'Pause' }}</UiButton>
-      <UiButton :disabled="!items.length && !inspector?.count" @click="clear">Clear</UiButton>
-    </div>
-    <UiSegmented v-if="status?.laravel" v-model="view" :options="views" label="Show" />
-    <div class="dp-switch">
-      <UiToggle size="sm" label="Catch dumps for this project" :on="on" @click="toggleProject" />
-      <span>Catch dumps for this project</span>
-      <span v-if="changedWhileRunning" class="dp-hint">Restart {{ project.name }} to apply.</span>
-    </div>
-    <div v-if="status?.laravel && on" class="dp-switch">
-      <UiToggle size="sm" label="Also show dumps in the page" :on="echo" @click="toggleEcho" />
-      <span>Also show dumps in the page</span>
-      <span class="dp-hint dp-hint--dim">dump() and dd() appear here and in the page or terminal. Needs the Inspector (composer install).</span>
-    </div>
-    <div v-if="items.length || view === 'requests'" class="dp-filters">
-      <UiSegmented v-if="view === 'dumps'" v-model="kind" :options="kinds" label="Show dumps from" />
+      <UiSegmented v-if="status?.laravel" v-model="view" :options="views" label="Show" />
+      <UiSegmented v-if="view === 'dumps' && items.length" v-model="kind" :options="kinds" label="Show dumps from" />
       <UiInput
+        v-if="items.length || view === 'requests'"
         v-model="query"
         class="dp-search"
         type="search"
         :aria-label="view === 'dumps' ? 'Search dumps' : 'Search requests'"
         :placeholder="view === 'dumps' ? 'Search dumps' : 'Search requests, SQL, logs'"
       />
+      <span class="dp-end">
+        <UiButton :aria-pressed="paused" @click="paused = !paused">{{ paused ? 'Resume' : 'Pause' }}</UiButton>
+        <UiButton variant="quiet" :disabled="!items.length && !inspector?.count" @click="clear">Clear</UiButton>
+      </span>
     </div>
+    <details class="dp-set" :open="!on || status?.state === 'failed'">
+      <summary><span class="dp-state" :class="status?.state" role="status">{{ stateText }}</span><span v-if="changedWhileRunning" class="dp-hint">Restart {{ project.name }} to apply.</span><span class="dp-more">Settings</span></summary>
+      <div class="dp-switch">
+        <UiToggle size="sm" label="Catch dumps for this project" :on="on" @click="toggleProject" />
+        <span>Catch dumps for this project</span>
+      </div>
+      <div v-if="status?.laravel && on" class="dp-switch">
+        <UiToggle size="sm" label="Also show dumps in the page" :on="echo" @click="toggleEcho" />
+        <span>Also show dumps in the page</span>
+        <span class="dp-hint dp-hint--dim">dump() and dd() appear here and in the page or terminal. Needs the Inspector (composer install).</span>
+      </div>
+    </details>
     <p v-if="error" class="dp-err" role="alert">{{ error }}</p>
     <InspectorPanel
       v-if="view === 'requests' && status?.laravel"
@@ -191,11 +194,14 @@ onBeforeUnmount(() => { offNew?.(); offStatus?.() })
       :paused="paused"
       :query="query"
       :can-profile="!!profile"
+      :dumps="items"
+      :starting="status?.state === 'starting'"
+      :port="status?.port"
       @profile="emit('profile')"
     />
-    <p v-else-if="!newest.length" class="dp-empty">
-      No dumps yet. Call <code>dump($value)</code> or <code>dd($value)</code> in this project; they show up here instead of in the page.
-    </p>
+    <EmptyState v-else-if="!newest.length" title="No dumps yet" icon="lines">
+      Call <code class="dp-code">dump($value)</code> or <code class="dp-code">dd($value)</code> in this project; they show up here instead of in the page.
+    </EmptyState>
     <p v-else-if="!shown.length" class="dp-empty">No dump matches these filters.</p>
     <ol v-else class="dp-list">
       <li v-for="d in shown" :key="keyOf(d)" class="dp-item">
@@ -226,17 +232,23 @@ onBeforeUnmount(() => { offNew?.(); offStatus?.() })
 
 <style scoped>
 .dp { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
-.dp-bar { display: flex; gap: var(--space-2); align-items: center; }
+.dp-bar { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.dp-end { display: flex; gap: var(--space-1); margin-left: auto; }
+.dp-set { font-size: var(--text-xs); color: var(--muted); }
+.dp-set summary { display: flex; flex-wrap: wrap; gap: var(--space-2); cursor: pointer; list-style: none; }
+.dp-set summary::-webkit-details-marker { display: none; }
+.dp-set summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dp-set .dp-switch { margin-top: var(--space-2); }
+.dp-more { color: var(--accent); }
+.dp-code { font-family: var(--font-mono); font-size: var(--text-xs); }
 .dp-state { margin-right: auto; font-size: var(--text-xs); color: var(--muted); }
 .dp-state.failed { color: var(--red); }
 .dp-switch { display: flex; gap: var(--space-2); align-items: center; font-size: var(--text-xs); color: var(--muted); flex-wrap: wrap; }
 .dp-hint { color: var(--amber); }
 .dp-hint--dim { color: var(--faint); flex-basis: 100%; }
-.dp-filters { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 .dp-search { flex: 1; min-width: 140px; }
 .dp-err { margin: 0; color: var(--red); font-size: var(--text-xs); }
 .dp-empty { margin: 0; color: var(--muted); font-size: var(--text-sm); }
-.dp-empty code { font-family: var(--font-mono); font-size: var(--text-xs); }
 .dp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .dp-item { border: 1px solid var(--border); border-radius: var(--radius-xs); background: var(--bg-sunken); min-width: 0; }
 .dp-meta { display: flex; gap: var(--space-2); align-items: baseline; padding: 6px 10px; border-bottom: 1px solid var(--border); font-size: var(--text-xs); min-width: 0; }

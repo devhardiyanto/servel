@@ -185,14 +185,13 @@ export function useProjectOverview(p: Ref<Project>) {
   const openSteps = computed<{ label: string; detail: string; state: StepState }[]>(() => {
     const s = state.value
     const servicesNeeded = p.value.startServices && profileServices.value.length > 0
-    const servicesUp = profileServices.value.every((x) => x.state === 'running')
     const steps: { label: string; detail: string; state: StepState }[] = []
     if (servicesNeeded) {
-      steps.push({
-        label: servicesUp ? 'Services are running' : 'Starting services',
-        detail: profileServices.value.map((x) => x.name).join(', '),
-        state: servicesUp ? 'done' : 'now',
-      })
+      for (const x of profileServices.value) {
+        const port = services.definitions.value.find((d) => d.id === x.id)?.ports[0]?.host
+        const up = x.state === 'running'
+        steps.push({ label: up ? `${x.name} is running` : `Starting ${x.name}`, detail: port ? `port ${port}` : '', state: up ? 'done' : 'now' })
+      }
     }
     const serverStarted = s === 'starting' || s === 'running'
     steps.push({

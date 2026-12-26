@@ -7,13 +7,16 @@ import { editorSpike, openEditor } from '@/editor/api'
 import { useToast } from '@/composables/useToast'
 import { projectExplain } from '@/database/projectExplain'
 import { useProjectActions } from '@/composables/useProjectActions'
+import DumpTree from '@/components/DumpTree.vue'
+import UiBanner from '@/components/ui/UiBanner.vue'
+import type { Dump } from '@/composables/useDumps'
 import type { Project } from '@/types/mise'
 import {
-  eagerLoadHint, formatBinding, markQueries, queryMark, timeline, timelineNote,
+  axisTicks, eagerLoadHint, formatBinding, markQueries, queryRows, timeline, timelineNote,
   type InspectBatch, type InspectEvent,
 } from '@/utils/inspector'
 
-const props = defineProps<{ project: Project; batch: InspectBatch; slowMs: number; replaying: boolean }>()
+const props = defineProps<{ project: Project; batch: InspectBatch; slowMs: number; replaying: boolean; dumps: Dump[] }>()
 const emit = defineEmits<{ replay: []; copyCurl: [] }>()
 const toast = useToast()
 const actions = useProjectActions()
@@ -23,7 +26,7 @@ function explainQuery(event: InspectEvent): void {
   actions.detailTab.value = 'database'
 }
 
-type Tab = 'queries' | 'views' | 'timeline' | 'request'
+type Tab = 'queries' | 'views' | 'dumps' | 'timeline' | 'request'
 const tab = ref<Tab>('queries')
 
 const marks = computed(() => markQueries(props.batch.events, props.slowMs))
@@ -39,6 +42,24 @@ const views = computed(() => {
   }
   return [...map.values()]
 })
+/** dump() tidak membawa id request: dicocokkan lewat URI dan waktu. */
+const ownDumps = computed(() => {
+  const r = props.batch.request
+  if (!r?.uri) return []
+  const end = props.batch.time + props.batch.ms / 1000 + 1
+  return props.dumps.filter((d) => d.request?.uri === r.uri && d.time >= Math.floor(props.batch.time) && d.time <= end)
+})
+const rows = computed(() => queryRows(props.batch.events, marks.value))
+const queryMs = computed(() => Math.round(queries.value.reduce((n, e) => n + (e.ms ?? 0), 0)))
+const tabs = computed<{ id: Tab; label: string }[]>(() => [
+  { id: 'queries', label: `Queries ${queries.value.length}` },
+  { id: 'views', label: `Views ${views.value.length}` },
+  ...(ownDumps.value.length ? [{ id: 'dumps' as const, label: `Dumps ${ownDumps.value.length}` }] : []),
+  { id: 'timeline', label: 'Timeline' },
+  { id: 'request', label: 'Request' },
+])
+const ticks = computed(() => axisTicks(totalMs.value))
+const LEGEND = [['PHP', 'var(--muted)'], ['Query', 'var(--violet)'], ['View', 'var(--green)'], ['Mail, job', 'var(--amber)'], ['Exception', 'var(--red)']]
 const openView = ref<string | null>(null)
 const segments = computed(() => timeline(props.batch))
 const totalMs = computed(() => Math.max(1, props.batch.ms))
@@ -55,7 +76,7 @@ async function openLine(file?: string, line?: number): Promise<void> {
 }
 
 const segColor: Record<string, string> = {
-  boot: 'var(--muted)', route: 'var(--muted)', query: 'var(--accent)', view: 'var(--green)', mail: 'var(--amber)',
+  request: 'var(--accent)', boot: 'var(--muted)', route: 'var(--muted)', query: 'var(--violet)', view: 'var(--green)', mail: 'var(--amber)',
   job: 'var(--amber)', log: 'var(--faint)', exception: 'var(--red)', response: 'var(--muted)',
 }
 </script>
@@ -63,9 +84,7 @@ const segColor: Record<string, string> = {
 <template>
   <div class="ip-open">
     <div class="ip-tabs" role="tablist" aria-label="Request details">
-      <button v-for="t in (['queries', 'views', 'timeline', 'request'] as Tab[])" :key="t" type="button" role="tab" class="ip-tab" :aria-selected="tab === t" @click="tab = t">
-        {{ t === 'queries' ? `Queries ${queries.length}` : t === 'views' ? `Views ${views.length}` : t === 'timeline' ? 'Timeline' : 'Request' }}
-      </button>
+      <button v-for="t in tabs" :key="t.id" type="button" role="tab" class="ip-tab" :aria-selected="tab === t.id" @click="tab = t.id">{{ t.label }}</button>
       <span class="ip-sp"></span>
       <template v-if="batch.request?.uri">
         <UiButton size="sm" variant="quiet" @click="emit('copyCurl')">Copy as curl</UiButton>
@@ -75,24 +94,38 @@ const segColor: Record<string, string> = {
 
     <!-- Queries (NB1) -->
     <ol v-if="tab === 'queries'" class="ip-qs" role="tabpanel">
-      <li v-for="(e, i) in queries" :key="i" class="ip-q" :class="{ 'ip-q--flag': marks && (queryMark(marks, e).slow || queryMark(marks, e).nPlusOne || queryMark(marks, e).dup) }">
+      <li v-for="(r, i) in rows" :key="i" class="ip-q" :class="{ 'ip-q--flag': r.slow || r.nPlusOne || r.dup }">
         <div class="ip-qhead">
-          <span v-if="marks && queryMark(marks, e).slow" class="ip-chip ip-chip--warn">slow</span>
-          <span v-if="marks && queryMark(marks, e).nPlusOne" class="ip-chip ip-chip--warn">N+1 ×{{ queryMark(marks, e).nPlusOne }}</span>
-          <span v-else-if="marks && queryMark(marks, e).dup" class="ip-chip">dup ×{{ queryMark(marks, e).dup }}</span>
-          <code class="ip-sql">{{ e.sql }}</code>
-          <button v-if="e.sql && props.project.path && marks && queryMark(marks, e).slow" class="ip-link" type="button" @click="explainQuery(e)">Explain</button>
-          <span class="ip-qms" :class="{ 'ip-bad': marks && queryMark(marks, e).slow }">{{ e.ms }} ms</span>
+          <span v-if="r.slow" class="ip-chip ip-chip--warn">slow</span>
+          <span v-if="r.nPlusOne" class="ip-chip ip-chip--err">N+1 ×{{ r.count }}</span>
+          <span v-else-if="r.dup" class="ip-chip ip-chip--warn">dup ×{{ r.count }}</span>
+          <code class="ip-sql">{{ r.e.sql }}</code>
+          <span class="ip-qms" :class="{ 'ip-warn': r.slow }">{{ r.count > 1 ? `${r.count} × ${Math.round((r.ms / r.count) * 10) / 10} ms` : `${r.e.ms} ms` }}</span>
         </div>
-        <span v-if="e.bindings?.length" class="ip-dim ip-mono">[{{ e.bindings.map(formatBinding).join(', ') }}]</span>
-        <span v-if="marks && queryMark(marks, e).nPlusOne && eagerLoadHint(e.sql ?? '')" class="ip-hint">
-          Same query once per row. Load it together with the parent: <code>{{ eagerLoadHint(e.sql ?? '') }}</code>
+        <span v-if="r.e.bindings?.length && r.count === 1" class="ip-dim ip-mono">[{{ r.e.bindings.map(formatBinding).join(', ') }}]</span>
+        <UiBanner v-if="r.nPlusOne && eagerLoadHint(r.e.sql ?? '')" tone="info" title="The same query runs once per row">
+          Load it together with the parent: <code class="ip-mono">{{ eagerLoadHint(r.e.sql ?? '') }}</code>
+          <template v-if="r.e.file" #actions><UiButton @click="openLine(r.e.file, r.e.line)">Open line</UiButton></template>
+        </UiBanner>
+        <span v-if="r.e.file || (r.e.sql && project.path && (r.slow || r.nPlusOne))" class="ip-qlinks">
+          <button v-if="r.e.file" type="button" class="ip-link" @click="openLine(r.e.file, r.e.line)">{{ r.e.file }}:{{ r.e.line }}</button>
+          <button v-if="r.e.sql && project.path && (r.slow || r.nPlusOne)" class="ip-link" type="button" @click="explainQuery(r.e)">Explain</button>
         </span>
-        <button v-if="e.file" type="button" class="ip-link" @click="openLine(e.file, e.line)">in {{ e.file }}:{{ e.line }} · Open line</button>
       </li>
       <li v-if="!queries.length" class="ip-dim">No queries in this request.</li>
-      <li v-else class="ip-dim">{{ queries.length }} queries · {{ Math.round(queries.reduce((s, e) => s + (e.ms ?? 0), 0)) }} ms in the database</li>
+      <li v-else class="ip-total">
+        <span class="ip-dim">{{ queries.length }} {{ queries.length === 1 ? 'query' : 'queries' }} · {{ queryMs }} ms in the database</span>
+        <UiButton variant="quiet" @click="tab = 'timeline'">Timeline</UiButton>
+      </li>
     </ol>
+
+    <div v-else-if="tab === 'dumps'" role="tabpanel" class="ip-qs">
+      <div v-for="(d, i) in ownDumps" :key="i" class="ip-q">
+        <button v-if="d.file" type="button" class="ip-link" @click="openLine(d.file, d.line ?? undefined)">{{ d.file.split(/[\\/]/).pop() }}:{{ d.line }}</button>
+        <ul v-if="d.tree" class="ip-tree" role="tree" aria-label="Dump"><DumpTree :node="d.tree" /></ul>
+        <pre v-else class="ip-data">{{ d.text }}</pre>
+      </div>
+    </div>
 
     <!-- Views (NB2) -->
     <div v-else-if="tab === 'views'" role="tabpanel">
@@ -120,6 +153,11 @@ const segColor: Record<string, string> = {
 
     <!-- Timeline (NB3) -->
     <div v-else-if="tab === 'timeline'" role="tabpanel" class="ip-tl">
+      <div class="ip-seg ip-axis" aria-hidden="true">
+        <span></span><span></span>
+        <span class="ip-axis-bar"><span v-for="t in ticks" :key="t" :style="{ left: `${(t / totalMs) * 100}%` }">{{ t }}</span></span>
+        <span class="ip-seg-ms">ms</span>
+      </div>
       <div v-for="(s, i) in segments" :key="i" class="ip-seg">
         <span class="ip-seg-k">{{ s.label }}</span>
         <span class="ip-seg-d" :title="s.detail">{{ s.detail }}</span>
@@ -128,6 +166,7 @@ const segColor: Record<string, string> = {
         </span>
         <span class="ip-seg-ms">{{ s.ms ? `${Math.round(s.ms)} ms` : '' }}</span>
       </div>
+      <p class="ip-legend"><span v-for="[name, color] in LEGEND" :key="name"><i :style="{ background: color }"></i>{{ name }}</span></p>
       <p v-if="timelineNote(batch)" class="ip-hint">{{ timelineNote(batch) }}</p>
     </div>
 
@@ -147,8 +186,8 @@ const segColor: Record<string, string> = {
 </template>
 
 <style scoped>
-.ip-chip { font-size: 11px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
-.ip-chip--warn { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 50%, transparent); }
+.ip-chip { display: inline-flex; align-items: center; height: 22px; flex: none; font-size: var(--text-xs); padding: 0 8px; border-radius: var(--radius-xs); border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+.ip-chip--warn { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 45%, transparent); background: color-mix(in srgb, var(--amber) 8%, transparent); }
 .ip-sp { flex: 1; }
 .ip-dim { color: var(--faint); overflow-wrap: anywhere; margin: 0; }
 .ip-req { margin: 0; display: grid; grid-template-columns: 80px 1fr; gap: 4px var(--space-2); }
@@ -159,9 +198,9 @@ const segColor: Record<string, string> = {
 .ip-tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 8px; color: var(--muted); font: inherit; cursor: pointer; }
 .ip-tab[aria-selected='true'] { color: var(--text); border-bottom-color: var(--accent); }
 .ip-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.ip-qs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.ip-q { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-xs); }
-.ip-q--flag { border-color: color-mix(in srgb, var(--amber) 50%, transparent); }
+.ip-qs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+.ip-q { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.ip-q--flag { background: color-mix(in srgb, var(--amber) 6%, transparent); }
 .ip-qhead { display: flex; gap: var(--space-2); align-items: baseline; }
 .ip-sql, .ip-mono { font-family: var(--font-mono); overflow-wrap: anywhere; white-space: pre-wrap; }
 .ip-sql { flex: 1; }
@@ -169,7 +208,6 @@ const segColor: Record<string, string> = {
 .ip-hint { color: var(--amber); }
 .ip-hint code { font-family: var(--font-mono); color: var(--text); }
 .ip-link { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; text-align: left; }
-.ip-bad { color: var(--red); }
 .ip-table { width: 100%; border-collapse: collapse; }
 .ip-table th { text-align: left; font-weight: 500; color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--border); }
 .ip-table td { padding: 4px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -181,4 +219,14 @@ const segColor: Record<string, string> = {
 .ip-seg-bar { position: relative; height: 8px; background: var(--bg); border-radius: 2px; }
 .ip-seg-bar span { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
 .ip-seg-ms { text-align: right; font-family: var(--font-mono); color: var(--faint); }
+.ip-chip--err { color: var(--red); border-color: color-mix(in srgb, var(--red) 45%, transparent); background: color-mix(in srgb, var(--red) 8%, transparent); }
+.ip-warn { color: var(--amber); }
+.ip-qlinks { display: flex; flex-wrap: wrap; gap: 2px var(--space-4); }
+.ip-total { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ip-tree { margin: 0; padding: 0; font-family: var(--font-mono); max-height: 320px; overflow: auto; }
+.ip-axis-bar { position: relative; height: 14px; color: var(--faint); font-family: var(--font-mono); }
+.ip-axis-bar span { position: absolute; }
+.ip-axis-bar span:last-child:not(:first-child) { transform: translateX(-60%); }
+.ip-legend { display: flex; flex-wrap: wrap; gap: 4px var(--space-4); margin: 6px 0 0; color: var(--muted); }
+.ip-legend i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 2px; }
 </style>

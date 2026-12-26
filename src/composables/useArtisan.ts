@@ -11,7 +11,7 @@ const lists = ref<Record<string, ArtisanCmd[]>>({})
 const loading = ref<string | null>(null)
 const errors = ref<Record<string, string>>({})
 /** Modal yang terbuka: project dan perintahnya. */
-const target = ref<{ project: Project; cmd: ArtisanCmd } | null>(null)
+const target = ref<{ project: Project; cmd: ArtisanCmd; runNow?: boolean } | null>(null)
 
 const RECENT_KEY = (id: string) => `kova.artisan.recent.${id}`
 

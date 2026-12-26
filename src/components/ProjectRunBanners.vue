@@ -60,6 +60,8 @@ const {
     :suggestion="portSuggestion"
     :suggestion-label="portSuggestion ? `Use ${portSuggestion} and start` : undefined"
     @use-port="(port) => usePort(port)"
+    choosable
+    @choose="actions.editingId.value = p.id"
     @stopped="actions.start(p)"
   />
   <UiBanner v-else-if="error && !outcome" tone="err" :title="`Something went wrong with ${p.name}`">

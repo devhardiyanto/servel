@@ -77,6 +77,9 @@ export function useProjectTabs(p: Ref<Project>) {
   // BA N-D3/N-D4: Routes dan Queue untuk project Laravel di PC ini.
   const laravelTools = computed(() => laravelProject.value && !p.value.wsl)
   watch(laravelTools, (ok) => { if (!ok && (tab.value === 'routes' || tab.value === 'queue')) tab.value = 'overview' })
+  /** Diketahui setelah tab Queue dibuka; artisan tidak dijalankan hanya untuk angka ini. */
+  const queueFailed = ref(0)
+  watch(() => p.value.id, () => (queueFailed.value = 0))
   function showLaravelLog(): void {
     logSource.value = 'laravel'
     tab.value = 'logs'
@@ -90,11 +93,11 @@ export function useProjectTabs(p: Ref<Project>) {
     ...(dumpsSupported.value ? [{ value: 'dumps', label: 'Dumps', badge: dumpsCount.value || undefined }] : []),
     ...(mailTab.value ? [{ value: 'mail', label: 'Mail' }] : []),
     ...(profileTab.value ? [{ value: 'profile', label: 'Profile' }] : []),
-    ...(laravelTools.value ? [{ value: 'routes', label: 'Routes' }, { value: 'queue', label: 'Queue' }] : []),
+    ...(laravelTools.value ? [{ value: 'routes', label: 'Routes' }, { value: 'queue', label: 'Queue', badge: queueFailed.value || undefined, alert: true }] : []),
   ])
 
   return {
     tabs, laravelProject, logSource, logSources, dumpsSupported, onDumpsStatus, mailTab, profileTab, profileArm,
-    profileNext, laravelTools, showLaravelLog, selectTab,
+    profileNext, laravelTools, queueFailed, showLaravelLog, selectTab,
   }
 }

@@ -65,7 +65,7 @@ const environment = useProjectEnvironment(p)
 const { envs, activeName, activeChanges, defaultCount, terminalTitle, runningEnv, restartToApply } = environment
 const {
   tabs, laravelProject, logSource, logSources, dumpsSupported, onDumpsStatus, mailTab, profileTab, profileArm,
-  profileNext, laravelTools, showLaravelLog, selectTab,
+  profileNext, laravelTools, queueFailed, showLaravelLog, selectTab,
 } = useProjectTabs(p)
 
 // Toast muncul di atas bar Open folder / Terminal / VS Code, bukan menutupinya.
@@ -169,6 +169,8 @@ async function launchDatabase(): Promise<void> {
             <span class="sr-only">{{ s.state === 'done' ? 'done' : s.state === 'now' ? 'in progress' : 'waiting' }}</span>
           </li>
         </ol>
+        <progress class="ui-progress" aria-label="Starting"></progress>
+        <LogTail v-if="recent.length" :lines="recent" :show-source="false" max-height="120px" />
         <p class="pd-sopen-note">Cancel stops the dev server started for this Open. Services stay on.</p>
       </section>
       <ProjectRunBanners :p="p" :overview="overview" @edit-in="openIn('vscode')" @env="tab = 'env'" />
@@ -261,7 +263,7 @@ async function launchDatabase(): Promise<void> {
         </ul>
       </section>
 
-      <section v-if="!building && !buildFailed" class="pd-sec">
+      <section v-if="!building && !buildFailed && !openingNow" class="pd-sec">
         <h3 class="pd-label">Recent output</h3>
         <LogTail v-if="recent.length" :lines="recent" :show-source="false" max-height="180px" />
         <p v-else class="pd-dim">No output yet. Start the project to see it here.</p>
@@ -295,7 +297,7 @@ async function launchDatabase(): Promise<void> {
     </div>
 
     <div v-else-if="tab === 'profile' && profileTab" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
-      <ProfilePanel :project="p" :running="up" :arm-request="profileArm" @restart="actions.restart(p)" @arm-handled="profileArm = false" />
+      <ProfilePanel :project="p" :running="up" :arm-request="profileArm" @restart="actions.restart(p)" @arm-handled="profileArm = false" @inspector="selectTab('dumps')" />
     </div>
 
     <div v-else-if="tab === 'routes' && laravelTools" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
@@ -303,7 +305,7 @@ async function launchDatabase(): Promise<void> {
     </div>
 
     <div v-else-if="tab === 'queue' && laravelTools" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">
-      <QueuePanel :project="p" @laravel-log="showLaravelLog" @env="tab = 'env'" />
+      <QueuePanel :project="p" @laravel-log="showLaravelLog" @env="tab = 'env'" @failed="queueFailed = $event" />
     </div>
 
     <div v-else-if="tab === 'mail' && mailTab" class="pd-body" v-bind="tabPanelAttrs('pd', tab)">

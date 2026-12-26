@@ -1035,3 +1035,9 @@ Server uji: lihat bagian SQL Server di atas.
 | TC-KP10 | Runtimes: pasang versi PHP, klik Use in project… di toast, lalu Restart. | Dialog terbuka untuk versi itu, dan project berjalan lagi dengan versi baru. | ⬜ | ⬜ | | v3.40.1 |
 | TC-KP11 | Runtimes: klik versi PHP lain, lalu nyalakan extension yang ditolak PHP. | Panel mengikuti versi yang diklik; kartu gagal muncul di atas dan bisa ditutup. | ⬜ | ⬜ | | v3.40.1 |
 | TC-KP12 | Buat config.json read-only, ubah satu saklar di Settings, lalu Try again setelah file bisa ditulis. | Kartu menyebut nama setelan, saklar kembali, dan Try again menyimpannya. | ⬜ | ⬜ | | v3.40.1 |
+| TC-KP13 | Inspector: buka halaman Laravel yang memuat relasi per baris, lalu buka request-nya. | Satu baris N+1 dengan jumlah, satu saran, dan Open line. Timeline punya sumbu waktu. | ⬜ | ⬜ | | v3.40.2 |
+| TC-KP14 | Panggil dump() di sebuah halaman, lalu buka request itu di Requests. | Tab Dumps di dalam request menampilkan dump tersebut. | ⬜ | ⬜ | | v3.40.2 |
+| TC-KP15 | Hentikan MySQL di Services, buka tab Database project, klik Start MySQL. | MySQL menyala, lalu tabel langsung tampil. | ⬜ | ⬜ | | v3.40.2 |
+| TC-KP16 | Hentikan Mailpit, jalankan job yang mengirim email sampai gagal, buka Queue. | Kartu menyebut Mailpit dan port 1025, dengan Start Mailpit. | ⬜ | ⬜ | | v3.40.2 |
+| TC-KP17 | Laravel log: ketik di Filter text, matikan Follow, lalu Clear view. | Daftar tersaring dan diam, lalu kosong. Isi laravel.log tidak berubah. | ⬜ | ⬜ | | v3.40.2 |
+| TC-KP18 | Hentikan container Redis dari luar Kova, tunggu Kova menyalakannya lagi. | Panel Redis menyebut jamnya, dan daftar menulis restarted 1×. | ⬜ | ⬜ | | v3.40.2 |

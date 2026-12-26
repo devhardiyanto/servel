@@ -23,8 +23,9 @@ const props = defineProps<{
   /** Port pengganti yang diusulkan; kosong = tombol tidak tampil. */
   suggestion?: number | null
   suggestionLabel?: string
+  choosable?: boolean
 }>()
-const emit = defineEmits<{ usePort: [port: number]; stopped: []; close: [] }>()
+const emit = defineEmits<{ usePort: [port: number]; stopped: []; close: []; choose: [] }>()
 
 const owner = ref<PortOwner | null>(null)
 const loading = ref(true)
@@ -68,11 +69,13 @@ async function stop(): Promise<void> {
     <template v-if="loading">Checking which program uses {{ port }}…</template>
     <template v-else>
       <code class="pob-mono">{{ who }}</code> is listening on {{ port }}. It was not started by Kova.
+      <span v-if="suggestion"> {{ suggestion }} is free.</span>
       <span v-if="!owner"> Kova cannot see programs of other users or of Administrator.</span>
     </template>
     <template #actions>
       <UiButton v-if="suggestion" variant="accent" @click="emit('usePort', suggestion)">{{ suggestionLabel ?? `Use ${suggestion}` }}</UiButton>
       <UiButton v-if="owner" variant="danger" @click="confirming = true">Stop {{ owner.name }}…</UiButton>
+      <UiButton v-if="choosable" variant="quiet" @click="emit('choose')">Choose port…</UiButton>
       <UiButton variant="quiet" @click="load">Check again</UiButton>
     </template>
   </UiBanner>

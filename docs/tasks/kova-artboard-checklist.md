@@ -4,7 +4,7 @@ Hasil audit 25 Desember 2026 terhadap Kova v3.39.21. Setiap artboard digambar be
 
 Status: ✅ sesuai · 🟡 ada selisih yang belum dicatat sebagai keputusan · 🔵 hanya selisih yang disengaja · ⬜ belum bisa dicek. Kolom Penting dan Bug menghitung selisih di artboard itu saja; selisih yang berulang ada di tabel pertama.
 
-Status di bawah adalah hasil audit v3.39.21. Yang sudah diperbaiki sejak itu: bug dan bagian berulang di [v3.40.0](v3.40.0-kova-parity.md), lalu Services, Runtimes, Logs, Settings, dan alur project di [v3.40.1](v3.40.1-kova-screens.md). Status per artboard diperbarui setelah perbandingan ulang di v3.40.2.
+Status di bawah adalah hasil audit v3.39.21. Yang sudah diperbaiki sejak itu: bug dan bagian berulang di [v3.40.0](v3.40.0-kova-parity.md), lalu Services, Runtimes, Logs, Settings, dan alur project di [v3.40.1](v3.40.1-kova-screens.md), lalu alat Laravel dan tab Database di [v3.40.2](v3.40.2-kova-tools.md). Status per artboard diperbarui saat ke-126 artboard dibandingkan ulang, setelah v3.40.2 terbit.
 
 ## Ringkasan
 

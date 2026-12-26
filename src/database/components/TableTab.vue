@@ -247,9 +247,9 @@ function onEsc(e: KeyboardEvent): void {
     </div>
 
     <div v-if="tab.embedded" class="dq-toolbar">
-      <label class="kd-row">Filter column <select class="kd-input" aria-label="Filter column" @change="(e) => { const column = (e.target as HTMLSelectElement).value; if (column) chosenFilter = { column, op: 'eq', value: '' }; (e.target as HTMLSelectElement).value = '' }">
-        <option value="">Add filter…</option><option v-for="column in columns" :key="column.name">{{ column.name }}</option>
-      </select></label>
+      <select class="kd-input tt-addf" aria-label="Filter column" @change="(e) => { const column = (e.target as HTMLSelectElement).value; if (column) chosenFilter = { column, op: 'eq', value: '' }; (e.target as HTMLSelectElement).value = '' }">
+        <option value="">+ Filter</option><option v-for="column in columns" :key="column.name">{{ column.name }}</option>
+      </select>
       <button v-for="filter in filters" :key="JSON.stringify(filter)" type="button" class="kd-btn sm"
         :title="`Remove filter on ${filter.column}`" @click="setFilters(filters.filter((item) => item !== filter))">{{ formatWhere([filter]) }} ×</button>
       <span v-if="sorts.length" class="kd-help">Sorted by {{ sorts.map((sort) => sort.column + (sort.desc ? ' descending' : ' ascending')).join(', ') }}</span>

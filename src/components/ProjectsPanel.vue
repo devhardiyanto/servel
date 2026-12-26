@@ -191,6 +191,12 @@ function cancelName(): void {
 
 const { drag, onGripDown, onGripUp, onGripMove, endDrag, dropBefore, onGripKey } = useProjectReorder(all, actions)
 
+/** Panah atas/bawah memindah fokus antar kartu; Enter membuka detail. */
+function focusCard(e: KeyboardEvent, delta: number): void {
+  const cards = Array.from(document.querySelectorAll<HTMLElement>('.pl-card'))
+  cards[cards.indexOf(e.currentTarget as HTMLElement) + delta]?.focus()
+}
+
 async function howDetection(): Promise<void> {
   const url = 'https://github.com/devhardiyanto/servel#projects'
   try {
@@ -295,6 +301,8 @@ defineExpose({ startNewGroup })
               class="pl-card"
               :class="{ 'pl-card--sel': selectedId === p.id && detailsOpen }"
               :aria-pressed="selectedId === p.id && detailsOpen ? 'true' : 'false'"
+              @keydown.down.exact.prevent="focusCard($event, 1)"
+              @keydown.up.exact.prevent="focusCard($event, -1)"
               @click="emit('select', p.id)"
             >
               <StatusDot class="pl-dot" :state="actions.dotOf(p)" />
