@@ -64,7 +64,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KD · Kesesuaian artboard, bagian 2 | 8 | 0 | 0 | v3.39.19 |
 | KE · Kova Editor, bug hasil audit | 7 | 0 | 0 | v3.40.3 |
 | KE · Kova Editor, gaya jendela | 13 | 0 | 0 | v3.40.4 |
-| DS · Keamanan data | 13 | 0 | 0 | v3.40.5 |
+| DS · Keamanan data | 15 | 0 | 0 | v3.40.5 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -1087,3 +1087,5 @@ Server uji: lihat bagian SQL Server di atas.
 | TC-DS11 | Ketik di file, ganti namanya dari Explorer, dan langsung mengetik lagi. Ulangi dengan Use disk version di kartu changed on disk. | Ketikan terbaru tetap ada dan tab tetap ditandai belum tersimpan. | ⬜ | ⬜ | | v3.40.5 |
 | TC-DS12 | Penuhi disk tempat data aplikasi Kova (atau buat foldernya hanya baca), ubah file, lalu tutup jendela Kova Editor. | Muncul dialog Unsaved changes couldn't be backed up. Keep open dan Esc membiarkan jendela terbuka, dan Save all menyimpan lalu menutup. | ⬜ | ⬜ | | v3.40.5 |
 | TC-DS13 | Ubah dua file. Tutup tab pertama, lalu tutup tab kedua selagi yang pertama masih disimpan. | Dialog muncul satu per satu, dan setiap tab ditutup sesuai jawabannya. | ⬜ | ⬜ | | v3.40.5 |
+| TC-DS14 | Ubah dua file di satu folder, ganti nama foldernya, lalu langsung tutup jendela Kova Editor. Buka lagi folder project itu. | Kedua file kembali di path baru dengan isi yang belum disimpan. | ⬜ | ⬜ | | v3.40.5 |
+| TC-DS15 | Ketik di file, tunggu dua detik, Ctrl Z sampai tanda belum tersimpan hilang, lalu tutup dan buka lagi. | File tampil seperti di disk, tanpa pemberitahuan perubahan yang dikembalikan. | ⬜ | ⬜ | | v3.40.5 |
