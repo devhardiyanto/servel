@@ -12,6 +12,8 @@ import EditorSettingsForm from './EditorSettings.vue'
 import TitleBar from './TitleBar.vue'
 import OutlineView from './OutlineView.vue'
 import Watermark from './Watermark.vue'
+import TabStrip from './TabStrip.vue'
+import WorkspaceDialogs from './WorkspaceDialogs.vue'
 import QuickPick from './QuickPick.vue'
 import ContextMenu from './ContextMenu.vue'
 import KovaView from './KovaView.vue'
@@ -20,7 +22,6 @@ import { openTinker, tinkerTab } from './tinker'
 import { showMain, encodingLabel } from './api'
 import { restartServer } from './lsp'
 import { editorSettings } from './settings'
-import AppliedSettingsList from '@/components/AppliedSettingsList.vue'
 import { baseName } from './paths'
 import { kindName } from './symbols'
 import { useEditorModel } from './useEditorModel'
@@ -83,9 +84,7 @@ const {
 } = tabs
 const {
   revealCrumb, goSymbol, focusTree, showOutline, outline, outlineInstall, showSearch,
-  closeTinker, openHit, wsPreview, usableFolders, applied, showApplied, copyApplied, notInKova,
-  kovaHintDismissed, makeWs, addToKova, addFolderToWorkspace, confirmMakeWorkspace,
-  openPreviewWorkspace,
+  closeTinker, openHit, notInKova, kovaHintDismissed, addToKova, addFolderToWorkspace,
 } = panels
 const {
   index, indexing, commands, quickItems, quickPlaceholder, quickEmpty, openQuick, onPick, closeQuick,
@@ -150,20 +149,7 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
           v-for="(g, gi) in groups" :key="g.key" class="ke-group" :class="{ focused: gi === fg && groups.length > 1 }"
           :aria-label="groups.length > 1 ? `Editor group ${gi + 1}` : 'Editor'" @focusin="fg = gi"
         >
-          <div class="ke-tabs" role="tablist" :aria-label="`Open files${groups.length > 1 ? ` in group ${gi + 1}` : ''}`">
-            <div
-              v-for="(t, i) in g.tabs" :key="t.path" class="ke-tab" :class="{ on: i === g.active, pv: t.preview }" role="tab"
-              :aria-selected="i === g.active" :title="t.rel" :tabindex="i === Math.max(0, g.active) ? 0 : -1" :data-tab="`${g.key}-${i}`"
-              :aria-label="`${t.name}${hintOf(t) ? `, ${hintOf(t)}` : ''}${t.dirty ? ', unsaved' : ''}${t.preview ? ', preview' : ''}`"
-              @click="activate(gi, i)" @dblclick="t.preview = false" @keydown="tabKey($event, gi, i)"
-              @auxclick.prevent="closeTab(gi, i)" @contextmenu.prevent="tabMenu($event, gi, i)"
-            >
-              <span class="nm" :class="{ del: t.banner?.kind === 'deleted' }">{{ t.name }}</span>
-              <span v-if="hintOf(t)" class="hint">{{ hintOf(t) }}</span>
-              <span v-if="t.dirty" class="dot" aria-label="unsaved">●</span>
-              <button v-else type="button" class="x" :aria-label="`Close ${t.name}`" tabindex="-1" @click.stop="closeTab(gi, i)">×</button>
-            </div>
-          </div>
+          <TabStrip :group="g" :index="gi" :many="groups.length > 1" :hint-of="hintOf" @activate="(i) => activate(gi, i)" @close="(i) => closeTab(gi, i)" @menu="(e, i) => tabMenu(e, gi, i)" @key="(e, i) => tabKey(e, gi, i)" />
           <template v-if="activeOf(g)">
             <nav class="ke-crumb" aria-label="Breadcrumbs">
               <template v-for="(c, k) in crumbDirs(activeOf(g)!)" :key="c.path">
@@ -269,54 +255,7 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
         </div>
       </form>
     </div>
-    <div v-if="showApplied" class="ke-scrim">
-      <div class="ke-modal ke-ws" role="dialog" aria-modal="true" aria-labelledby="ke-ap-t" @keydown.esc="showApplied = false">
-        <h2 id="ke-ap-t">What was applied</h2>
-        <AppliedSettingsList v-if="applied && (applied.used.length || applied.notUsed.length)" :applied="applied" />
-        <p v-else>No .vscode/settings.json or .code-workspace settings for this window. Settings › Editor in Kova applies.</p>
-        <div class="acts">
-          <button v-if="applied && (applied.used.length || applied.notUsed.length)" type="button" class="ke-btn" @click="copyApplied">Copy list</button>
-          <button v-focus type="button" class="ke-btn pri" @click="showApplied = false">Done</button>
-        </div>
-      </div>
-    </div>
-    <div v-if="makeWs" class="ke-scrim">
-      <div class="ke-modal ke-ws" role="dialog" aria-modal="true" aria-labelledby="ke-mw-t" @keydown.esc="makeWs = null">
-        <h2 id="ke-mw-t">Make a workspace</h2>
-        <p>{{ baseName(root) }} will open together with the folder you picked.</p>
-        <label class="ke-field">Workspace name
-          <input v-model="makeWs.name" v-focus type="text" maxlength="60" @keydown.enter.prevent="confirmMakeWorkspace" />
-        </label>
-        <ul class="ke-wsl">
-          <li><b>{{ baseName(root) }}</b><span class="p">{{ root }}</span><span class="st">{{ notInKova.includes(root) ? 'Added to Kova' : 'Project' }}</span></li>
-          <li><b>{{ baseName(makeWs.folder) }}</b><span class="p">{{ makeWs.folder }}</span><span class="st">Added to Kova if it is not a project yet</span></li>
-        </ul>
-        <p class="ke-hint">Kova makes a group with both folders. No .code-workspace file is written. To undo, move the project out of the group in Projects.</p>
-        <p v-if="makeWs.error" class="ke-hint err" role="alert">{{ makeWs.error }}</p>
-        <div class="acts">
-          <button type="button" class="ke-btn" @click="makeWs = null">Cancel</button>
-          <button type="button" class="ke-btn pri" :disabled="!makeWs.name.trim()" @click="confirmMakeWorkspace">Make workspace</button>
-        </div>
-      </div>
-    </div>
-    <div v-if="wsPreview" class="ke-scrim">
-      <div class="ke-modal ke-ws" role="dialog" aria-modal="true" aria-labelledby="ke-ws-t" @keydown.esc="wsPreview = null">
-        <h2 id="ke-ws-t">{{ wsPreview.title }}</h2>
-        <p>Preview: Kova opens the folders below in one window. {{ wsPreview.source === 'Kova project group' ? 'From your Kova project group.' : wsPreview.source }}</p>
-        <ul class="ke-wsl">
-          <li v-for="f in wsPreview.folders" :key="f.path" :class="{ off: !f.exists || f.unsupported }">
-            <b>{{ f.name }}</b><span class="p">{{ f.path }}</span>
-            <span v-if="f.unsupported" class="why">Skipped: {{ f.unsupported }}</span>
-            <span v-else-if="!f.exists" class="why">Skipped: folder not found</span>
-          </li>
-        </ul>
-        <p v-if="wsPreview.ignored.length" class="ke-hint">Not applied: {{ wsPreview.ignored.join(', ') }}. Kova reads the folder list only.</p>
-        <div class="acts">
-          <button type="button" class="ke-btn" @click="wsPreview = null">Cancel</button>
-          <button v-focus type="button" class="ke-btn pri" :disabled="!usableFolders.length" @click="openPreviewWorkspace">Open {{ usableFolders.length }} folder{{ usableFolders.length === 1 ? '' : 's' }}</button>
-        </div>
-      </div>
-    </div>
+    <WorkspaceDialogs :panels="panels" :root="root" />
     <div v-if="settingsOpen" class="ke-scrim">
       <div class="ke-modal ke-set" role="dialog" aria-modal="true" aria-labelledby="ke-set-t" @keydown.esc="settingsOpen = false">
         <h2 id="ke-set-t">Editor settings</h2>
@@ -349,6 +288,13 @@ html.kova-editor, html.kova-editor body, html.kova-editor #app { height: 100%; m
 .kova-editor .ke-modal { margin-top: 18vh; width: min(440px, calc(100% - 32px)); background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: var(--shadow-md); padding: 18px 20px; }
 .kova-editor .ke-modal h2 { margin: 0 0 8px; font-size: 16px; }
 .kova-editor .ke-modal p { margin: 0; color: var(--muted); }
+.kova-editor .ke-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin: 8px 0; }
+.kova-editor .ke-field input { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface2); color: inherit; font: inherit; }
+.kova-editor .ke-field input:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.kova-editor .ke-hint.err { color: var(--red); }
+.kova-editor .ke-input { width: 100%; box-sizing: border-box; height: 30px; padding: 0 10px; border: 1px solid var(--accent); border-radius: 6px; background: var(--bg); color: var(--text); font: 13px var(--font-sans); outline: none; }
+.kova-editor .ke-modal .ke-hint { margin-top: 6px; font-size: 12px; }
+.kova-editor .ke-ws { width: min(620px, calc(100% - 32px)); }
 .kova-editor .ke-modal .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 </style>
 

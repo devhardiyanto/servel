@@ -5,7 +5,7 @@
 import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef, triggerRef, watch } from 'vue'
 import { searchWorkspace, cancelSearch, type SearchHit, type SearchMsg } from './api'
 import type { LineEdit } from './edits'
-import { baseName } from './paths'
+import SearchResults, { type FileRes } from './SearchResults.vue'
 
 const props = defineProps<{
   rootName: string
@@ -15,7 +15,6 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ open: [path: string, line: number, col: number, endCol: number]; toast: [text: string] }>()
 
-interface FileRes { path: string; rel: string; hits: SearchHit[]; open: boolean; off: Set<number>; skip: boolean }
 const q = reactive({ pattern: '', replace: '', include: '', exclude: '', regex: false, caseSensitive: false, wholeWord: false })
 const showReplace = ref(false)
 const showDetails = ref(false)
@@ -25,12 +24,8 @@ const summary = ref('')
 const error = ref('')
 const confirm = ref<{ files: number; matches: number } | null>(null)
 const input = ref<HTMLInputElement | null>(null)
-const listEl = ref<HTMLElement | null>(null)
 let runId = 0
 let timer = 0
-
-/** File yang ditampilkan per hasil: sisanya ditulis sebagai angka. */
-const HITS_SHOWN = 200
 
 const replacing = computed(() => showReplace.value)
 const total = computed(() => results.value.reduce((n, f) => n + f.hits.reduce((m, h) => m + h.ranges.length, 0), 0))
@@ -92,22 +87,6 @@ function toggle(key: 'regex' | 'caseSensitive' | 'wholeWord'): void {
   q[key] = !q[key]
 }
 
-/** Potongan pratinjau: teks biasa dan bagian yang cocok. */
-function segments(h: SearchHit): { t: string; m?: number }[] {
-  const out: { t: string; m?: number }[] = []
-  let at = 0
-  h.ranges.forEach(([s, e], i) => {
-    const a = s - h.offset
-    const b = e - h.offset
-    if (a < at || a >= h.preview.length) return
-    out.push({ t: h.preview.slice(at, a) })
-    out.push({ t: h.preview.slice(a, Math.min(b, h.preview.length)), m: i })
-    at = Math.min(b, h.preview.length)
-  })
-  out.push({ t: h.preview.slice(at) })
-  return out
-}
-
 function openHit(f: FileRes, h: SearchHit): void {
   const [s, e] = h.ranges[0]
   emit('open', f.path, h.line + 1, s + 1, e + 1)
@@ -159,15 +138,6 @@ async function doReplace(): Promise<void> {
     emit('toast', `Replace stopped: ${String(e)}`)
   }
   run()
-}
-
-// Panah atas/bawah di daftar hasil.
-function listKey(e: KeyboardEvent): void {
-  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
-  const items = Array.from(listEl.value?.querySelectorAll<HTMLElement>('[data-nav]') ?? [])
-  const i = items.indexOf(document.activeElement as HTMLElement)
-  const next = items[Math.max(0, Math.min(items.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]
-  if (next) { e.preventDefault(); next.focus() }
 }
 
 /** Fokus ke kotak cari, opsional dengan teks (pilihan di editor). */
@@ -229,30 +199,9 @@ onBeforeUnmount(() => { window.clearTimeout(timer); runId++ })
     <p v-else-if="state === 'error'" class="ks-msg err" role="alert">{{ error }}</p>
     <p v-else-if="summary" class="ks-msg" role="status">{{ summary }}</p>
     <p v-else-if="state === 'idle'" class="ks-msg">Type to search every file in {{ rootName }}. Files in .gitignore are skipped.</p>
-    <div ref="listEl" class="ks-list" role="tree" aria-label="Search results" @keydown="listKey">
-      <div v-for="f in results" :key="f.path" class="ks-file" role="treeitem" :aria-expanded="f.open">
-        <div class="ks-fh">
-          <input v-if="replacing" type="checkbox" class="ks-cb" :checked="!f.skip" :aria-label="`Replace in ${f.rel}`" @change="setFile(f, ($event.target as HTMLInputElement).checked)" />
-          <button type="button" class="ks-fb" data-nav :title="f.path" @click="toggleFile(f)">
-            <span class="ks-caret" aria-hidden="true">{{ f.open ? '▾' : '▸' }}</span>
-            <span class="ks-fn">{{ baseName(f.path) }}</span>
-            <span class="ks-fd">{{ f.rel.includes('/') ? f.rel.slice(0, f.rel.lastIndexOf('/')) : '' }}</span>
-            <span class="ks-n">{{ f.hits.reduce((n, h) => n + h.ranges.length, 0) }}</span>
-          </button>
-          <button type="button" class="ks-x" :aria-label="`Dismiss ${f.rel}`" title="Dismiss" @click="dismissFile(f)">×</button>
-        </div>
-        <div v-if="f.open" role="group">
-          <div v-for="(h, i) in f.hits.slice(0, HITS_SHOWN)" :key="h.line" class="ks-hit">
-            <input v-if="replacing" type="checkbox" class="ks-cb" :checked="!f.skip && !f.off.has(i)" :aria-label="`Replace on line ${h.line + 1}`" @change="setHit(f, i, ($event.target as HTMLInputElement).checked)" />
-            <button type="button" class="ks-hb" data-nav :title="`Line ${h.line + 1}`" @click="openHit(f, h)">
-              <span class="ks-ln">{{ h.line + 1 }}</span>
-              <span class="ks-pv"><template v-for="(s, k) in segments(h)" :key="k"><template v-if="s.m === undefined">{{ s.t }}</template><template v-else-if="replacing && h.replaced"><del>{{ s.t }}</del><ins>{{ h.replaced[s.m] }}</ins></template><mark v-else>{{ s.t }}</mark></template></span>
-            </button>
-          </div>
-          <p v-if="f.hits.length > HITS_SHOWN" class="ks-more">{{ f.hits.length - HITS_SHOWN }} more lines in this file</p>
-        </div>
-      </div>
-    </div>
+    <SearchResults
+      :results="results" :replacing="replacing" @open="openHit" @file="setFile" @hit="setHit" @toggle="toggleFile" @dismiss="dismissFile"
+    />
     <div v-if="confirm" class="ke-scrim">
       <div class="ke-modal" role="alertdialog" aria-modal="true" aria-labelledby="ks-c-t" @keydown.esc="confirm = null">
         <h2 id="ks-c-t">Replace {{ confirm.matches }} occurrence{{ confirm.matches === 1 ? '' : 's' }} in {{ confirm.files }} file{{ confirm.files === 1 ? '' : 's' }}?</h2>
@@ -288,25 +237,7 @@ onBeforeUnmount(() => { window.clearTimeout(timer); runId++ })
 .ks-opt[aria-pressed="true"] { color: var(--text); background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: var(--accent); }
 .ks-opt:hover:not(:disabled) { color: var(--text); }
 .ks-opt:disabled { opacity: .4; cursor: default; }
-.ks-tg:focus-visible, .ks-opt:focus-visible, .ks-icon:focus-visible, .ks-fb:focus-visible, .ks-hb:focus-visible, .ks-x:focus-visible, .ks-cb:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ks-tg:focus-visible, .ks-opt:focus-visible, .ks-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .ks-msg { margin: 2px 14px 6px; color: var(--muted); font-size: 12px; }
 .ks-msg.err { color: var(--red); }
-.ks-list { flex: 1; min-height: 0; overflow: auto; padding-bottom: 12px; }
-.ks-fh, .ks-hit { display: flex; align-items: center; padding-left: 6px; }
-.ks-fh:hover, .ks-hit:hover { background: var(--surface2); }
-.ks-cb { flex: none; margin: 0 4px 0 0; accent-color: var(--accent); }
-.ks-fb, .ks-hb { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 22px; border: 0; background: none; color: var(--text); font: 13px var(--font-sans); text-align: left; cursor: pointer; white-space: nowrap; padding: 0 4px; }
-.ks-caret { width: 10px; flex: none; color: var(--muted); font-size: 10px; }
-.ks-fn { flex: none; }
-.ks-fd { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 12px; }
-.ks-n { flex: none; min-width: 18px; padding: 0 5px; border-radius: 8px; background: var(--surface3); color: var(--text); font-size: 11px; text-align: center; }
-.ks-x { flex: none; width: 20px; height: 20px; border: 0; border-radius: 3px; background: none; color: var(--faint); cursor: pointer; visibility: hidden; }
-.ks-fh:hover .ks-x, .ks-x:focus-visible { visibility: visible; }
-.ks-hb { padding-left: 18px; }
-.ks-ln { flex: none; min-width: 24px; color: var(--faint); font-size: 11px; text-align: right; }
-.ks-pv { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
-.ks-pv mark { background: color-mix(in srgb, var(--amber) 30%, transparent); color: var(--text); border-radius: 2px; }
-.ks-pv del { background: color-mix(in srgb, var(--red) 25%, transparent); color: var(--text); }
-.ks-pv ins { background: color-mix(in srgb, var(--green) 25%, transparent); color: var(--text); text-decoration: none; }
-.ks-more { margin: 2px 0 4px 44px; color: var(--muted); font-size: 12px; }
 </style>
