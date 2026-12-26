@@ -64,7 +64,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KD · Kesesuaian artboard, bagian 2 | 8 | 0 | 0 | v3.39.19 |
 | KE · Kova Editor, bug hasil audit | 7 | 0 | 0 | v3.40.3 |
 | KE · Kova Editor, gaya jendela | 13 | 0 | 0 | v3.40.4 |
-| DS · Keamanan data | 9 | 0 | 0 | v3.40.5 |
+| DS · Keamanan data | 13 | 0 | 0 | v3.40.5 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -1083,3 +1083,7 @@ Server uji: lihat bagian SQL Server di atas.
 | TC-DS7 | Urutkan tabel di atas 5.000 baris menurut kolom status, lalu Export semua. Bandingkan jumlah baris dan id unik dengan SELECT COUNT. | Jumlahnya sama dan tidak ada id berulang. Coba di MySQL, PostgreSQL, dan SQL Server. | ⬜ | ⬜ | | v3.40.5 |
 | TC-DS8 | Export ke file yang sedang dibuka di Excel, atau putuskan koneksi saat Export berjalan. | Muncul pesan galat. File lama tetap utuh dan tidak ada file .kova-part tertinggal. | ⬜ | ⬜ | | v3.40.5 |
 | TC-DS9 | Buka tab Database di project dengan beberapa koneksi. Pindah koneksi, lipat daftarnya, lalu buka ulang Kova. | Semua koneksi terlihat. Daftar tetap terlipat, dan baris ringkas menyebut koneksi aktif. | ⬜ | ⬜ | | v3.40.5 |
+| TC-DS10 | Di tabel tanpa primary key tetapi punya index, sembunyikan kolom lain, pilih baris pertama, lalu Export Selected. Ulangi setelah mengubah baris itu dari aplikasi lain. | Yang terekspor adalah baris yang dipilih. Setelah diubah, Export meminta Refresh dan file lama tetap utuh. | ⬜ | ⬜ | | v3.40.5 |
+| TC-DS11 | Ketik di file, ganti namanya dari Explorer, dan langsung mengetik lagi. Ulangi dengan Use disk version di kartu changed on disk. | Ketikan terbaru tetap ada dan tab tetap ditandai belum tersimpan. | ⬜ | ⬜ | | v3.40.5 |
+| TC-DS12 | Penuhi disk tempat data aplikasi Kova (atau buat foldernya hanya baca), ubah file, lalu tutup jendela Kova Editor. | Muncul dialog Unsaved changes couldn't be backed up. Keep open dan Esc membiarkan jendela terbuka, dan Save all menyimpan lalu menutup. | ⬜ | ⬜ | | v3.40.5 |
+| TC-DS13 | Ubah dua file. Tutup tab pertama, lalu tutup tab kedua selagi yang pertama masih disimpan. | Dialog muncul satu per satu, dan setiap tab ditutup sesuai jawabannya. | ⬜ | ⬜ | | v3.40.5 |
