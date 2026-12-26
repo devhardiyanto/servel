@@ -4,7 +4,7 @@ use crate::db::commands::EXPORT_PAGE;
 
 fn opt(format: ExportFormat, dir: &std::path::Path, columns: Option<&[&str]>) -> ExportOptions {
     ExportOptions {
-        format, scope: "all".into(), query: q(vec![], vec![]), path: dir.join("out").to_string_lossy().to_string(), rows: None, csv: Default::default(),
+        format, scope: "all".into(), query: q(vec![], vec![]), path: dir.join("out").to_string_lossy().to_string(), marks: None, csv: Default::default(),
         columns: columns.map(|c| c.iter().map(|s| s.to_string()).collect()),
     }
 }
@@ -75,5 +75,41 @@ async fn query_results_keep_columns_with_the_same_name() {
     assert_eq!(text(&dir), "id\r\n2\r\n");
     assert!(go(ExportFormat::Csv, Some(vec![])).is_err());
     assert!(go(ExportFormat::Csv, Some(vec![3])).is_err());
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[tokio::test]
+async fn page_and_selected_rows_follow_the_grid_not_an_index() {
+    let (s, dir) = setup().await;
+    s.execute_raw("CREATE TABLE loose (code TEXT, note TEXT)").await.unwrap();
+    s.execute_raw("CREATE INDEX ix ON loose(code)").await.unwrap();
+    s.execute_raw("INSERT INTO loose VALUES ('Z','first'),('A','second'),('M','third')").await.unwrap();
+    let t = TableRef { name: "loose".into(), ..users() };
+    let mut o = opt(ExportFormat::Csv, &dir, Some(&["code"]));
+    o.scope = "page".into();
+    export(&s, &t, &o).await.unwrap();
+    assert_eq!(text(&dir), "code\r\nZ\r\nA\r\nM\r\n");
+    let marks = rows_page(&s, &t, &o.query).await.unwrap().marks;
+    o.marks = Some(vec![marks[2].clone(), marks[0].clone()]);
+    export(&s, &t, &o).await.unwrap();
+    assert_eq!(text(&dir), "code\r\nM\r\nZ\r\n");
+
+    // Baris bergeser: tetap baris yang dipilih.
+    s.execute_raw("DELETE FROM loose WHERE code = 'A'").await.unwrap();
+    export(&s, &t, &o).await.unwrap();
+    assert_eq!(text(&dir), "code\r\nM\r\nZ\r\n");
+    // Baris berubah di kolom yang tidak diekspor: ditolak, dan file lama utuh.
+    s.execute_raw("UPDATE loose SET note = 'changed' WHERE code = 'Z'").await.unwrap();
+    let e = export(&s, &t, &o).await.unwrap_err();
+    assert!(e.message.contains("Refresh the grid"), "{}", e.message);
+    assert_eq!(text(&dir), "code\r\nM\r\nZ\r\n");
+    // Baris kembar persis dihitung satu per satu.
+    s.execute_raw("INSERT INTO loose VALUES ('D','x'),('D','x')").await.unwrap();
+    let marks = rows_page(&s, &t, &o.query).await.unwrap().marks;
+    let twin = marks.iter().find(|m| marks.iter().filter(|x| x == m).count() == 2).unwrap().clone();
+    o.marks = Some(vec![twin.clone(), twin.clone()]);
+    assert_eq!(export(&s, &t, &o).await.unwrap().rows, 2);
+    o.marks = Some(vec![twin.clone(), twin.clone(), twin]);
+    assert!(export(&s, &t, &o).await.is_err());
     let _ = std::fs::remove_dir_all(dir);
 }

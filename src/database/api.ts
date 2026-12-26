@@ -174,6 +174,8 @@ export interface RowsQuery { offset: number; limit: number; sort: Sort[]; filter
 export interface RowsPage {
   columns: Column[]
   rows: CellValue[][]
+  /** Sidik jari isi lengkap tiap baris, untuk mengenalinya lagi saat Export. */
+  marks: string[]
   /** Jumlah total baris dengan filter; null kalau terlalu mahal dihitung. */
   total: number | null
   /** Tabel tanpa primary key: grid hanya baca. */
@@ -194,8 +196,8 @@ export interface ApplyResult { affected: number; ms: number; statements: number 
 export type ExportFormat = 'csv' | 'json' | 'insert' | 'markdown' | 'xlsx'
 /** `delimiter` tepat satu karakter. Hanya dipakai format `csv`. */
 export interface CsvOptions { delimiter: string; header: boolean; nullAs: string }
-/** `rows`: indeks baris halaman yang diekspor (Selected rows, scope `page`). `columns`: nama kolom, sesuai urutannya. */
-export interface ExportOptions { format: ExportFormat; scope: 'page' | 'all'; query: RowsQuery; path: string; rows?: number[]; csv?: CsvOptions; columns?: string[] }
+/** `marks`: baris halaman yang diekspor, dari `RowsPage.marks` (scope `page`). `columns`: nama kolom, sesuai urutannya. */
+export interface ExportOptions { format: ExportFormat; scope: 'page' | 'all'; query: RowsQuery; path: string; marks?: string[]; csv?: CsvOptions; columns?: string[] }
 /** `stable` false: tabel tanpa primary key dibaca bertahap, baris bisa berulang atau terlewat. */
 export interface ExportResult { rows: number; bytes: number; path: string; stable: boolean }
 

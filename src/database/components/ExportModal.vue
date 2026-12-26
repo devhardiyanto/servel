@@ -16,7 +16,7 @@ import { useExportColumns } from '../useExportColumns'
 import ExportColumnPicker from './ExportColumnPicker.vue'
 
 /** `selected`: indeks baris halaman yang terpilih di grid. */
-const props = defineProps<{ connId: string; kind: DbKind; table: TableRef; query?: RowsQuery; resultKey?: string; columns: Column[]; hidden?: string[]; rows: CellValue[][]; total: number | null; selected?: number[] }>()
+const props = defineProps<{ connId: string; kind: DbKind; table: TableRef; query?: RowsQuery; resultKey?: string; columns: Column[]; hidden?: string[]; rows: CellValue[][]; marks?: string[]; total: number | null; selected?: number[] }>()
 const emit = defineEmits<{ close: [] }>()
 
 const format = ref<ExportFormat>('csv')
@@ -67,8 +67,8 @@ async function run(): Promise<void> {
       return
     }
     if (!props.query) return
-    const selectedOnly = scope.value === 'selected'
-    const r = await dbExport(props.connId, props.table, { format: format.value, scope: scope.value === 'all' ? 'all' : 'page', query: props.query, path: path.value, rows: selectedOnly ? picked.value : undefined, csv: { ...csv }, columns: pickedNames.value })
+    const marks = scope.value === 'all' ? undefined : scope.value === 'selected' ? picked.value.map((i) => props.marks?.[i] ?? '') : props.marks
+    const r = await dbExport(props.connId, props.table, { format: format.value, scope: scope.value === 'all' ? 'all' : 'page', query: props.query, path: path.value, marks, csv: { ...csv }, columns: pickedNames.value })
     emit('close')
     toast(`Exported ${r.rows.toLocaleString('en-US')} rows (${formatBytes(r.bytes)}) to ${r.path}.${r.stable ? '' : ' The table has no primary key, so check the row count.'}`, { label: 'Show in folder', run: () => void revealItemInDir(r.path).catch(() => toast("Couldn't open the folder.")) })
   } catch (e) {

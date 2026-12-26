@@ -361,7 +361,7 @@ function onEsc(e: KeyboardEvent): void {
       @close="preview = null" @applied="applied"
     />
     <ExportModal
-      v-if="exporting && page && conn" :conn-id="connId" :kind="conn.kind" :table="table" :query="query" :columns="columns" :hidden="hidden" :rows="rows" :total="total"
+      v-if="exporting && page && conn" :conn-id="connId" :kind="conn.kind" :table="table" :query="query" :columns="columns" :hidden="hidden" :rows="rows" :marks="page.marks" :total="total"
       :selected="pageRowIndices(selected, buffer.inserts.length)"
       @close="exporting = false"
     />

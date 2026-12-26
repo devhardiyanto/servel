@@ -6,9 +6,10 @@ use super::types::{CsvOptions, ExportFormat};
 use super::xlsx::XlsxWriter;
 use base64::Engine;
 use std::collections::HashSet;
-use std::fs::File;
+use std::fs::{File, OpenOptions};
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 pub struct Exporter<W: Write> {
     out: W,
@@ -165,6 +166,20 @@ enum Target {
     Xlsx(Box<XlsxWriter<BufWriter<File>>>),
 }
 
+/// File sementara milik satu export. `create_new` menolak nama yang sudah ada, jadi dua
+/// export ke tujuan yang sama, atau file milik orang lain, tidak pernah saling menimpa.
+fn part_file(path: &str) -> std::io::Result<(File, PathBuf)> {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    loop {
+        let part = PathBuf::from(format!("{path}.{:x}-{}.kova-part", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+        match OpenOptions::new().write(true).create_new(true).open(&part) {
+            Ok(file) => return Ok((file, part)),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    }
+}
+
 /// Export ke file: format teks lewat `Exporter`, XLSX lewat `XlsxWriter`. Ditulis ke
 /// file sementara di folder yang sama; file tujuan baru diganti setelah semuanya selesai,
 /// jadi export yang gagal tidak meninggalkan file setengah jadi.
@@ -177,8 +192,9 @@ pub struct FileExporter {
 impl FileExporter {
     /// `table` = nama ter-quote untuk INSERT, `sheet` = nama polos untuk XLSX.
     pub fn create(path: &str, format: ExportFormat, dialect: Dialect, table: String, sheet: &str, columns: Vec<String>, csv: &CsvOptions) -> std::io::Result<Self> {
-        let mut me = FileExporter { target: None, part: PathBuf::from(format!("{path}.kova-part")), path: Path::new(path).to_path_buf() };
-        let out = BufWriter::new(File::create(&me.part)?);
+        let (file, part) = part_file(path)?;
+        let mut me = FileExporter { target: None, part, path: Path::new(path).to_path_buf() };
+        let out = BufWriter::new(file);
         me.target = Some(if format == ExportFormat::Xlsx {
             Target::Xlsx(Box::new(XlsxWriter::new(out, sheet, &columns)?))
         } else {
@@ -294,6 +310,29 @@ mod tests {
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
         assert_eq!(start().finish().unwrap(), (0, 3));
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "a\r\n");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn two_exports_to_the_same_file_do_not_mix() {
+        let dir = std::env::temp_dir().join(format!("kova-export-two-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("out.csv");
+        // File orang lain dengan nama sementara versi lama tidak boleh tersentuh.
+        let other = dir.join("out.csv.kova-part");
+        std::fs::write(&other, "mine").unwrap();
+        let csv = CsvOptions { header: false, ..Default::default() };
+        let start = || FileExporter::create(&path.to_string_lossy(), ExportFormat::Csv, Dialect::Sqlite, "x".into(), "x", vec!["a".into()], &csv).unwrap();
+        let (mut a, mut b) = (start(), start());
+        a.row(&[Some(Param::Text("AAAAAAAA".into()))]).unwrap();
+        b.row(&[Some(Param::Text("BBB".into()))]).unwrap();
+        a.finish().unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "AAAAAAAA\r\n");
+        b.finish().unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "BBB\r\n");
+        drop(start());
+        assert_eq!(std::fs::read_to_string(&other).unwrap(), "mine");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
