@@ -7,9 +7,10 @@ import type { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import { CODE_FONT } from './theme'
 import { errorText } from './api'
+import UiIcon from '@/components/ui/UiIcon.vue'
 import ContextMenu, { type MenuItem } from './ContextMenu.vue'
 
-const props = defineProps<{ folderName: string; fontSize?: number }>()
+const props = defineProps<{ active: boolean; folderName: string; fontSize?: number }>()
 const emit = defineEmits<{ hide: []; error: [string] }>()
 
 interface Tab { key: number; id: number | null; term: Terminal; fit: FitAddon; el: HTMLElement; exited: boolean; title: string }
@@ -51,7 +52,7 @@ async function add(opts: TermOpts = {}, focus = true): Promise<void> {
   term.loadAddon(fit)
   const el = document.createElement('div')
   el.className = 'kt-term'
-  el.setAttribute('role', 'tabpanel')
+  el.setAttribute('role', 'group')
   host.value.appendChild(el)
   term.open(el)
   const tab: Tab = { key: ++seq, id: null, term, fit, el, exited: false, title: opts.title ?? `${tabs.value.length + 1}: ${props.folderName}` }
@@ -136,28 +137,21 @@ function endRename(ok: boolean): void {
   }
   if (t) t.term.focus()
 }
-function tabMenu(ev: MouseEvent, i: number): void {
+/** Semua terminal, lalu aksi untuk yang sedang tampil. */
+function listMenu(ev: MouseEvent): void {
+  const i = current.value
+  const box = (ev.currentTarget as HTMLElement).getBoundingClientRect()
   menu.value = {
-    x: ev.clientX, y: ev.clientY,
+    x: box.left, y: box.bottom + 4,
     items: [
+      ...tabs.value.map((t, j) => ({ label: `${t.title}${t.exited ? ' · ended' : ''}`, keys: j === i ? 'Current' : undefined, run: () => show(j) })),
+      { sep: true, label: '' },
       { label: 'Rename…', keys: 'F2', run: () => startRename(i) },
+      { label: 'Clear', run: () => tabs.value[i]?.term.clear() },
       { label: 'Kill', disabled: !!tabs.value[i]?.exited, run: () => kill(i) },
       { label: 'Close', run: () => close(i) },
-      { sep: true, label: '' },
-      { label: 'Clear', run: () => tabs.value[i]?.term.clear() },
     ],
   }
-}
-function tabKey(e: KeyboardEvent, i: number): void {
-  const n = tabs.value.length
-  if (e.key === 'F2') { e.preventDefault(); startRename(i) }
-  else if (e.key === 'Delete') { e.preventDefault(); close(i) }
-  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-    e.preventDefault()
-    const j = (i + (e.key === 'ArrowRight' ? 1 : -1) + n) % n
-    current.value = j
-    void nextTick(() => (document.querySelector(`[data-tt="${tabs.value[j]?.key}"]`) as HTMLElement | null)?.focus())
-  } else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(i) }
 }
 const vSelect = { mounted: (el: HTMLInputElement) => { el.focus(); el.select() } }
 
@@ -191,28 +185,21 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="kt" aria-label="Terminal">
-    <div class="kt-head">
-      <div class="kt-tabs" role="tablist" aria-label="Terminals">
-        <template v-for="(t, i) in tabs" :key="t.key">
-          <input
-            v-if="renaming?.key === t.key" v-model="renaming.value" v-select class="kt-ren" aria-label="Terminal name" spellcheck="false"
-            @keydown.enter.prevent="endRename(true)" @keydown.esc.prevent.stop="endRename(false)" @blur="endRename(true)"
-          />
-          <button
-            v-else type="button" role="tab" class="kt-tab" :class="{ on: i === current, ended: t.exited }" :data-tt="t.key"
-            :aria-selected="i === current" :aria-controls="`kt-panel-${t.key}`" :tabindex="i === current ? 0 : -1"
-            :title="`${t.title}. Double-click or F2 to rename`" @click="show(i)" @dblclick="startRename(i)" @keydown="tabKey($event, i)" @contextmenu.prevent="tabMenu($event, i)"
-          >{{ t.title }}<span v-if="t.exited"> · ended</span></button>
-        </template>
-        <span v-if="!tabs.length" class="kt-none">No terminal open</span>
-      </div>
-      <span class="kt-sp"></span>
-      <button type="button" class="kt-icon" aria-label="New terminal" title="New terminal (Ctrl Shift `)" @click="add()">+</button>
-      <button v-if="tabs.length" type="button" class="kt-icon" aria-label="Kill this terminal" title="Kill the running shell" :disabled="tabs[current]?.exited" @click="kill(current)">
-        <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1"/></svg>
-      </button>
-      <button v-if="tabs.length" type="button" class="kt-icon" aria-label="Close this terminal" title="Close this terminal" @click="close(current)"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg></button>
-    </div>
+    <Teleport defer to="#ke-ptools">
+      <template v-if="active">
+        <input
+          v-if="renaming" v-model="renaming.value" v-select class="kt-ren" aria-label="Terminal name" spellcheck="false"
+          @keydown.enter.prevent="endRename(true)" @keydown.esc.prevent.stop="endRename(false)" @blur="endRename(true)"
+        />
+        <button
+          v-else-if="tabs[current]" type="button" class="kt-pick" aria-haspopup="menu" :aria-label="`Terminal: ${tabs[current].title}. Choose a terminal`"
+          :title="`${tabs[current].title}. F2 to rename`" @click="listMenu" @keydown.f2.prevent="startRename(current)"
+        ><UiIcon name="terminal" /><span class="kt-t">{{ tabs[current].title }}<template v-if="tabs[current].exited"> · ended</template></span><UiIcon name="chevron" class="kt-ch" /></button>
+        <button type="button" class="ke-ib" aria-label="New terminal" title="New terminal (Ctrl Shift `)" @click="add()"><UiIcon name="plus" /></button>
+        <button v-if="tabs.length" type="button" class="ke-ib kt-wide" aria-label="Kill this terminal" title="Kill the running shell" :disabled="tabs[current]?.exited" @click="kill(current)"><UiIcon name="stop" /></button>
+        <button v-if="tabs.length" type="button" class="ke-ib kt-wide" aria-label="Close this terminal" title="Close this terminal" @click="close(current)"><UiIcon name="trash" /></button>
+      </template>
+    </Teleport>
     <div ref="host" class="kt-host"></div>
     <ContextMenu v-if="menu" :items="menu.items" :x="menu.x" :y="menu.y" label="Terminal" @close="menu = null" />
   </section>
@@ -220,18 +207,16 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .kt { height: 100%; display: flex; flex-direction: column; background: var(--bg); }
-.kt-head { height: 30px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 10px; border-bottom: 1px solid var(--border); font-size: 12px; }
-.kt-tabs { display: flex; gap: 2px; overflow-x: auto; align-items: center; }
-.kt-tab { height: 22px; padding: 0 8px; border: 0; border-radius: 4px; background: none; color: var(--muted); font: 12px var(--font-sans); cursor: pointer; white-space: nowrap; }
-.kt-tab.on { background: var(--surface2); color: var(--text); }
-.kt-tab.ended { color: var(--faint); }
-.kt-none { color: var(--muted); }
-.kt-ren { height: 22px; width: 160px; box-sizing: border-box; padding: 0 6px; border: 1px solid var(--accent); border-radius: 4px; background: var(--bg); color: var(--text); font: 12px var(--font-sans); outline: none; }
-.kt-tab:focus-visible, .kt-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.kt-sp { flex: 1; }
-.kt-icon { width: 26px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 4px; background: none; color: var(--muted); cursor: pointer; font-size: 14px; }
-.kt-icon:hover:not(:disabled) { background: var(--surface2); color: var(--text); }
-.kt-icon:disabled { opacity: .4; cursor: default; }
-.kt-host { flex: 1; min-height: 0; padding: 4px 0 0 10px; }
+.kt-pick { min-width: 0; height: 24px; display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; padding: 0 6px 0 8px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--bg); color: var(--text); font: 12px var(--font-sans); cursor: pointer; }
+.kt-pick:hover { background: var(--surface2); }
+.kt-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.kt-t { min-width: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kt-ch { transform: rotate(90deg); color: var(--muted); }
+@container ke-prow (max-width: 440px) {
+  .kt-pick { padding: 0 4px; }
+  .kt-pick .ui-icon:first-child, .kt-t, .ke-ib.kt-wide { display: none; }
+}
+.kt-ren { width: 180px; min-width: 0; height: 24px; box-sizing: border-box; margin-right: 4px; padding: 0 8px; border: 1px solid var(--accent); border-radius: 6px; background: var(--bg); color: var(--text); font: 12px var(--font-sans); outline: none; }
+.kt-host { flex: 1; min-height: 0; padding: 4px 0 0 14px; }
 .kt-host :deep(.kt-term) { height: 100%; }
 </style>

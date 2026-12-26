@@ -5,18 +5,23 @@
 import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef, triggerRef, watch } from 'vue'
 import { searchWorkspace, cancelSearch, type SearchHit, type SearchMsg } from './api'
 import type { LineEdit } from './edits'
+import UiIcon from '@/components/ui/UiIcon.vue'
+import { rootFor } from './paths'
+import { searchError } from './searchText'
 import SearchResults, { type FileRes } from './SearchResults.vue'
 
 const props = defineProps<{
   rootName: string
+  roots: string[]
   /** Path tampilan relatif (dengan nama folder bila workspace). */
   rel: (path: string) => string
   apply: (files: { path: string; edits: LineEdit[] }[]) => Promise<{ files: number; replaced: number; skipped: number }>
 }>()
 const emit = defineEmits<{ open: [path: string, line: number, col: number, endCol: number]; toast: [text: string] }>()
 
-const q = reactive({ pattern: '', replace: '', include: '', exclude: '', regex: false, caseSensitive: false, wholeWord: false })
-const showReplace = ref(false)
+const q = reactive({ pattern: '', replace: '', include: '', exclude: '', regex: false, caseSensitive: false, wholeWord: false, ignored: false })
+/** Pratinjau dan centang Replace: setelah kotak Replace dipakai (kosong berarti menghapus). */
+const replaceOn = ref(false)
 const showDetails = ref(false)
 const results = shallowRef<FileRes[]>([])
 const state = ref<'idle' | 'searching' | 'done' | 'error'>('idle')
@@ -24,10 +29,12 @@ const summary = ref('')
 const error = ref('')
 const confirm = ref<{ files: number; matches: number } | null>(null)
 const input = ref<HTMLInputElement | null>(null)
+const replaceInput = ref<HTMLInputElement | null>(null)
 let runId = 0
 let timer = 0
 
-const replacing = computed(() => showReplace.value)
+const replacing = computed(() => replaceOn.value && !!q.pattern)
+const where = computed(() => (props.roots.length > 1 ? `${props.roots.length} folders` : props.rootName))
 const total = computed(() => results.value.reduce((n, f) => n + f.hits.reduce((m, h) => m + h.ranges.length, 0), 0))
 
 function run(): void {
@@ -53,7 +60,7 @@ function run(): void {
   const onMsg = (m: SearchMsg) => {
     if (id !== runId) return
     if ('file' in m) {
-      pending.push({ path: m.file, rel: props.rel(m.file), hits: m.hits, open: true, off: new Set(), skip: false })
+      pending.push({ path: m.file, rel: props.rel(m.file), root: rootFor(props.roots, m.file) ?? '', hits: m.hits, open: true, off: new Set(), skip: false })
       if (!flush) flush = window.setTimeout(push, 60)
     } else if ('done' in m) {
       push()
@@ -64,24 +71,32 @@ function run(): void {
       triggerRef(results)
       summary.value = m.matches
         ? `${m.matches} result${m.matches === 1 ? '' : 's'} in ${m.files} file${m.files === 1 ? '' : 's'}${m.truncated ? '. Showing the first 20,000; narrow the search.' : ''}`
-        : 'No results. Check the options, include and exclude.'
+        : ''
     } else {
       state.value = 'error'
-      error.value = m.error.replace(/^[a-z-]+:\s*/, '')
+      error.value = searchError(m.error)
     }
   }
-  void searchWorkspace({ ...q, replace: showReplace.value ? q.replace : null }, onMsg).catch((e) => {
+  void searchWorkspace({ ...q, replace: replaceOn.value ? q.replace : null }, onMsg).catch((e) => {
     if (id !== runId) return
     state.value = 'error'
     error.value = String(e)
   })
 }
+/** Esc: berhenti, hasil yang sudah ada tetap tampil. */
+function stop(): void {
+  if (state.value !== 'searching') return
+  runId++
+  void cancelSearch().catch(() => {})
+  state.value = 'done'
+  summary.value = `Stopped. ${total.value} result${total.value === 1 ? '' : 's'} so far.`
+}
 function schedule(): void {
   window.clearTimeout(timer)
   timer = window.setTimeout(run, 300)
 }
-watch(() => [q.pattern, q.include, q.exclude, q.regex, q.caseSensitive, q.wholeWord], schedule)
-watch(() => [q.replace, showReplace.value], () => { if (q.pattern) schedule() })
+watch(() => [q.pattern, q.include, q.exclude, q.regex, q.caseSensitive, q.wholeWord, q.ignored], schedule)
+watch(() => [q.replace, replaceOn.value], () => { if (q.pattern) schedule() })
 
 function toggle(key: 'regex' | 'caseSensitive' | 'wholeWord'): void {
   q[key] = !q[key]
@@ -143,8 +158,8 @@ async function doReplace(): Promise<void> {
 /** Fokus ke kotak cari, opsional dengan teks (pilihan di editor). */
 function focus(text?: string, replace?: boolean): void {
   if (text && !text.includes('\n')) q.pattern = text
-  if (replace) showReplace.value = true
-  void nextTick(() => { input.value?.focus(); input.value?.select() })
+  if (replace) replaceOn.value = true
+  void nextTick(() => { const el = replace && q.pattern ? replaceInput.value : input.value; el?.focus(); el?.select() })
 }
 function refresh(): void {
   if (q.pattern) run()
@@ -174,33 +189,36 @@ onBeforeUnmount(() => { window.clearTimeout(timer); runId++ })
       </button>
     </div>
     <div class="ks-form" @keydown="formKey">
-      <div class="ks-row">
-        <button type="button" class="ks-tg" :aria-expanded="showReplace" aria-label="Toggle replace" title="Toggle replace (Ctrl Shift H)" @click="showReplace = !showReplace">{{ showReplace ? '▾' : '▸' }}</button>
-        <div class="ks-field">
-          <input ref="input" v-model="q.pattern" class="ks-in" spellcheck="false" placeholder="Search" aria-label="Search" :aria-invalid="state === 'error'" @keydown.enter.prevent="run" />
+        <div class="ks-field" :class="{ bad: state === 'error' }">
+          <input ref="input" v-model="q.pattern" class="ks-in" spellcheck="false" placeholder="Search" aria-label="Search" :aria-invalid="state === 'error'" @keydown.enter.prevent="run" @keydown.esc="stop" />
           <button type="button" class="ks-opt" :aria-pressed="q.caseSensitive" title="Match case (Alt C)" aria-label="Match case" @click="toggle('caseSensitive')">Aa</button>
           <button type="button" class="ks-opt" :aria-pressed="q.wholeWord" title="Match whole word (Alt W)" aria-label="Match whole word" @click="toggle('wholeWord')"><u>ab</u></button>
           <button type="button" class="ks-opt" :aria-pressed="q.regex" title="Use regular expression (Alt R)" aria-label="Use regular expression" @click="toggle('regex')">.*</button>
         </div>
-      </div>
-      <div v-if="showReplace" class="ks-row">
-        <span class="ks-tg" aria-hidden="true"></span>
         <div class="ks-field">
-          <input v-model="q.replace" class="ks-in" spellcheck="false" placeholder="Replace" aria-label="Replace" />
-          <button type="button" class="ks-opt wide" :disabled="!total || state === 'searching'" title="Replace all checked" aria-label="Replace all checked" @click="askReplace">Replace all</button>
+          <input ref="replaceInput" v-model="q.replace" class="ks-in" spellcheck="false" placeholder="Replace" aria-label="Replace" @input="replaceOn = true" />
+          <button v-if="replaceOn" type="button" class="ks-opt" title="Hide the replace preview" aria-label="Hide the replace preview" @click="replaceOn = false; q.replace = ''"><UiIcon name="close" /></button>
+          <button v-if="replaceOn" type="button" class="ks-opt wide" :disabled="!total || state === 'searching'" title="Replace all checked" aria-label="Replace all checked" @click="askReplace">Replace all</button>
         </div>
-      </div>
       <template v-if="showDetails">
         <label class="ks-lbl">Files to include<input v-model="q.include" class="ks-in" spellcheck="false" placeholder="e.g. *.php, src/**" /></label>
         <label class="ks-lbl">Files to exclude<input v-model="q.exclude" class="ks-in" spellcheck="false" placeholder="e.g. tests/**, *.min.js" /></label>
       </template>
     </div>
-    <p v-if="state === 'searching'" class="ks-msg" role="status">Searching…</p>
-    <p v-else-if="state === 'error'" class="ks-msg err" role="alert">{{ error }}</p>
-    <p v-else-if="summary" class="ks-msg" role="status">{{ summary }}</p>
-    <p v-else-if="state === 'idle'" class="ks-msg">Type to search every file in {{ rootName }}. Files in .gitignore are skipped.</p>
+    <p v-if="state === 'error'" class="ks-msg err" role="alert">{{ error }}</p>
+    <template v-else>
+      <p v-if="state === 'searching'" class="ks-msg on" role="status"><span class="ks-spin" aria-hidden="true"></span>Searching {{ where }}</p>
+      <p v-else-if="state === 'done' && !results.length && !summary" class="ks-msg on" role="status">No results for "{{ q.pattern }}" in {{ where }}</p>
+      <p v-if="state === 'searching'" class="ks-msg">Results appear as they are found. Esc stops.</p>
+      <p v-else class="ks-msg">
+        <template v-if="state === 'idle'">Type to search every file in {{ where }}. </template>
+        {{ q.ignored ? 'Files in .gitignore are searched too.' : 'Files in .gitignore are skipped.' }}
+        <button type="button" class="ks-link" @click="q.ignored = !q.ignored">{{ q.ignored ? 'Skip them' : 'Search them too' }}</button>
+      </p>
+      <p v-if="summary" class="ks-msg on" role="status">{{ summary }}</p>
+    </template>
     <SearchResults
-      :results="results" :replacing="replacing" @open="openHit" @file="setFile" @hit="setHit" @toggle="toggleFile" @dismiss="dismissFile"
+      :results="results" :multi="roots.length > 1" :replacing="replacing" @open="openHit" @file="setFile" @hit="setHit" @toggle="toggleFile" @dismiss="dismissFile"
     />
     <div v-if="confirm" class="ke-scrim">
       <div class="ke-modal" role="alertdialog" aria-modal="true" aria-labelledby="ks-c-t" @keydown.esc="confirm = null">
@@ -222,14 +240,12 @@ onBeforeUnmount(() => { window.clearTimeout(timer); runId++ })
 .ks-icon { width: 24px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 4px; background: none; color: var(--muted); cursor: pointer; }
 .ks-icon:hover:not(:disabled), .ks-icon[aria-pressed="true"] { background: var(--surface2); color: var(--text); }
 .ks-icon:disabled { opacity: .4; cursor: default; }
-.ks-form { padding: 0 10px 6px 4px; display: flex; flex-direction: column; gap: 4px; }
-.ks-row { display: flex; align-items: center; gap: 2px; }
-.ks-tg { width: 18px; height: 24px; flex: none; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 10px; padding: 0; }
-.ks-field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; height: 26px; padding: 0 3px 0 0; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--bg); }
+.ks-form { padding: 0 10px 6px; display: flex; flex-direction: column; gap: 6px; }
+.ks-field { min-width: 0; display: flex; align-items: center; gap: 2px; height: 28px; box-sizing: border-box; padding: 0 3px 0 2px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--bg); }
 .ks-field:focus-within { border-color: var(--accent); }
+.ks-field.bad { border-color: var(--red); }
 .ks-in { flex: 1; min-width: 0; height: 24px; box-sizing: border-box; padding: 0 6px; border: 0; background: none; color: var(--text); font: 13px var(--font-sans); outline: none; }
-.ks-in[aria-invalid="true"] { color: var(--red); }
-.ks-lbl { display: flex; flex-direction: column; gap: 2px; margin-left: 20px; font-size: 11px; color: var(--muted); }
+.ks-lbl { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--muted); }
 .ks-lbl .ks-in { border: 1px solid var(--border-strong); border-radius: 4px; background: var(--bg); }
 .ks-lbl .ks-in:focus { border-color: var(--accent); }
 .ks-opt { height: 20px; min-width: 22px; padding: 0 4px; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--muted); font: 600 11px var(--font-sans); cursor: pointer; }
@@ -237,7 +253,13 @@ onBeforeUnmount(() => { window.clearTimeout(timer); runId++ })
 .ks-opt[aria-pressed="true"] { color: var(--text); background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: var(--accent); }
 .ks-opt:hover:not(:disabled) { color: var(--text); }
 .ks-opt:disabled { opacity: .4; cursor: default; }
-.ks-tg:focus-visible, .ks-opt:focus-visible, .ks-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ks-link:focus-visible, .ks-opt:focus-visible, .ks-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .ks-msg { margin: 2px 14px 6px; color: var(--muted); font-size: 12px; }
+.ks-msg.on { display: flex; align-items: center; gap: 6px; color: var(--text); overflow-wrap: anywhere; }
+.ks-link { padding: 0; border: 0; border-radius: 3px; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+.ks-link:hover { text-decoration: underline; }
+.ks-spin { width: 12px; height: 12px; flex: none; box-sizing: border-box; border: 1.5px solid var(--border-strong); border-top-color: var(--text); border-radius: 50%; animation: ks-spin .8s linear infinite; }
+@keyframes ks-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ks-spin { animation-duration: 2.4s; } }
 .ks-msg.err { color: var(--red); }
 </style>

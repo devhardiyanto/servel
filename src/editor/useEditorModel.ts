@@ -1,4 +1,4 @@
-import { useTemplateRef, computed, markRaw, nextTick, reactive, ref, type Ref } from 'vue'
+import { useTemplateRef, computed, markRaw, nextTick, reactive, ref, watch, type Ref } from 'vue'
 import { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { getCurrentWindow } from '@tauri-apps/api/window'
@@ -130,7 +130,7 @@ export function useEditorModel() {
   }
 
   // Toast (opsional dengan satu tombol, mis. Undo)
-  interface Toast { text: string; action?: { label: string; run: () => void } }
+  interface Toast { text: string; action?: { label: string; keys?: string; run: () => void } }
   const toastState = ref<Toast | null>(null)
   let toastTimer = 0
   function toast(text: string, action?: Toast['action']): void {
@@ -148,6 +148,11 @@ export function useEditorModel() {
   const menu = ref<{ x: number; y: number; items: MenuItem[] } | null>(null)
 
   const dirtyCount = computed(() => allTabs.value.filter((t) => t.dirty).length)
+  /** File yang terakhir aktif, terbaru di depan (Quick Open, disimpan bersama sesi). */
+  const recentPaths = ref<string[]>([])
+  watch(() => current.value?.path, (p) => { if (p) recentPaths.value = [p, ...recentPaths.value.filter((x) => !samePath(x, p))].slice(0, 20) })
+  /** File yang isinya kembali dari sesi sebelumnya (WS-F9). */
+  const restoredPaths = ref<string[]>([])
   /** Berubah setiap kali isi tab berubah (untuk auto save setelah jeda). */
   const editTick = ref(0)
 
@@ -179,7 +184,7 @@ export function useEditorModel() {
     focused, current, allTabs, hintOf, cursor, activeOf, groupOfView, locate, tabByPath, viewOf, docOf,
     replaceDoc, indexStale, side, searchPanel, panelOpen, panelTab, outputServer, termPanel,
     togglePanel, toggleTerminal, newTerminal, showPanelTab, hideTerminal, toastState, toast,
-    toastAction, menu, dirtyCount, editTick, settingsOpen, ensureGroups, qo, pick, resolvePick,
+    toastAction, menu, dirtyCount, restoredPaths, recentPaths, editTick, settingsOpen, ensureGroups, qo, pick, resolvePick,
   }
 }
 

@@ -9,7 +9,7 @@ export interface ExplorerEvents {
   moved: [from: string, to: string]
   deleted: [paths: string[]]
   changed: [paths: string[]]
-  toast: [text: string, action?: { label: string; run: () => void }]
+  toast: [text: string, action?: { label: string; keys?: string; run: () => void }]
   addFolder: []
 }
 
@@ -116,7 +116,7 @@ export function useExplorerOperations(props: { roots: string[] }, tree: Explorer
     emit('deleted', [d.path])
     await reloadDir(dirName(d.path))
     focusPath.value = dirName(d.path)
-    emit('toast', `${d.name} moved to the Recycle Bin.`, { label: 'Undo', run: () => void undoOp(op) })
+    emit('toast', `Moved ${d.name} to the Recycle Bin`, { label: 'Undo', keys: 'Ctrl Z', run: () => void undoOp(op) })
     focusRow()
   }
   // F5: nama bentrok saat memindah (drag, Ctrl X / Ctrl V)

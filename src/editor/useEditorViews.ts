@@ -12,6 +12,7 @@ import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } 
 import { indentUnit } from '@codemirror/language'
 import { hideTinker } from './tinker'
 import { kovaTheme, kovaHighlight } from './theme'
+import { diagnosticTooltip } from './diagnosticTooltip'
 import { documentSymbols } from './lsp'
 import { editorSettings, setEditorSetting } from './settings'
 import { dirName } from './paths'
@@ -25,6 +26,8 @@ interface Callbacks {
   moveBulb: () => void
   saveOnFocusChange: () => void
   globalKey: (event: KeyboardEvent) => boolean
+  canFix: () => boolean
+  quickFix: () => void
 }
 
 export function useEditorViews(model: EditorModel, callbacks: Callbacks) {
@@ -85,7 +88,7 @@ export function useEditorViews(model: EditorModel, callbacks: Callbacks) {
         indentWithTab,
       ]),
       kovaTheme, kovaHighlight, lang, wrapComp.of(wrap.value ? EditorView.lineWrapping : []), styleComp.of(styleExt()),
-      EditorState.readOnly.of(readonly), lsp,
+      EditorState.readOnly.of(readonly), lsp, diagnosticTooltip(callbacks.canFix, callbacks.quickFix),
       EditorView.contentAttributes.of({ 'aria-label': 'Editor' }),
       EditorView.updateListener.of(onUpdate),
       EditorView.domEventObservers({ scroll: moveBulb }),

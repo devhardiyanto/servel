@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Tab Tinker: kode hanya dijalankan lewat Run; scratch disimpan di storage jendela.
+import UiIcon from '@/components/ui/UiIcon.vue'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { EditorState, Prec, StateEffect } from '@codemirror/state'
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection } from '@codemirror/view'
@@ -136,7 +137,7 @@ defineExpose({ focus: () => view.value?.focus(), run })
       <div class="tk-tab on" role="tab" aria-selected="true" tabindex="0">
         <span class="tk-badge">Tinker</span>
         <span>{{ name }}</span>
-        <button type="button" class="x" :aria-label="`Close Tinker for ${name}`" title="Close Tinker (stops the session)" @click="emit('close')">×</button>
+        <button type="button" class="x" :aria-label="`Close Tinker for ${name}`" title="Close Tinker (stops the session)" @click="emit('close')"><UiIcon name="close" /></button>
       </div>
     </div>
     <div class="tk-bar">
@@ -206,7 +207,7 @@ defineExpose({ focus: () => view.value?.focus(), run })
 .tk-tab.on { background: var(--bg); color: var(--text); box-shadow: inset 0 2px 0 var(--accent); cursor: default; }
 .tk-tab:focus-visible, .tk-tab .x:focus-visible, .tk-code:focus-visible, .lnk:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .tk-tab .n { min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--surface3); color: var(--text); font-size: 11px; text-align: center; }
-.tk-tab .x { width: 20px; height: 20px; border: 0; border-radius: 4px; background: none; color: var(--muted); cursor: pointer; }
+.tk-tab .x { width: 20px; height: 20px; padding: 3px; border: 0; border-radius: 4px; background: none; color: var(--muted); cursor: pointer; }
 .tk-tab .x:hover { background: var(--surface3); color: var(--text); }
 .tk-badge { padding: 0 5px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-size: 11px; font-weight: 600; }
 .tk-bar { height: 32px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 14px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); }

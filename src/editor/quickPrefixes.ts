@@ -1,6 +1,7 @@
 // Prefix Quick Open `%`, `k ` dan `?`; prefix `>`, `@`, `:` ditangani EditorApp.
 import { computed, ref, watch, type Ref } from 'vue'
 import type { PickItem } from './QuickPick.vue'
+import { baseName } from './paths'
 import { cancelSearch, searchWorkspace } from './api'
 import { stateText, useKova } from './kovaStore'
 import { PREFIXES, hitLabel, matchWords, quickMode } from './quickModes'
@@ -40,14 +41,14 @@ export function useQuickExtras(text: Ref<string>, open: Ref<boolean>, host: Quic
     searching.value = true
     const found: PickItem[] = []
     searchWorkspace(
-      { pattern: q, regex: false, caseSensitive: false, wholeWord: false, include: '', exclude: '', replace: null },
+      { pattern: q, regex: false, caseSensitive: false, wholeWord: false, include: '', exclude: '', replace: null, ignored: false },
       (m) => {
         if (my !== seq) return
         if ('file' in m) {
           for (const h of m.hits) {
             if (found.length >= TEXT_LIMIT) { truncated.value = true; break }
             const col = (h.ranges[0]?.[0] ?? 0) + 1
-            found.push({ label: hitLabel(h), detail: `${host.rel(m.file)}:${h.line + 1}`, id: `${m.file}:${h.line}`, run: () => host.openFile(m.file, h.line + 1, col) })
+            found.push({ file: baseName(m.file), label: hitLabel(h), detail: `${host.rel(m.file)}:${h.line + 1}`, id: `${m.file}:${h.line}`, run: () => host.openFile(m.file, h.line + 1, col) })
           }
           hits.value = [...found]
         } else if ('done' in m) {
@@ -73,7 +74,7 @@ export function useQuickExtras(text: Ref<string>, open: Ref<boolean>, host: Quic
   watch([text, open], () => { if (open.value && quickMode(text.value) === 'kova') void kova.ensure(host.roots()) })
 
   function prefixItems(): PickItem[] {
-    return PREFIXES.map((p) => ({ label: p.label, keys: p.prefix || 'file name', kind: 'Prefix', id: `prefix:${p.prefix}`, run: () => host.openQuick(p.insert) }))
+    return PREFIXES.map((p) => ({ label: p.label, keys: p.prefix || undefined, id: `prefix:${p.prefix}`, run: () => host.openQuick(p.insert) }))
   }
 
   function kovaItems(): PickItem[] {

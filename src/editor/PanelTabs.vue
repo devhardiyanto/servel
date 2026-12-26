@@ -1,9 +1,12 @@
 <script setup lang="ts">
 // Baris tab panel bawah. Panah, Home, dan End memindah tab; fokus tetap di baris ini.
+// Alat tiap panel (filter, pemilih terminal) dipasang ke `#ke-ptools` lewat Teleport.
 import { ref } from 'vue'
+import UiIcon from '@/components/ui/UiIcon.vue'
+import SevIcon from './SevIcon.vue'
 
 type PanelTab = 'problems' | 'output' | 'terminal'
-const props = defineProps<{ tab: PanelTab; problems: number }>()
+const props = defineProps<{ tab: PanelTab; errors: number; warnings: number }>()
 const emit = defineEmits<{ show: [tab: PanelTab, focus?: boolean]; hide: [] }>()
 const TABS: { id: PanelTab; label: string }[] = [
   { id: 'problems', label: 'Problems' }, { id: 'output', label: 'Output' }, { id: 'terminal', label: 'Terminal' },
@@ -11,7 +14,6 @@ const TABS: { id: PanelTab; label: string }[] = [
 const row = ref<HTMLElement | null>(null)
 
 function key(e: KeyboardEvent): void {
-  if (!(e.target instanceof HTMLElement) || e.target.getAttribute('role') !== 'tab') return
   const n = TABS.length
   const i = TABS.findIndex((t) => t.id === props.tab)
   let j = -1
@@ -27,22 +29,33 @@ function key(e: KeyboardEvent): void {
 </script>
 
 <template>
-  <div ref="row" class="ke-ptabs" role="tablist" aria-label="Panel" @keydown="key">
-    <button v-for="t in TABS" :key="t.id" type="button" role="tab" class="ke-pt" :aria-selected="tab === t.id" :tabindex="tab === t.id ? 0 : -1" @click="emit('show', t.id)">
-      {{ t.label }}<span v-if="t.id === 'problems' && problems" class="ke-pn">{{ problems }}</span>
-    </button>
-    <span class="sp"></span>
-    <button type="button" class="ke-pclose" aria-label="Hide panel" title="Hide panel" @click="emit('hide')">×</button>
+  <div class="ke-prow">
+    <div ref="row" class="ke-ptabs" role="tablist" aria-label="Panel" @keydown="key">
+      <button
+        v-for="t in TABS" :key="t.id" type="button" role="tab" class="ke-pt" :aria-selected="tab === t.id" :tabindex="tab === t.id ? 0 : -1"
+        :aria-label="t.id === 'problems' && (errors || warnings) ? `Problems, ${errors} errors, ${warnings} warnings` : undefined" @click="emit('show', t.id)"
+      >
+        {{ t.label }}
+        <template v-if="t.id === 'problems'">
+          <span v-if="errors" class="ke-pn"><SevIcon kind="error" />{{ errors }}</span>
+          <span v-if="warnings" class="ke-pn"><SevIcon kind="warning" />{{ warnings }}</span>
+        </template>
+      </button>
+    </div>
+    <div id="ke-ptools" class="ke-ptools"></div>
+    <button type="button" class="ke-ib" aria-label="Hide panel" title="Hide panel" @click="emit('hide')"><UiIcon name="close" /></button>
   </div>
 </template>
 
 <style scoped>
-.ke-ptabs { height: 30px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 8px; }
-.ke-ptabs .sp { flex: 1; }
-.ke-pt { height: 24px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: var(--muted); font: 600 11px var(--font-sans); text-transform: uppercase; letter-spacing: .04em; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-.ke-pt[aria-selected="true"] { color: var(--text); box-shadow: inset 0 -1px 0 var(--accent); }
-.ke-pt:focus-visible, .ke-pclose:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.ke-pn { min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--surface3); color: var(--text); font-size: 10px; text-align: center; }
-.ke-pclose { width: 24px; height: 24px; border: 0; border-radius: 4px; background: none; color: var(--muted); cursor: pointer; font-size: 14px; }
-.ke-pclose:hover { background: var(--surface2); color: var(--text); }
+/* Panel sempit: alat di kanan ikut memakai lebar ini (@container di tiap panel). */
+.ke-prow { container: ke-prow / inline-size; height: 32px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 6px 0 14px; }
+.ke-ptabs { flex: none; display: flex; align-items: center; gap: 18px; }
+.ke-ptools { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
+.ke-pt { height: 32px; padding: 0; border: 0; background: none; color: var(--muted); font: 12px var(--font-sans); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.ke-pt:hover { color: var(--text); }
+.ke-pt[aria-selected="true"] { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.ke-pt:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@container ke-prow (max-width: 440px) { .ke-ptabs { gap: 10px; } }
+.ke-pn { display: inline-flex; align-items: center; gap: 3px; color: var(--text); }
 </style>

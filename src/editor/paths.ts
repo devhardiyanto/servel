@@ -69,6 +69,13 @@ export function tabHints(paths: string[], roots: string[]): string[] {
   })
 }
 
+/** Letak file dari path tampilan: `acme-api/app/Http/A.php` di workspace menjadi `acme-api · app/Http`. */
+export function placeOf(rel: string, multi: boolean): string {
+  const dirs = rel.split('/').slice(0, -1)
+  if (!multi || dirs.length < 2) return dirs.join('/')
+  return `${dirs[0]} · ${dirs.slice(1).join('/')}`
+}
+
 /** Ganti awalan `from` dengan `to` (rename folder memindahkan isinya). */
 export function movedPath(p: string, from: string, to: string): string | null {
   if (!isInside(p, from)) return null

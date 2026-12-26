@@ -47,7 +47,7 @@ export function useEditorFiles(model: EditorModel, views: EditorViews, callbacks
       path, name, rel: relOf(path), state: markRaw(state), saved: markRaw(state.doc), mtime: ft.mtime,
       eol: ft.eol, bom: ft.bom, encoding: ft.encoding, large: ft.large, readonly: ft.readonly, lang: lang?.name ?? 'Plain text',
       preview, dirty: false, server: lsp.server,
-      banner: ft.large ? { kind: 'large', text: `${name} is ${Math.round(ft.size / 1024 / 1024)} MB. Opened as plain text without highlighting, so the window stays fast.` } : null,
+      banner: ft.large ? { kind: 'large', title: `${name} is ${Math.round(ft.size / 1024 / 1024)} MB`, text: 'Opened as plain text without highlighting and language servers, so the window stays fast.' } : null,
     }
   }
 
@@ -100,7 +100,7 @@ export function useEditorFiles(model: EditorModel, views: EditorViews, callbacks
     t.origin = opts.origin ?? null
     const total = docOf(t).doc.lines
     if (opts.line && opts.line > total && !t.banner) {
-      t.banner = { kind: 'line', text: `Line ${opts.line} no longer exists. The file has ${total} line${total === 1 ? '' : 's'} now. Opened at the end instead.` }
+      t.banner = { kind: 'line', title: `Line ${opts.line} no longer exists`, text: `The file has ${total} line${total === 1 ? '' : 's'} now. Opened at the end instead.` }
     } else if (t.banner?.kind === 'line') {
       t.banner = null
     }

@@ -103,6 +103,8 @@ export interface SearchQuery {
   include: string
   exclude: string
   replace: string | null
+  /** Cari juga di file yang dilewati .gitignore. */
+  ignored: boolean
 }
 export interface SearchHit { line: number; ranges: [number, number][]; found: string[]; replaced: string[] | null; preview: string; offset: number }
 export type SearchMsg =
