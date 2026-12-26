@@ -8,7 +8,7 @@ import {
 } from './lsp'
 import { editorSettings } from './settings'
 import { minimalChange, previewLines, workspaceEditFiles, type TextEdit } from './edits'
-import type { Tab } from './editorTypes'
+import type { Group, Tab } from './editorTypes'
 import type { EditorModel } from './useEditorModel'
 import type { EditorFiles } from './useEditorFiles'
 
@@ -248,12 +248,15 @@ export function useEditorTools(model: EditorModel, files: EditorFiles) {
   }
 
   // Lampu (lightbulb) di baris kursor bila ada code action.
-  const bulb = ref<{ key: number; top: number } | null>(null)
+  const bulb = ref<{ key: number; top: number; left: number } | null>(null)
+  /** Baris kursor punya code action; posisinya dihitung ulang saat digulir. */
+  let bulbOn: { g: Group; state: EditorState } | null = null
   let bulbTimer = 0
   let bulbSeq = 0
   function scheduleBulb(): void {
     window.clearTimeout(bulbTimer)
     bulb.value = null
+    bulbOn = null
     bulbTimer = window.setTimeout(() => void updateBulb(), 600)
   }
   async function updateBulb(): Promise<void> {
@@ -266,17 +269,31 @@ export function useEditorTools(model: EditorModel, files: EditorFiles) {
     let list: CodeAction[] = []
     try { list = await codeActionsAt(t, st, true) } catch { return }
     if (seq !== bulbSeq || v.state !== st || !list.length) return
-    const line = st.doc.lineAt(st.selection.main.head)
-    const at = v.coordsAtPos(line.from)
-    const box = (v.dom.closest('.ke-group') as HTMLElement | null)?.getBoundingClientRect()
-    if (!at || !box) return
-    bulb.value = { key: g.key, top: at.top - box.top + (at.bottom - at.top) / 2 - 9 }
+    bulbOn = { g, state: st }
+    placeBulb()
+  }
+  /** Di celah antara nomor baris dan tanda lipat; hilang bila barisnya tidak terlihat. */
+  function placeBulb(): void {
+    const v = bulbOn?.g.view
+    if (!bulbOn || !v || v.state !== bulbOn.state) { bulb.value = null; return }
+    const at = v.coordsAtPos(v.state.doc.lineAt(v.state.selection.main.head).from)
+    const box = v.dom.closest('.ke-group')?.getBoundingClientRect()
+    const nums = v.dom.querySelector('.cm-lineNumbers')?.getBoundingClientRect()
+    const view = v.scrollDOM.getBoundingClientRect()
+    if (!at || !box || !nums || at.top < view.top - 4 || at.bottom > view.bottom + 4) { bulb.value = null; return }
+    bulb.value = { key: bulbOn.g.key, top: at.top - box.top + (at.bottom - at.top) / 2 - 8, left: nums.right - box.left - 15 }
+  }
+  let bulbFrame = 0
+  function moveBulb(): void {
+    if (!bulbOn) return
+    cancelAnimationFrame(bulbFrame)
+    bulbFrame = requestAnimationFrame(placeBulb)
   }
 
   return {
     lspOf, lspText, lspMenu, problemCounts, isPhp, projectFormatter, formatting, runProjectFormatter,
     formatTab, applyWorkspaceEdit, prompting, endPrompt, vSelect, preview, renameSymbol, applyPreview,
-    showCodeActions, bulb, scheduleBulb,
+    showCodeActions, bulb, scheduleBulb, moveBulb,
   }
 }
 

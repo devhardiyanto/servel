@@ -1,4 +1,4 @@
-import { markRaw, onBeforeUnmount, watch } from 'vue'
+import { markRaw, nextTick, onBeforeUnmount, watch } from 'vue'
 import { EditorState } from '@codemirror/state'
 import { save as saveDialog } from '@tauri-apps/plugin-dialog'
 import { type PickItem } from './QuickPick.vue'
@@ -27,7 +27,8 @@ export function useEditorSave(
   const { scheduleBackup } = session
   const { isPhp, projectFormatter, formatting, runProjectFormatter, formatTab } = tools
 
-  async function save(t: Tab | null = current.value, force = false): Promise<boolean> {
+  /** `quiet`: simpan otomatis; konflik hanya memberi kartu, tidak membuka perbandingan. */
+  async function save(t: Tab | null = current.value, force = false, quiet = false): Promise<boolean> {
     if (!t) return false
     // Format on save: PHP memakai formatter project (setelah file ditulis),
     // bahasa lain (dan PHP tanpa formatter project) memakai LSP sebelum ditulis.
@@ -35,10 +36,11 @@ export function useEditorSave(
     if (editorSettings.formatOnSave && !t.large && !phpTool && !force) await formatTab(t, true)
     const st = docOf(t)
     try {
-      t.mtime = await writeFile(t.path, st.doc.toString(), t.eol, t.bom, t.encoding, force ? null : t.mtime)
+      t.mtime = await writeFile(t.path, st.doc.toString(), t.eol, t.bom, t.encoding, force ? (t.compare?.mtime ?? null) : t.mtime)
       t.saved = markRaw(st.doc)
       t.dirty = false
       t.preview = false
+      t.compare = null
       if (t.banner?.kind !== 'large') t.banner = null
       void backupDrop(t.path).catch(() => {})
       if (phpTool) await runProjectFormatter(t, phpTool)
@@ -48,8 +50,25 @@ export function useEditorSave(
       t.banner = code === 'conflict'
         ? { kind: 'conflict', text: `${t.name} changed on disk after you started editing. Nothing was saved yet.` }
         : { kind: 'error', text: `Couldn't save ${t.name}: ${errorText(e)}` }
+      if (code !== 'conflict') t.compare = null
+      else if (!quiet) await openCompare(t)
       return false
     }
+  }
+  /** WS-F7: baca isi di disk untuk ditampilkan di samping isi tab. File besar hanya memakai kartu. */
+  async function openCompare(t: Tab): Promise<void> {
+    if (t.large) return
+    try {
+      const ft = await readFile(t.path, t.encoding)
+      t.compare = { text: ft.text, mtime: ft.mtime }
+    } catch (e) {
+      t.compare = null
+      toast(`Couldn't read ${t.name} from disk: ${errorText(e)}`)
+    }
+  }
+  function closeCompare(t: Tab): void {
+    t.compare = null
+    void nextTick(() => viewOf(t)?.focus())
   }
   /**
    * F10 Save as…: tulis isi tab ke file lain (mis. file asli read-only atau
@@ -98,6 +117,7 @@ export function useEditorSave(
     t.bom = ft.bom
     t.dirty = false
     t.banner = null
+    t.compare = null
   }
 
   /** Satu tab: file berubah, hilang, atau kembali di disk. */
@@ -108,12 +128,14 @@ export function useEditorSave(
     if (m === null) {
       if (t.banner?.kind !== 'deleted') t.banner = { kind: 'deleted', text: `${t.name} was deleted on disk. Your copy is still open. Save to put it back.` }
       t.mtime = null
+      t.compare = null
     } else if (t.mtime === null || m !== t.mtime) {
       if (!t.dirty) {
         await useDisk(t)
         if (t.mtime !== null) toast(`${t.name} reloaded: it changed on disk and had no unsaved edits.`)
       } else {
-        t.banner = { kind: 'changed', text: `${t.name} changed on disk. Saving will ask which version to keep.` }
+        t.banner = { kind: 'changed', text: `${t.name} changed on disk. Compare the two versions, or keep editing.` }
+        if (t.compare && t.compare.mtime !== m) await openCompare(t)
       }
     }
   }
@@ -211,17 +233,17 @@ export function useEditorSave(
     if (editorSettings.autoSave !== 'afterDelay') return
     window.clearTimeout(autoTimer)
     autoTimer = window.setTimeout(() => {
-      for (const t of allTabs.value) if (t.dirty && t.banner?.kind !== 'conflict' && t.banner?.kind !== 'deleted' && !t.readonly) void save(t)
+      for (const t of allTabs.value) if (t.dirty && t.banner?.kind !== 'conflict' && t.banner?.kind !== 'deleted' && !t.readonly) void save(t, false, true)
     }, 1000)
   })
   function saveOnFocusChange(): void {
     if (editorSettings.autoSave !== 'onFocusChange') return
-    for (const t of allTabs.value) if (t.dirty && t.banner?.kind !== 'conflict' && t.banner?.kind !== 'deleted' && !t.readonly) void save(t)
+    for (const t of allTabs.value) if (t.dirty && t.banner?.kind !== 'conflict' && t.banner?.kind !== 'deleted' && !t.readonly) void save(t, false, true)
   }
   onBeforeUnmount(() => window.clearTimeout(autoTimer))
 
   return {
-    save, saveAs, saveAll, useDisk, checkDisk, onDiskChange, onMoved, onDeleted, chooseEncoding,
+    save, saveAs, saveAll, openCompare, closeCompare, useDisk, checkDisk, onDiskChange, onMoved, onDeleted, chooseEncoding,
     saveOnFocusChange,
   }
 }

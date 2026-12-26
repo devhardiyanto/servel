@@ -39,6 +39,36 @@ export function isInside(p: string, dir: string): boolean {
   return a.startsWith(d.endsWith(sep) ? d : d + sep)
 }
 
+/** Folder workspace terdalam yang memuat `p` (workspace bisa memuat folder induk dan anaknya). */
+export function rootFor(roots: string[], p: string): string | null {
+  let best: string | null = null
+  for (const r of roots) if (isInside(p, r) && (best === null || r.length > best.length)) best = r
+  return best
+}
+
+/**
+ * Keterangan di samping nama tab: nama folder di workspace, ditambah folder
+ * induk bila masih ada tab lain bernama sama. Urutannya sama dengan `paths`.
+ */
+export function tabHints(paths: string[], roots: string[]): string[] {
+  const infos = paths.map((p) => {
+    const root = rootFor(roots, p)
+    const rel = root === null ? p : relPath(p, root)
+    return { name: baseName(p), folder: root === null ? '' : baseName(root), dirs: rel.split(/[\\/]/).filter(Boolean).slice(0, -1) }
+  })
+  return infos.map((it, i) => {
+    const same = infos.filter((x, j) => j !== i && x.name === it.name && x.folder === it.folder)
+    const out = roots.length > 1 && it.folder ? [it.folder] : []
+    if (same.length) {
+      let k = 1
+      const tail = (d: string[]) => d.slice(-k).join('/')
+      while (k < it.dirs.length && same.some((x) => tail(x.dirs) === tail(it.dirs))) k++
+      out.push(tail(it.dirs) || './')
+    }
+    return out.join(' · ')
+  })
+}
+
 /** Ganti awalan `from` dengan `to` (rename folder memindahkan isinya). */
 export function movedPath(p: string, from: string, to: string): string | null {
   if (!isInside(p, from)) return null

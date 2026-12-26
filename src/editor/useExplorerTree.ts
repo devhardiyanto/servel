@@ -1,12 +1,15 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listDir, errorText, type DirEntry } from './api'
-import { baseName, dirName, isInside, samePath } from './paths'
+import { baseName, dirName, isInside, joinPath, relPath, rootFor, samePath } from './paths'
 import { nestEntries } from './nesting'
 import { GIT_LABEL, gitLookup, gitNote, type GitFolder } from './gitStatus'
 
 /** `nested`: file yang dilipat di bawah file ini (file nesting). */
 export interface Row { e: DirEntry; depth: number; root: boolean; nested: DirEntry[] }
+
+/** Folder besar yang tidak dibuka sendiri saat file di dalamnya aktif (mis. lewat F12). */
+const NO_AUTO_REVEAL = new Set(['node_modules', 'vendor'])
 
 export function useExplorerTree(props: { roots: string[]; rootLabel?: string }) {
   const children = reactive(new Map<string, DirEntry[]>())
@@ -19,6 +22,8 @@ export function useExplorerTree(props: { roots: string[]; rootLabel?: string }) 
     const out: Row[] = []
     const walk = (dir: string, depth: number) => {
       for (const { e, nested } of nestEntries(children.get(dir) ?? [])) {
+        // Folder workspace di dalam folder ini sudah punya barisnya sendiri.
+        if (e.dir && props.roots.length > 1 && props.roots.some((r) => samePath(r, e.path))) continue
         out.push({ e, depth, root: false, nested })
         if (e.dir && expanded.has(e.path)) walk(e.path, depth + 1)
         else if (nested.length && expanded.has(e.path)) for (const n of nested) out.push({ e: n, depth: depth + 1, root: false, nested: [] })
@@ -131,17 +136,39 @@ export function useExplorerTree(props: { roots: string[]; rootLabel?: string }) 
     return children.has(dir) || props.roots.includes(dir) ? loadDir(dir) : Promise.resolve()
   }
 
-  /** Buka folder induk sampai path terlihat, lalu fokuskan barisnya. */
-  async function reveal(path: string): Promise<void> {
-    const root = props.roots.find((r) => isInside(path, r))
+  let revealSeq = 0
+  /** Buka folder induk sampai path terlihat, lalu pilih barisnya. `auto`: mengikuti file yang aktif. */
+  async function reveal(path: string, auto = false): Promise<void> {
+    const root = rootFor(props.roots, path)
     if (!root) return
-    const chain: string[] = []
-    for (let d = dirName(path); d && isInside(d, root) && !samePath(d, root); d = dirName(d)) chain.unshift(d)
-    expanded.add(root)
-    for (const d of chain) await expand(d)
-    focusPath.value = path
+    const seq = ++revealSeq
+    const names = relPath(path, root).split('/').filter(Boolean)
+    if (auto && names.slice(0, -1).some((n) => NO_AUTO_REVEAL.has(n))) return
+    let dir = root
+    await expand(root)
+    for (const name of names.slice(0, -1)) {
+      const next = await childOf(dir, name)
+      if (!next || seq !== revealSeq) return
+      await expand(next.path)
+      dir = next.path
+    }
+    const last = names.length ? await childOf(dir, names[names.length - 1]) : null
+    if (seq !== revealSeq) return
+    if (last) {
+      const parent = nestEntries(children.get(dir) ?? []).find((x) => x.nested.some((n) => n.path === last.path))
+      if (parent) expanded.add(parent.e.path)
+    }
+    focusPath.value = last?.path ?? dir
     await nextTick()
-    treeEl.value?.querySelector<HTMLElement>(`[data-path="${CSS.escape(path)}"]`)?.scrollIntoView({ block: 'nearest' })
+    treeEl.value?.querySelector<HTMLElement>(`[data-path="${CSS.escape(focusPath.value)}"]`)?.scrollIntoView({ block: 'nearest' })
+  }
+  /** Entri di `dir`; folder dibaca ulang sekali bila entrinya baru dibuat. */
+  async function childOf(dir: string, name: string): Promise<DirEntry | null> {
+    const find = () => children.get(dir)?.find((e) => samePath(e.path, joinPath(dir, name))) ?? null
+    const hit = find()
+    if (hit) return hit
+    await loadDir(dir)
+    return find()
   }
 
   function focusRow(): void {

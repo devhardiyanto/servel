@@ -3,8 +3,8 @@ import { EditorView } from '@codemirror/view'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { tags as t } from '@lezer/highlight'
 
-/** Font kode: Cascadia Mono (Windows 11) atau Consolas, tanpa ligatur. */
-export const CODE_FONT = "'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace"
+/** Font kode Kova (ikut terpasang di aplikasi), tanpa ligatur. */
+export const CODE_FONT = "'JetBrains Mono', 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace"
 
 export const kovaTheme = EditorView.theme(
   {

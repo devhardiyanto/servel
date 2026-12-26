@@ -1,9 +1,11 @@
 <script setup lang="ts">
 // Kova Editor: satu jendela per folder; satu file hanya terbuka di satu grup split.
+import { computed, defineAsyncComponent } from 'vue'
 import TerminalPanel from './TerminalPanel.vue'
 import Explorer from './Explorer.vue'
 import SearchPanel from './SearchPanel.vue'
 import ProblemsPanel from './ProblemsPanel.vue'
+import PanelTabs from './PanelTabs.vue'
 import OutputPanel from './OutputPanel.vue'
 import EditPreview from './EditPreview.vue'
 import EditorSettingsForm from './EditorSettings.vue'
@@ -33,10 +35,14 @@ import { useEditorPalette } from './useEditorPalette'
 import { useEditorKeys } from './useEditorKeys'
 import { useEditorWindow } from './useEditorWindow'
 
+// Dimuat saat ada konflik simpan.
+const ComparePane = defineAsyncComponent(() => import('./ComparePane.vue'))
+
 const model = useEditorModel()
 const views = useEditorViews(model, {
   scheduleBackup: () => session.scheduleBackup(),
   scheduleBulb: () => tools.scheduleBulb(),
+  moveBulb: () => tools.moveBulb(),
   saveOnFocusChange: () => persistence.saveOnFocusChange(),
   globalKey: (value) => keys.globalKey(value),
 })
@@ -55,9 +61,9 @@ const keys = useEditorKeys(model, views, tools, persistence, tabs, panels, palet
 useEditorWindow(model, files, session, tools, persistence, panels, keys)
 
 const {
-  root, roots, multi, rootName, relOf, loadError, groups, fg, focused, current, allTabs,
+  root, roots, multi, rootName, relOf, loadError, groups, fg, focused, current, allTabs, hintOf, docOf,
   cursor, activeOf, side, panelOpen, panelTab, outputServer, togglePanel,
-  showPanelTab, hideTerminal, toastState, toast, toastAction, menu, dirtyCount, settingsOpen, qo,
+  showPanelTab, hideTerminal, toastState, toast, toastAction, menu, settingsOpen, qo,
 } = model
 const {
   mountHost, activate, crumbSymbols, crumbDirs,
@@ -70,7 +76,7 @@ const {
   showCodeActions, bulb, vSelect,
 } = tools
 const {
-  save, saveAs, useDisk, onDiskChange, onMoved, onDeleted, chooseEncoding,
+  save, saveAs, openCompare, closeCompare, useDisk, onDiskChange, onMoved, onDeleted, chooseEncoding,
 } = persistence
 const {
   asking, answer, closeTab, tabMenu,
@@ -88,6 +94,7 @@ const {
   tabKey,
 } = keys
 
+const dirtyPaths = computed(() => allTabs.value.filter((t) => t.dirty).map((t) => t.path))
 /** Fokus awal dialog pada tombol default (Save). */
 const vFocus = { mounted: (el: HTMLElement) => el.focus() }
 </script>
@@ -111,7 +118,7 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
     </nav>
     <div class="ke-side">
       <Explorer
-        v-show="side === 'explorer'" ref="explorer" :roots="roots" :active-path="current?.path ?? null" :dirty-count="dirtyCount"
+        v-show="side === 'explorer'" ref="explorer" :roots="roots" :active-path="current?.path ?? null" :dirty="dirtyPaths"
         @open="(p, pv) => openFile(p, { preview: pv, focus: !pv })" @moved="onMoved" @deleted="onDeleted" @changed="onDiskChange" @toast="toast"
         @add-folder="addFolderToWorkspace"
       />
@@ -147,11 +154,12 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
             <div
               v-for="(t, i) in g.tabs" :key="t.path" class="ke-tab" :class="{ on: i === g.active, pv: t.preview }" role="tab"
               :aria-selected="i === g.active" :title="t.rel" :tabindex="i === Math.max(0, g.active) ? 0 : -1" :data-tab="`${g.key}-${i}`"
-              :aria-label="`${t.name}${t.dirty ? ', unsaved' : ''}${t.preview ? ', preview' : ''}`"
+              :aria-label="`${t.name}${hintOf(t) ? `, ${hintOf(t)}` : ''}${t.dirty ? ', unsaved' : ''}${t.preview ? ', preview' : ''}`"
               @click="activate(gi, i)" @dblclick="t.preview = false" @keydown="tabKey($event, gi, i)"
               @auxclick.prevent="closeTab(gi, i)" @contextmenu.prevent="tabMenu($event, gi, i)"
             >
               <span class="nm" :class="{ del: t.banner?.kind === 'deleted' }">{{ t.name }}</span>
+              <span v-if="hintOf(t)" class="hint">{{ hintOf(t) }}</span>
               <span v-if="t.dirty" class="dot" aria-label="unsaved">●</span>
               <button v-else type="button" class="x" :aria-label="`Close ${t.name}`" tabindex="-1" @click.stop="closeTab(gi, i)">×</button>
             </div>
@@ -175,8 +183,10 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
             <div v-if="activeOf(g)!.banner" class="ke-banner" :class="activeOf(g)!.banner!.kind" role="status">
               <span class="bt">{{ activeOf(g)!.banner!.text }}</span>
               <template v-if="activeOf(g)!.banner!.kind === 'conflict' || activeOf(g)!.banner!.kind === 'changed'">
-                <button type="button" class="ke-btn" @click="save(activeOf(g), true)">Overwrite with mine</button>
+                <button v-if="!activeOf(g)!.compare && !activeOf(g)!.large" type="button" class="ke-btn pri" @click="openCompare(activeOf(g)!)">Compare</button>
+                <button type="button" class="ke-btn" :class="{ pri: activeOf(g)!.compare }" @click="save(activeOf(g), true)">Overwrite with mine</button>
                 <button type="button" class="ke-btn" @click="useDisk(activeOf(g)!)">Use disk version</button>
+                <button v-if="activeOf(g)!.compare" type="button" class="ke-btn" @click="closeCompare(activeOf(g)!)">Keep editing</button>
               </template>
               <button v-else-if="activeOf(g)!.banner!.kind === 'deleted'" type="button" class="ke-btn" @click="save(activeOf(g), true)">Save to restore</button>
               <template v-else-if="activeOf(g)!.banner!.kind === 'error'">
@@ -186,9 +196,10 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
               <button v-else-if="activeOf(g)!.banner!.kind === 'restored' || activeOf(g)!.banner!.kind === 'line'" type="button" class="ke-btn" @click="activeOf(g)!.banner = null">Dismiss</button>
             </div>
           </template>
-          <div :ref="(el) => mountHost(g, el)" class="ke-host" :class="{ empty: !activeOf(g) }"></div>
+          <ComparePane v-if="activeOf(g)?.compare" :key="`${activeOf(g)!.path}:${activeOf(g)!.compare!.mtime}`" :name="activeOf(g)!.name" :disk="activeOf(g)!.compare!" :mine="docOf(activeOf(g)!).doc.toString()" />
+          <div v-show="!activeOf(g)?.compare" :ref="(el) => mountHost(g, el)" class="ke-host" :class="{ empty: !activeOf(g) }"></div>
           <button
-            v-if="bulb && bulb.key === g.key && gi === fg" type="button" class="ke-bulb" :style="{ top: bulb.top + 'px' }"
+            v-if="bulb && bulb.key === g.key && gi === fg && !activeOf(g)?.compare" type="button" class="ke-bulb" :style="{ top: `${bulb.top}px`, left: `${bulb.left}px` }"
             aria-label="Show code actions (Ctrl .)" title="Show code actions (Ctrl .)" @mousedown.prevent @click="showCodeActions"
           ><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M8 1.5a4.5 4.5 0 0 0-2.6 8.2c.4.3.6.7.6 1.1V12h4v-1.2c0-.4.2-.8.6-1.1A4.5 4.5 0 0 0 8 1.5z M6.2 14h3.6"/></svg></button>
           <Watermark v-if="!activeOf(g)" :commands="commands" :title="multi ? `${rootName} (Workspace, ${roots.length} folders)` : rootName" @quick="openQuick" />
@@ -199,13 +210,7 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
         :file-count="allTabs.length" @open="(p, l) => openFile(p, { line: l })" @close="closeTinker"
       />
       <section v-show="panelOpen" class="ke-panel" aria-label="Panel">
-        <div class="ke-ptabs" role="tablist" aria-label="Panel">
-          <button v-for="pt in (['problems', 'output', 'terminal'] as const)" :key="pt" type="button" role="tab" class="ke-pt" :aria-selected="panelTab === pt" @click="showPanelTab(pt)">
-            {{ pt === 'problems' ? 'Problems' : pt === 'output' ? 'Output' : 'Terminal' }}<span v-if="pt === 'problems' && problemCounts.e + problemCounts.w" class="ke-pn">{{ problemCounts.e + problemCounts.w }}</span>
-          </button>
-          <span class="sp"></span>
-          <button type="button" class="ke-pclose" aria-label="Hide panel" title="Hide panel" @click="hideTerminal">×</button>
-        </div>
+        <PanelTabs :tab="panelTab" :problems="problemCounts.e + problemCounts.w" @show="showPanelTab" @hide="hideTerminal" />
         <div class="ke-pbody">
           <ProblemsPanel v-if="panelTab === 'problems'" :rel="relOf" @open="(p, l, c) => openFile(p, { line: l, col: c })" />
           <OutputPanel v-else-if="panelTab === 'output'" v-model="outputServer" />
@@ -282,9 +287,9 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
         <label class="ke-field">Workspace name
           <input v-model="makeWs.name" v-focus type="text" maxlength="60" @keydown.enter.prevent="confirmMakeWorkspace" />
         </label>
-        <ul>
-          <li><b>{{ baseName(root) }}</b> <span class="ke-hint">{{ root }} · {{ notInKova.includes(root) ? 'Added to Kova' : 'Project' }}</span></li>
-          <li><b>{{ baseName(makeWs.folder) }}</b> <span class="ke-hint">{{ makeWs.folder }} · added to Kova if it is not a project yet</span></li>
+        <ul class="ke-wsl">
+          <li><b>{{ baseName(root) }}</b><span class="p">{{ root }}</span><span class="st">{{ notInKova.includes(root) ? 'Added to Kova' : 'Project' }}</span></li>
+          <li><b>{{ baseName(makeWs.folder) }}</b><span class="p">{{ makeWs.folder }}</span><span class="st">Added to Kova if it is not a project yet</span></li>
         </ul>
         <p class="ke-hint">Kova makes a group with both folders. No .code-workspace file is written. To undo, move the project out of the group in Projects.</p>
         <p v-if="makeWs.error" class="ke-hint err" role="alert">{{ makeWs.error }}</p>
@@ -332,6 +337,7 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
 </template>
 
 <style>
+html.kova-editor { font-variant-ligatures: none; }
 html.kova-editor, html.kova-editor body, html.kova-editor #app { height: 100%; margin: 0; overflow: hidden; background: var(--bg); }
 /* Dipakai juga oleh komponen anak (Explorer, panel). */
 .kova-editor .ke-btn { height: 26px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface2); color: var(--text); font: 500 12px var(--font-sans); cursor: pointer; white-space: nowrap; }

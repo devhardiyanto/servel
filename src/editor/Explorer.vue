@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // Seret memakai pointer event: penangan drop file Tauri di Windows menelan drag HTML5.
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import ContextMenu, { type MenuItem } from './ContextMenu.vue'
-import { baseName, dirName, isInside, relPath } from './paths'
+import { baseName, dirName, isInside, relPath, rootFor, samePath } from './paths'
 import { fileIcon } from './fileIcons'
 import { useExplorerTree, type Row } from './useExplorerTree'
 import { useExplorerOperations, type ExplorerEvents } from './useExplorerOperations'
 
-const props = defineProps<{ roots: string[]; activePath: string | null; dirtyCount: number; rootLabel?: string }>()
+const props = defineProps<{ roots: string[]; activePath: string | null; dirty: string[]; rootLabel?: string }>()
 const emit = defineEmits<ExplorerEvents>()
 const menu = ref<{ x: number; y: number; items: MenuItem[] } | null>(null)
 const tree = useExplorerTree(props)
@@ -25,8 +25,23 @@ function copyText(text: string): void {
   void navigator.clipboard.writeText(text).then(() => emit('toast', 'Copied.'), () => emit('toast', "Couldn't copy to the clipboard."))
 }
 function rootOf(p: string): string {
-  return props.roots.find((r) => isInside(p, r)) ?? props.roots[0]
+  return rootFor(props.roots, p) ?? props.roots[0]
 }
+const isActive = (r: Row): boolean => !!props.activePath && samePath(props.activePath, r.e.path)
+// Baris file yang aktif selalu terlihat, kecuali sedang mengetik nama.
+watch(() => props.activePath, (p) => { if (p && !edit.value) void reveal(p, true) })
+/** File terbuka di dalam yang akan dihapus dan belum disimpan. */
+const dirtyInDel = computed(() => {
+  const d = confirmDel.value
+  return d ? props.dirty.filter((p) => isInside(p, d.path)) : []
+})
+const dirtyText = computed(() => {
+  const n = dirtyInDel.value.length
+  if (n === 1 && samePath(dirtyInDel.value[0], confirmDel.value!.path)) return { title: 'It has unsaved changes', tab: 'The tab stays open with the name struck through' }
+  return n === 1
+    ? { title: `${baseName(dirtyInDel.value[0])} has unsaved changes`, tab: 'Its tab stays open with the name struck through' }
+    : { title: `${n} open files in it have unsaved changes`, tab: 'Their tabs stay open with the names struck through' }
+})
 
 // Menu konteks
 function openMenu(ev: MouseEvent | null, r: Row | undefined): void {
@@ -165,7 +180,7 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
   <aside class="kx" aria-label="Explorer">
     <div class="kx-sh">
       <span>Explorer</span>
-      <span v-if="dirtyCount" class="kx-badge" :aria-label="`${dirtyCount} unsaved`">{{ dirtyCount }}</span>
+      <span v-if="dirty.length" class="kx-badge" :aria-label="`${dirty.length} unsaved`">{{ dirty.length }}</span>
       <span class="kx-sp"></span>
       <button type="button" class="kx-icon" aria-label="New file" title="New file" @click="startNew('file')">
         <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M9 2H4v12h8V5z M9 2v3h3 M8 8v4 M6 10h4"/></svg>
@@ -188,9 +203,9 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
         <div
           v-if="!(edit?.kind === 'rename' && edit.path === r.e.path)"
           :data-row="i" :data-path="r.e.path" :data-dir="r.e.dir ? '1' : '0'" role="treeitem"
-          class="kx-row" :class="{ sel: activePath === r.e.path, focus: focusPath === r.e.path, root: r.root, cut: clip?.mode === 'cut' && clip.path === r.e.path, drop: drag.over === r.e.path, ign: !r.root && lookup.ignored(r.e.path) }"
+          class="kx-row" :class="{ sel: isActive(r), focus: focusPath === r.e.path, root: r.root, cut: clip?.mode === 'cut' && clip.path === r.e.path, drop: drag.over === r.e.path, ign: !r.root && lookup.ignored(r.e.path) }"
           :style="{ paddingLeft: `${(r.root ? 6 : 10) + Math.max(0, r.depth - 1) * 14}px` }"
-          :tabindex="i === focusedIndex ? 0 : -1" :aria-level="r.depth + 1" :aria-selected="activePath === r.e.path"
+          :tabindex="i === focusedIndex ? 0 : -1" :aria-level="r.depth + 1" :aria-selected="isActive(r)"
           :aria-expanded="hasKids(r) ? expanded.has(r.e.path) : undefined" :title="r.root ? r.e.path : r.e.name" :aria-label="rowLabel(r)"
           @click="rowClick(r, false)" @dblclick="rowClick(r, true)" @pointerdown="rowDown($event, r)"
           @contextmenu.prevent.stop="openMenu($event, r)" @focus="focusPath = r.e.path"
@@ -225,8 +240,12 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
     <ContextMenu v-if="menu" :items="menu.items" :x="menu.x" :y="menu.y" label="Explorer" @close="closeMenu" />
     <div v-if="confirmDel" class="ke-scrim">
       <div class="ke-modal" role="alertdialog" aria-modal="true" aria-labelledby="kx-del-t" @keydown.esc="confirmDel = null; focusRow()">
-        <h2 id="kx-del-t">Delete {{ confirmDel.name }}?</h2>
-        <p>It moves to the Recycle Bin. You can undo with Ctrl Z in the Explorer.</p>
+        <h2 id="kx-del-t">Move {{ confirmDel.name }} to the Recycle Bin?</h2>
+        <div v-if="dirtyInDel.length" class="kx-warn" role="note">
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M8 2.2 14.4 13.4H1.6z M8 6.4v3.4 M8 11.4v.4"/></svg>
+          <div><b>{{ dirtyText.title }}</b><p>{{ dirtyText.tab }}, so you can still save your changes somewhere else.</p></div>
+        </div>
+        <p>You can restore it from the Recycle Bin, or press Ctrl Z in the Explorer right after.</p>
         <div class="acts">
           <button type="button" class="ke-btn" @click="confirmDel = null; focusRow()">Cancel</button>
           <button v-focus type="button" class="ke-btn pri" @click="doDelete">Move to Recycle Bin</button>
@@ -289,6 +308,10 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
 .kx-err { padding: 8px 14px; color: var(--red); margin: 0; }
 .kx-hint { padding: 8px 14px; color: var(--muted); margin: 0; font-size: 12px; }
 .kx-ghost { position: fixed; z-index: 80; padding: 3px 8px; border-radius: 4px; background: var(--surface3); border: 1px solid var(--border-strong); font-size: 12px; pointer-events: none; white-space: nowrap; }
+/* .ke-modal p memakai dua kelas; aturan di sini harus menang tanpa !important. */
+.ke-modal .kx-warn { display: flex; gap: 10px; margin: 4px 0 12px; padding: 10px 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent); background: color-mix(in srgb, var(--amber) 8%, transparent); }
+.kx-warn svg { flex: none; margin-top: 1px; color: var(--amber); }
+.kx-warn b { font-weight: 600; }
 .kx-clash { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .kx-clash-k { display: inline-block; min-width: 96px; color: var(--muted); }
 </style>
