@@ -26,6 +26,8 @@ export interface Tab {
   banner: Banner | null
   /** Isi file di disk yang sedang dibandingkan dengan isi tab (WS-F7). */
   compare?: Compare | null
+  /** Isinya kembali dari sesi sebelumnya dan belum disimpan atau dibuang (WS-F9). */
+  restored?: boolean
   /** Baris info "Opened from ..." dengan Show in Laravel log. */
   origin?: Origin | null
   server: Server | null

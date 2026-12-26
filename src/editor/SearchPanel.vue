@@ -1,14 +1,13 @@
 <script setup lang="ts">
 // Search seluruh workspace (MVP 2): regex, huruf besar/kecil, kata utuh,
 // include/exclude glob, dan Replace dengan pratinjau per baris (centang
-// file atau baris yang ikut diganti). Hasil datang bertahap dari Rust.
-import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef, triggerRef, watch } from 'vue'
-import { searchWorkspace, cancelSearch, type SearchHit, type SearchMsg } from './api'
+// file atau baris yang ikut diganti). Pencariannya di useWorkspaceSearch.ts.
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import type { SearchHit } from './api'
 import type { LineEdit } from './edits'
 import UiIcon from '@/components/ui/UiIcon.vue'
-import { rootFor } from './paths'
-import { searchError } from './searchText'
-import SearchResults, { type FileRes } from './SearchResults.vue'
+import SearchResults from './SearchResults.vue'
+import { useWorkspaceSearch, type FileRes } from './useWorkspaceSearch'
 
 const props = defineProps<{
   rootName: string
@@ -19,84 +18,16 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ open: [path: string, line: number, col: number, endCol: number]; toast: [text: string] }>()
 
-const q = reactive({ pattern: '', replace: '', include: '', exclude: '', regex: false, caseSensitive: false, wholeWord: false, ignored: false })
-/** Pratinjau dan centang Replace: setelah kotak Replace dipakai (kosong berarti menghapus). */
-const replaceOn = ref(false)
+const search = useWorkspaceSearch({ roots: () => props.roots, rel: (path) => props.rel(path) })
+const {
+  q, replaceOn, results, state, summary, error, total, ready, confirm, run, stop, setFile, setHit, toggleFile, dismissFile, askReplace,
+} = search
 const showDetails = ref(false)
-const results = shallowRef<FileRes[]>([])
-const state = ref<'idle' | 'searching' | 'done' | 'error'>('idle')
-const summary = ref('')
-const error = ref('')
-const confirm = ref<{ files: number; matches: number } | null>(null)
 const input = ref<HTMLInputElement | null>(null)
 const replaceInput = ref<HTMLInputElement | null>(null)
-let runId = 0
-let timer = 0
 
 const replacing = computed(() => replaceOn.value && !!q.pattern)
 const where = computed(() => (props.roots.length > 1 ? `${props.roots.length} folders` : props.rootName))
-const total = computed(() => results.value.reduce((n, f) => n + f.hits.reduce((m, h) => m + h.ranges.length, 0), 0))
-
-function run(): void {
-  window.clearTimeout(timer)
-  const id = ++runId
-  results.value = []
-  error.value = ''
-  if (!q.pattern) {
-    state.value = 'idle'
-    summary.value = ''
-    void cancelSearch().catch(() => {})
-    return
-  }
-  state.value = 'searching'
-  summary.value = ''
-  const pending: FileRes[] = []
-  let flush = 0
-  const push = () => {
-    flush = 0
-    if (id !== runId || !pending.length) return
-    results.value = [...results.value, ...pending.splice(0)].sort((a, b) => a.rel.localeCompare(b.rel))
-  }
-  const onMsg = (m: SearchMsg) => {
-    if (id !== runId) return
-    if ('file' in m) {
-      pending.push({ path: m.file, rel: props.rel(m.file), root: rootFor(props.roots, m.file) ?? '', hits: m.hits, open: true, off: new Set(), skip: false })
-      if (!flush) flush = window.setTimeout(push, 60)
-    } else if ('done' in m) {
-      push()
-      if (m.cancelled) return
-      state.value = 'done'
-      const open = results.value.length <= 50 && m.matches <= 2000
-      if (!open) for (const f of results.value) f.open = false
-      triggerRef(results)
-      summary.value = m.matches
-        ? `${m.matches} result${m.matches === 1 ? '' : 's'} in ${m.files} file${m.files === 1 ? '' : 's'}${m.truncated ? '. Showing the first 20,000; narrow the search.' : ''}`
-        : ''
-    } else {
-      state.value = 'error'
-      error.value = searchError(m.error)
-    }
-  }
-  void searchWorkspace({ ...q, replace: replaceOn.value ? q.replace : null }, onMsg).catch((e) => {
-    if (id !== runId) return
-    state.value = 'error'
-    error.value = String(e)
-  })
-}
-/** Esc: berhenti, hasil yang sudah ada tetap tampil. */
-function stop(): void {
-  if (state.value !== 'searching') return
-  runId++
-  void cancelSearch().catch(() => {})
-  state.value = 'done'
-  summary.value = `Stopped. ${total.value} result${total.value === 1 ? '' : 's'} so far.`
-}
-function schedule(): void {
-  window.clearTimeout(timer)
-  timer = window.setTimeout(run, 300)
-}
-watch(() => [q.pattern, q.include, q.exclude, q.regex, q.caseSensitive, q.wholeWord, q.ignored], schedule)
-watch(() => [q.replace, replaceOn.value], () => { if (q.pattern) schedule() })
 
 function toggle(key: 'regex' | 'caseSensitive' | 'wholeWord'): void {
   q[key] = !q[key]
@@ -106,46 +37,10 @@ function openHit(f: FileRes, h: SearchHit): void {
   const [s, e] = h.ranges[0]
   emit('open', f.path, h.line + 1, s + 1, e + 1)
 }
-function setFile(f: FileRes, on: boolean): void {
-  f.skip = !on
-  f.off.clear()
-  triggerRef(results)
-}
-function setHit(f: FileRes, i: number, on: boolean): void {
-  if (on) f.off.delete(i)
-  else f.off.add(i)
-  if (on) f.skip = false
-  triggerRef(results)
-}
-function toggleFile(f: FileRes): void {
-  f.open = !f.open
-  triggerRef(results)
-}
-function dismissFile(f: FileRes): void {
-  results.value = results.value.filter((x) => x !== f)
-}
-
-function selected(): { path: string; edits: LineEdit[] }[] {
-  const out: { path: string; edits: LineEdit[] }[] = []
-  for (const f of results.value) {
-    if (f.skip) continue
-    const edits: LineEdit[] = []
-    f.hits.forEach((h, i) => {
-      if (f.off.has(i) || !h.replaced) return
-      h.ranges.forEach(([s, e], k) => edits.push({ line: h.line, from: s, to: e, found: h.found[k], text: h.replaced![k] }))
-    })
-    if (edits.length) out.push({ path: f.path, edits })
-  }
-  return out
-}
-function askReplace(): void {
-  const list = selected()
-  if (!list.length) return
-  confirm.value = { files: list.length, matches: list.reduce((n, f) => n + f.edits.length, 0) }
-}
 async function doReplace(): Promise<void> {
+  const list = confirm.value?.files
   confirm.value = null
-  const list = selected()
+  if (!list) return
   try {
     const r = await props.apply(list)
     emit('toast', `Replaced ${r.replaced} in ${r.files} file${r.files === 1 ? '' : 's'}.${r.skipped ? ` ${r.skipped} skipped because the text changed since the search.` : ''} Open files are changed but not saved.`)
@@ -165,19 +60,20 @@ function refresh(): void {
   if (q.pattern) run()
 }
 const vFocus = { mounted: (el: HTMLElement) => el.focus() }
-/** Alt C / Alt W / Alt R seperti VS Code. */
+/** Enter mencari sekarang; Alt C / Alt W / Alt R seperti VS Code. */
 function formKey(e: KeyboardEvent): void {
+  if (e.key === 'Enter' && e.target instanceof HTMLInputElement) { e.preventDefault(); run(); return }
   if (!e.altKey || e.ctrlKey) return
   const k = e.key.toLowerCase()
   const map: Record<string, 'caseSensitive' | 'wholeWord' | 'regex'> = { c: 'caseSensitive', w: 'wholeWord', r: 'regex' }
   if (map[k]) { e.preventDefault(); toggle(map[k]) }
 }
 defineExpose({ focus, refresh })
-onBeforeUnmount(() => { window.clearTimeout(timer); runId++ })
+onBeforeUnmount(search.dispose)
 </script>
 
 <template>
-  <section class="ks" aria-label="Search">
+  <section class="ks" aria-label="Search" @keydown.esc="stop">
     <div class="ks-sh">
       <span>Search</span>
       <span class="ks-sp"></span>
@@ -190,7 +86,7 @@ onBeforeUnmount(() => { window.clearTimeout(timer); runId++ })
     </div>
     <div class="ks-form" @keydown="formKey">
         <div class="ks-field" :class="{ bad: state === 'error' }">
-          <input ref="input" v-model="q.pattern" class="ks-in" spellcheck="false" placeholder="Search" aria-label="Search" :aria-invalid="state === 'error'" @keydown.enter.prevent="run" @keydown.esc="stop" />
+          <input ref="input" v-model="q.pattern" class="ks-in" spellcheck="false" placeholder="Search" aria-label="Search" :aria-invalid="state === 'error'" />
           <button type="button" class="ks-opt" :aria-pressed="q.caseSensitive" title="Match case (Alt C)" aria-label="Match case" @click="toggle('caseSensitive')">Aa</button>
           <button type="button" class="ks-opt" :aria-pressed="q.wholeWord" title="Match whole word (Alt W)" aria-label="Match whole word" @click="toggle('wholeWord')"><u>ab</u></button>
           <button type="button" class="ks-opt" :aria-pressed="q.regex" title="Use regular expression (Alt R)" aria-label="Use regular expression" @click="toggle('regex')">.*</button>
@@ -198,7 +94,7 @@ onBeforeUnmount(() => { window.clearTimeout(timer); runId++ })
         <div class="ks-field">
           <input ref="replaceInput" v-model="q.replace" class="ks-in" spellcheck="false" placeholder="Replace" aria-label="Replace" @input="replaceOn = true" />
           <button v-if="replaceOn" type="button" class="ks-opt" title="Hide the replace preview" aria-label="Hide the replace preview" @click="replaceOn = false; q.replace = ''"><UiIcon name="close" /></button>
-          <button v-if="replaceOn" type="button" class="ks-opt wide" :disabled="!total || state === 'searching'" title="Replace all checked" aria-label="Replace all checked" @click="askReplace">Replace all</button>
+          <button v-if="replaceOn" type="button" class="ks-opt wide" :disabled="!total || !ready" title="Replace all checked" aria-label="Replace all checked" @click="askReplace">Replace all</button>
         </div>
       <template v-if="showDetails">
         <label class="ks-lbl">Files to include<input v-model="q.include" class="ks-in" spellcheck="false" placeholder="e.g. *.php, src/**" /></label>
@@ -221,8 +117,8 @@ onBeforeUnmount(() => { window.clearTimeout(timer); runId++ })
       :results="results" :multi="roots.length > 1" :replacing="replacing" @open="openHit" @file="setFile" @hit="setHit" @toggle="toggleFile" @dismiss="dismissFile"
     />
     <div v-if="confirm" class="ke-scrim">
-      <div class="ke-modal" role="alertdialog" aria-modal="true" aria-labelledby="ks-c-t" @keydown.esc="confirm = null">
-        <h2 id="ks-c-t">Replace {{ confirm.matches }} occurrence{{ confirm.matches === 1 ? '' : 's' }} in {{ confirm.files }} file{{ confirm.files === 1 ? '' : 's' }}?</h2>
+      <div class="ke-modal" role="alertdialog" aria-modal="true" aria-labelledby="ks-c-t" @keydown.esc.stop="confirm = null">
+        <h2 id="ks-c-t">Replace {{ confirm.matches }} occurrence{{ confirm.matches === 1 ? '' : 's' }} in {{ confirm.files.length }} file{{ confirm.files.length === 1 ? '' : 's' }}?</h2>
         <p>Files that are open change in the editor and stay unsaved. Other files are written now; undo with your version control.</p>
         <div class="acts">
           <button type="button" class="ke-btn" @click="confirm = null">Cancel</button>

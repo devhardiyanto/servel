@@ -58,7 +58,7 @@ AV-01 sampai AV-03, AV-05, AV-09, dan AV-11 dipastikan lewat kode dan gambar. Pe
 |---|---|---|---|
 | WS-E1 | Jendela workspace | ✅ | Tombol Quick fix ada di kotak masalah; saran "Did you mean" hanya tampil bila server mengirimnya |
 | WS-E2 | Quick Open | ✅ | Sesuai |
-| WS-E3 | Search | ✅ | Yang dilewati adalah isi .gitignore, jadi kalimatnya menyebut itu |
+| WS-E3 | Search | ✅ | Yang dilewati adalah isi .gitignore, jadi kalimatnya menyebut itu. Lipat, centang, Replace all, dan Esc diuji ulang setelah review PR #145 |
 | WS-E4 | Completion dan hover | ✅ | Sesuai |
 | WS-E5 | Terminal | 🟡 | Kalimat environment (PHP/Node yang dipakai) tidak tampil |
 | WS-E6 | Panel | 🟡 | Tab Logs tidak ada di panel; log project hanya 5 baris di view Kova |
@@ -79,7 +79,7 @@ AV-01 sampai AV-03, AV-05, AV-09, dan AV-11 dipastikan lewat kode dan gambar. Pe
 | WS-F6 | Tutup tab | ✅ | Lokasi file tidak disebut di dialog |
 | WS-F7 | Konflik simpan | ✅ | Sesuai, ditambah Keep editing |
 | WS-F8 | Berubah di luar | ✅ | Sesuai |
-| WS-F9 | Hot exit | 🟡 | "Untitled-1" tidak ada karena Kova belum punya file tanpa nama |
+| WS-F9 | Hot exit | 🟡 | "Untitled-1" tidak ada karena Kova belum punya file tanpa nama. Save all dan Discard all diuji ulang setelah review PR #145 |
 | WS-F10 | Simpan gagal | ✅ | Sesuai |
 
 ### Language server (L)

@@ -9,7 +9,7 @@ interface Callbacks {
 }
 
 export function useEditorSession(model: EditorModel, views: EditorViews, files: EditorFiles, callbacks: Callbacks) {
-  const { roots, groups, fg, allTabs, locate, tabByPath, docOf, replaceDoc, ensureGroups, restoredPaths, recentPaths } = model
+  const { roots, groups, fg, allTabs, locate, tabByPath, docOf, replaceDoc, ensureGroups, recentPaths } = model
   const { activate } = views
   const { openFile } = files
   const { closeGroup } = callbacks
@@ -51,7 +51,7 @@ export function useEditorSession(model: EditorModel, views: EditorViews, files: 
         t.banner = { kind: 'changed', title: `${t.name} also changed on disk`, text: 'Your unsaved changes are back from the last session. Compare the two versions before you save.' }
         t.mtime = b.mtime
       } else {
-        restoredPaths.value.push(t.path)
+        t.restored = true
       }
     }
   }

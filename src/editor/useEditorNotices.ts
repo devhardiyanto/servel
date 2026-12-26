@@ -13,7 +13,7 @@ interface Callbacks {
 
 /** Kartu pesan di atas kode: aksi per file, server berhenti (E7), dan hasil hot exit (F9). */
 export function useEditorNotices(model: EditorModel, persistence: EditorSave, callbacks: Callbacks) {
-  const { current, allTabs, locate, restoredPaths, panelOpen, panelTab, outputServer } = model
+  const { current, allTabs, locate, panelOpen, panelTab, outputServer } = model
   const { save, saveAs, openCompare, closeCompare, useDisk } = persistence
 
   function act(t: Tab, name: NoticeAct): void {
@@ -56,21 +56,21 @@ export function useEditorNotices(model: EditorModel, persistence: EditorSave, ca
     hidden.value = stopped.value?.server ?? null
   }
 
-  const restored = computed(() => allTabs.value.filter((t) => t.dirty && restoredPaths.value.includes(t.path)))
+  const restored = computed(() => allTabs.value.filter((t) => t.dirty && t.restored))
   const discarding = ref(false)
   async function saveRestored(): Promise<void> {
     for (const t of [...restored.value]) await save(t)
   }
   function hideRestored(): void {
-    restoredPaths.value = []
+    for (const t of allTabs.value) t.restored = false
   }
   async function discardRestored(): Promise<void> {
     discarding.value = false
     for (const t of [...restored.value]) {
       await useDisk(t)
+      // Gagal dibaca: file tetap di daftar dan cadangannya disimpan.
       if (!t.dirty) void backupDrop(t.path).catch(() => {})
     }
-    hideRestored()
   }
 
   return {

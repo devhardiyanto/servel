@@ -63,7 +63,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KD · Crash Windows dan kesesuaian artboard | 9 | 0 | 0 | v3.39.18 |
 | KD · Kesesuaian artboard, bagian 2 | 8 | 0 | 0 | v3.39.19 |
 | KE · Kova Editor, bug hasil audit | 7 | 0 | 0 | v3.40.3 |
-| KE · Kova Editor, gaya jendela | 7 | 0 | 0 | v3.40.4 |
+| KE · Kova Editor, gaya jendela | 11 | 0 | 0 | v3.40.4 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -1062,3 +1062,7 @@ Server uji: lihat bagian SQL Server di atas.
 | TC-KE-AW5 | Buka tiga file, tutup semuanya, lalu Ctrl P. Tutup dan buka lagi jendela editor. | Ketiganya ada di "recently opened" dan bisa dibuka lagi. | ⬜ | ⬜ | | v3.40.4 |
 | TC-KE-AW6 | Buka dua terminal, pindah lewat menu di baris tab, ganti nama dengan F2, lalu Kill dan Close. | Nama baru tampil. Kecilkan jendela: pemilih tetap bisa dipakai. | ⬜ | ⬜ | | v3.40.4 |
 | TC-KE-AW7 | Arahkan kursor ke garis bawah merah, lalu klik Quick fix. Ketik nama method untuk membuka completion. | Kotak masalah menampilkan sumber dan Quick fix. Completion menampilkan jenis di kiri dan asal di kanan. | ⬜ | ⬜ | | v3.40.4 |
+| TC-KE-AW8 | Isi Search dan Replace, klik Search them too, lalu langsung klik Replace all. | Replace all mati sampai pencarian selesai. Jumlah file di dialog sama dengan yang ditulis. | ⬜ | ⬜ | | v3.40.4 |
+| TC-KE-AW9 | Kembalikan dua file dari sesi sebelumnya, simpan satu, lalu ubah lagi file itu. Klik Discard di kartu. | Hanya file yang belum disimpan yang disebut dan dibuang. Edit baru tetap ada. | ⬜ | ⬜ | | v3.40.4 |
+| TC-KE-AW10 | Di hasil Search, lipat file. Dengan Replace terisi, buang centang file lalu centang satu barisnya. | Layar langsung berubah. Hanya baris yang dicentang yang diganti. | ⬜ | ⬜ | | v3.40.4 |
+| TC-KE-AW11 | Ketik di Search lalu segera tekan Esc. Ulangi dari kotak Replace dan Files to include. | Pencarian tidak berjalan dan hasil lama tetap tampil. Enter mencari lagi. | ⬜ | ⬜ | | v3.40.4 |

@@ -61,6 +61,7 @@ export function useEditorViews(model: EditorModel, callbacks: Callbacks) {
     if (!t) return
     if (u.docChanged) {
       t.dirty = !u.state.doc.eq(t.saved)
+      if (!t.dirty) t.restored = false
       if (t.preview) t.preview = false
       scheduleBackup()
       editTick.value++

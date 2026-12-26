@@ -1,15 +1,11 @@
-<script lang="ts">
-import type { SearchHit } from './api'
-
-export interface FileRes { path: string; rel: string; root: string; hits: SearchHit[]; open: boolean; off: Set<number>; skip: boolean }
-</script>
-
 <script setup lang="ts">
 // Daftar hasil Search per file, dengan centang saat Replace dipakai.
 import { computed, ref } from 'vue'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import FileIcon from './FileIcon.vue'
+import type { SearchHit } from './api'
 import { baseName } from './paths'
+import type { FileRes } from './useWorkspaceSearch'
 
 const props = defineProps<{ results: FileRes[]; multi: boolean; replacing: boolean }>()
 const emit = defineEmits<{

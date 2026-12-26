@@ -48,6 +48,7 @@ export function useEditorSave(
       t.saved = markRaw(st.doc)
       t.dirty = false
       t.preview = false
+      t.restored = false
       t.compare = null
       if (t.banner?.kind !== 'large') t.banner = null
       void backupDrop(t.path).catch(() => {})
@@ -125,6 +126,7 @@ export function useEditorSave(
     t.eol = ft.eol
     t.bom = ft.bom
     t.dirty = false
+    t.restored = false
     t.banner = null
     t.compare = null
   }

@@ -1,8 +1,8 @@
 import { defineConfig } from 'vitest/config'
 import { resolve } from 'path'
 
-// Unit test fungsi murni frontend (`npm run test:unit`). Kova Editor
-// (`src/editor`) tidak diuji di sini.
+// Unit test frontend (`npm run test:unit`). Fungsi murni Kova Editor juga punya
+// tes Node di `src/editor/tests/*.test.mjs`, dijalankan terpisah.
 export default defineConfig({
   resolve: {
     alias: {
@@ -11,7 +11,7 @@ export default defineConfig({
   },
   test: {
     include: ['src/**/*.test.ts'],
-    exclude: ['src/editor/**', 'node_modules/**'],
+    exclude: ['node_modules/**'],
     environment: 'node',
   },
 })
