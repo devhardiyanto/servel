@@ -6,10 +6,10 @@ import '@/database/structure.css'
 import { openEditor } from '@/editor/api'
 import type { Project } from '@/types/mise'
 import type { Connection } from '@/database/api'
-import { kindLabel } from '@/database/connections'
 import { db } from '@/database/store'
 import SshPrompt from '@/database/components/SshPrompt.vue'
 import EnvLinkDialog from '@/database/components/EnvLinkDialog.vue'
+import ProjectConnectionList from '@/components/ProjectConnectionList.vue'
 import ProjectConnectionDialog from '@/components/ProjectConnectionDialog.vue'
 import { computed, inject, ref } from 'vue'
 import { SetViewKey } from '@/types/navigation'
@@ -93,28 +93,21 @@ function onMenu(id: string): void {
 </script>
 
 <template>
-  <section class="kova-db project-db" aria-label="Project database" @keydown="shortcuts">
+  <section class="kova-db project-db" :style="{ '--pcl-rows': Math.min(6, links.length) }" aria-label="Project database" @keydown="shortcuts">
     <EnvLinkDialog v-if="adding" :existing="editing" :project-id="project.id" @saved="linked" @close="adding = false; editing = undefined" />
     <ProjectConnectionDialog
       v-if="manual" :project-id="project.id" :project-name="project.name" :existing="manual === true ? undefined : manual"
       @saved="(c, connect) => { manual = false; linked(c, connect) }" @close="manual = false"
     />
     <SshPrompt />
-    <header v-if="links.length" class="pdb-row">
-      <UiInput
-        as="select" width="200px" aria-label="Connection" :model-value="connectionId" :disabled="loading || switching"
-        :options="links.map((entry) => ({ value: entry.id, label: entry.name }))"
-        @update:model-value="(id) => id !== connectionId && switchTarget(String(id))"
-      />
-      <span v-if="selectedLink" class="pdb-addr">{{ kindLabel(selectedLink.kind) }} · {{ selectedLink.source === 'saved' ? 'Manual' : 'Environment' }}</span>
-      <UiChip v-if="selectedLink?.production" tone="warn">Production</UiChip>
+    <ProjectConnectionList v-if="links.length" :links="links" :active-id="connectionId" :disabled="loading || switching" @select="switchTarget">
       <UiChip v-if="profile?.remote" tone="warn">Remote</UiChip>
       <UiChip v-if="profile?.guarded" :tone="locked ? 'err' : 'ok'">{{ locked ? 'Read-only' : 'Writes allowed for this tab' }}</UiChip>
       <span class="pdb-sp"></span>
       <UiButton v-if="profile?.guarded && locked && !awaitingConnection && !loading && !error" @click="confirmation = ''; unlockError = ''; unlockedDialog = true">Allow writes</UiButton>
       <UiButton v-else-if="profile?.guarded && !locked" variant="quiet" @click="lockWrites">Lock writes</UiButton>
       <UiMenu :items="menuItems" label="Connection actions" @select="onMenu" />
-    </header>
+    </ProjectConnectionList>
     <div v-if="awaitingConnection && connection" class="pdb-row">
       <UiButton variant="primary" @click="connectTarget">Connect to {{ connection.name }}</UiButton>
       <span v-if="profile?.remote" class="pdb-note">This host is outside Kova.</span>
@@ -180,7 +173,7 @@ function onMenu(id: string): void {
       </div>
     </template>
     <UiStatusNotice v-if="unlockError && !unlockedDialog" tone="err" title="Action failed" :detail="unlockError" />
-    <p v-if="db.toast" class="pdb-addr" role="status">{{ db.toast.text }}</p>
+    <p v-if="db.toast" class="pdb-note" role="status">{{ db.toast.text }}</p>
     <Modal v-if="history" title="Project query history" @close="history = null">
       <div class="kd-dbody">
         <p v-if="!history.length">No queries for this connection.</p>
@@ -209,8 +202,9 @@ function onMenu(id: string): void {
 .project-db { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .pdb-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; min-width: 0; }
 .pdb-sp { flex: 1; }
-.pdb-addr { margin: 0; color: var(--faint); font: var(--text-xs) var(--font-mono); overflow-wrap: anywhere; }
 .project-db-child { display: flex; flex-direction: column; min-height: 380px; height: calc(100vh - 396px); }
+/* Daftar koneksi terbuka: grid mengalah, supaya kakinya tetap terlihat. */
+.project-db:has(.pcl-fold[aria-expanded="true"]) .project-db-child { min-height: 300px; height: calc(100vh - 400px - var(--pcl-rows) * 26px); }
 .pdb-note { font-size: var(--text-xs); color: var(--muted); }
 .pdb-load, .pdb-form { display: flex; flex-direction: column; gap: var(--space-2); }
 .project-db-plan { padding: 8px 10px; min-width: 0; overflow: auto; }
