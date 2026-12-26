@@ -62,6 +62,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KD · Explain dan edit struktur SQL Server | 8 | 0 | 0 | v3.39.17 |
 | KD · Crash Windows dan kesesuaian artboard | 9 | 0 | 0 | v3.39.18 |
 | KD · Kesesuaian artboard, bagian 2 | 8 | 0 | 0 | v3.39.19 |
+| KE · Kova Editor, bug hasil audit | 7 | 0 | 0 | v3.40.3 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -1041,3 +1042,15 @@ Server uji: lihat bagian SQL Server di atas.
 | TC-KP16 | Hentikan Mailpit, jalankan job yang mengirim email sampai gagal, buka Queue. | Kartu menyebut Mailpit dan port 1025, dengan Start Mailpit. | ⬜ | ⬜ | | v3.40.2 |
 | TC-KP17 | Laravel log: ketik di Filter text, matikan Follow, lalu Clear view. | Daftar tersaring dan diam, lalu kosong. Isi laravel.log tidak berubah. | ⬜ | ⬜ | | v3.40.2 |
 | TC-KP18 | Hentikan container Redis dari luar Kova, tunggu Kova menyalakannya lagi. | Panel Redis menyebut jamnya, dan daftar menulis restarted 1×. | ⬜ | ⬜ | | v3.40.2 |
+
+## KE · Kova Editor (v3.40.3)
+
+| ID | Langkah | Hasil yang diharapkan | Windows | Linux | Catatan | Versi |
+|---|---|---|---|---|---|---|
+| TC-KE-AV1 | Buka file lewat Quick Open, F12, dan Ctrl Tab. | Explorer membuka foldernya dan barisnya terlihat. File di vendor tidak membuka folder vendor. | ⬜ | ⬜ | | v3.40.3 |
+| TC-KE-AV2 | Buka workspace yang memuat folder induk dan project di dalamnya, lalu pakai Search dan Quick Open. | Tiap file muncul sekali, dan path dimulai dari nama project. | ⬜ | ⬜ | | v3.40.3 |
+| TC-KE-AV3 | Buka dua file bernama sama dari folder berbeda. | Tab menampilkan folder yang membedakannya. | ⬜ | ⬜ | | v3.40.3 |
+| TC-KE-AV4 | Ubah file di editor, ubah file yang sama di program lain, lalu Ctrl S. Coba Overwrite, Use disk version, dan Keep editing. | Kedua versi tampil berdampingan. Tidak ada yang tertulis sebelum dipilih. | ⬜ | ⬜ | | v3.40.3 |
+| TC-KE-AV5 | Ubah file tanpa menyimpan, lalu hapus dari Explorer. Ulangi dengan foldernya. | Dialog menyebut perubahan yang belum disimpan. Tab tetap terbuka. | ⬜ | ⬜ | | v3.40.3 |
+| TC-KE-AV6 | Rename symbol yang dipakai di beberapa file. | Baris lama dan baru terlihat penuh di pratinjau. | ⬜ | ⬜ | | v3.40.3 |
+| TC-KE-AV7 | Buka terminal di Windows, jalankan perintah dengan keluaran panjang, ubah lebar jendela. | Huruf JetBrains Mono rapi, kursor tepat di posisinya. | ⬜ | ⬜ | | v3.40.3 |

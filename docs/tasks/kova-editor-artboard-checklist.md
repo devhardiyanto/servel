@@ -1,6 +1,6 @@
 # Checklist artboard Kova Editor
 
-Dibandingkan 26 Desember 2026 terhadap v3.40.2: tiap artboard `WS-*` digambar di samping aplikasi (Playwright, backend tiruan, 1200x760), lalu beberapa layar di 900x600. Ini audit pertama, belum ada yang diperbaiki.
+Dibandingkan 26 Desember 2026 terhadap v3.40.2: tiap artboard `WS-*` digambar di samping aplikasi (Playwright, backend tiruan, 1200x760), lalu beberapa layar di 900x600. Ini audit pertama. Bug AV-01 sampai AV-11 diperbaiki di [v3.40.3](v3.40.3-kova-editor-fixes.md); selisih per artboard di bawah belum dihitung ulang.
 
 Status: ✅ isi dan susunan sama · 🔵 berbeda karena keputusan atau bukan layar · 🟡 ada selisih · ⬜ belum dibangun.
 
@@ -19,7 +19,7 @@ Batas audit: backend dan language server ditiru, jadi yang dinilai adalah tampil
 | Workspace di jendela utama (W) | 10 | 0 | 1 | 6 | 3 |
 | **Total** | **48** | **3** | **4** | **36** | **5** |
 
-## Bug (terlepas dari desain)
+## Bug (terlepas dari desain), diperbaiki di v3.40.3
 
 | ID | Tingkat | Bug | Kode |
 |---|---|---|---|
@@ -35,7 +35,7 @@ Batas audit: backend dan language server ditiru, jadi yang dinilai adalah tampil
 | AV-10 | kecil | Daftar folder di dialog Make a workspace tampil dengan bullet yang keluar dari dialog, dan kotak namanya berbingkai putih | `EditorApp.vue`, `editorLayout.css` |
 | AV-11 | kecil | Kode dan terminal memakai Cascadia Mono, sedangkan font kode Kova JetBrains Mono | `theme.ts` `CODE_FONT` |
 
-AV-01 sampai AV-03, AV-05, AV-09, dan AV-11 dipastikan lewat kode dan gambar. Pembacaan dua kali di AV-02 dibaca dari kode Rust, belum dijalankan; tidak terjadi bila folder anak ada di `.gitignore` folder induk.
+AV-01 sampai AV-03, AV-05, AV-09, dan AV-11 dipastikan lewat kode dan gambar. Pembacaan dua kali di AV-02 dibuktikan lewat tes Rust; tidak terjadi bila folder anak ada di `.gitignore` folder induk.
 
 ## Selisih per artboard
 
@@ -124,7 +124,7 @@ AV-01 sampai AV-03, AV-05, AV-09, dan AV-11 dipastikan lewat kode dan gambar. Pe
 
 ## Usulan pembagian
 
-1. **v3.40.3**: AV-01 sampai AV-11.
+1. **v3.40.3**: AV-01 sampai AV-11 (selesai).
 2. **v3.40.4**: gaya bersama jendela editor (kartu pesan dengan judul, tab panel, ikon file di tab, popup completion dan hover, Quick Open, Search per folder, Problems).
 3. **v3.40.5**: layar workspace di jendela utama (W1, W2, W3, W9, W10), halaman Settings Editor (W4), Open Recent (S3).
 4. Keputusan pemilik, karena berupa fitur baru: Logs dan Dumps di panel (E6, K1), Captured (K5), Language tools (W5), Tasks (W6), memori (W7), file tanpa nama (F9).
