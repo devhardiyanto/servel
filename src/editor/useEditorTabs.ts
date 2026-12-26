@@ -1,5 +1,5 @@
-import { ref } from 'vue'
-import { backupDrop } from './api'
+import { ref, toRaw } from 'vue'
+import { dropBackup } from './backups'
 import { lspClosed } from './lsp'
 import type { Tab } from './editorTypes'
 import type { EditorModel } from './useEditorModel'
@@ -7,9 +7,9 @@ import type { EditorViews } from './useEditorViews'
 import type { EditorSave } from './useEditorSave'
 
 export function useEditorTabs(model: EditorModel, views: EditorViews, persistence: EditorSave) {
-  const { explorer, groups, fg, focused, toast, menu, ensureGroups } = model
+  const { explorer, groups, fg, focused, locate, toast, menu, ensureGroups } = model
   const { emptyState, stash, activate } = views
-  const { save } = persistence
+  const { save, saving, settled } = persistence
 
   // Tutup tab dan jendela
   interface Ask { title: string; body: string; files: string[]; resolve: (r: 'save' | 'discard' | 'cancel') => void }
@@ -23,16 +23,38 @@ export function useEditorTabs(model: EditorModel, views: EditorViews, persistenc
     if (r === 'cancel') focused.value.view?.focus()
   }
 
+  /** Tab yang sedang menunggu Save atau jawaban; Ctrl W kedua diabaikan. */
+  const closing = new Set<Tab>()
   async function closeTab(gi = fg.value, i = groups.value[gi]?.active ?? -1): Promise<void> {
     const g = groups.value[gi]
     const t = g?.tabs[i]
-    if (!g || !t) return
-    if (t.dirty) {
+    if (!g || !t || closing.has(toRaw(t))) return
+    closing.add(toRaw(t))
+    try {
+      if (!(await readyToClose(t))) return
+    } finally { closing.delete(toRaw(t)) }
+    // Tab lain bisa berpindah selama menunggu.
+    const at = locate(t.path)
+    if (at) removeTab(at.gi, at.i)
+  }
+  /** `false`: pengguna membatalkan, atau Save gagal. */
+  async function readyToClose(t: Tab): Promise<boolean> {
+    if (saving(t)) await settled(t)
+    // Diulang: yang diketik selama Save berjalan belum ikut tertulis.
+    while (t.dirty) {
       const r = await askSave(`Save changes to ${t.name}?`, "Don't save discards the changes in this file.", [])
-      if (r === 'cancel') return
-      if (r === 'save' && !(await save(t))) return
-      if (r === 'discard') void backupDrop(t.path).catch(() => {})
+      if (r === 'cancel') return false
+      if (r === 'save' && !(await save(t))) return false
+      if (r === 'discard') {
+        void dropBackup(t.path)
+        break
+      }
     }
+    return true
+  }
+  function removeTab(gi: number, i: number): void {
+    const g = groups.value[gi]
+    const t = g.tabs[i]
     const wasActive = i === g.active
     if (wasActive) stash(g)
     g.tabs.splice(i, 1)

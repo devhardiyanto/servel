@@ -1,5 +1,6 @@
 import { onBeforeUnmount, watch } from 'vue'
-import { backupPut, backupDrop, backupList } from './api'
+import { backupList } from './api'
+import { dropBackup, putBackup } from './backups'
 import type { EditorModel } from './useEditorModel'
 import type { EditorViews } from './useEditorViews'
 import type { EditorFiles } from './useEditorFiles'
@@ -22,11 +23,9 @@ export function useEditorSession(model: EditorModel, views: EditorViews, files: 
   }
   async function writeBackups(): Promise<void> {
     window.clearTimeout(backupTimer)
-    for (const t of allTabs.value) {
-      if (!t.dirty) continue
-      const st = docOf(t)
-      await backupPut({ path: t.path, text: st.doc.toString(), eol: t.eol, bom: t.bom, encoding: t.encoding, mtime: t.mtime }).catch(() => {})
-    }
+    await Promise.all(allTabs.value.filter((t) => t.dirty).map((t) => putBackup(t.path, () => (
+      t.dirty ? { path: t.path, text: docOf(t).doc.toString(), eol: t.eol, bom: t.bom, encoding: t.encoding, mtime: t.mtime } : null
+    ))))
   }
   /** Saat jendela dibuka atau dimuat ulang setelah crash: kembalikan isi tab. */
   async function restoreBackups(): Promise<void> {
@@ -39,7 +38,7 @@ export function useEditorSession(model: EditorModel, views: EditorViews, files: 
       if (b.encoding && b.encoding !== t.encoding) t.encoding = b.encoding
       const st = docOf(t)
       if (st.doc.toString() === b.text) {
-        void backupDrop(b.path).catch(() => {})
+        void dropBackup(b.path)
         continue
       }
       replaceDoc(t, b.text)
