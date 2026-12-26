@@ -200,6 +200,9 @@ pub struct ExportOptions {
     pub rows: Option<Vec<u64>>,
     #[serde(default)]
     pub csv: CsvOptions,
+    /// Nama kolom yang diekspor, sesuai urutannya. Kosong berarti semua kolom tabel.
+    #[serde(default)]
+    pub columns: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -208,4 +211,6 @@ pub struct ExportResult {
     pub rows: u64,
     pub bytes: u64,
     pub path: String,
+    /// `false`: dibaca bertahap dari tabel tanpa primary key, jadi baris bisa berulang atau terlewat.
+    pub stable: bool,
 }

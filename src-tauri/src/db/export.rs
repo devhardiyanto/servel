@@ -5,8 +5,10 @@ use super::sql::{render_literal, Dialect, Param};
 use super::types::{CsvOptions, ExportFormat};
 use super::xlsx::XlsxWriter;
 use base64::Engine;
+use std::collections::HashSet;
 use std::fs::File;
 use std::io::{BufWriter, Write};
+use std::path::{Path, PathBuf};
 
 pub struct Exporter<W: Write> {
     out: W,
@@ -33,6 +35,21 @@ fn md_field(s: &str) -> String {
     s.replace('\\', "\\\\").replace('|', "\\|").replace("\r\n", "<br>").replace(['\n', '\r'], "<br>")
 }
 
+/// Nama kembar diberi akhiran: `id, id, id_2, id` menjadi `id, id_3, id_2, id_4`.
+/// Nama yang sudah ada tidak pernah dipakai ulang. Sama dengan `uniqueNames` di `exportText.ts`.
+pub fn unique_names(names: &[String]) -> Vec<String> {
+    let mut used: HashSet<String> = names.iter().cloned().collect();
+    let mut seen = HashSet::new();
+    names.iter().map(|name| {
+        if seen.insert(name) {
+            return name.clone();
+        }
+        let next = (2..).map(|n| format!("{name}_{n}")).find(|c| !used.contains(c)).unwrap();
+        used.insert(next.clone());
+        next
+    }).collect()
+}
+
 fn b64(b: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(b)
 }
@@ -40,6 +57,8 @@ fn b64(b: &[u8]) -> String {
 impl<W: Write> Exporter<W> {
     /// `table` = nama tabel ter-quote untuk INSERT.
     pub fn new(out: W, format: ExportFormat, dialect: Dialect, table: String, columns: Vec<String>, csv: &CsvOptions) -> std::io::Result<Self> {
+        // Satu objek JSON atau satu INSERT tidak bisa memuat dua kolom bernama sama.
+        let columns = if matches!(format, ExportFormat::Json | ExportFormat::Insert) { unique_names(&columns) } else { columns };
         let mut e = Exporter { out, format, dialect, table, columns, csv: csv.clone(), rows: 0, bytes: 0 };
         match format {
             ExportFormat::Csv if !csv.header => {}
@@ -82,9 +101,9 @@ impl<W: Write> Exporter<W> {
                 fields.join(&self.csv.delimiter.to_string()) + "\r\n"
             }
             ExportFormat::Json => {
-                let mut obj = serde_json::Map::new();
-                for (c, v) in self.columns.iter().zip(values) {
-                    let j = match v {
+                // Ditulis manual: `serde_json::Map` mengurutkan kunci menurut abjad.
+                let fields: Vec<String> = self.columns.iter().zip(values).map(|(c, v)| {
+                    let j: serde_json::Value = match v {
                         None | Some(Param::Null) => serde_json::Value::Null,
                         Some(Param::Int(n)) => (*n).into(),
                         Some(Param::Float(f)) => serde_json::Number::from_f64(*f).map(serde_json::Value::Number).unwrap_or_else(|| f.to_string().into()),
@@ -92,10 +111,10 @@ impl<W: Write> Exporter<W> {
                         Some(Param::Text(s)) => s.clone().into(),
                         Some(Param::Bytes(b)) => b64(b).into(),
                     };
-                    obj.insert(c.clone(), j);
-                }
+                    format!("{}:{}", serde_json::Value::from(c.as_str()), j)
+                }).collect();
                 let sep = if self.rows == 0 { "\n  " } else { ",\n  " };
-                format!("{}{}", sep, serde_json::Value::Object(obj))
+                format!("{}{{{}}}", sep, fields.join(","))
             }
             ExportFormat::Insert => {
                 let cols = self.columns.iter().map(|c| self.dialect.quote(c)).collect::<Vec<_>>().join(", ");
@@ -141,38 +160,58 @@ impl<W: Write> Exporter<W> {
     }
 }
 
-/// Export ke file: format teks lewat `Exporter`, XLSX lewat `XlsxWriter`.
-pub enum FileExporter {
+enum Target {
     Text(Exporter<BufWriter<File>>),
-    Xlsx(Box<XlsxWriter<BufWriter<File>>>, String),
+    Xlsx(Box<XlsxWriter<BufWriter<File>>>),
+}
+
+/// Export ke file: format teks lewat `Exporter`, XLSX lewat `XlsxWriter`. Ditulis ke
+/// file sementara di folder yang sama; file tujuan baru diganti setelah semuanya selesai,
+/// jadi export yang gagal tidak meninggalkan file setengah jadi.
+pub struct FileExporter {
+    target: Option<Target>,
+    part: PathBuf,
+    path: PathBuf,
 }
 
 impl FileExporter {
     /// `table` = nama ter-quote untuk INSERT, `sheet` = nama polos untuk XLSX.
     pub fn create(path: &str, format: ExportFormat, dialect: Dialect, table: String, sheet: &str, columns: Vec<String>, csv: &CsvOptions) -> std::io::Result<Self> {
-        let out = BufWriter::new(File::create(path)?);
-        if format == ExportFormat::Xlsx {
-            return Ok(FileExporter::Xlsx(Box::new(XlsxWriter::new(out, sheet, &columns)?), path.to_string()));
-        }
-        Ok(FileExporter::Text(Exporter::new(out, format, dialect, table, columns, csv)?))
+        let mut me = FileExporter { target: None, part: PathBuf::from(format!("{path}.kova-part")), path: Path::new(path).to_path_buf() };
+        let out = BufWriter::new(File::create(&me.part)?);
+        me.target = Some(if format == ExportFormat::Xlsx {
+            Target::Xlsx(Box::new(XlsxWriter::new(out, sheet, &columns)?))
+        } else {
+            Target::Text(Exporter::new(out, format, dialect, table, columns, csv)?)
+        });
+        Ok(me)
     }
 
     pub fn row(&mut self, values: &[Option<Param>]) -> std::io::Result<()> {
-        match self {
-            FileExporter::Text(e) => e.row(values),
-            FileExporter::Xlsx(w, _) => w.row(values),
+        match self.target.as_mut() {
+            Some(Target::Text(e)) => e.row(values),
+            Some(Target::Xlsx(w)) => w.row(values),
+            None => Ok(()),
         }
     }
 
     /// Hasil: (baris, byte).
-    pub fn finish(self) -> std::io::Result<(u64, u64)> {
-        match self {
-            FileExporter::Text(e) => e.finish(),
-            FileExporter::Xlsx(w, path) => {
-                let rows = w.finish()?;
-                Ok((rows, std::fs::metadata(path)?.len()))
-            }
-        }
+    pub fn finish(mut self) -> std::io::Result<(u64, u64)> {
+        let rows = match self.target.take() {
+            Some(Target::Text(e)) => e.finish()?.0,
+            Some(Target::Xlsx(w)) => w.finish()?,
+            None => 0,
+        };
+        std::fs::rename(&self.part, &self.path)?;
+        Ok((rows, std::fs::metadata(&self.path)?.len()))
+    }
+}
+
+impl Drop for FileExporter {
+    fn drop(&mut self) {
+        // Windows menolak menghapus file yang masih terbuka.
+        drop(self.target.take());
+        let _ = std::fs::remove_file(&self.part);
     }
 }
 
@@ -222,6 +261,40 @@ mod tests {
         assert_eq!(rows, 2);
         let old: CsvOptions = serde_json::from_str("{}").unwrap();
         assert_eq!(old, CsvOptions::default());
+    }
+
+    #[test]
+    fn duplicate_names_get_a_free_suffix() {
+        let u = |v: &[&str]| unique_names(&v.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        assert_eq!(u(&["id", "id", "id_2", "id"]), ["id", "id_3", "id_2", "id_4"]);
+        assert_eq!(u(&["id", "name"]), ["id", "name"]);
+        assert_eq!(u(&["", ""]), ["", "_2"]);
+    }
+
+    #[test]
+    fn json_keeps_every_column_in_order() {
+        let mut buf = Vec::new();
+        let mut e = Exporter::new(&mut buf, ExportFormat::Json, Dialect::Sqlite, "x".into(), vec!["z".into(), "id".into(), "id".into()], &CsvOptions::default()).unwrap();
+        e.row(&[Some(Param::Int(1)), Some(Param::Int(2)), Some(Param::Int(3))]).unwrap();
+        e.finish().unwrap();
+        assert_eq!(String::from_utf8(buf).unwrap(), "[\n  {\"z\":1,\"id\":2,\"id_2\":3}\n]\n");
+    }
+
+    #[test]
+    fn a_failed_export_leaves_the_old_file_alone() {
+        let dir = std::env::temp_dir().join(format!("kova-export-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("out.csv");
+        std::fs::write(&path, "old").unwrap();
+        let start = || FileExporter::create(&path.to_string_lossy(), ExportFormat::Csv, Dialect::Sqlite, "x".into(), "x", vec!["a".into()], &CsvOptions::default()).unwrap();
+        let mut e = start();
+        e.row(&[Some(Param::Int(1))]).unwrap();
+        drop(e);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "old");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+        assert_eq!(start().finish().unwrap(), (0, 3));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "a\r\n");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

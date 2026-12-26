@@ -198,23 +198,41 @@ pub async fn db_export(app: AppHandle, state: State<'_, DbState>, id: String, ta
 }
 
 pub const EXPORT_PAGE: u64 = 2000;
+/// Tanpa primary key tidak ada urutan tetap antar halaman, jadi dibaca sekali sampai batas ini.
+pub const EXPORT_UNKEYED: u64 = 20_000;
+
+/// Kolom yang diminta, sesuai urutannya. Nama yang tidak ada ditolak, bukan dilewati.
+fn chosen(cols: &[ColumnMeta], names: &Option<Vec<String>>) -> DbResult<Vec<ColumnMeta>> {
+    let Some(names) = names else { return Ok(cols.to_vec()) };
+    if names.is_empty() {
+        return Err(DbError::new(DbErrorKind::Unsupported, "Select at least one column to export."));
+    }
+    names
+        .iter()
+        .map(|n| cols.iter().find(|c| &c.name == n).cloned().ok_or_else(|| DbError::new(DbErrorKind::NotFound, format!("The column {n} is no longer in this table. Refresh it and export again."))))
+        .collect()
+}
 
 pub async fn export(s: &Session, table: &TableRef, o: &ExportOptions) -> DbResult<ExportResult> {
     let d = s.dialect()?;
     let cols = table_columns(s, table).await?;
-    let classes: Vec<ValueClass> = cols.iter().map(|c| c.class).collect();
+    let pick = chosen(&cols, &o.columns)?;
+    let classes: Vec<ValueClass> = pick.iter().map(|c| c.class).collect();
     let io = |e: std::io::Error| other("The export file could not be written.", e);
-    let mut ex = FileExporter::create(&o.path, o.format, d, d.table(table), &table.name, cols.iter().map(|c| c.name.clone()).collect(), &o.csv).map_err(io)?;
+    let mut ex = FileExporter::create(&o.path, o.format, d, d.table(table), &table.name, pick.iter().map(|c| c.name.clone()).collect(), &o.csv).map_err(io)?;
     let keep = picked(&o.rows);
+    let keyed = cols.iter().any(|c| c.primary_key);
     let (mut offset, page, all) = if o.scope == "all" {
-        (0, EXPORT_PAGE, true)
+        (0, if keyed { EXPORT_PAGE } else { EXPORT_UNKEYED }, true)
     } else {
         (o.query.offset, o.query.limit.clamp(1, sql::MAX_LIMIT), false)
     };
+    let mut stable = true;
     loop {
-        let (stmt, _) = sql::select_rows(d, table, &cols, &o.query, page, offset)?;
+        let (stmt, _) = sql::select_columns(d, table, &cols, &pick, &o.query, page, offset)?;
         let r = s.query(&stmt, Some(&classes)).await?;
         let n = r.rows.len() as u64;
+        stable &= keyed || !all || offset == 0 || n == 0;
         for (i, row) in r.rows.into_iter().enumerate() {
             if all || keep(i as u64) {
                 ex.row(&row).map_err(io)?;
@@ -226,5 +244,5 @@ pub async fn export(s: &Session, table: &TableRef, o: &ExportOptions) -> DbResul
         offset += page;
     }
     let (rows, bytes) = ex.finish().map_err(io)?;
-    Ok(ExportResult { rows, bytes, path: o.path.clone() })
+    Ok(ExportResult { rows, bytes, path: o.path.clone(), stable })
 }
