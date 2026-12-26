@@ -7,7 +7,7 @@ vi.mock('./api', () => ({
   searchWorkspace: (query: unknown, send: (m: unknown) => void) => { calls.push({ query, send }); return Promise.resolve(1) },
   cancelSearch: () => Promise.resolve(),
 }))
-import { useWorkspaceSearch, type FileRes } from './useWorkspaceSearch'
+import { HITS_PAGE, useWorkspaceSearch, type FileRes } from './useWorkspaceSearch'
 
 const hit = (line: number): SearchHit => ({ line, ranges: [[0, 3]], found: ['foo'], replaced: ['bar'], preview: 'foo', offset: 0 })
 const last = () => calls[calls.length - 1] as { query: SearchQuery; send: (m: SearchMsg) => void }
@@ -144,5 +144,53 @@ describe('Esc (CR-145-04)', () => {
     s.stop()
     expect(s.summary.value).toBe(text)
     expect(s.ready.value).toBe(true)
+  })
+})
+
+describe('jumlah yang dipilih (CR-145-05)', () => {
+  it('Replace all mati bila semua centang dilepas, dan hidup lagi saat satu dicentang', async () => {
+    const s = await searched({ '/p/a': 2, '/p/b': 1 })
+    expect(s.plan.value.matches).toBe(3)
+    for (const f of s.results.value) s.setFile(f, false)
+    expect(s.plan.value.matches).toBe(0)
+    expect(s.canReplace.value).toBe(false)
+    s.askReplace()
+    expect(s.confirm.value).toBeNull()
+    s.setHit(s.results.value[0], 1, true)
+    expect(s.canReplace.value).toBe(true)
+    expect(s.plan.value.matches).toBe(1)
+  })
+  it('melepas centang baris satu per satu juga sampai nol', async () => {
+    const s = await searched({ '/p/a': 2 })
+    s.setHit(s.results.value[0], 0, false)
+    s.setHit(s.results.value[0], 1, false)
+    expect(s.canReplace.value).toBe(false)
+  })
+})
+
+describe('baris yang belum tampil (CR-145-06)', () => {
+  it('rencana menyebut yang belum tampil sampai semuanya dibuka', async () => {
+    const s = await searched({ '/p/a': 201 })
+    expect(s.results.value[0].shown).toBe(HITS_PAGE)
+    s.askReplace()
+    expect(s.confirm.value).toMatchObject({ matches: 201, unseen: 1 })
+    s.showMore(s.results.value[0])
+    expect(s.results.value[0].shown).toBeGreaterThanOrEqual(201)
+    s.askReplace()
+    expect(s.confirm.value).toMatchObject({ matches: 201, unseen: 0 })
+  })
+  it('baris setelah batas tampil bisa dikecualikan', async () => {
+    const s = await searched({ '/p/a': 201 })
+    s.showMore(s.results.value[0])
+    s.setHit(s.results.value[0], 200, false)
+    s.askReplace()
+    expect(s.confirm.value?.matches).toBe(200)
+    expect(s.confirm.value?.files[0].edits.some((e) => e.line === 200)).toBe(false)
+  })
+  it('yang tidak dicentang tidak dihitung sebagai belum tampil', async () => {
+    const s = await searched({ '/p/a': 300 })
+    s.setFile(s.results.value[0], false)
+    s.setHit(s.results.value[0], 0, true)
+    expect(s.plan.value).toMatchObject({ matches: 1, unseen: 0 })
   })
 })

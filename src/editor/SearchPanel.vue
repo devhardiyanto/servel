@@ -20,7 +20,7 @@ const emit = defineEmits<{ open: [path: string, line: number, col: number, endCo
 
 const search = useWorkspaceSearch({ roots: () => props.roots, rel: (path) => props.rel(path) })
 const {
-  q, replaceOn, results, state, summary, error, total, ready, confirm, run, stop, setFile, setHit, toggleFile, dismissFile, askReplace,
+  q, replaceOn, results, state, summary, error, ready, plan, canReplace, confirm, run, stop, setFile, setHit, showMore, toggleFile, dismissFile, askReplace,
 } = search
 const showDetails = ref(false)
 const input = ref<HTMLInputElement | null>(null)
@@ -94,7 +94,7 @@ onBeforeUnmount(search.dispose)
         <div class="ks-field">
           <input ref="replaceInput" v-model="q.replace" class="ks-in" spellcheck="false" placeholder="Replace" aria-label="Replace" @input="replaceOn = true" />
           <button v-if="replaceOn" type="button" class="ks-opt" title="Hide the replace preview" aria-label="Hide the replace preview" @click="replaceOn = false; q.replace = ''"><UiIcon name="close" /></button>
-          <button v-if="replaceOn" type="button" class="ks-opt wide" :disabled="!total || !ready" title="Replace all checked" aria-label="Replace all checked" @click="askReplace">Replace all</button>
+          <button v-if="replaceOn" type="button" class="ks-opt wide" :disabled="!canReplace" title="Replace all checked" aria-label="Replace all checked" @click="askReplace">Replace all</button>
         </div>
       <template v-if="showDetails">
         <label class="ks-lbl">Files to include<input v-model="q.include" class="ks-in" spellcheck="false" placeholder="e.g. *.php, src/**" /></label>
@@ -111,14 +111,15 @@ onBeforeUnmount(search.dispose)
         {{ q.ignored ? 'Files in .gitignore are searched too.' : 'Files in .gitignore are skipped.' }}
         <button type="button" class="ks-link" @click="q.ignored = !q.ignored">{{ q.ignored ? 'Skip them' : 'Search them too' }}</button>
       </p>
-      <p v-if="summary" class="ks-msg on" role="status">{{ summary }}</p>
+      <p v-if="summary" class="ks-msg on" role="status">{{ summary }}<template v-if="replacing && ready && results.length"> · {{ plan.matches.toLocaleString('en-US') }} selected</template></p>
     </template>
     <SearchResults
-      :results="results" :multi="roots.length > 1" :replacing="replacing" @open="openHit" @file="setFile" @hit="setHit" @toggle="toggleFile" @dismiss="dismissFile"
+      :results="results" :multi="roots.length > 1" :replacing="replacing" @open="openHit" @file="setFile" @hit="setHit" @more="showMore" @toggle="toggleFile" @dismiss="dismissFile"
     />
     <div v-if="confirm" class="ke-scrim">
       <div class="ke-modal" role="alertdialog" aria-modal="true" aria-labelledby="ks-c-t" @keydown.esc.stop="confirm = null">
-        <h2 id="ks-c-t">Replace {{ confirm.matches }} occurrence{{ confirm.matches === 1 ? '' : 's' }} in {{ confirm.files.length }} file{{ confirm.files.length === 1 ? '' : 's' }}?</h2>
+        <h2 id="ks-c-t">Replace {{ confirm.matches.toLocaleString('en-US') }} occurrence{{ confirm.matches === 1 ? '' : 's' }} in {{ confirm.files.length }} file{{ confirm.files.length === 1 ? '' : 's' }}?</h2>
+        <p v-if="confirm.unseen" class="ks-unseen">{{ confirm.unseen.toLocaleString('en-US') }} of them {{ confirm.unseen === 1 ? 'is' : 'are' }} not shown in the list yet. Cancel and use Show more to check them.</p>
         <p>Files that are open change in the editor and stay unsaved. Other files are written now; undo with your version control.</p>
         <div class="acts">
           <button type="button" class="ke-btn" @click="confirm = null">Cancel</button>
@@ -152,6 +153,7 @@ onBeforeUnmount(search.dispose)
 .ks-link:focus-visible, .ks-opt:focus-visible, .ks-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .ks-msg { margin: 2px 14px 6px; color: var(--muted); font-size: 12px; }
 .ks-msg.on { display: flex; align-items: center; gap: 6px; color: var(--text); overflow-wrap: anywhere; }
+.ke-modal .ks-unseen { margin-bottom: 8px; color: var(--amber); }
 .ks-link { padding: 0; border: 0; border-radius: 3px; background: none; color: var(--accent); font: inherit; cursor: pointer; }
 .ks-link:hover { text-decoration: underline; }
 .ks-spin { width: 12px; height: 12px; flex: none; box-sizing: border-box; border: 1.5px solid var(--border-strong); border-top-color: var(--text); border-radius: 50%; animation: ks-spin .8s linear infinite; }

@@ -4,10 +4,16 @@ import type { LineEdit } from './edits'
 import { rootFor } from './paths'
 import { searchError } from './searchText'
 
-/** `off`: indeks baris yang tidak ikut Replace; `skip`: seluruh file tidak ikut. */
-export interface FileRes { path: string; rel: string; root: string; hits: SearchHit[]; open: boolean; off: Set<number>; skip: boolean }
+/** `shown`: jumlah baris yang digambar; `off`: indeks baris yang tidak ikut Replace; `skip`: seluruh file tidak ikut. */
+export interface FileRes { path: string; rel: string; root: string; hits: SearchHit[]; shown: number; open: boolean; off: Set<number>; skip: boolean }
 export interface ReplaceFile { path: string; edits: LineEdit[] }
-export interface ReplacePlan { files: ReplaceFile[]; matches: number }
+/** `unseen`: kecocokan yang ikut tetapi barisnya belum ditampilkan. */
+export interface ReplacePlan { files: ReplaceFile[]; matches: number; unseen: number }
+
+/** Baris yang digambar per file; sisanya lewat Show more. */
+export const HITS_PAGE = 200
+/** Batas baris per file dari Rust (`MAX_PER_FILE`); sisanya tidak dibaca. */
+export const FILE_LINES_MAX = 1000
 
 interface Host {
   roots: () => string[]
@@ -68,7 +74,7 @@ export function useWorkspaceSearch(host: Host) {
     const onMsg = (m: SearchMsg) => {
       if (id !== runId) return
       if ('file' in m) {
-        incoming.push({ path: m.file, rel: host.rel(m.file), root: rootFor(host.roots(), m.file) ?? '', hits: m.hits, open: true, off: new Set(), skip: false })
+        incoming.push({ path: m.file, rel: host.rel(m.file), root: rootFor(host.roots(), m.file) ?? '', hits: m.hits, shown: HITS_PAGE, open: true, off: new Set(), skip: false })
         flush ??= setTimeout(push, FLUSH_MS)
       } else if ('done' in m) {
         push()
@@ -129,6 +135,9 @@ export function useWorkspaceSearch(host: Host) {
     else off.add(i)
     patch(f, { off, skip: off.size === f.hits.length })
   }
+  function showMore(f: FileRes): void {
+    patch(f, { shown: f.shown + HITS_PAGE })
+  }
   function toggleFile(f: FileRes): void {
     patch(f, { open: !f.open })
   }
@@ -136,24 +145,26 @@ export function useWorkspaceSearch(host: Host) {
     results.value = results.value.filter((x) => x !== f)
   }
 
-  function selected(): ReplaceFile[] {
-    const out: ReplaceFile[] = []
+  /** Yang akan ditulis bila Replace dijalankan sekarang. */
+  const plan = computed<ReplacePlan>(() => {
+    const out: ReplacePlan = { files: [], matches: 0, unseen: 0 }
     for (const f of results.value) {
       if (f.skip) continue
       const edits: LineEdit[] = []
       f.hits.forEach((h, i) => {
         if (f.off.has(i) || !h.replaced) return
         h.ranges.forEach(([s, e], k) => edits.push({ line: h.line, from: s, to: e, found: h.found[k], text: h.replaced![k] }))
+        if (i >= f.shown) out.unseen += h.ranges.length
       })
-      if (edits.length) out.push({ path: f.path, edits })
+      if (edits.length) out.files.push({ path: f.path, edits })
+      out.matches += edits.length
     }
     return out
-  }
+  })
+  const canReplace = computed(() => ready.value && plan.value.matches > 0)
   /** Simpan persis yang akan ditulis, supaya angka di dialog dan hasilnya sama. */
   function askReplace(): void {
-    if (!ready.value) return
-    const files = selected()
-    if (files.length) confirm.value = { files, matches: files.reduce((n, f) => n + f.edits.length, 0) }
+    if (canReplace.value) confirm.value = plan.value
   }
   function dispose(): void {
     clearTimer()
@@ -161,6 +172,6 @@ export function useWorkspaceSearch(host: Host) {
   }
 
   return {
-    q, replaceOn, results, state, summary, error, total, ready, confirm, run, stop, setFile, setHit, toggleFile, dismissFile, askReplace, dispose,
+    q, replaceOn, results, state, summary, error, total, ready, plan, canReplace, confirm, run, stop, setFile, setHit, showMore, toggleFile, dismissFile, askReplace, dispose,
   }
 }

@@ -1,17 +1,18 @@
 <script setup lang="ts">
 // Daftar hasil Search per file, dengan centang saat Replace dipakai.
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import FileIcon from './FileIcon.vue'
 import type { SearchHit } from './api'
 import { baseName } from './paths'
-import type { FileRes } from './useWorkspaceSearch'
+import { FILE_LINES_MAX, HITS_PAGE, type FileRes } from './useWorkspaceSearch'
 
 const props = defineProps<{ results: FileRes[]; multi: boolean; replacing: boolean }>()
 const emit = defineEmits<{
   open: [file: FileRes, hit: SearchHit]
   file: [file: FileRes, on: boolean]
   hit: [file: FileRes, i: number, on: boolean]
+  more: [file: FileRes]
   toggle: [file: FileRes]
   dismiss: [file: FileRes]
 }>()
@@ -32,8 +33,13 @@ function dirOf(f: FileRes): string {
   return f.rel.split('/').slice(props.multi ? 1 : 0, -1).join('/')
 }
 const listEl = ref<HTMLElement | null>(null)
-/** Baris yang ditampilkan per file: sisanya ditulis sebagai angka. */
-const HITS_SHOWN = 200
+/** Tambah baris; fokus pindah ke baris baru pertama karena tombolnya bisa hilang. */
+async function more(f: FileRes, ev: MouseEvent): Promise<void> {
+  const box = (ev.currentTarget as HTMLElement).parentElement
+  emit('more', f)
+  await nextTick()
+  box?.querySelectorAll<HTMLElement>('.ks-hb')[f.shown]?.focus()
+}
 
 /** Potongan pratinjau: teks biasa dan bagian yang cocok. */
 function segments(h: SearchHit): { t: string; m?: number }[] {
@@ -81,14 +87,15 @@ function listKey(e: KeyboardEvent): void {
         <button type="button" class="ks-x" :aria-label="`Dismiss ${f.rel}`" title="Dismiss" @click="emit('dismiss', f)"><UiIcon name="close" /></button>
       </div>
       <div v-if="f.open" role="group">
-        <div v-for="(h, i) in f.hits.slice(0, HITS_SHOWN)" :key="h.line" class="ks-hit">
+        <div v-for="(h, i) in f.hits.slice(0, f.shown)" :key="h.line" class="ks-hit">
           <input v-if="replacing" type="checkbox" class="ks-cb" :checked="!f.skip && !f.off.has(i)" :aria-label="`Replace on line ${h.line + 1}`" @change="emit('hit', f, i, ($event.target as HTMLInputElement).checked)" />
           <button type="button" class="ks-hb" data-nav :title="`Line ${h.line + 1}`" @click="emit('open', f, h)">
             <span class="ks-ln">{{ h.line + 1 }}</span>
             <span class="ks-pv"><template v-for="(s, k) in segments(h)" :key="k"><template v-if="s.m === undefined">{{ s.t }}</template><template v-else-if="replacing && h.replaced"><del>{{ s.t }}</del><ins>{{ h.replaced[s.m] }}</ins></template><mark v-else>{{ s.t }}</mark></template></span>
           </button>
         </div>
-        <p v-if="f.hits.length > HITS_SHOWN" class="ks-more">{{ f.hits.length - HITS_SHOWN }} more lines in this file</p>
+        <button v-if="f.hits.length > f.shown" type="button" class="ks-more" data-nav @click="more(f, $event)">Show {{ Math.min(HITS_PAGE, f.hits.length - f.shown) }} more of {{ (f.hits.length - f.shown).toLocaleString('en-US') }} lines</button>
+        <p v-if="f.hits.length >= FILE_LINES_MAX" class="ks-cap">Kova lists the first {{ FILE_LINES_MAX.toLocaleString('en-US') }} lines of a file. Search again after replacing to find the rest.</p>
       </div>
     </div>
     </template>
@@ -97,7 +104,7 @@ function listKey(e: KeyboardEvent): void {
 </template>
 
 <style scoped>
-.ks-root:focus-visible, .ks-fb:focus-visible, .ks-hb:focus-visible, .ks-x:focus-visible, .ks-cb:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ks-more:focus-visible, .ks-root:focus-visible, .ks-fb:focus-visible, .ks-hb:focus-visible, .ks-x:focus-visible, .ks-cb:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .ks-list { flex: 1; min-height: 0; overflow: auto; padding-bottom: 12px; }
 .ks-fh, .ks-hit { display: flex; align-items: center; padding-left: 6px; }
 .ks-fh:hover, .ks-hit:hover { background: var(--surface2); }
@@ -118,5 +125,7 @@ function listKey(e: KeyboardEvent): void {
 .ks-pv mark { background: color-mix(in srgb, var(--amber) 30%, transparent); color: var(--text); border-radius: 2px; }
 .ks-pv del { background: color-mix(in srgb, var(--red) 25%, transparent); color: var(--text); }
 .ks-pv ins { background: color-mix(in srgb, var(--green) 25%, transparent); color: var(--text); text-decoration: none; }
-.ks-more { margin: 2px 0 4px 44px; color: var(--muted); font-size: 12px; }
+.ks-more { height: 22px; margin: 0 0 4px 44px; padding: 0 4px; border: 0; border-radius: 3px; background: none; color: var(--accent); font: 12px var(--font-sans); cursor: pointer; }
+.ks-more:hover { text-decoration: underline; }
+.ks-cap { margin: 2px 14px 6px 48px; color: var(--muted); font-size: 12px; }
 </style>

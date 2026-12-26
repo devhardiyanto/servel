@@ -63,7 +63,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KD · Crash Windows dan kesesuaian artboard | 9 | 0 | 0 | v3.39.18 |
 | KD · Kesesuaian artboard, bagian 2 | 8 | 0 | 0 | v3.39.19 |
 | KE · Kova Editor, bug hasil audit | 7 | 0 | 0 | v3.40.3 |
-| KE · Kova Editor, gaya jendela | 11 | 0 | 0 | v3.40.4 |
+| KE · Kova Editor, gaya jendela | 13 | 0 | 0 | v3.40.4 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -1066,3 +1066,5 @@ Server uji: lihat bagian SQL Server di atas.
 | TC-KE-AW9 | Kembalikan dua file dari sesi sebelumnya, simpan satu, lalu ubah lagi file itu. Klik Discard di kartu. | Hanya file yang belum disimpan yang disebut dan dibuang. Edit baru tetap ada. | ⬜ | ⬜ | | v3.40.4 |
 | TC-KE-AW10 | Di hasil Search, lipat file. Dengan Replace terisi, buang centang file lalu centang satu barisnya. | Layar langsung berubah. Hanya baris yang dicentang yang diganti. | ⬜ | ⬜ | | v3.40.4 |
 | TC-KE-AW11 | Ketik di Search lalu segera tekan Esc. Ulangi dari kotak Replace dan Files to include. | Pencarian tidak berjalan dan hasil lama tetap tampil. Enter mencari lagi. | ⬜ | ⬜ | | v3.40.4 |
+| TC-KE-AW12 | Isi Search dan Replace, lepas semua centang, lalu centang satu baris. | Replace all mati saat 0 selected, lalu hidup dan dialog menyebut 1 occurrence. | ⬜ | ⬜ | | v3.40.4 |
+| TC-KE-AW13 | Cari kata yang muncul di lebih dari 200 baris satu file. Isi Replace, klik Replace all, batalkan, lalu klik Show more sampai habis dan lepas satu centang di bagian akhir. | Dialog pertama menyebut jumlah yang belum tampil. Setelah dibuka semua, peringatan hilang dan baris tanpa centang tidak diganti. | ⬜ | ⬜ | | v3.40.4 |
