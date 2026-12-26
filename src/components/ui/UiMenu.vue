@@ -2,11 +2,13 @@
 // Submenu dibuka di tempat (panah kanan/Enter, kiri/Back kembali), bukan melayang,
 // supaya bisa dipakai dengan keyboard dan pembaca layar.
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import UiIcon, { type IconName } from '@/components/ui/UiIcon.vue'
 
 export interface MenuItem {
   id: string
   label: string
   hint?: string
+  icon?: IconName
   danger?: boolean
   disabled?: boolean
   separator?: boolean
@@ -30,6 +32,9 @@ const sub = ref<MenuItem | null>(null)
 const shown = computed<MenuItem[]>(() =>
   sub.value ? [{ id: '__back', label: `‹ ${sub.value.label.replace(/\s*›$/, '')}` }, ...(sub.value.children ?? [])] : props.items,
 )
+
+/** Ada satu item berikon: item lain diberi ruang yang sama supaya teksnya sejajar. */
+const hasIcons = computed(() => shown.value.some((it) => it.icon))
 
 function buttons(): HTMLButtonElement[] {
   return Array.from(menu.value?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])
@@ -146,7 +151,7 @@ onBeforeUnmount(() => hide())
           :disabled="it.disabled"
           @click="pick(it)"
         >
-          {{ it.label }}<span v-if="it.hint" class="ui-menu__hint">{{ it.hint }}</span><span v-if="it.children" class="ui-menu__hint" aria-hidden="true">›</span>
+          <UiIcon v-if="it.icon" class="ui-menu__icon" :name="it.icon" /><span v-else-if="hasIcons && it.id !== '__back'" class="ui-menu__gap"></span>{{ it.label }}<span v-if="it.hint" class="ui-menu__hint">{{ it.hint }}</span><span v-if="it.children" class="ui-menu__hint" aria-hidden="true">›</span>
         </button>
       </template>
     </div>
@@ -207,6 +212,8 @@ onBeforeUnmount(() => hide())
 .ui-menu__item:disabled { color: var(--faint); cursor: not-allowed; }
 .ui-menu__item--danger { color: var(--red); }
 .ui-menu__item--back { color: var(--muted); }
+.ui-menu__item:not(.ui-menu__item--danger):not(:disabled) .ui-menu__icon { color: var(--muted); }
+.ui-menu__gap { flex: none; width: 14px; }
 .ui-menu__hint { margin-left: auto; font: var(--text-xs) var(--font-mono); color: var(--muted); }
 .ui-menu__sep { height: 1px; margin: 4px 0; background: var(--border); }
 </style>

@@ -1029,3 +1029,9 @@ Server uji: lihat bagian SQL Server di atas.
 | TC-KP4 | Environment, Edit as .env, tempel beberapa baris termasuk `PORT=8080`, Save. | Kartu menyebut jumlah yang ditambah dan baris PORT yang dilewati. | ⬜ | ⬜ | | v3.40.0 |
 | TC-KP5 | Logs dan Recent output dengan baris error yang panjang. | Baris error berlatar merah, kata utuh, isi sejajar, font JetBrains Mono. | ⬜ | ⬜ | | v3.40.0 |
 | TC-KP6 | Kecilkan jendela ke ukuran terkecil, buka Projects dengan panel detail, Services, dan Settings. | Tidak ada tombol atau teks yang terpotong atau bertumpuk. | ⬜ | ⬜ | | v3.40.0 |
+| TC-KP7 | Buka Services di jendela lebar, tutup panel Connect, pindah layar, lalu kembali. | Panel terbuka sendiri pada pembukaan pertama dan tetap tertutup setelah ditutup. | ⬜ | ⬜ | | v3.40.1 |
+| TC-KP8 | Pakai port project dari program lain, Start, lalu Use <port> and start. | Status "could not start", lalu kartu "Port changed to …" yang bisa ditutup. | ⬜ | ⬜ | | v3.40.1 |
+| TC-KP9 | Start project Dockerfile, lalu ulangi dengan Dockerfile yang rusak. | Status building dengan bar dan Build output; setelah gagal, status build failed dan output tetap tampil. | ⬜ | ⬜ | | v3.40.1 |
+| TC-KP10 | Runtimes: pasang versi PHP, klik Use in project… di toast, lalu Restart. | Dialog terbuka untuk versi itu, dan project berjalan lagi dengan versi baru. | ⬜ | ⬜ | | v3.40.1 |
+| TC-KP11 | Runtimes: klik versi PHP lain, lalu nyalakan extension yang ditolak PHP. | Panel mengikuti versi yang diklik; kartu gagal muncul di atas dan bisa ditutup. | ⬜ | ⬜ | | v3.40.1 |
+| TC-KP12 | Buat config.json read-only, ubah satu saklar di Settings, lalu Try again setelah file bisa ditulis. | Kartu menyebut nama setelan, saklar kembali, dan Try again menyimpannya. | ⬜ | ⬜ | | v3.40.1 |

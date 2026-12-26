@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // Onboarding tiga langkah: Engine, Runtimes, First project.
+import UiIcon from '@/components/ui/UiIcon.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiBanner from '@/components/ui/UiBanner.vue'
 import UiChip from '@/components/ui/UiChip.vue'
@@ -95,7 +96,7 @@ async function addFirst(start: boolean): Promise<void> {
                 :class="{ 'ob-step--on': step === st.n, 'ob-step--done': step > st.n }"
                 :aria-current="step === st.n ? 'step' : undefined"
               >
-                <span class="ob-step__n">{{ step > st.n ? '✓' : st.n }}</span>{{ st.label }}
+                <span class="ob-step__n">{{ st.n }}</span>{{ st.label }}<span v-if="step > st.n" class="sr-only">, done</span>
               </li>
               <li v-if="i < steps.length - 1" class="ob-step__ln" aria-hidden="true"></li>
             </template>
@@ -227,7 +228,7 @@ async function addFirst(start: boolean): Promise<void> {
               />
             </template>
             <span class="ob-sp"></span>
-            <UiButton variant="quiet" size="md" :loading="checking && status !== null" :disabled="checking" @click="check">
+            <UiButton v-if="status && (!canContinue || checking)" variant="quiet" size="md" :loading="checking && status !== null" :disabled="checking" @click="check">
               Check again
             </UiButton>
             <UiButton variant="primary" size="md" :disabled="!canContinue" @click="step = 2">Continue</UiButton>
@@ -271,7 +272,7 @@ async function addFirst(start: boolean): Promise<void> {
 
           <div class="ob-foot">
             <template v-if="misePhase === 'ask'">
-              <UiButton variant="primary" size="md" @click="installMise">Install mise</UiButton>
+              <UiButton variant="primary" size="md" @click="installMise"><UiIcon name="download" />Install mise</UiButton>
               <UiButton variant="quiet" size="md" @click="miseManual = true">I'll install it myself</UiButton>
             </template>
             <UiButton v-else-if="misePhase === 'running'" variant="primary" size="md" loading disabled>Installing…</UiButton>

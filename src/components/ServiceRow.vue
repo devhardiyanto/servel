@@ -15,6 +15,8 @@ const props = defineProps<{
   connectOpen?: boolean
   /** Engine tidak menjawab: status sebenarnya tidak diketahui. */
   unknown?: boolean
+  /** Port-nya dipakai program lain. */
+  portTaken?: boolean
 }>()
 
 const ramTitle = computed(() => {
@@ -48,14 +50,14 @@ const menuItems = computed<MenuItem[]>(() => {
   const running = props.state?.status === 'running'
   const hasData = (props.def.volumes?.length ?? 0) > 0
   const items: MenuItem[] = [
-    { id: 'restart', label: 'Restart', disabled: !running },
-    { id: 'shell', label: 'Open shell', disabled: !running, hint: running ? undefined : 'start it first' },
-    { id: 'port', label: 'Change port…', disabled: props.def.ports.length === 0 },
-    { id: 'logs', label: 'View logs' },
+    { id: 'restart', label: 'Restart', icon: 'restart', disabled: !running },
+    { id: 'shell', label: 'Open shell', icon: 'terminal', disabled: !running, hint: running ? undefined : 'start it first' },
+    { id: 'port', label: 'Change port…', icon: 'sliders', disabled: props.def.ports.length === 0 },
+    { id: 'logs', label: 'View logs', icon: 'lines' },
   ]
-  if (props.def.custom) items.push({ id: 'edit', label: 'Edit service…' })
-  items.push({ id: 'delete-data', label: 'Delete data…', danger: true, separator: true, disabled: !hasData })
-  if (props.def.custom) items.push({ id: 'remove', label: 'Remove service…', danger: true })
+  if (props.def.custom) items.push({ id: 'edit', label: 'Edit service…', icon: 'edit' })
+  items.push({ id: 'delete-data', label: 'Delete data…', icon: 'trash', danger: true, separator: true, disabled: !hasData })
+  if (props.def.custom) items.push({ id: 'remove', label: 'Remove service…', icon: 'trash', danger: true })
   return items
 })
 
@@ -64,7 +66,7 @@ const idle = computed(() => {
   const s = props.state.status
   return s === 'stopped' || s === 'not_created' || s === 'error'
 })
-const failed = computed(() => !props.unknown && idle.value && !!props.state.error)
+const failed = computed(() => !props.unknown && idle.value && (!!props.state.error || !!props.portTaken))
 const selectedIdle = computed(() => !props.unknown && props.state.selected && idle.value && !failed.value)
 
 function formatPorts(def: ServiceDef): string {
@@ -87,7 +89,7 @@ const dot = computed<{ state: DotState; label: string }>(() => {
     default: return { state: 'stopped', label: 'stopped' }
   }
 })
-const statusLabel = computed(() => (failed.value ? 'failed' : selectedIdle.value ? 'not running' : dot.value.label))
+const statusLabel = computed(() => (props.portTaken && failed.value ? 'port in use' : failed.value ? 'failed' : selectedIdle.value ? 'not running' : dot.value.label))
 </script>
 
 <template>
@@ -113,12 +115,12 @@ const statusLabel = computed(() => (failed.value ? 'failed' : selectedIdle.value
     <span class="svc-port">{{ formatPorts(def) }}</span>
     <span class="svc-ram" :title="ramTitle"><span aria-hidden="true">{{ ramDisplay }}</span><span class="sr-only">{{ ramDisplay === '–' ? 'Not running' : ramDisplay }}</span></span>
     <div class="svc-status-cell">
-      <StatusDot :state="failed ? 'exited' : dot.state" :label="statusLabel" :title="failed ? state.error : undefined" />
+      <StatusDot :state="failed ? 'exited' : dot.state" :label="statusLabel" :title="failed ? state.error || 'Another program uses this port' : undefined" />
       <button
         v-if="failed || selectedIdle"
         type="button"
         class="svc-act"
-        :title="failed ? `${def.name} failed: ${state.error}` : `Start ${def.name}`"
+        :title="failed ? state.error ? `${def.name} failed: ${state.error}` : `Start ${def.name}` : `Start ${def.name}`"
         @click.stop="emit('start', def.id)"
       >{{ failed ? 'Retry' : 'Start' }}<span class="sr-only"> {{ def.name }}</span></button>
     </div>
@@ -241,15 +243,15 @@ const statusLabel = computed(() => (failed.value ? 'failed' : selectedIdle.value
 /* Tabel sempit (mis. panel Connect terbuka di jendela kecil): port tampil di
    panel Connect, jadi kolom port disembunyikan agar nama tidak terpotong. */
 @container (max-width: 620px) {
-  .svc-row { grid-template-columns: 36px 24px minmax(0, 1fr) 68px 84px 76px 32px; }
-  .svc-port { display: none; }
+  .svc-row { grid-template-columns: 36px 24px minmax(0, 1fr) 104px 60px 84px 32px; }
+  .svc-connect { display: none; }
 }
 /* Lebih sempit lagi (jendela 900–1000 px dengan panel terbuka): detail sudah
    terbuka di samping dan nama baris membukanya, jadi Connect dan RAM
    disembunyikan agar status dan ⋯ tidak terpotong. */
 @container (max-width: 480px) {
   .svc-row { grid-template-columns: 36px 24px minmax(0, 1fr) 84px 32px; }
-  .svc-ram, .svc-connect { display: none; }
+  .svc-ram, .svc-port { display: none; }
 }
 @container (max-width: 340px) {
   .svc-row { grid-template-columns: 36px minmax(0, 1fr) 84px 32px; gap: var(--space-2); }

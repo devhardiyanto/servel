@@ -8,6 +8,8 @@ import { openLocalhost, unavailable } from './openLocalhost'
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
 import { useConfig } from '@/composables/useConfig'
 import { isActive, useProjectRuntime, type SiteState } from '@/composables/useProjectRuntime'
+import { useLogs } from '@/composables/useLogs'
+import { inBuildPhase } from '@/utils/buildPhase'
 import { useLogFocus } from '@/composables/useLogFocus'
 import { useOpenOutcome } from '@/composables/useOpenOutcome'
 import { useToast } from '@/composables/useToast'
@@ -15,10 +17,16 @@ import { announce } from '@/composables/useStatusAnnouncer'
 import { SetViewKey } from '@/types/navigation'
 import type { Project, ProjectGroup } from '@/types/mise'
 import type { MenuItem } from '@/components/ui/UiMenu.vue'
+import { projectMenu } from '@/utils/projectMenu'
 import { groupIdOf, moveProject, shiftProject } from '@/utils/projectGroups'
 
 const errors = ref<Record<string, string>>({})
 const busy = ref<Record<string, boolean>>({})
+/** Start yang ditolak sebelum prosesnya ada (port dipakai, command tidak ditemukan). */
+const startFailed = ref<Record<string, boolean>>({})
+/** Port yang baru diganti dari kartu di Overview, supaya pengguna tahu apa yang berubah. */
+export interface PortNote { kind: 'moved' | 'printed'; from: number; to: number }
+const portNotes = ref<Record<string, PortNote>>({})
 /** Project yang drawer "Project settings"-nya terbuka. */
 const editingId = ref<string | null>(null)
 /** Project yang sedang dikonfirmasi untuk dihapus. */
@@ -91,6 +99,7 @@ export function useProjectActions() {
   const logFocus = useLogFocus()
   const toast = useToast()
   const outcome = useOpenOutcome()
+  const { lines: logs } = useLogs()
 
   function setError(id: string, msg: string): void {
     errors.value = { ...errors.value, [id]: msg }
@@ -98,20 +107,32 @@ export function useProjectActions() {
 
   async function run(p: Project, fn: () => Promise<void>): Promise<boolean> {
     setError(p.id, '')
+    startFailed.value = { ...startFailed.value, [p.id]: false }
     busy.value = { ...busy.value, [p.id]: true }
     try {
       await fn()
       return true
     } catch (err) {
       setError(p.id, String(err))
+      startFailed.value = { ...startFailed.value, [p.id]: !isActive(runtime.stateOf(p.id)) }
       return false
     } finally {
       busy.value = { ...busy.value, [p.id]: false }
     }
   }
 
+  /** Titik status: gagal start terlihat berbeda dari berhenti biasa. */
+  function dotOf(p: Project): SiteState {
+    const s = runtime.stateOf(p.id)
+    return s === 'stopped' && startFailed.value[p.id] ? 'exited' : s
+  }
+
   function stateLabel(p: Project): string {
     const info = runtime.infoOf(p.id)
+    const building = p.runMode === 'dockerfile' && inBuildPhase(p.name, logs.value)
+    if (dotOf(p) === 'exited' && info?.state !== 'exited') return 'could not start'
+    if (building && info?.state === 'exited') return 'build failed'
+    if (building && info?.state === 'starting') return 'building'
     if (info?.state === 'exited') return info.exitCode !== null ? `exited (${info.exitCode})` : 'exited'
     return STATE_LABEL[runtime.stateOf(p.id)]
   }
@@ -304,29 +325,7 @@ export function useProjectActions() {
   }
 
   function menuItems(p: Project): MenuItem[] {
-    const hasFolder = !!p.path
-    const items: MenuItem[] = [
-      { id: 'folder', label: 'Open folder', disabled: !hasFolder },
-      { id: 'terminal', label: 'Terminal here', disabled: !hasFolder },
-      { id: 'vscode', label: 'Open in VS Code', disabled: !hasFolder },
-    ]
-    if ((p.port ?? 0) > 0) items.push({ id: 'copy-url', label: 'Copy URL', hint: `localhost:${p.port}` })
-    const current = groupIdOf(p, groups())
-    items.push({
-      id: 'move',
-      label: 'Move to group',
-      separator: true,
-      children: [
-        ...groups().map((g) => ({ id: `move:${g.id}`, label: g.name, disabled: g.id === current, hint: g.id === current ? 'current' : undefined })),
-        { id: 'move:', label: 'Ungrouped', disabled: current === null, hint: current === null ? 'current' : undefined },
-        { id: 'move-new', label: 'New group…', separator: true },
-      ],
-    })
-    items.push({ id: 'up', label: 'Move up', hint: 'Alt+↑', disabled: !canShift(p, -1) })
-    items.push({ id: 'down', label: 'Move down', hint: 'Alt+↓', disabled: !canShift(p, 1) })
-    items.push({ id: 'settings', label: 'Project settings…', separator: true })
-    items.push({ id: 'remove', label: 'Remove project…', separator: true, danger: true })
-    return items
+    return projectMenu(p, groups(), (delta) => canShift(p, delta))
   }
 
   async function onMenu(p: Project, id: string): Promise<void> {
@@ -379,7 +378,7 @@ export function useProjectActions() {
       selectRequest.value = p.id
       setView('projects')
     },
-    stateLabel,
+    stateLabel, dotOf, startFailed, portNotes,
     takenPorts,
     setError,
     start: (p: Project) => run(p, () => runtime.start(p)),

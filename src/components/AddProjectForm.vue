@@ -3,7 +3,7 @@ import { sentence } from '@/utils/sentence'
 // Isi form tambah project: deteksi jenis folder, cek port, lalu simpan.
 // Dipakai modal Add project dan langkah "First project" di onboarding;
 // tombolnya milik pemanggil (save() diekspos).
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiBanner from '@/components/ui/UiBanner.vue'
@@ -31,6 +31,7 @@ const { detect } = useProjectRuntime()
 const actions = useProjectActions()
 const versionCtx = useVersionContext()
 
+const root = ref<HTMLElement | null>(null)
 const detecting = ref(true)
 const detectError = ref('')
 const suggestion = ref<ProjectSuggestion | null>(null)
@@ -82,7 +83,10 @@ async function run(): Promise<void> {
   try {
     const s = await detect(props.path, actions.takenPorts())
     suggestion.value = s
-    form.value = { ...form.value, name: s.name, port: String(s.port), command: s.detection.command }
+    // Profil yang sedang dipakai sudah terisi; onboarding (compact) tidak menampilkannya.
+    const active = config.value.profiles.find((x) => x.id === config.value.activeProfileId && x.serviceIds.length > 0)
+    const profile = props.compact || !active ? {} : { profileId: active.id, startServices: true }
+    form.value = { ...form.value, ...profile, name: s.name, port: String(s.port), command: s.detection.command }
     portState.value = { free: true, reason: '', suggestion: null }
     runMode.value = 'command'
     try {
@@ -101,6 +105,7 @@ async function run(): Promise<void> {
     detectError.value = String(err)
   } finally {
     detecting.value = false
+    if (!detectError.value && !known.value) void nextTick(() => root.value?.querySelector<HTMLInputElement>('.apf-command input, input.apf-command')?.focus())
   }
 }
 watch(() => props.path, run, { immediate: true })
@@ -210,13 +215,15 @@ defineExpose({ save, ready, saving, portBlocked, canStart: computed(() => runMod
 </script>
 
 <template>
-  <div class="apf">
-    <div class="apf-path" :title="path">{{ path }}</div>
+  <div ref="root" class="apf">
+    <div v-if="compact" class="apf-path" :title="path">{{ path }}</div>
 
     <div v-if="detecting" class="apf-detecting" aria-busy="true">
       <span><span class="apf-spinner" aria-hidden="true"></span>Detecting project type…</span>
-      <SkeletonBox width="100%" height="32px" />
-      <SkeletonBox width="60%" height="32px" />
+      <SkeletonBox width="100%" height="48px" />
+      <SkeletonBox width="100%" height="52px" />
+      <SkeletonBox width="100%" height="52px" />
+      <SkeletonBox width="100%" height="52px" />
     </div>
 
     <UiBanner v-else-if="detectError" tone="err" title="Could not read this folder">{{ detectError }}</UiBanner>
@@ -242,7 +249,7 @@ defineExpose({ save, ready, saving, portBlocked, canStart: computed(() => runMod
 
       <div class="apf-row">
         <UiInput v-model="form.name" label="Name" />
-        <UiInput v-model="form.port" label="Port" mono width="120px" :help="portHelp" :help-ok="!!portHelp" :error="portState && !portState.free ? portState.reason : ''" />
+        <UiInput v-model="form.port" label="Port" mono :help="portHelp" :help-ok="!!portHelp" :error="portState && !portState.free ? portState.reason : ''" />
       </div>
       <div v-if="portState && !portState.free && portState.suggestion" class="apf-use">
         <UiButton @click="form.port = String(portState.suggestion)">Use {{ portState.suggestion }}</UiButton>
@@ -250,6 +257,7 @@ defineExpose({ save, ready, saving, portBlocked, canStart: computed(() => runMod
       <template v-if="runMode === 'command'">
         <UiInput
           v-model="form.command"
+          class="apf-command"
           label="Command"
           mono
           placeholder="e.g. npm run dev -- --port {port}"
@@ -319,9 +327,9 @@ defineExpose({ save, ready, saving, portBlocked, canStart: computed(() => runMod
   align-items: center;
   gap: var(--space-3);
   padding: 10px 12px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid color-mix(in srgb, var(--green) 30%, transparent);
   border-radius: var(--radius-sm);
-  background: var(--surface2);
+  background: color-mix(in srgb, var(--green) 7%, transparent);
   font-size: var(--text-sm);
 }
 .apf-det__tile {
@@ -339,7 +347,7 @@ defineExpose({ save, ready, saving, portBlocked, canStart: computed(() => runMod
 .apf-det__title { font-weight: 600; color: var(--text); }
 .apf-det__why { color: var(--muted); overflow-wrap: anywhere; }
 .apf-row { display: flex; gap: var(--space-3); align-items: flex-start; }
-.apf-row > :first-child { flex: 1; }
+.apf-row > * { flex: 1; min-width: 0; }
 .apf-use { margin-top: calc(-1 * var(--space-2)); }
 .apf-run { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .apf-run__label { font-size: var(--text-xs); font-weight: 500; color: var(--muted); width: 100%; }

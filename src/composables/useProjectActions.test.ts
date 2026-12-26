@@ -6,7 +6,8 @@ import { useProjectActions } from './useProjectActions'
 import { useToast } from './useToast'
 
 const runtime = vi.hoisted(() => ({ stateOf: vi.fn(), start: vi.fn(), stop: vi.fn() }))
-vi.mock('./useProjectRuntime', () => ({ useProjectRuntime: () => runtime }))
+vi.mock('./useProjectRuntime', () => ({ useProjectRuntime: () => runtime, isActive: (s: string) => ['starting', 'running', 'unresponsive'].includes(s) }))
+vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn(async () => () => {}) }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
 vi.mock('@tauri-apps/plugin-opener', () => ({ openUrl: vi.fn() }))
 
@@ -24,6 +25,11 @@ it('hasil start terpisah dari penyimpanan, error dibersihkan pada percobaan beri
   expect(await actions.start(project)).toBe(false)
   expect(actions.errors.value.shop).toBe('port busy')
   expect(actions.busy.value.shop).toBe(false)
+  runtime.stateOf.mockReturnValue('stopped')
+  runtime.start.mockRejectedValueOnce('port busy')
+  expect(await actions.start(project)).toBe(false)
+  expect(actions.dotOf(project)).toBe('exited')
+  runtime.stateOf.mockReturnValue('running')
   expect(await actions.start(project)).toBe(true)
   expect(actions.errors.value.shop).toBe('')
 })

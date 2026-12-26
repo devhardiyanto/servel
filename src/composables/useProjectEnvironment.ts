@@ -188,12 +188,18 @@ export function useProjectEnvironment(p: Ref<Project>) {
     const ka = Object.keys(a)
     return ka.length === Object.keys(b).length && ka.every((k) => b[k] === a[k])
   }
-  const envDirty = computed(() => {
+  const changeCount = computed(() => {
+    const now = editedMap.value
+    const saved = savedMap(activeName.value)
+    return new Set([...Object.keys(now), ...Object.keys(saved)].filter((k) => now[k] !== saved[k])).size
+  })
+  const editedMap = computed(() => {
     const src = textMode.value
       ? buildRows(activeName.value, Object.fromEntries(parseDotenv(envText.value).entries.map((e) => [e.k, e.v])))
       : rows.value
-    return !sameMap(mapOf(src), savedMap(activeName.value))
+    return mapOf(src)
   })
+  const envDirty = computed(() => !sameMap(editedMap.value, savedMap(activeName.value)))
 
   function validateEnv(): Record<string, string> | null {
     const env: Record<string, string> = {}
@@ -258,6 +264,9 @@ export function useProjectEnvironment(p: Ref<Project>) {
     },
     get owner() {
       return p.value.name
+    },
+    get changes() {
+      return changeCount.value
     },
     save: () => saveEnv(false),
     discard: () => {

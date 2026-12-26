@@ -52,7 +52,7 @@ export function useTrayProjects(error: Ref<string>, hide: () => Promise<void>) {
       // Start on open: klik lagi membatalkan (dev server yang baru dinyalakan berhenti).
       if (opening.value.includes(p.id)) return row('starting', 'opening… · Cancel', `starting, opens localhost:${p.port} when it answers`, 'Cancel', false)
       if (st === 'running') return row('running', `:${p.port}${env}`, `running${env ? ` with ${info?.envName}` : ''}`, `Open localhost:${p.port}`, false)
-      if (st === 'unresponsive') return row('unresponsive', 'not answering', 'not answering', 'Waiting for the server to answer', true)
+      if (st === 'unresponsive') return row('unresponsive', 'not answering', 'not answering', 'Show what happened', false)
       if (st === 'starting') return row('starting', 'starting…', 'starting', '', true)
       if (!canRun(p)) return row('stopped', 'not set up', 'not set up yet', '', true)
       if (st === 'exited') {
@@ -116,6 +116,11 @@ export function useTrayProjects(error: Ref<string>, hide: () => Promise<void>) {
     const p = r.project
     if (opening.value.includes(p.id)) {
       await invoke('site_open_cancel', { id: p.id }).catch((e) => (error.value = String(e)))
+      return
+    }
+    if (r.dot === 'unresponsive') {
+      error.value = `${p.name} is running, but localhost:${p.port} did not respond.`
+      failedId.value = p.id
       return
     }
     // Ditandai langsung; event `site-opening-changed` menyusul dari Rust.

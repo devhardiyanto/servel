@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { open as openDialog } from '@tauri-apps/plugin-dialog'
 import { openUrl } from '@tauri-apps/plugin-opener'
+import UiIcon from '@/components/ui/UiIcon.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import ServiceLogo from '@/components/ui/ServiceLogo.vue'
@@ -63,6 +64,7 @@ async function startAgain(): Promise<string | null> {
   return 'the container engine reported an error. View log for details'
 }
 const dot = computed<DotState>(() => {
+  if (conflict.value && !running.value) return 'exited'
   switch (status.value) {
     case 'running': return 'running'
     case 'starting':
@@ -71,7 +73,7 @@ const dot = computed<DotState>(() => {
     default: return 'stopped'
   }
 })
-const statusText = computed(() => (status.value === 'not_created' ? 'not created' : status.value))
+const statusText = computed(() => (conflict.value && !running.value ? 'port in use' : status.value === 'not_created' ? 'not created' : status.value))
 const conflict = computed(() => services.portConflicts.value.find((c) => c.serviceId === props.def.id) ?? null)
 const portOpen = ref(false)
 /** Port bebas berikutnya untuk tombol Change port… di banner konflik. */
@@ -157,16 +159,16 @@ function dismissPortChange(): void {
     <header class="sd-head">
       <div class="sd-title">
         <h2 class="sd-name"><ServiceLogo :id="def.id" :size="20" />{{ def.name }}</h2>
-        <UiButton variant="quiet" aria-label="Close service details" @click="emit('close')">&times;</UiButton>
+        <span class="sd-actions">
+          <UiButton v-if="info.webUrl" variant="quiet" @click="openUrl(info.webUrl!)"><UiIcon name="external" />Open web UI</UiButton>
+          <UiButton :variant="running ? 'default' : 'accent'" :disabled="busy" @click="toggleRun"><UiIcon :name="running ? 'stop' : 'play'" />{{ running ? 'Stop' : 'Start' }}</UiButton>
+          <UiButton variant="quiet" aria-label="Close service details" @click="emit('close')"><UiIcon name="close" /></UiButton>
+        </span>
       </div>
       <div class="sd-meta">
         <StatusDot :state="dot" :label="statusText" />
         <span class="sd-mono">{{ def.image }}</span>
         <span v-if="ui?.memMb != null" class="sd-mono">{{ Math.round(ui.memMb) }} MB</span>
-      </div>
-      <div class="sd-actions">
-        <UiButton :variant="running ? 'default' : 'accent'" :disabled="busy" @click="toggleRun">{{ running ? 'Stop' : 'Start' }}</UiButton>
-        <UiButton v-if="info.webUrl" variant="quiet" @click="openUrl(info.webUrl!)">Open web UI</UiButton>
       </div>
     </header>
 
@@ -206,6 +208,8 @@ function dismissPortChange(): void {
         </template>
       </dl>
 
+      <p v-if="def.custom" class="sd-note">Containers on the same network reach it by the network name. Programs on this PC use the URL.</p>
+
       <div v-if="info.env" class="sd-env">
         <div class="sd-env__bar">
           <span class="sd-label">.env for</span>
@@ -215,9 +219,9 @@ function dismissPortChange(): void {
       </div>
 
       <div class="sd-btns">
+        <UiButton v-if="env" variant="accent" @click="copy(env, `Copied .env for ${info.env && !def.custom ? formats.find((f) => f.value === format)?.label : def.name} (${env.split('\n').length} line${env.split('\n').length === 1 ? '' : 's'})`)"><UiIcon name="copy" />Copy .env</UiButton>
+        <UiButton @click="copy(info.url, `Copied the ${def.name} URL`)"><UiIcon name="link" />Copy URL</UiButton>
         <UiButton variant="quiet" @click="portOpen = true">Change port…</UiButton>
-        <UiButton variant="quiet" @click="copy(info.url, `Copied the ${def.name} URL`)">Copy URL</UiButton>
-        <UiButton v-if="env" variant="accent" @click="copy(env, `Copied .env for ${def.name} (${env.split('\n').length} line${env.split('\n').length === 1 ? '' : 's'})`)">Copy .env</UiButton>
       </div>
     </div>
 
@@ -266,11 +270,10 @@ function dismissPortChange(): void {
 <style scoped>
 .sd { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .sd-head { display: flex; flex-direction: column; gap: var(--space-2); }
-.sd-title { display: flex; align-items: center; justify-content: space-between; }
+.sd-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .sd-name { margin: 0; font-size: var(--text-lg); font-weight: 600; color: var(--text); }
 .sd-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); font-size: var(--text-xs); color: var(--muted); }
 .sd-actions, .sd-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.sd-btns { justify-content: flex-end; }
 .sd-body { display: flex; flex-direction: column; gap: var(--space-4); font-size: var(--text-sm); }
 .sd-mono { font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; }
 .sd-note { margin: 0; color: var(--faint); font-size: var(--text-xs); }

@@ -5,6 +5,7 @@ import { openUrl } from '@tauri-apps/plugin-opener'
 import { useProjectReorder } from '@/composables/useProjectReorder'
 import { groupActionLabel } from '@/utils/groupActionLabel'
 import UiButton from '@/components/ui/UiButton.vue'
+import UiIcon from '@/components/ui/UiIcon.vue'
 import UiMenu, { type MenuItem } from '@/components/ui/UiMenu.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
@@ -77,8 +78,15 @@ const sections = computed<Section[]>(() => {
   return searching.value ? out.filter((s) => s.projects.length > 0) : out
 })
 
+/** Ungrouped bukan kelompok di config, jadi keadaan lipatnya disimpan di jendela ini. */
+const ungroupedClosed = ref(localStorage.getItem('kova-ungrouped-closed') === '1')
+function toggleSection(s: Section): void {
+  if (s.group) return setGroupCollapsed(s.group.id, !s.group.collapsed)
+  ungroupedClosed.value = !ungroupedClosed.value
+  localStorage.setItem('kova-ungrouped-closed', ungroupedClosed.value ? '1' : '0')
+}
 function expanded(s: Section): boolean {
-  return searching.value || !s.group?.collapsed
+  return searching.value || !(s.group ? s.group.collapsed : hasGroups.value && ungroupedClosed.value)
 }
 function targets(s: Section, action: 'Start' | 'Stop'): Project[] {
   return s.total.filter((p) => {
@@ -96,7 +104,7 @@ function upIn(s: Section): number {
 function metaOf(s: Section): string {
   if (!s.total.length) return 'empty'
   const r = upIn(s)
-  return `${s.total.length}${r ? ` · ${r} running` : ''}`
+  return `${s.total.length}${s.group || r ? ` · ${r} running` : ''}`
 }
 function canStartAll(s: Section): boolean {
   return targets(s, 'Start').length > 0
@@ -104,9 +112,9 @@ function canStartAll(s: Section): boolean {
 
 function groupMenu(s: Section): MenuItem[] {
   return [
-    { id: 'rename', label: 'Rename' },
-    { id: 'stop', label: actionLabel(s, 'Stop'), disabled: targets(s, 'Stop').length === 0 },
-    { id: 'delete', label: 'Delete group', separator: true, danger: true, hint: s.total.length ? 'projects move to Ungrouped' : undefined },
+    { id: 'rename', label: 'Rename', icon: 'edit' },
+    { id: 'stop', label: actionLabel(s, 'Stop'), icon: 'stop', disabled: targets(s, 'Stop').length === 0 },
+    { id: 'delete', label: 'Delete group', icon: 'trash', separator: true, danger: true, hint: s.total.length ? 'projects move to Ungrouped' : undefined },
   ]
 }
 async function onGroupMenu(s: Section, id: string): Promise<void> {
@@ -219,23 +227,22 @@ defineExpose({ startNewGroup })
       v-for="s in sections"
       :key="s.key || '~ungrouped'"
       class="pl-sec"
+      :class="{ 'pl-sec--last': !s.group }"
       :data-sec="s.key"
       :aria-label="hasGroups ? (s.group?.name ?? 'Ungrouped') : undefined"
     >
       <header v-if="hasGroups" class="pl-gh">
         <button
-          v-if="s.group"
           type="button"
           class="pl-caret"
           :aria-expanded="expanded(s)"
           :aria-controls="`pl-g-${s.key}`"
-          :aria-label="`${expanded(s) ? 'Collapse' : 'Expand'} ${s.group.name}`"
+          :aria-label="`${expanded(s) ? 'Collapse' : 'Expand'} ${s.group?.name ?? 'Ungrouped'}`"
           :disabled="searching"
-          @click="setGroupCollapsed(s.group.id, !s.group.collapsed)"
+          @click="toggleSection(s)"
         >
           <svg viewBox="0 0 16 16" aria-hidden="true" :class="{ 'pl-caret--open': expanded(s) }"><path d="M6 4l4 4-4 4" /></svg>
         </button>
-        <span v-else class="pl-caret pl-caret--none" aria-hidden="true"></span>
         <input
           v-if="s.group && actions.renamingGroupId.value === s.group.id"
           ref="nameInput"
@@ -250,7 +257,7 @@ defineExpose({ startNewGroup })
         <h2 v-else class="pl-gname">{{ s.group?.name ?? 'Ungrouped' }}</h2>
         <span class="pl-gmeta">{{ metaOf(s) }}</span>
         <span class="pl-sp"></span>
-        <UiButton v-if="s.group && canStartAll(s)" variant="quiet" :aria-label="`${actionLabel(s, 'Start')} in ${s.group.name}`" @click="actions.startGroup(s.group.id)">{{ actionLabel(s, 'Start') }}</UiButton>
+        <UiButton v-if="s.group && canStartAll(s)" variant="quiet" :aria-label="`${actionLabel(s, 'Start')} in ${s.group.name}`" @click="actions.startGroup(s.group.id)"><UiIcon name="play" />{{ actionLabel(s, 'Start') }}</UiButton>
         <UiButton
           v-if="editorSpike && s.group && groupFolders(s).length"
           variant="quiet"
@@ -286,11 +293,11 @@ defineExpose({ startNewGroup })
             <button
               type="button"
               class="pl-card"
-              :class="{ 'pl-card--sel': selectedId === p.id }"
+              :class="{ 'pl-card--sel': selectedId === p.id && detailsOpen }"
               :aria-pressed="selectedId === p.id && detailsOpen ? 'true' : 'false'"
               @click="emit('select', p.id)"
             >
-              <StatusDot class="pl-dot" :state="stateOf(p.id)" />
+              <StatusDot class="pl-dot" :state="actions.dotOf(p)" />
               <span class="pl-main">
                 <span class="pl-name" :title="p.name">{{ p.name }}</span>
                 <span v-if="p.wsl && wslDistro(p.path)" class="pl-path" :title="p.path"><span class="pl-wsl">WSL · {{ wslDistro(p.path) }}</span>{{ wslLinuxPath(p.path) }}</span>
@@ -299,7 +306,7 @@ defineExpose({ startNewGroup })
               <FrameworkChip v-if="p.kind" :kind="p.kind" />
               <span v-else></span>
               <span class="pl-port">{{ (p.port ?? 0) > 0 ? `:${p.port}` : '' }}<template v-if="envOf(p.id)"> · {{ envOf(p.id) }}</template></span>
-              <span class="pl-state" :class="`pl-state--${stateOf(p.id)}`">{{ actions.stateLabel(p) }}</span>
+              <span class="pl-state" :class="`pl-state--${actions.dotOf(p)}`">{{ actions.stateLabel(p) }}</span>
             </button>
           </li>
         </template>

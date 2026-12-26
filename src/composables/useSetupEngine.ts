@@ -95,7 +95,7 @@ export function useSetupEngine() {
           text = quiet ? 'Installed, but not responding' : `Ready${s.wsl_version ? ` · WSL ${s.wsl_version}` : ''}`
         } else if (s.wsl_version) {
           state = 'warn'
-          text = `WSL ${s.wsl_version} is too old · needs 3.0.1 or newer`
+          text = `WSL ${s.wsl_version} found · needs 3.0.1 or newer`
         } else {
           state = 'off'
           text = 'Not found'

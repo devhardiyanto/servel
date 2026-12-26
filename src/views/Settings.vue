@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import UiBanner from '@/components/ui/UiBanner.vue'
+import { sentence } from '@/utils/sentence'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiToggle from '@/components/ui/UiToggle.vue'
 import UiSegmented from '@/components/ui/UiSegmented.vue'
 import { useToast } from '@/composables/useToast'
-import { ref, computed, inject, onMounted } from 'vue'
+import { ref, computed, inject, onMounted, onUnmounted } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { getVersion } from '@tauri-apps/api/app'
 import { appDataDir } from '@tauri-apps/api/path'
@@ -12,17 +14,16 @@ import { SetViewKey } from '@/types/navigation'
 import { useConfig } from '@/composables/useConfig'
 import ResetSettings from '@/components/settings/ResetSettings.vue'
 import SettingRow from '@/components/SettingRow.vue'
-import UiModal from '@/components/ui/UiModal.vue'
-import UiStatusNotice from '@/components/ui/UiStatusNotice.vue'
 import { editorSpike, setEditorSpike } from '@/editor/api'
 import KovaEditorSettings from '@/editor/EditorSettings.vue'
 import { dumpsEnabled, loadDumpsEnabled, setDumpsEnabled } from '@/composables/useDumps'
 import DefenderSetting from '@/components/DefenderSetting.vue'
-import type { EnginePreference } from '@/types/prereq'
 import { useServiceSettings } from '@/composables/useServiceSettings'
 import { useEngineSettings } from '@/composables/useEngineSettings'
 import { useSystemIntegration } from '@/composables/useSystemIntegration'
 import ServiceSettings from '@/components/settings/ServiceSettings.vue'
+import EngineSettings from '@/components/settings/EngineSettings.vue'
+import CommandLineSettings from '@/components/settings/CommandLineSettings.vue'
 import AboutSettings from '@/components/settings/AboutSettings.vue'
 import RuntimeSettings from '@/components/settings/RuntimeSettings.vue'
 
@@ -34,6 +35,9 @@ const {
   config,
   loaded,
   load,
+  saveFailed,
+  saveFailedPatch,
+  retryFailedSave,
   setAutoStart,
   setAutoStartProjects,
   setRememberSession,
@@ -42,6 +46,14 @@ const {
   setUiScale,
   setStopServicesOnQuit,
 } = useConfig()
+
+const SETTING_NAMES: Record<string, string> = {
+  autoStart: 'Start services', autoStartProjects: 'Start projects', rememberSession: 'Remember last session',
+  minimizeToTray: 'Keep running in the tray', notifications: 'Notify me', uiScale: 'Interface size',
+  stopServicesOnQuit: 'Stop services when Kova quits',
+}
+const failedNames = computed(() => Object.keys(saveFailedPatch.value).map((k) => SETTING_NAMES[k]).filter(Boolean).join(', '))
+onUnmounted(() => (saveFailed.value = ''))
 
 /** Which projects the "start on launch" switch covers, as on the canvas. */
 const launchProjectsDesc = computed(() => {
@@ -57,16 +69,10 @@ const activeNav = ref<SettingsNav>(props.mode === 'runtimes' ? 'php_node' : 'gen
 
 // Simpan draf profil dan pilihan dump ketika berpindah tab.
 const serviceSettings = useServiceSettings()
-const {
-  composePath, engineInfo, checkingEngine, switchingEngine, platform, engineRunning,
-  activeEngineLabel, ENGINE_OPTIONS, fetchComposePath, checkEngine, engineCheckedText,
-  suggestWslc, pendingEngine, servicesRunning, requestEngine, confirmEngine,
-} = useEngineSettings()
-const {
-  autostartOn, autostartBusy, autostartError, toggleAutostart,
-  cli, cliBusy, cliError, cliDesc, installCli, checkWindowsCli,
-  winCli, winCliBusy, winCliError, winCliDesc, reinstallWinCli,
-} = useSystemIntegration()
+const engineSettings = useEngineSettings()
+const { platform, fetchComposePath, checkEngine } = engineSettings
+const integration = useSystemIntegration()
+const { autostartOn, autostartBusy, autostartError, toggleAutostart, checkWindowsCli } = integration
 
 const version = ref<string>('')
 
@@ -140,6 +146,10 @@ onMounted(async () => {
       </nav>
 
       <main class="settings-content" :class="{ 'settings-content--cards': props.mode === 'settings' }">
+        <UiBanner v-if="saveFailed" class="settings-failed" tone="err" :title="failedNames ? `${failedNames} was not saved` : 'The setting was not saved'" dismissible @dismiss="saveFailed = ''">
+          {{ sentence(saveFailed) }} The setting was put back.
+          <template #actions><UiButton variant="accent" @click="retryFailedSave">Try again</UiButton></template>
+        </UiBanner>
         <template v-if="activeNav === 'general'">
           <div class="settings-col">
           <div class="section-block">
@@ -221,8 +231,6 @@ onMounted(async () => {
             </SettingRow>
           </div>
 
-          </div>
-          <div class="settings-col">
           <div class="section-block">
             <h2 class="section-title">Development tools</h2>
             <SettingRow label="Kova Editor" desc="Adds an Open in Kova Editor button to each project.">
@@ -234,116 +242,14 @@ onMounted(async () => {
             <DefenderSetting />
           </div>
 
+          </div>
+          <div class="settings-col">
+          <EngineSettings :state="engineSettings" />
+          <CommandLineSettings :platform="platform" :integration="integration" />
+
           <div v-if="editorSpike" class="section-block">
             <h2 class="section-title">Editor</h2>
             <KovaEditorSettings />
-          </div>
-
-          <div class="section-block">
-            <h2 class="section-title">Container engine</h2>
-
-            <SettingRow
-              v-if="platform === 'windows'"
-              label="Engine"
-              desc="Auto uses WSL containers, unless Docker still holds your Kova containers"
-            >
-              <UiSegmented
-                label="Container engine"
-                :model-value="config.containerRuntime"
-                :options="ENGINE_OPTIONS.map((o) => ({ value: o.value, label: o.label, disabled: switchingEngine }))"
-                @update:model-value="requestEngine($event as EnginePreference)"
-              />
-            </SettingRow>
-
-            <SettingRow
-              label="Status"
-              :desc="engineInfo?.engine_version ? `${activeEngineLabel} v${engineInfo.engine_version}` : activeEngineLabel"
-            >
-              <span
-                class="status-pill"
-                :class="engineRunning === true ? 'status-pill--green' : 'status-pill--red'"
-              >
-                <span class="status-dot"></span>
-                <span v-if="engineRunning === true">Running</span>
-                <span v-else-if="engineRunning === false">
-                  {{ engineInfo?.engine_problem === 'permission' ? 'No access' : engineInfo?.engine_installed ? 'Stopped' : 'Not installed' }}
-                </span>
-                <span v-else>Checking…</span>
-              </span>
-              <span v-if="engineCheckedText && !checkingEngine" class="engine-checked">{{ engineCheckedText }}</span>
-              <UiButton :loading="checkingEngine" @click="checkEngine">{{ checkingEngine ? 'Checking…' : 'Check again' }}</UiButton>
-            </SettingRow>
-
-            <UiStatusNotice
-              v-if="suggestWslc"
-              class="engine-suggest"
-              tone="info"
-              title="WSL containers are available on this PC"
-              detail="They run your services without Docker Desktop. Your databases stay in Docker's volumes: dump them to a .sql file first, then use Restore database (Services → Connect → Data) after switching."
-            >
-              <template #actions>
-                <UiButton variant="primary" :disabled="switchingEngine" @click="requestEngine('wslc')">Use WSL containers</UiButton>
-              </template>
-            </UiStatusNotice>
-
-            <SettingRow v-if="platform === 'windows'" label="WSL version" desc="Built-in containers need WSL 3.0.1 or newer">
-              <span class="setting-value-mono">{{ engineInfo?.wsl_version ?? 'Unknown' }}</span>
-            </SettingRow>
-
-            <SettingRow
-              v-if="engineInfo?.engine !== 'wslc'"
-              label="Docker Compose file path"
-              desc="Path to generated compose file"
-            >
-              <span class="setting-value-mono">{{ composePath || 'Not created yet' }}</span>
-            </SettingRow>
-
-            <!-- Masalah Docker yang bisa diperbaiki pengguna. -->
-            <p v-if="engineInfo?.engine === 'docker' && engineInfo.engine_problem === 'permission'" class="section-hint section-hint--note restore-error">
-              Permission denied on the Docker socket. Add your user to the docker group with
-              <code>sudo usermod -aG docker $USER</code>, then log out and back in.
-            </p>
-            <p v-else-if="engineInfo?.engine === 'docker' && engineInfo.engine_problem === 'compose'" class="section-hint section-hint--note restore-error">
-              Docker Compose v2 is missing, so services cannot start. Install the docker-compose-plugin package
-              (Debian/Ubuntu: <code>sudo apt install docker-compose-plugin</code>).
-            </p>
-            <p v-if="engineInfo?.engine === 'wslc'" class="section-hint section-hint--note">
-              WSL containers keep their own images and volumes, separate from Docker Desktop.
-              Databases created under Docker will not appear here until you restore them.
-              <template v-if="engineInfo?.elevated">
-                Kova is running as Administrator, which uses a separate WSL container session.
-              </template>
-            </p>
-          </div>
-
-
-          <div v-if="platform === 'windows'" class="section-block">
-            <h2 class="section-title">Command line</h2>
-            <SettingRow label="kova command" :desc="winCliDesc">
-              <UiButton :loading="winCliBusy" :disabled="winCliBusy || !winCli" @click="reinstallWinCli">
-                {{ winCli && !winCli.onPath ? 'Add to PATH' : 'Reinstall' }}
-              </UiButton>
-            </SettingRow>
-            <p class="settings-note settings-note--inline">
-              Commands: <code>kova up</code>, <code>down</code>, <code>status</code>, <code>logs</code>, <code>shell</code>, <code>restore</code>.
-              <code>kova help</code> in a new terminal lists them all.
-            </p>
-            <p v-if="winCliError" class="settings-error">{{ winCliError }}</p>
-          </div>
-
-          <div v-else-if="cli?.supported" class="section-block">
-            <h2 class="section-title">Command line</h2>
-
-            <SettingRow label="kova command" :desc="cliDesc">
-              <UiButton :loading="cliBusy" :disabled="cliBusy || (cli.installed && !cli.outdated)" @click="installCli">
-                {{ cli.installed ? (cli.outdated ? 'Update' : 'Installed') : 'Install' }}
-              </UiButton>
-            </SettingRow>
-            <p v-if="cli.installed && !cli.onPath" class="settings-note">
-              The folder is not on your PATH yet. Add this line to your shell profile, then open a new terminal:
-              <code>export PATH="$HOME/.local/bin:$PATH"</code>
-            </p>
-            <p v-if="cliError" class="settings-error">{{ cliError }}</p>
           </div>
 
           <ResetSettings />
@@ -354,22 +260,6 @@ onMounted(async () => {
         <AboutSettings v-else-if="activeNav === 'about'" :version="version" :data-dir="dataDir" />
       </main>
     </div>
-
-    <UiModal
-      :open="!!pendingEngine"
-      :title="pendingEngine ? `Switch to ${ENGINE_OPTIONS.find((o) => o.value === pendingEngine)?.label}?` : ''"
-      size="sm"
-      @close="pendingEngine = null"
-    >
-      <p class="engine-confirm">
-        <template v-if="servicesRunning > 0">{{ servicesRunning }} running {{ servicesRunning === 1 ? 'service stays' : 'services stay' }} on the current engine; stop {{ servicesRunning === 1 ? 'it' : 'them' }} first and start {{ servicesRunning === 1 ? 'it' : 'them' }} again after the switch. </template>
-        WSL containers and Docker keep separate data, so databases from one engine are not visible on the other. Use Restore database to move them.
-      </p>
-      <template #footer>
-        <UiButton size="md" data-autofocus @click="pendingEngine = null">Cancel</UiButton>
-        <UiButton variant="primary" size="md" @click="confirmEngine">Switch engine</UiButton>
-      </template>
-    </UiModal>
   </div>
 </template>
 

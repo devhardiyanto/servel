@@ -10,6 +10,8 @@ import LaravelLogPanel from '@/components/LaravelLogPanel.vue'
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useLogCopy } from '@/composables/useLogCopy'
 import { sourceColor } from '@/utils/logColors'
+import { useSourceLabel } from '@/composables/useSourceLabel'
+import StatusDot from '@/components/ui/StatusDot.vue'
 import UiBanner from '@/components/ui/UiBanner.vue'
 import LogPathLink from '@/editor/LogPathLink.vue'
 import { tabPanelAttrs } from '@/utils/tabs'
@@ -20,8 +22,9 @@ const {
   lines, activeTab, sourceTabs, laravelProjects, laravelName, laravelProject, onLaravel,
   projectFilter, projectActions, focusedProject, focusedInfo, focusedState, projectChips,
   scopedProject, partFilter, partChips, problemsOnly, textFilter, filterWords, filteredLines,
-  tabLines, clearTarget, clearView, copyView, segments, errorCount, exportLogs, autoScroll,
+  tabLines, clearTarget, wasCleared, clearView, copyView, segments, errorCount, exportLogs, autoScroll,
 } = useLogFilters()
+const sourceLabel = useSourceLabel()
 const logAreaRef = ref<HTMLElement | null>(null)
 
 const filterEl = ref<InstanceType<typeof UiInput> | null>(null)
@@ -123,6 +126,40 @@ watch(
         :tabs="sourceTabs.map((t) => ({ value: t.value, label: t.label }))"
         @update:model-value="activeTab = $event"
       />
+      <div v-if="activeTab === 'projects' && projectChips.length > 1" class="lv-chips">
+        <button
+          class="lv-chip"
+          :class="{ 'lv-chip--active': projectFilter === '' }"
+          :aria-pressed="projectFilter === ''"
+          @click="projectFilter = ''"
+        >
+          All projects
+        </button>
+        <button
+          v-for="c in projectChips"
+          :key="c.name"
+          class="lv-chip"
+          :class="{ 'lv-chip--active': projectFilter === c.name }"
+          :aria-pressed="projectFilter === c.name"
+          @click="projectFilter = c.name"
+        >
+          <StatusDot :state="c.state" />{{ c.name }}<span v-if="c.errors > 0" class="lv-chip__err">{{ c.errors }}</span>
+        </button>
+      </div>
+
+      <!-- Laravel log: satu project Laravel dipilih lewat chip. -->
+      <div v-if="onLaravel && laravelProjects.length > 1" class="lv-chips" role="group" aria-label="Laravel projects">
+        <button
+          v-for="p in laravelProjects"
+          :key="p.id"
+          class="lv-chip"
+          :class="{ 'lv-chip--active': laravelProject?.id === p.id }"
+          :aria-pressed="laravelProject?.id === p.id"
+          @click="laravelName = p.name"
+        >
+          {{ p.name }}
+        </button>
+      </div>
       <div class="lv-header__right">
         <template v-if="!onLaravel">
         <div class="lv-search">
@@ -159,40 +196,6 @@ watch(
       </div>
     </header>
 
-    <div v-if="activeTab === 'projects' && projectChips.length > 1" class="lv-chips">
-      <button
-        class="lv-chip"
-        :class="{ 'lv-chip--active': projectFilter === '' }"
-        :aria-pressed="projectFilter === ''"
-        @click="projectFilter = ''"
-      >
-        All projects
-      </button>
-      <button
-        v-for="c in projectChips"
-        :key="c.name"
-        class="lv-chip"
-        :class="{ 'lv-chip--active': projectFilter === c.name }"
-        :aria-pressed="projectFilter === c.name"
-        @click="projectFilter = c.name"
-      >
-        {{ c.name }}<span v-if="c.errors > 0" class="lv-chip__err">{{ c.errors }}</span>
-      </button>
-    </div>
-
-    <!-- Laravel log: satu project Laravel dipilih lewat chip. -->
-    <div v-if="onLaravel && laravelProjects.length > 1" class="lv-chips" role="group" aria-label="Laravel projects">
-      <button
-        v-for="p in laravelProjects"
-        :key="p.id"
-        class="lv-chip"
-        :class="{ 'lv-chip--active': laravelProject?.id === p.id }"
-        :aria-pressed="laravelProject?.id === p.id"
-        @click="laravelName = p.name"
-      >
-        {{ p.name }}
-      </button>
-    </div>
     <div v-if="onLaravel && laravelProject" class="lv-laravel" v-bind="tabPanelAttrs('lv', activeTab)">
       <LaravelLogPanel :key="laravelProject.id" :project="laravelProject" />
     </div>
@@ -226,7 +229,7 @@ watch(
       tone="err"
       :title="`${focusedProject.name} stopped${focusedInfo?.exitCode != null ? ` with exit code ${focusedInfo.exitCode}` : ''}`"
     >
-      Its output up to the stop is kept below.
+      Its output up to {{ tabLines[tabLines.length - 1]?.ts }} is kept below.
       <template #actions>
         <UiButton variant="accent" @click="projectActions.start(focusedProject)">Start {{ focusedProject.name }}</UiButton>
       </template>
@@ -245,20 +248,21 @@ watch(
         :class="{ 'lv-line--error': line.level === 'error', 'lv-line--warn': line.level === 'warn' }"
       >
         <span class="lv-ts">{{ line.ts }}</span>
-        <span class="lv-src" :title="line.src" :style="{ color: sourceColor(line.src, line.level) }">{{ line.src }}</span>
+        <span class="lv-src" :title="line.src" :style="{ color: sourceColor(line.src, line.level) }">{{ sourceLabel(line.src) }}</span>
         <span class="lv-text"><template v-for="(g, k) in segments(line.text)" :key="k"><mark v-if="g.m" class="lv-mark">{{ g.t }}</mark><template v-else>{{ g.t }}</template></template><LogPathLink :text="line.text" :src="line.src" /></span>
       </div>
       <EmptyState
         v-if="tabLines.length === 0 && focusedProject"
-        :title="`No output from ${focusedProject.name} yet`"
+        :title="wasCleared ? `${focusedProject.name} log cleared` : `No output from ${focusedProject.name} yet`"
         icon="lines"
       >
-        {{ focusedState === 'stopped' || focusedState === 'exited' ? 'It is stopped. Start it and its output appears here as it runs.' : 'It is running but has not printed anything yet.' }}
+        <template v-if="wasCleared">No lines from {{ focusedProject.name }} since you cleared it. New output appears here.</template>
+        <template v-else>{{ focusedState === 'stopped' || focusedState === 'exited' ? 'It is stopped. Start it and its output appears here as it runs.' : 'It is running but has not printed anything yet.' }}</template>
         <template v-if="focusedState === 'stopped' || focusedState === 'exited'" #actions>
-          <UiButton variant="accent" @click="projectActions.start(focusedProject)">Start {{ focusedProject.name }}</UiButton>
+          <UiButton variant="accent" size="md" @click="projectActions.start(focusedProject)">Start {{ focusedProject.name }}</UiButton>
         </template>
       </EmptyState>
-      <EmptyState v-else-if="tabLines.length === 0" title="No output yet" icon="lines">
+      <EmptyState v-else-if="tabLines.length === 0" :title="wasCleared ? 'Log cleared' : 'No output yet'" icon="lines">
         Lines appear here when a service or project writes to its log.
       </EmptyState>
       <EmptyState v-else-if="filteredLines.length === 0" title="No lines match" icon="search">

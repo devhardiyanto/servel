@@ -20,6 +20,8 @@ export interface UnsavedSource {
   label: string
   /** Pemilik perubahan, mis. nama project. */
   owner: string
+  /** Jumlah nilai yang berubah, untuk kalimat dialog. */
+  changes?: number
   /** Simpan; `false` bila gagal (mis. validasi), sehingga tetap di tempat. */
   save: () => Promise<boolean>
   discard: () => void

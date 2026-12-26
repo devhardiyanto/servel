@@ -5,8 +5,9 @@
 import { nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { focusables, trapTab } from '@/utils/focusTrap'
 
-const props = withDefaults(defineProps<{ open: boolean; title: string; size?: 'sm' | 'md'; danger?: boolean }>(), {
+const props = withDefaults(defineProps<{ open: boolean; title: string; subtitle?: string; size?: 'sm' | 'md'; danger?: boolean }>(), {
   size: 'md',
+  subtitle: '',
   danger: false,
 })
 const emit = defineEmits<{ close: [] }>()
@@ -64,7 +65,7 @@ function onKey(e: KeyboardEvent): void {
         tabindex="-1"
         @keydown="onKey"
       >
-        <div class="ui-modal__head"><h2 :id="titleId">{{ title }}</h2></div>
+        <div class="ui-modal__head"><h2 :id="titleId">{{ title }}</h2><p v-if="subtitle" class="ui-modal__sub">{{ subtitle }}</p></div>
         <div class="ui-modal__body"><slot /></div>
         <div v-if="$slots.footer" class="ui-modal__foot"><slot name="footer" /></div>
       </div>
@@ -97,6 +98,7 @@ function onKey(e: KeyboardEvent): void {
 .ui-modal--sm { width: min(440px, 100%); }
 .ui-modal__head { padding: 18px 20px 6px; }
 .ui-modal__head h2 { margin: 0; font-size: var(--text-lg); font-weight: 600; color: var(--text); }
+.ui-modal__sub { margin: 2px 0 0; font: 400 var(--text-xs) var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
 .ui-modal__body {
   padding: 12px 20px 16px;
   display: flex;

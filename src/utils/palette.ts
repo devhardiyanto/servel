@@ -14,6 +14,8 @@ export interface PaletteCommand {
   kind?: string
   /** Service id for its logo in front of the label. */
   service?: string
+  /** Perintah untuk satu kelompok: didahulukan dari perintah tiap project pada skor yang sama. */
+  first?: boolean
   run: () => void | Promise<void>
 }
 
@@ -43,6 +45,6 @@ export function filterCommands<T extends PaletteCommand>(commands: T[], query: s
   return commands
     .map((cmd, i) => ({ cmd, i, s: score(cmd, words) }))
     .filter((x) => x.s >= 0)
-    .sort((a, b) => b.s - a.s || a.i - b.i)
+    .sort((a, b) => b.s - a.s || Number(!!b.cmd.first) - Number(!!a.cmd.first) || a.i - b.i)
     .map((x) => x.cmd)
 }

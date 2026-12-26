@@ -1,5 +1,3 @@
-.engine-checked { font-size: var(--text-xs); color: var(--faint); white-space: nowrap; }
-.engine-suggest { margin: var(--space-2) 0; }
 .view-settings {
   display: flex;
   flex-direction: column;
@@ -22,7 +20,7 @@
   border-right: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
   /* Tanpa latar sendiri: banner update di atasnya tidak meninggalkan strip. */
   background: transparent;
-  padding: var(--space-4) 0;
+  padding: var(--space-4) var(--space-3);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -34,8 +32,8 @@
   text-align: left;
   background: transparent;
   border: none;
-  border-left: 2px solid transparent;
-  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
   font-family: var(--font-sans);
   font-size: var(--text-sm);
   color: var(--muted);
@@ -49,9 +47,8 @@
 }
 
 .snav-item--active {
-  color: var(--accent);
-  border-left-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--text);
+  background: var(--surface2);
 }
 
 .settings-head { padding: var(--space-5) var(--space-6) var(--space-3); flex: none; }
@@ -78,54 +75,13 @@
   gap: calc(var(--space-8) + var(--space-2)) var(--space-5);
 }
 .settings-col { display: flex; flex-direction: column; gap: calc(var(--space-8) + var(--space-2)); min-width: 0; }
-.status-pill {
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  border-radius: 20px;
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  border: 1px solid;
-}
 
-.status-pill--green {
-  background: color-mix(in srgb, var(--green) 12%, transparent);
-  border-color: color-mix(in srgb, var(--green) 35%, transparent);
-  color: var(--green);
-}
 
-.status-pill--red {
-  background: color-mix(in srgb, var(--red) 12%, transparent);
-  border-color: color-mix(in srgb, var(--red) 35%, transparent);
-  color: var(--red);
-}
 
-.status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
 
-.settings-note {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-xs);
-  color: var(--muted);
-  line-height: 1.6;
-}
-.settings-note code {
-  display: block;
-  margin-top: 4px;
-  font-family: var(--font-mono);
-  color: var(--text);
-  user-select: text;
-}
-.settings-note--inline code { display: inline; margin: 0; }
 .settings-error {
   margin: 0 0 var(--space-2);
   font-size: var(--text-xs);
   color: var(--red);
 }
-.engine-confirm { margin: 0; line-height: 1.6; }
+.settings-failed { grid-column: 1 / -1; margin-bottom: 0; }

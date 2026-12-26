@@ -2,6 +2,9 @@
 // Runtimes per tool (PHP, Node, Go, Python, dan tool dari Add tool), per lokasi
 // (Windows atau distro WSL): tabel versi, menu ⋯, Use in project, install.
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRuntimeInstall } from '@/composables/useRuntimeInstall'
+import { useProjectActions } from '@/composables/useProjectActions'
+import { isActive, useProjectRuntime } from '@/composables/useProjectRuntime'
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import UiSegmented from '@/components/ui/UiSegmented.vue'
@@ -19,9 +22,10 @@ import { useConfig } from '@/composables/useConfig'
 import { useVersionContext } from '@/composables/useVersionContext'
 import { useToast } from '@/composables/useToast'
 import { toolLabel, type RuntimeTool } from '@/composables/useRuntimeInstall'
+import RuntimeUseModal from '@/components/RuntimeUseModal.vue'
+import RuntimeWhere from '@/components/RuntimeWhere.vue'
 import AddToolModal from '@/components/AddToolModal.vue'
 import { wslDistro } from '@/utils/wsl'
-import { frameworkTool } from '@/utils/framework'
 
 import { useDistroTools } from '@/composables/useDistroTools'
 import { useToolInstallActions } from '@/composables/useToolInstallActions'
@@ -125,6 +129,7 @@ onUnmounted(() => {
 })
 
 const rows = computed(() => data.value[key()]?.versions ?? [])
+const globalVersion = computed(() => rows.value.find((r) => r.global)?.version ?? data.value[key()]?.global ?? '')
 /** Baris PATH (canvas L3): hanya di distro yang memakai mise. */
 const pathRow = computed(() => (loc.value && distroMise.value ? pathVersions.value.find((t) => t.tool === tool.value) ?? null : null))
 /** PHP version the extensions panel shows after an action on it. */
@@ -139,15 +144,25 @@ const {
   if (madeGlobal) void versionCtx.refresh()
 })
 
+/** Persen terakhir yang dicetak mise; null = bar bergerak tanpa angka. */
+const installPercent = computed(() => {
+  const m = /(\d{1,3})(?:\.\d+)?%/.exec(installLine.value)
+  return m ? Math.min(100, Number(m[1])) : null
+})
+/** Panel extension hanya untuk PHP di PC ini; baris versinya memilih isi panel. */
+const hasPanel = computed(() => tool.value === 'php' && !loc.value)
+const shownVersion = ref('')
+
 // Aksi per versi
 function menuItems(r: VersionRow): MenuItem[] {
   if (!r.installed) return [{ id: 'install', label: `Install ${meta.value.label} ${r.version}` }]
   return [
-    { id: 'global', label: 'Set as global', disabled: r.global },
-    { id: 'use', label: 'Use in project…', disabled: projectsWithFolder.value.length === 0 },
+    { id: 'global', label: 'Set as global', icon: 'sliders', disabled: r.global },
+    { id: 'use', label: 'Use in project…', icon: 'folder', disabled: projectsWithFolder.value.length === 0 },
     {
       id: 'remove',
       label: `Remove ${meta.value.label} ${r.version}…`,
+      icon: 'trash',
       separator: true,
       danger: true,
       disabled: r.global || r.usedBy.length > 0,
@@ -156,12 +171,12 @@ function menuItems(r: VersionRow): MenuItem[] {
   ]
 }
 
-async function run(fn: () => Promise<unknown>, done: string): Promise<void> {
+async function run(fn: () => Promise<unknown>, done: string, action?: { label: string; run: () => void }): Promise<void> {
   busy.value = true
   actionError.value = ''
   try {
     await fn()
-    toast.show(done)
+    toast.show(done, action ? { action } : {})
     await Promise.all([load(), versionCtx.refresh()])
   } catch (err) {
     actionError.value = String(err)
@@ -170,18 +185,20 @@ async function run(fn: () => Promise<unknown>, done: string): Promise<void> {
   }
 }
 
+const projectActions = useProjectActions()
+const projectRuntime = useProjectRuntime()
 const usingRow = ref<VersionRow | null>(null)
-const usePick = ref('')
-const useShowAll = ref(false)
-/** Projects of this tool: detected kind, or a mise.toml that already pins it. */
-const useCandidates = computed(() => {
-  const all = projectsWithFolder.value
-  if (useShowAll.value) return all
-  return all.filter((p) => frameworkTool(p.kind) === tool.value || !!currentFor(p.name))
-})
-watch(usingRow, (r) => {
-  useShowAll.value = false
-  usePick.value = r ? (useCandidates.value.find((p) => currentFor(p.name) !== r.version)?.id ?? useCandidates.value[0]?.id ?? '') : ''
+// "Use in project…" di toast pemasangan membuka dialog yang sama dengan menu ⋯.
+const { pageOpen, useRequest } = useRuntimeInstall()
+onMounted(() => (pageOpen.value = true))
+onUnmounted(() => (pageOpen.value = false))
+watch(useRequest, async (r) => {
+  if (!r) return
+  useRequest.value = null
+  loc.value = r.distro ?? ''
+  tool.value = r.tool
+  await load(r.tool)
+  usingRow.value = rows.value.find((x) => x.version === r.version) ?? null
 })
 const removingRow = ref<VersionRow | null>(null)
 
@@ -198,15 +215,17 @@ function currentFor(name: string): string {
   return rows.value.find((x) => x.usedBy.includes(name))?.version ?? ''
 }
 
-async function useIn(projectId = usePick.value): Promise<void> {
+async function useIn(projectId: string): Promise<void> {
   const r = usingRow.value
   const p = config.value.projects.find((x) => x.id === projectId)
   if (!r || !p) return
   usingRow.value = null
+  const active = isActive(projectRuntime.stateOf(p.id))
   if (tool.value === 'php') extFocus.value = r.version
   await run(
     () => invoke('runtime_use_in', { tool: tool.value, version: r.version, path: p.path, distro: distroArg.value }),
-    `${p.name} now uses ${meta.value.label} ${r.version}. Restart it to apply.`,
+    `${p.name} now uses ${meta.value.label} ${r.version}.${active ? ' Restart it to apply.' : ''}`,
+    active ? { label: 'Restart', run: () => void projectActions.restart(p) } : undefined,
   )
 }
 
@@ -234,7 +253,7 @@ const tabs = computed(() => TOOLS.value.map((t) => ({ value: t.value, label: t.l
     </div>
 
     <!-- Versi di kiri, PHP extensions sebagai panel di kanan. -->
-    <div class="rtt-cols" :class="{ 'rtt-cols--split': tool === 'php' && !loc }">
+    <div class="rtt-cols" :class="{ 'rtt-cols--split': loc === '' || distroMise }">
     <div class="rtt-main">
     <UiBanner v-if="versionCtx.untrustedPath.value" tone="warn" title="mise.toml is not trusted yet">
       <code class="rtt-mono">{{ versionCtx.untrustedPath.value }}</code>: mise ignores this file until you trust it.
@@ -273,11 +292,15 @@ const tabs = computed(() => TOOLS.value.map((t) => ({ value: t.value, label: t.l
           <tr><th scope="col">Version</th><th scope="col">Scope</th><th scope="col">Used by</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
         </thead>
         <tbody>
-          <tr v-for="r in rows" :key="r.version">
-            <td class="rtt-mono rtt-ver">{{ r.version }}</td>
+          <tr v-for="r in rows" :key="r.version" :class="{ 'rtt-row--on': hasPanel && r.installed && shownVersion === r.version }">
+            <td class="rtt-mono rtt-ver">
+              <button v-if="hasPanel && r.installed" type="button" class="rtt-pickver" :aria-pressed="shownVersion === r.version" :title="`Show the extensions of PHP ${r.version}`" @click="extFocus = r.version">{{ r.version }}</button>
+              <template v-else>{{ r.version }}</template>
+            </td>
             <td>
               <UiChip v-if="r.global" tone="accent">global</UiChip>
-              <UiChip v-if="isFresh(r.version)" tone="ok">new</UiChip>
+              <UiChip v-if="!r.global && r.usedBy.length">project</UiChip>
+              <UiChip v-else-if="isFresh(r.version)" tone="ok">new</UiChip>
               <UiChip v-if="!r.installed" tone="warn">not installed</UiChip>
             </td>
             <td class="rtt-used">{{ r.usedBy.length ? r.usedBy.join(', ') : 'Not used' }}</td>
@@ -290,7 +313,8 @@ const tabs = computed(() => TOOLS.value.map((t) => ({ value: t.value, label: t.l
                 :aria-label="`Install ${meta.label} ${r.version}`"
                 @click="install(r.version)"
               >Install</UiButton>
-              <UiMenu v-else :items="menuItems(r)" :label="`${meta.label} ${r.version} actions`" @select="onMenu(r, $event)" />
+              <UiButton v-if="r.installed && !r.global && !r.usedBy.length && !isFresh(r.version)" variant="quiet" :disabled="busy" :aria-label="`Remove ${meta.label} ${r.version}`" @click="removingRow = r">Remove</UiButton>
+              <UiMenu v-if="r.installed" :items="menuItems(r)" :label="`${meta.label} ${r.version} actions`" @select="onMenu(r, $event)" />
             </td>
           </tr>
           <tr v-if="pathRow" title="Installed outside mise. Kova cannot switch or remove it.">
@@ -308,6 +332,7 @@ const tabs = computed(() => TOOLS.value.map((t) => ({ value: t.value, label: t.l
     </template>
 
     <UiBanner v-if="installing" tone="info" :title="`Installing ${toolLabel(installing.tool)} ${installing.version}${installing.distro ? ` in ${installing.distro}` : ''}`">
+      <progress class="ui-progress rtt-progress" v-bind="installPercent === null ? {} : { value: installPercent, max: 100 }" aria-label="Install progress"></progress>
       <code class="rtt-mono">{{ installLine || 'starting mise…' }}</code>
       <template #actions><UiButton @click="cancelInstall">Cancel</UiButton></template>
     </UiBanner>
@@ -333,48 +358,25 @@ const tabs = computed(() => TOOLS.value.map((t) => ({ value: t.value, label: t.l
     </div>
 
     <aside v-if="tool === 'php' && !loc" class="rtt-side" aria-label="PHP extensions">
-      <PhpExtensionsPanel class="rtt-ext" :focus-version="extFocus" />
+      <PhpExtensionsPanel class="rtt-ext" :focus-version="extFocus" @shown="shownVersion = $event; extFocus = $event" />
     </aside>
-    <!-- Canvas L8: php.ini di distro belum diatur Kova; jelaskan, jangan tampilkan milik Windows. -->
-    <aside v-else-if="tool === 'php' && loc" class="rtt-side rtt-wslext" aria-labelledby="rtt-wslext-h">
-      <h2 id="rtt-wslext-h" class="rtt-wslext__h">PHP extensions in {{ loc }}</h2>
-      <p>
-        Kova manages extensions only for PHP on Windows. The PHP versions in {{ loc }} keep their own php.ini,
-        and Kova does not change it.
-      </p>
-      <p>
-        To turn an extension on there, run <code>php --ini</code> in {{ loc }} to see which php.ini that PHP reads,
-        edit it, then restart the project.
-      </p>
-      <div class="rtt-wslext__btns">
-        <UiButton @click="openPhpIniFolder">Open php.ini folder</UiButton>
-        <UiButton variant="quiet" @click="copyPhpIni">Copy php --ini</UiButton>
-      </div>
-    </aside>
+    <RuntimeWhere
+      v-else-if="!loc || distroMise"
+      class="rtt-side"
+      :tool="tool"
+      :label="meta.label"
+      :loc="loc"
+      :global-version="globalVersion"
+      :installed="rows.filter((r) => r.installed).length"
+      :mise="(loc ? distroMise : versionCtx.ctx.value?.miseVersion) ?? null"
+      :has-wsl="distros.length > 0"
+      @open-ini="openPhpIniFolder"
+      @copy-ini="copyPhpIni"
+    />
     </div>
 
     <AddToolModal :open="addToolOpen" :distros="distros" @close="addToolOpen = false" @added="(t) => (tool = t)" />
-    <UiModal :open="!!usingRow" :title="usingRow ? `Use ${meta.label} ${usingRow.version} in a project` : ''" @close="usingRow = null">
-      <p class="rtt-text">Kova writes <code class="rtt-mono">{{ tool }} = "{{ usingRow?.version }}"</code> to the project's mise.toml.</p>
-      <div class="rtt-pick" role="radiogroup" :aria-label="`Project for ${meta.label} ${usingRow?.version}`">
-        <label v-for="p in useCandidates" :key="p.id" class="rtt-pick__row">
-          <input v-model="usePick" type="radio" name="rtt-use" :value="p.id" />
-          <span class="rtt-pick__lbl">
-            <span class="rtt-pick__name">{{ p.name }}</span>
-            <span class="rtt-dim">{{ currentFor(p.name) ? `now ${meta.label} ${currentFor(p.name)} · mise.toml` : `uses the global ${meta.label}` }}</span>
-          </span>
-        </label>
-        <p v-if="useCandidates.length === 0" class="rtt-dim">No project uses {{ meta.label }} yet.</p>
-      </div>
-      <p class="rtt-dim">
-        <template v-if="!useShowAll">Only projects that use {{ meta.label }} are listed. </template>The project restarts only when you say so.
-        <button v-if="!useShowAll && useCandidates.length < projectsWithFolder.length" type="button" class="rtt-link" @click="useShowAll = true">Show all projects</button>
-      </p>
-      <template #footer>
-        <UiButton variant="quiet" size="md" @click="usingRow = null">Cancel</UiButton>
-        <UiButton variant="primary" size="md" :disabled="!usePick" @click="useIn()">Use {{ meta.label }} {{ usingRow?.version }}</UiButton>
-      </template>
-    </UiModal>
+    <RuntimeUseModal :version="usingRow?.version ?? null" :tool="tool" :label="meta.label" :projects="projectsWithFolder" :current-for="currentFor" @close="usingRow = null" @use="useIn" />
 
     <UiModal :open="!!removingRow" :title="removingRow ? `Remove ${meta.label} ${removingRow.version}?` : ''" size="sm" danger @close="removingRow = null">
       <p class="rtt-text">mise uninstalls it from this PC. No project or the global config asks for it. You can install it again later.</p>

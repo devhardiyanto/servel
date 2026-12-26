@@ -21,6 +21,11 @@ export type IconName =
   | 'trash'
   | 'chevron'
   | 'database'
+  | 'link'
+  | 'lines'
+  | 'up'
+  | 'down'
+  | 'sliders'
 
 withDefaults(defineProps<{ name: IconName; size?: 14 | 16 }>(), { size: 14 })
 </script>
@@ -45,6 +50,11 @@ withDefaults(defineProps<{ name: IconName; size?: 14 | 16 }>(), { size: 14 })
     <template v-else-if="name === 'search'"><circle cx="7" cy="7" r="4" /><path d="M10 10l3.5 3.5" /></template>
     <path v-else-if="name === 'trash'" d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" />
     <path v-else-if="name === 'chevron'" d="M6 4l4 4-4 4" />
+    <path v-else-if="name === 'link'" d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.8 2.8 0 0 1 4 4L11 8.5M9 11.5l-1.2 1.2a2.8 2.8 0 0 1-4-4L5 7.5" />
+    <path v-else-if="name === 'lines'" d="M3 4.5h10M3 8h10M3 11.5h6" />
+    <path v-else-if="name === 'up'" d="M8 13V3.5M4.5 7L8 3.5 11.5 7" />
+    <path v-else-if="name === 'down'" d="M8 3v9.5M4.5 9L8 12.5 11.5 9" />
+    <template v-else-if="name === 'sliders'"><path d="M2.5 5h5M11.5 5h2M2.5 11h2M8.5 11h5" /><circle cx="9.5" cy="5" r="1.75" /><circle cx="6.5" cy="11" r="1.75" /></template>
     <template v-else-if="name === 'database'"><ellipse cx="8" cy="4" rx="5" ry="1.75" /><path d="M3 4v8c0 .97 2.24 1.75 5 1.75s5-.78 5-1.75V4M3 8c0 .97 2.24 1.75 5 1.75S13 8.97 13 8" /></template>
   </svg>
 </template>

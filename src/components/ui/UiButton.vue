@@ -58,6 +58,8 @@ withDefaults(
   opacity: 0.5;
   cursor: not-allowed;
 }
+/* Sedang bekerja: tetap terbaca sebagai aksi utama. */
+.ui-btn[aria-busy='true']:disabled { opacity: 0.7; cursor: progress; }
 
 /* Sizes */
 .ui-btn--sm { font-size: var(--text-xs); font-weight: 500; min-height: 26px; padding: 0 10px; }

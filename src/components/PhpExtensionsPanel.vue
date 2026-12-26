@@ -1,17 +1,22 @@
 <script setup lang="ts">
+import SkeletonBox from '@/components/ui/SkeletonBox.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiToggle from '@/components/ui/UiToggle.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiBanner from '@/components/ui/UiBanner.vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { usePhpExtensions } from '@/composables/usePhpExtensions'
 
 const props = defineProps<{ focusVersion?: string | null }>()
 const {
-  versions, selected, status, loading, loadError, chooseVersion,
-  busy, pending, actionError, notice, installName, rolledBack, rolledBackExt, rollbackCause,
+  selected, status, loading, loadError,
+  busy, pending, actionError, installName, rolledBack, rolledBackExt, rollbackCause,
   toggle, fixHttps, installExt,
 } = usePhpExtensions(props)
+
+const emit = defineEmits<{ shown: [version: string] }>()
+// Daftar versi di kiri menyorot versi yang panel ini tampilkan.
+watch(selected, (v) => v && emit('shown', v), { immediate: true })
 
 const filter = ref('')
 /** Extension PECL yang sering dipakai; nama lain boleh diketik. */
@@ -32,29 +37,28 @@ const enabledCount = computed<number>(() => (status.value?.extensions ?? []).fil
 
 <template>
   <div class="px">
-    <div class="px-head">
-      <h2 class="px-title">PHP extensions</h2>
-      <UiInput
-        v-if="versions.length > 1"
-        as="select"
-        width="170px"
-        aria-label="PHP version"
-        :model-value="selected ?? ''"
-        :options="versions.map((v) => ({ value: v.version, label: `PHP ${v.version}${v.active ? ' (active)' : ''}` }))"
-        @update:model-value="chooseVersion"
-      />
-    </div>
-    <p class="px-hint">
-      Extensions are set in php.ini for one PHP version, so a change applies to every project and terminal that uses
-      that version. Kova backs up php.ini first and undoes the change if PHP no longer starts.
-    </p>
+    <h2 class="px-title">PHP {{ selected || status?.version }}</h2>
+    <p class="px-hint">Changes here apply to every project and terminal that uses this version. Kova backs up php.ini first.</p>
+    <UiBanner
+      v-if="rolledBack"
+      tone="err"
+      :title="`${rolledBackExt} was not turned on. Nothing changed.`"
+      dismissible
+      @dismiss="actionError = ''"
+    >
+      {{ rollbackCause }}. Kova put php.ini back as it was, so PHP and your projects work as before.
+      To use {{ rolledBackExt }}, get a build made for this PHP version (same version, thread safety and
+      architecture) and install it below.
+    </UiBanner>
+    <UiBanner v-else-if="actionError" tone="err" title="The change did not finish" dismissible @dismiss="actionError = ''">{{ actionError }}</UiBanner>
 
-    <p v-if="loading && !status" class="px-hint">Reading PHP…</p>
+    <div v-if="loading && !status" class="px-grid" aria-busy="true" aria-label="Reading PHP">
+      <SkeletonBox v-for="n in 8" :key="n" width="100%" height="34px" />
+    </div>
     <p v-else-if="loadError" class="px-error">{{ loadError }}</p>
 
     <template v-if="status">
       <div class="px-meta">
-        <span>PHP {{ status.version }}</span>
         <span :title="status.iniPath">php.ini: {{ status.iniPath }}{{ status.iniExists ? '' : ' (created on first change)' }}</span>
       </div>
 
@@ -63,14 +67,14 @@ const enabledCount = computed<number>(() => (status.value?.extensions ?? []).fil
           <strong>HTTPS certificates</strong>
           <span v-if="status.https.ok" :title="status.https.cainfo ?? ''">Set: {{ status.https.cainfo }}</span>
           <span v-else>
-            Not set. PHP on Windows ships without a certificate list, so HTTPS calls from curl fail with error 60.
+            Not set, so HTTPS calls from curl fail with error 60.
           </span>
         </div>
         <UiButton
           :variant="status.https.ok ? 'default' : 'accent'"
           :disabled="busy !== null || pending.size > 0"
           @click="fixHttps"
-        >{{ busy === '__https' ? 'Setting…' : status.https.ok ? 'Set again' : 'Fix HTTPS certificates' }}</UiButton>
+        >{{ busy === '__https' ? 'Setting…' : status.https.ok ? 'Set again' : 'Fix' }}</UiButton>
       </div>
 
       <div class="px-toolbar">
@@ -81,8 +85,9 @@ const enabledCount = computed<number>(() => (status.value?.extensions ?? []).fil
       <div class="px-grid">
         <div v-for="ext in toggleable" :key="ext.name" class="px-item">
           <span class="px-name">{{ ext.name }}</span>
-          <span v-if="pending.has(ext.name)" class="px-checking" aria-live="polite">checking…</span>
+          <span v-if="pending.has(ext.name)" class="px-checking" aria-live="polite"><span class="px-spin" aria-hidden="true"></span>checking…</span>
           <UiToggle
+            v-else
             size="sm"
             :on="ext.loaded"
             :label="`${ext.loaded ? 'Disable' : 'Enable'} ${ext.name}`"
@@ -92,18 +97,6 @@ const enabledCount = computed<number>(() => (status.value?.extensions ?? []).fil
         </div>
         <p v-if="toggleable.length === 0" class="px-hint">No extension matches "{{ filter }}".</p>
       </div>
-
-      <p v-if="notice" class="px-notice">{{ notice }}</p>
-      <UiBanner
-        v-if="rolledBack"
-        tone="err"
-        :title="`${rolledBackExt} was not turned on. Nothing changed.`"
-      >
-        {{ rollbackCause }}. Kova put php.ini back as it was, so PHP and your projects work as before.
-        To use {{ rolledBackExt }}, get a build made for this PHP version (same version, thread safety and
-        architecture) and install it below.
-      </UiBanner>
-      <p v-else-if="actionError" class="px-error">{{ actionError }}</p>
 
       <details v-if="builtin.length" class="px-builtin">
         <summary>{{ builtin.length }} built into this PHP (always on)</summary>
@@ -149,23 +142,15 @@ const enabledCount = computed<number>(() => (status.value?.extensions ?? []).fil
   gap: var(--space-3);
 }
 
-.px-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
 .px-title {
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
+  margin: 0;
+  font-size: var(--text-lg);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--text);
 }
 
 .px-hint,
-.px-notice,
 .px-error {
   font-family: var(--font-sans);
   font-size: var(--text-xs);
@@ -178,10 +163,6 @@ const enabledCount = computed<number>(() => (status.value?.extensions ?? []).fil
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   overflow-wrap: anywhere;
-}
-
-.px-notice {
-  color: var(--green);
 }
 
 .px-error {
@@ -213,8 +194,8 @@ const enabledCount = computed<number>(() => (status.value?.extensions ?? []).fil
   gap: var(--space-3);
   flex-wrap: wrap;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent);
-  background: color-mix(in srgb, var(--amber) 8%, transparent);
+  border: 1px solid var(--border-strong);
+  background: var(--surface2);
   border-radius: var(--radius-md);
 }
 
@@ -228,7 +209,7 @@ const enabledCount = computed<number>(() => (status.value?.extensions ?? []).fil
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  flex: 1 1 260px;
+  flex: 1 1 180px;
   font-family: var(--font-sans);
   font-size: var(--text-xs);
   color: var(--muted);
@@ -273,7 +254,10 @@ const enabledCount = computed<number>(() => (status.value?.extensions ?? []).fil
   min-width: 0;
 }
 
-.px-checking { margin-left: auto; font-size: var(--text-xs); color: var(--amber); }
+.px-checking { margin-left: auto; font-size: var(--text-xs); color: var(--muted); }
+.px-spin { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 2px solid var(--border-strong); border-top-color: var(--accent); border-radius: 50%; animation: px-spin 0.8s linear infinite; }
+@keyframes px-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .px-spin { animation: none; } }
 .px-name {
   font-family: var(--font-mono);
   font-size: var(--text-xs);

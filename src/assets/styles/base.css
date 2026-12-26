@@ -149,3 +149,12 @@ textarea,
   white-space: nowrap;
   border: 0;
 }
+
+/* Bar progres: isian aksen; tanpa nilai = bergerak. */
+.ui-progress { appearance: none; display: block; width: 100%; height: 4px; border: 0; border-radius: 2px; background: var(--surface3); overflow: hidden; }
+.ui-progress::-webkit-progress-bar { background: var(--surface3); border-radius: 2px; }
+.ui-progress::-webkit-progress-value { background: var(--accent); border-radius: 2px; }
+.ui-progress:indeterminate { background: linear-gradient(90deg, transparent, var(--accent), transparent) 0 0 / 40% 100% no-repeat var(--surface3); animation: ui-progress-run 1.4s linear infinite; }
+.ui-progress:indeterminate::-webkit-progress-bar { background: transparent; }
+@keyframes ui-progress-run { from { background-position: -70% 0; } to { background-position: 170% 0; } }
+@media (prefers-reduced-motion: reduce) { .ui-progress:indeterminate { animation-duration: 5s; } }
