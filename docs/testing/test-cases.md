@@ -64,6 +64,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KD · Kesesuaian artboard, bagian 2 | 8 | 0 | 0 | v3.39.19 |
 | KE · Kova Editor, bug hasil audit | 7 | 0 | 0 | v3.40.3 |
 | KE · Kova Editor, gaya jendela | 13 | 0 | 0 | v3.40.4 |
+| DS · Keamanan data | 9 | 0 | 0 | v3.40.5 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -1068,3 +1069,17 @@ Server uji: lihat bagian SQL Server di atas.
 | TC-KE-AW11 | Ketik di Search lalu segera tekan Esc. Ulangi dari kotak Replace dan Files to include. | Pencarian tidak berjalan dan hasil lama tetap tampil. Enter mencari lagi. | ⬜ | ⬜ | | v3.40.4 |
 | TC-KE-AW12 | Isi Search dan Replace, lepas semua centang, lalu centang satu baris. | Replace all mati saat 0 selected, lalu hidup dan dialog menyebut 1 occurrence. | ⬜ | ⬜ | | v3.40.4 |
 | TC-KE-AW13 | Cari kata yang muncul di lebih dari 200 baris satu file. Isi Replace, klik Replace all, batalkan, lalu klik Show more sampai habis dan lepas satu centang di bagian akhir. | Dialog pertama menyebut jumlah yang belum tampil. Setelah dibuka semua, peringatan hilang dan baris tanpa centang tidak diganti. | ⬜ | ⬜ | | v3.40.4 |
+
+## DS · Keamanan data (v3.40.5)
+
+| ID | Langkah | Hasil yang diharapkan | Windows | Linux | Catatan | Versi |
+|---|---|---|---|---|---|---|
+| TC-DS1 | Buka file di folder jaringan atau WSL, Ctrl S, dan terus mengetik saat menyimpan. | Tanda belum tersimpan tetap ada sampai Ctrl S berikutnya. Isi di disk dan editor sama setelahnya. | ⬜ | ⬜ | | v3.40.5 |
+| TC-DS2 | Nyalakan Format on save di project dengan Pint. Ctrl S di file PHP lalu langsung mengetik. | Yang diketik tidak hilang. Muncul pemberitahuan, dan Ctrl S berikutnya memformat file. | ⬜ | ⬜ | | v3.40.5 |
+| TC-DS3 | Ubah file, Ctrl W, pilih Save. Ulangi dengan Ctrl S lalu langsung Ctrl W. | Tab tertutup setelah tersimpan, tanpa pertanyaan kedua bila tidak ada ketikan baru. | ⬜ | ⬜ | | v3.40.5 |
+| TC-DS4 | Sembunyikan satu kolom, buka Export, lalu ekspor CSV, JSON, dan XLSX. Coba juga Copy. | Kolom itu tidak ada di file dan clipboard. Dialog menyebut kolom yang ditinggalkan. | ⬜ | ⬜ | | v3.40.5 |
+| TC-DS5 | Di Export pilih All, lalu Custom tanpa centang. | All memberi tahu kolom tersembunyi ikut. Tanpa centang, Export dan Copy mati. | ⬜ | ⬜ | | v3.40.5 |
+| TC-DS6 | Jalankan SELECT dengan JOIN yang punya dua kolom id, lalu Export JSON. | Kedua id ada di file, yang kedua bernama id_2. | ⬜ | ⬜ | | v3.40.5 |
+| TC-DS7 | Urutkan tabel di atas 5.000 baris menurut kolom status, lalu Export semua. Bandingkan jumlah baris dan id unik dengan SELECT COUNT. | Jumlahnya sama dan tidak ada id berulang. Coba di MySQL, PostgreSQL, dan SQL Server. | ⬜ | ⬜ | | v3.40.5 |
+| TC-DS8 | Export ke file yang sedang dibuka di Excel, atau putuskan koneksi saat Export berjalan. | Muncul pesan galat. File lama tetap utuh dan tidak ada file .kova-part tertinggal. | ⬜ | ⬜ | | v3.40.5 |
+| TC-DS9 | Buka tab Database di project dengan beberapa koneksi. Pindah koneksi, lipat daftarnya, lalu buka ulang Kova. | Semua koneksi terlihat. Daftar tetap terlipat, dan baris ringkas menyebut koneksi aktif. | ⬜ | ⬜ | | v3.40.5 |

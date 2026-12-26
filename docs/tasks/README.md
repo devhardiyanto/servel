@@ -49,8 +49,10 @@ Setiap versi mengikuti checklist masing-masing, batas 400 baris, pengujian dan d
 | v3.40.1 | Kesesuaian Kova: Services, Runtimes, Logs, Settings, alur project | [Rincian AT](v3.40.1-kova-screens.md) | selesai | v3.40.0 |
 | v3.40.2 | Kesesuaian Kova: Inspector, Laravel log, Queue, Profile, tab Database | [Rincian AU](v3.40.2-kova-tools.md) | selesai | v3.40.1 |
 | v3.40.3 | Kova Editor: perbaikan bug hasil audit | [Rincian AV](v3.40.3-kova-editor-fixes.md) | selesai | v3.40.2 |
-| v3.40.4 | Kova Editor: gaya bersama jendela editor | [Rincian AW](v3.40.4-kova-editor-shell.md) | Menunggu review | v3.40.3 |
-| v3.40.5 | Kova Editor: layar workspace, Settings Editor, Open Recent | [checklist](kova-editor-artboard-checklist.md) | menunggu | v3.40.4 |
+| v3.40.4 | Kova Editor: gaya bersama jendela editor | [Rincian AW](v3.40.4-kova-editor-shell.md) | selesai | v3.40.3 |
+| v3.40.5 | Keamanan data: simpan, Export, daftar koneksi, CI | [Rincian DS](v3.40.5-data-safety.md) | Menunggu review | v3.40.4 |
+| v3.40.6 | Kova Editor: layar workspace, Settings Editor, Open Recent | [checklist](kova-editor-artboard-checklist.md) | menunggu | v3.40.5 |
+| v3.40.7 | Uji integrasi database sungguhan, Export dengan cursor | [Rincian DS](v3.40.5-data-safety.md) | menunggu | v3.40.6 |
 | - | Ringkasan status ketiga checklist | [artboard-status.md](artboard-status.md) | acuan | - |
 | - | Checklist artboard Kova (jendela utama) | [kova-artboard-checklist.md](kova-artboard-checklist.md) | acuan | - |
 | - | Checklist artboard Kova Editor | [kova-editor-artboard-checklist.md](kova-editor-artboard-checklist.md) | acuan | - |
