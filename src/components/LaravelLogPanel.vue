@@ -233,7 +233,8 @@ const levelTone = (l: string) => (ERROR_LEVELS.includes(l) ? 'err' : l === 'WARN
           <button type="button" class="ll-link" @click="openLogFile(view.file!)">Open in Kova Editor</button></template></p>
         <p v-if="daily && !day" class="ll-dim">LOG_CHANNEL=daily: Kova follows the newest file, {{ fileName }}, and switches at midnight.</p>
         <p v-if="!groups.length" class="ll-dim">{{ clearedAt && !inView.length ? 'View cleared. New entries appear here.' : text.trim() && !inView.length ? `Nothing matches "${text.trim()}".` : view.entries.length ? 'Nothing at this level.' : day ? 'No log entries in this file.' : (daily ? 'Today\'s file is empty so far.' : 'No log entries yet. Waiting for the first entry.') }}</p>
-        <ul v-else class="ll-list">
+        <div v-if="!view.entries.length && !day"><UiButton @click="openLogsFolder">Open storage/logs</UiButton></div>
+        <ul v-if="groups.length" class="ll-list">
           <li v-for="g in groups" :key="g.key" class="ll-item" :class="{ 'll-item--open': openKey === g.key }">
             <button type="button" class="ll-head" :aria-expanded="openKey === g.key" @click="openKey = openKey === g.key ? null : g.key; showVendor = false">
               <span class="ll-time">{{ g.latest.time.slice(11) }}</span>

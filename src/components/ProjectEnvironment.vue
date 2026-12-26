@@ -140,7 +140,7 @@ const {
             :aria-label="r.inh ? `Use Default for ${r.k}` : `Remove ${r.k || `variable ${i + 1}`}`"
             :title="r.inh ? 'Use the Default value' : undefined"
             @click="removeRow(i)"
-          >&times;</UiButton>
+          ><UiIcon name="close" /></UiButton>
         </div>
         </template>
         <div><UiButton variant="quiet" @click="addRow"><UiIcon name="plus" />Add variable</UiButton></div>

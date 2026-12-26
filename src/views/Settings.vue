@@ -150,6 +150,10 @@ onMounted(async () => {
           {{ sentence(saveFailed) }} The setting was put back.
           <template #actions><UiButton variant="accent" @click="retryFailedSave">Try again</UiButton></template>
         </UiBanner>
+        <UiBanner v-if="autostartError && activeNav === 'general'" class="settings-failed" tone="err" title="Start Kova when you sign in was not saved" dismissible @dismiss="autostartError = ''">
+          {{ sentence(autostartError) }} The switch was put back.
+          <template #actions><UiButton variant="accent" :loading="autostartBusy" @click="toggleAutostart">Try again</UiButton></template>
+        </UiBanner>
         <template v-if="activeNav === 'general'">
           <div class="settings-col">
           <div class="section-block">
@@ -166,7 +170,6 @@ onMounted(async () => {
                 @click="toggleAutostart"
               />
             </SettingRow>
-            <p v-if="autostartError" class="settings-error">{{ autostartError }}</p>
 
             <SettingRow
               label="Start services"

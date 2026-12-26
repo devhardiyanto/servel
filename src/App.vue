@@ -77,7 +77,7 @@ const updatedToast = useToast()
 async function announceUpdated(): Promise<void> {
   const u = await consumeJustUpdated()
   if (!u) return
-  updatedToast.show(`Kova updated to ${u.to}`, { action: { label: "What's new", run: () => void openExternal(u.url) } })
+  updatedToast.show(`Updated to Kova ${u.to}`, { action: { label: "What's new", run: () => void openExternal(u.url) } })
 }
 
 // Polling RAM dijeda saat jendela tersembunyi.
