@@ -1,5 +1,5 @@
 import { computed, ref, watch } from 'vue'
-import { backupDrop } from './api'
+import { dropBackup } from './backups'
 import { logs, restartServer, status, type Server } from './lsp'
 import type { Tab } from './editorTypes'
 import type { EditorModel } from './useEditorModel'
@@ -69,7 +69,7 @@ export function useEditorNotices(model: EditorModel, persistence: EditorSave, ca
     for (const t of [...restored.value]) {
       await useDisk(t)
       // Gagal dibaca: file tetap di daftar dan cadangannya disimpan.
-      if (!t.dirty) void backupDrop(t.path).catch(() => {})
+      if (!t.dirty) void dropBackup(t.path)
     }
   }
 

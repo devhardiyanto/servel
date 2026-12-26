@@ -114,7 +114,9 @@ async fn page_with_stop(s: &Session, table: &TableRef, query: &RowsQuery, stop: 
         _ => None,
     }).filter(|n| *n <= sql::COUNT_CAP);
     let ro = read_only_reason(table, &cols);
+    let marks = rows.rows.iter().map(|r| mark(r)).collect();
     Ok(RowsPage {
+        marks,
         columns: cols.iter().map(|c| c.to_column(ro.is_none())).collect(),
         rows: rows.rows.into_iter().map(|r| r.into_iter().map(|v| session::to_cell(v, true)).collect()).collect(),
         total,
@@ -198,33 +200,130 @@ pub async fn db_export(app: AppHandle, state: State<'_, DbState>, id: String, ta
 }
 
 pub const EXPORT_PAGE: u64 = 2000;
+/// Tanpa primary key tidak ada urutan tetap antar halaman, jadi dibaca sekali sampai batas ini.
+pub const EXPORT_UNKEYED: u64 = 20_000;
+
+/// Sidik jari isi lengkap satu baris, sebelum teks panjang dan biner dipotong untuk grid.
+/// Tiap nilai ditulis sebagai jenis, panjang, lalu byte aslinya. JSON tidak dipakai karena
+/// Infinity, -Infinity, dan NaN menjadi null yang sama di sana.
+fn mark(row: &[Option<sql::Param>]) -> String {
+    use sha2::{Digest, Sha256};
+    use sql::Param::*;
+    let mut h = Sha256::new();
+    let mut put = |kind: u8, bytes: &[u8]| {
+        h.update([kind]);
+        h.update((bytes.len() as u64).to_le_bytes());
+        h.update(bytes);
+    };
+    for v in row {
+        match v {
+            None => put(0, &[]),
+            Some(Null) => put(1, &[]),
+            Some(Int(n)) => put(2, &n.to_le_bytes()),
+            Some(Float(f)) => put(3, &f.to_bits().to_le_bytes()),
+            Some(Bool(b)) => put(4, &[*b as u8]),
+            Some(Text(s)) => put(5, s.as_bytes()),
+            Some(Bytes(b)) => put(6, b),
+        }
+    }
+    h.finalize().iter().take(12).map(|b| format!("{b:02x}")).collect()
+}
+
+/// Baris halaman untuk Export. SELECT-nya sama dengan grid, termasuk kolomnya: tanpa
+/// urutan tetap, SELECT dengan kolom lain bisa memakai index lain dan urutan lain.
+/// Baris dikenali dari isinya, jadi yang bergeser tetap benar dan yang berubah ditolak.
+async fn page_rows(s: &Session, table: &TableRef, cols: &[ColumnMeta], o: &ExportOptions) -> DbResult<Vec<Vec<Option<sql::Param>>>> {
+    let limit = o.query.limit.clamp(1, sql::MAX_LIMIT);
+    let (stmt, _) = sql::select_rows(s.dialect()?, table, cols, &o.query, limit, o.query.offset)?;
+    let classes: Vec<ValueClass> = cols.iter().map(|c| c.class).collect();
+    let rows = s.query(&stmt, Some(&classes)).await?.rows;
+    let Some(marks) = &o.marks else { return Ok(rows) };
+    let mut found: HashMap<String, Vec<Vec<Option<sql::Param>>>> = HashMap::new();
+    for row in rows {
+        found.entry(mark(&row)).or_default().push(row);
+    }
+    marks
+        .iter()
+        .map(|m| found.get_mut(m).and_then(Vec::pop).ok_or_else(|| DbError::new(DbErrorKind::NotFound, "Some of these rows changed after the grid was loaded. Refresh the grid and export again.")))
+        .collect()
+}
+
+/// Posisi kolom yang diminta, sesuai urutannya. Nama yang tidak ada ditolak, bukan dilewati.
+fn chosen(cols: &[ColumnMeta], names: &Option<Vec<String>>) -> DbResult<Vec<usize>> {
+    let Some(names) = names else { return Ok((0..cols.len()).collect()) };
+    if names.is_empty() {
+        return Err(DbError::new(DbErrorKind::Unsupported, "Select at least one column to export."));
+    }
+    names
+        .iter()
+        .map(|n| cols.iter().position(|c| &c.name == n).ok_or_else(|| DbError::new(DbErrorKind::NotFound, format!("The column {n} is no longer in this table. Refresh it and export again."))))
+        .collect()
+}
 
 pub async fn export(s: &Session, table: &TableRef, o: &ExportOptions) -> DbResult<ExportResult> {
     let d = s.dialect()?;
     let cols = table_columns(s, table).await?;
-    let classes: Vec<ValueClass> = cols.iter().map(|c| c.class).collect();
+    let at = chosen(&cols, &o.columns)?;
+    let pick: Vec<ColumnMeta> = at.iter().map(|&i| cols[i].clone()).collect();
+    let classes: Vec<ValueClass> = pick.iter().map(|c| c.class).collect();
     let io = |e: std::io::Error| other("The export file could not be written.", e);
-    let mut ex = FileExporter::create(&o.path, o.format, d, d.table(table), &table.name, cols.iter().map(|c| c.name.clone()).collect(), &o.csv).map_err(io)?;
-    let keep = picked(&o.rows);
-    let (mut offset, page, all) = if o.scope == "all" {
-        (0, EXPORT_PAGE, true)
-    } else {
-        (o.query.offset, o.query.limit.clamp(1, sql::MAX_LIMIT), false)
-    };
-    loop {
-        let (stmt, _) = sql::select_rows(d, table, &cols, &o.query, page, offset)?;
-        let r = s.query(&stmt, Some(&classes)).await?;
-        let n = r.rows.len() as u64;
-        for (i, row) in r.rows.into_iter().enumerate() {
-            if all || keep(i as u64) {
-                ex.row(&row).map_err(io)?;
+    let mut ex = FileExporter::create(&o.path, o.format, d, d.table(table), &table.name, pick.iter().map(|c| c.name.clone()).collect(), &o.csv).map_err(io)?;
+    let keyed = cols.iter().any(|c| c.primary_key);
+    let mut stable = true;
+    if o.scope == "all" {
+        let page = if keyed { EXPORT_PAGE } else { EXPORT_UNKEYED };
+        let mut offset = 0;
+        loop {
+            let (stmt, _) = sql::select_columns(d, table, &cols, &pick, &o.query, page, offset)?;
+            let r = s.query(&stmt, Some(&classes)).await?;
+            stable &= keyed || offset == 0 || r.rows.is_empty();
+            for row in &r.rows {
+                ex.row(row).map_err(io)?;
             }
+            if (r.rows.len() as u64) < page {
+                break;
+            }
+            offset += page;
         }
-        if !all || n < page {
-            break;
+    } else {
+        for row in page_rows(s, table, &cols, o).await? {
+            let row: Vec<_> = at.iter().map(|&i| row[i].clone()).collect();
+            ex.row(&row).map_err(io)?;
         }
-        offset += page;
     }
     let (rows, bytes) = ex.finish().map_err(io)?;
-    Ok(ExportResult { rows, bytes, path: o.path.clone() })
+    Ok(ExportResult { rows, bytes, path: o.path.clone(), stable })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::mark;
+    use crate::db::sql::Param;
+
+    /// CR-146-10: JSON menulis Infinity, -Infinity, dan NaN sebagai null yang sama.
+    #[test]
+    fn marks_tell_every_value_apart() {
+        let rows: Vec<Vec<Option<Param>>> = vec![
+            vec![None],
+            vec![Some(Param::Null)],
+            vec![Some(Param::Float(f64::INFINITY))],
+            vec![Some(Param::Float(f64::NEG_INFINITY))],
+            vec![Some(Param::Float(f64::NAN))],
+            vec![Some(Param::Float(1.0))],
+            vec![Some(Param::Float(1.5))],
+            vec![Some(Param::Int(1))],
+            vec![Some(Param::Bool(true))],
+            vec![Some(Param::Text("1".into()))],
+            vec![Some(Param::Bytes(b"1".to_vec()))],
+            // Batas antar kolom ikut dihitung.
+            vec![Some(Param::Text("ab".into())), Some(Param::Text("c".into()))],
+            vec![Some(Param::Text("a".into())), Some(Param::Text("bc".into()))],
+        ];
+        for (i, a) in rows.iter().enumerate() {
+            assert_eq!(mark(a), mark(&a.clone()));
+            for b in &rows[i + 1..] {
+                assert_ne!(mark(a), mark(b), "{a:?} dan {b:?}");
+            }
+        }
+    }
 }

@@ -1,5 +1,5 @@
 import { computed, markRaw, ref } from 'vue'
-import { EditorState } from '@codemirror/state'
+import { EditorState, type Text } from '@codemirror/state'
 import { type PreviewFile } from './EditPreview.vue'
 import { readFile, errorText, phpFormatter, formatFile } from './api'
 import {
@@ -59,12 +59,24 @@ export function useEditorTools(model: EditorModel, files: EditorFiles) {
     return phpFormatter(path).catch(() => null)
   }
   const formatting = new Set<string>()
-  /** Formatter project (Pint, PHP-CS-Fixer, phpcbf) pada file yang baru disimpan. */
-  async function runProjectFormatter(t: Tab, name: string): Promise<void> {
-    formatting.add(t.path)
+  /**
+   * Formatter project (Pint, PHP-CS-Fixer, phpcbf) pada file yang baru disimpan.
+   * `written`: isi yang ditulis. Hasil formatter hanya masuk ke tab bila isinya masih itu.
+   */
+  async function runProjectFormatter(t: Tab, name: string, written: Text): Promise<void> {
+    const { path } = t
+    formatting.add(path)
     try {
-      await formatFile(t.path)
-      const ft = await readFile(t.path, t.encoding)
+      await formatFile(path)
+      const ft = await readFile(path, t.encoding)
+      if (t.path !== path) return
+      if (!docOf(t).doc.eq(written)) {
+        t.saved = markRaw(EditorState.create({ doc: ft.text }).doc)
+        t.mtime = ft.mtime
+        t.dirty = !docOf(t).doc.eq(t.saved)
+        if (t.dirty) toast(`${name} formatted ${t.name} on disk while you typed. Your text is unchanged; save again to format it.`)
+        return
+      }
       const cur = docOf(t).doc.toString()
       const ch = minimalChange(cur, ft.text)
       if (ch) {
@@ -80,7 +92,7 @@ export function useEditorTools(model: EditorModel, files: EditorFiles) {
     } catch (e) {
       toast(`Format on save with ${name}: ${errorText(e)}`)
     } finally {
-      window.setTimeout(() => formatting.delete(t.path), 500)
+      window.setTimeout(() => formatting.delete(path), 500)
     }
   }
   function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
@@ -93,11 +105,15 @@ export function useEditorTools(model: EditorModel, files: EditorFiles) {
       if (!onSave) toast(t.server ? `${lspStatus[t.server]?.label ?? 'The language server'} can't format this file.` : `No formatter for ${t.lang}.`)
       return
     }
+    const before = docOf(t).doc
     try {
       const edits = await withTimeout(lspRequest<TextEdit[]>(t.path, 'textDocument/formatting', {
         textDocument: { uri: pathUri(t.path) }, options: { tabSize: editorSettings.tabSize, insertSpaces: editorSettings.insertSpaces },
       }), onSave ? 3000 : 10000)
-      if (edits?.length) editTab(t, edits)
+      if (!edits?.length) return
+      // Posisi edit dihitung server dari isi lama.
+      if (docOf(t).doc.eq(before)) editTab(t, edits)
+      else if (!onSave) toast(`${t.name} changed while it was being formatted. Try again.`)
     } catch (e) {
       if (!onSave) toast(`Format failed: ${errorText((e as { message?: string })?.message ?? e)}`)
     }

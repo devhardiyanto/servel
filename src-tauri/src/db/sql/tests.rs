@@ -158,3 +158,30 @@ fn classify_types() {
     assert_eq!(classify_type(Dialect::Sqlite, "BIGINT", "BIGINT"), ValueClass::Int);
     assert_eq!(classify_type(Dialect::Sqlite, "", ""), ValueClass::Binary);
 }
+
+#[test]
+fn order_always_ends_with_the_whole_primary_key() {
+    let d = Dialect::Mysql;
+    let mut cols = vec![col(d, "shop", "int", true), col(d, "id", "int", true), col(d, "status", "varchar", false)];
+    let order = |cols: &[ColumnMeta], sort: &[(&str, bool)]| {
+        let q = RowsQuery { search: None, offset: 0, limit: 10, filters: vec![], sort: sort.iter().map(|(c, desc)| Sort { column: c.to_string(), desc: *desc }).collect() };
+        let (s, _) = select_rows(d, &tref("a", None, "t"), cols, &q, 10, 0).unwrap();
+        s.sql.split(" ORDER BY ").nth(1).map(|x| x.split(" LIMIT").next().unwrap().replace("t.", "").replace('`', "")).unwrap_or_default()
+    };
+    assert_eq!(order(&cols, &[]), "shop ASC, id ASC");
+    assert_eq!(order(&cols, &[("status", false)]), "status ASC, shop ASC, id ASC");
+    // Arah mengikuti sort terakhir, dan kolom PK yang sudah dipakai tidak diulang (SQL Server menolaknya).
+    assert_eq!(order(&cols, &[("id", false), ("status", true)]), "id ASC, status DESC, shop DESC");
+    for c in &mut cols { c.primary_key = false; }
+    assert_eq!(order(&cols, &[("status", false)]), "status ASC");
+    assert_eq!(order(&cols, &[]), "");
+}
+
+#[test]
+fn projection_reads_only_the_chosen_columns() {
+    let d = Dialect::Sqlite;
+    let cols = vec![col(d, "id", "integer", true), col(d, "email", "text", false), col(d, "token", "text", false)];
+    let q = RowsQuery { search: None, offset: 0, limit: 10, filters: vec![f("token", FilterOp::NotNull, None)], sort: vec![Sort { column: "token".into(), desc: false }] };
+    let (s, _) = select_columns(d, &tref("main", None, "users"), &cols, &cols[1..2], &q, 10, 0).unwrap();
+    assert_eq!(s.sql, "SELECT t.\"email\" FROM \"users\" AS t WHERE t.\"token\" IS NOT NULL ORDER BY t.\"token\" ASC, t.\"id\" ASC LIMIT 10 OFFSET 0");
+}

@@ -1,12 +1,14 @@
-import { markRaw, nextTick, onBeforeUnmount, watch } from 'vue'
+import { markRaw, nextTick, onBeforeUnmount, toRaw, watch } from 'vue'
 import { EditorState } from '@codemirror/state'
 import { save as saveDialog } from '@tauri-apps/plugin-dialog'
 import { type PickItem } from './QuickPick.vue'
-import { readFile, writeFile, statFile, errorCode, errorText, backupDrop, ENCODINGS } from './api'
+import { readFile, writeFile, statFile, errorCode, errorText, ENCODINGS } from './api'
 import { langFor } from './languages'
 import { lspClosed, lspFor } from './lsp'
 import { editorSettings } from './settings'
 import { baseName, isInside, movedPath, samePath } from './paths'
+import { dropBackup } from './backups'
+import { createTaskQueue } from './taskQueue'
 import type { Banner, Tab } from './editorTypes'
 import type { EditorModel } from './useEditorModel'
 import type { EditorViews } from './useEditorViews'
@@ -35,24 +37,44 @@ export function useEditorSave(
   const { scheduleBackup } = session
   const { isPhp, projectFormatter, formatting, runProjectFormatter, formatTab } = tools
 
-  /** `quiet`: simpan otomatis; konflik hanya memberi kartu, tidak membuka perbandingan. */
-  async function save(t: Tab | null = current.value, force = false, quiet = false): Promise<boolean> {
-    if (!t) return false
+  // Satu file ditulis bergiliran: save kedua harus memakai mtime dari save pertama.
+  const queue = createTaskQueue<Tab>()
+  const saving = (t: Tab): boolean => queue.busy(toRaw(t))
+  /** Tunggu semua save file ini selesai. */
+  const settled = (t: Tab): Promise<void> => queue.idle(toRaw(t))
+
+  /**
+   * `quiet`: simpan otomatis; konflik hanya memberi kartu, tidak membuka perbandingan.
+   * Hasil `true` berarti isi saat gilirannya sudah tertulis. Yang diketik sesudahnya
+   * tetap ditandai belum tersimpan, jadi periksa juga `t.dirty`.
+   */
+  function save(t: Tab | null = current.value, force = false, quiet = false): Promise<boolean> {
+    if (!t) return Promise.resolve(false)
+    const waited = saving(t)
+    return queue.run(toRaw(t), () => (waited && !force && !t.dirty ? true : saveNow(t, force, quiet)))
+  }
+  async function saveNow(t: Tab, force: boolean, quiet: boolean): Promise<boolean> {
     // Format on save: PHP memakai formatter project (setelah file ditulis),
     // bahasa lain (dan PHP tanpa formatter project) memakai LSP sebelum ditulis.
     const phpTool = editorSettings.formatOnSave && !t.large && isPhp(t) ? await projectFormatter(t.path) : null
     if (editorSettings.formatOnSave && !t.large && !phpTool && !force) await formatTab(t, true)
-    const st = docOf(t)
+    const { path } = t
+    const written = docOf(t).doc
     try {
-      t.mtime = await writeFile(t.path, st.doc.toString(), t.eol, t.bom, t.encoding, force ? (t.compare?.mtime ?? null) : t.mtime)
-      t.saved = markRaw(st.doc)
-      t.dirty = false
+      const mtime = await writeFile(path, written.toString(), t.eol, t.bom, t.encoding, force ? (t.compare?.mtime ?? null) : t.mtime)
+      // Dipindah selama ditulis: tab sudah mengikuti file di path baru dan tetap ditandai.
+      if (t.path !== path) return true
+      t.mtime = mtime
+      t.saved = markRaw(written)
       t.preview = false
       t.restored = false
       t.compare = null
       if (t.banner?.kind !== 'large') t.banner = null
-      void backupDrop(t.path).catch(() => {})
-      if (phpTool) await runProjectFormatter(t, phpTool)
+      markSaved(t)
+      if (phpTool) {
+        await runProjectFormatter(t, phpTool, written)
+        if (t.dirty) scheduleBackup()
+      }
       return true
     } catch (e) {
       const code = errorCode(e)
@@ -63,6 +85,12 @@ export function useEditorSave(
       else if (!quiet) await openCompare(t)
       return false
     }
+  }
+  /** Bersih hanya bila isi tab masih sama dengan yang ditulis; selain itu cadangannya diperbarui. */
+  function markSaved(t: Tab): void {
+    t.dirty = !docOf(t).doc.eq(t.saved)
+    if (t.dirty) scheduleBackup()
+    else void dropBackup(t.path)
   }
   /** WS-F7: baca isi di disk untuk ditampilkan di samping isi tab. File besar hanya memakai kartu. */
   async function openCompare(t: Tab): Promise<void> {
@@ -111,13 +139,21 @@ export function useEditorSave(
     for (const t of allTabs.value) if (t.dirty) await save(t)
   }
 
-  /** Ganti isi tab dengan versi di disk (bisa di-undo dengan Ctrl Z). */
+  /**
+   * Ganti isi tab dengan versi di disk (bisa di-undo dengan Ctrl Z). Dibatalkan bila
+   * isinya berubah selama file dibaca: ketikan itu datang setelah pengguna memilih.
+   */
   async function useDisk(t: Tab): Promise<void> {
+    const before = docOf(t).doc
     let ft
     try {
       ft = await readFile(t.path, t.encoding)
     } catch (e) {
       t.banner = { kind: 'error', title: `Couldn't read ${t.name} from disk`, text: errorText(e) }
+      return
+    }
+    if (!docOf(t).doc.eq(before)) {
+      changedOnDisk(t)
       return
     }
     replaceDoc(t, ft.text)
@@ -131,11 +167,16 @@ export function useEditorSave(
     t.compare = null
   }
 
+  function changedOnDisk(t: Tab): void {
+    t.banner = { kind: 'changed', title: `${t.name} changed on disk`, text: 'You have unsaved changes. Compare the two versions, or keep editing.' }
+  }
   /** Satu tab: file berubah, hilang, atau kembali di disk. */
   async function checkTab(t: Tab): Promise<void> {
-    if (formatting.has(t.path)) return
+    if (formatting.has(t.path) || saving(t)) return
     let m: number | null
     try { m = await statFile(t.path) } catch { return }
+    // Save dimulai selama stat: mtime barunya berasal dari Kova sendiri.
+    if (saving(t)) return
     if (m === null) {
       if (t.banner?.kind !== 'deleted') t.banner = { kind: 'deleted', title: `${t.name} was deleted on disk`, text: 'Your copy is still open. Save to put it back, or close the tab.' }
       t.mtime = null
@@ -143,9 +184,9 @@ export function useEditorSave(
     } else if (t.mtime === null || m !== t.mtime) {
       if (!t.dirty) {
         await useDisk(t)
-        if (t.mtime !== null) toast(`${t.name} reloaded: it changed on disk and had no unsaved edits.`)
+        if (t.mtime !== null && !t.dirty) toast(`${t.name} reloaded: it changed on disk and had no unsaved edits.`)
       } else {
-        t.banner = { kind: 'changed', title: `${t.name} changed on disk`, text: 'You have unsaved changes. Compare the two versions, or keep editing.' }
+        changedOnDisk(t)
         if (t.compare && t.compare.mtime !== m) await openCompare(t)
       }
     }
@@ -168,26 +209,37 @@ export function useEditorSave(
   /** File atau folder di-rename / dipindah: tab ikut path barunya. */
   async function onMoved(from: string, to: string): Promise<void> {
     indexStale.value = true
-    for (const t of allTabs.value) {
+    // Bersamaan: semua path harus langsung benar, juga bila satu tab lama dimuat.
+    await Promise.all(allTabs.value.map((t) => {
       const np = movedPath(t.path, from, to)
-      if (np) await retarget(t, np)
-    }
+      return np ? retarget(t, np) : undefined
+    }))
   }
+  /** Perpindahan terakhir tiap tab, dengan path lama yang belum ditutup di language server. */
+  const moves = new WeakMap<Tab, string[]>()
   async function retarget(t: Tab, path: string): Promise<void> {
-    const st = docOf(t)
+    const old = [...(moves.get(t) ?? []), t.path]
+    moves.set(t, old)
+    const latest = () => moves.get(t) === old && allTabs.value.includes(t)
     const name = baseName(path)
     const lang = t.large ? null : langFor(name)
-    const langExt = lang ? await lang.load() : []
+    // Langsung, supaya save selama bahasa dimuat tidak membuat lagi file di path lama.
+    Object.assign(t, { path, name, rel: relOf(path), lang: lang?.name ?? 'Plain text' })
+    // Cadangan lama baru dihapus setelah yang baru tertulis (dropObsolete).
+    if (t.dirty) scheduleBackup()
+    const langExt = lang ? await lang.load().catch(() => []) : []
+    if (!latest()) return
+    const st = docOf(t)
     const lsp = t.large ? { ext: [], server: null } : lspFor(path, name)
     const ns = markRaw(EditorState.create({ doc: st.doc, selection: st.selection, extensions: extensions(langExt, t.readonly, lsp.ext) }))
     const v = viewOf(t)
-    if (t.dirty) void backupDrop(t.path).catch(() => {})
-    const old = t.path
-    Object.assign(t, { path, name, rel: relOf(path), lang: lang?.name ?? 'Plain text', server: lsp.server, state: ns })
+    Object.assign(t, { server: lsp.server, state: ns })
     if (v) v.setState(ns)
-    lspClosed(old)
-    if (t.dirty) scheduleBackup()
-    try { t.mtime = await statFile(path) } catch { /* biarkan */ }
+    for (const p of old.splice(0)) if (p !== path) lspClosed(p)
+    const { mtime } = t
+    const now = await statFile(path).catch(() => mtime)
+    // Dipindah lagi, atau save selama stat sudah menetapkan mtime yang lebih baru.
+    if (latest() && t.mtime === mtime && !saving(t)) t.mtime = now
   }
   async function onDeleted(paths: string[]): Promise<void> {
     indexStale.value = true
@@ -218,8 +270,13 @@ export function useEditorSave(
       toast('Save or revert your changes first. Reopening replaces the text with the file on disk.')
       return
     }
+    const before = docOf(t).doc
     try {
       const ft = await readFile(t.path, enc)
+      if (!docOf(t).doc.eq(before)) {
+        toast(`${t.name} was edited while it was being reopened. Your text is unchanged.`)
+        return
+      }
       replaceDoc(t, ft.text)
       Object.assign(t, { saved: markRaw(docOf(t).doc), mtime: ft.mtime, eol: ft.eol, bom: ft.bom, encoding: ft.encoding, dirty: false })
     } catch (e) {
@@ -227,6 +284,7 @@ export function useEditorSave(
     }
   }
   async function saveWithEncoding(t: Tab, id: string): Promise<void> {
+    await settled(t)
     const prev = { encoding: t.encoding, bom: t.bom }
     t.encoding = id === 'utf-8-bom' ? 'utf-8' : id
     // UTF-16 selalu dengan BOM supaya bisa dikenali lagi saat dibuka.
@@ -254,7 +312,7 @@ export function useEditorSave(
   onBeforeUnmount(() => window.clearTimeout(autoTimer))
 
   return {
-    save, saveAs, saveAll, openCompare, closeCompare, useDisk, checkDisk, onDiskChange, onMoved, onDeleted, chooseEncoding,
+    save, saving, settled, saveAs, saveAll, openCompare, closeCompare, useDisk, checkDisk, onDiskChange, onMoved, onDeleted, chooseEncoding,
     saveOnFocusChange,
   }
 }

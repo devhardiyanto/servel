@@ -174,6 +174,8 @@ export interface RowsQuery { offset: number; limit: number; sort: Sort[]; filter
 export interface RowsPage {
   columns: Column[]
   rows: CellValue[][]
+  /** Sidik jari isi lengkap tiap baris, untuk mengenalinya lagi saat Export. */
+  marks: string[]
   /** Jumlah total baris dengan filter; null kalau terlalu mahal dihitung. */
   total: number | null
   /** Tabel tanpa primary key: grid hanya baca. */
@@ -194,9 +196,10 @@ export interface ApplyResult { affected: number; ms: number; statements: number 
 export type ExportFormat = 'csv' | 'json' | 'insert' | 'markdown' | 'xlsx'
 /** `delimiter` tepat satu karakter. Hanya dipakai format `csv`. */
 export interface CsvOptions { delimiter: string; header: boolean; nullAs: string }
-/** `rows`: indeks baris halaman yang diekspor (Selected rows, scope `page`). */
-export interface ExportOptions { format: ExportFormat; scope: 'page' | 'all'; query: RowsQuery; path: string; rows?: number[]; csv?: CsvOptions }
-export interface ExportResult { rows: number; bytes: number; path: string }
+/** `marks`: baris halaman yang diekspor, dari `RowsPage.marks` (scope `page`). `columns`: nama kolom, sesuai urutannya. */
+export interface ExportOptions { format: ExportFormat; scope: 'page' | 'all'; query: RowsQuery; path: string; marks?: string[]; csv?: CsvOptions; columns?: string[] }
+/** `stable` false: tabel tanpa primary key dibaca bertahap, baris bisa berulang atau terlewat. */
+export interface ExportResult { rows: number; bytes: number; path: string; stable: boolean }
 
 /** Kunci production (KD-X1): tulis ke koneksi production butuh izin berbatas waktu. */
 export interface LockState { production: boolean; unlockedUntil: number | null }
@@ -261,8 +264,8 @@ export const dbQueryExecute = (key: string, id: string, database: string, sql: s
   invoke<QueryResult>('db_query_execute', { key, id, database, sql, approval })
 export const dbQueryCancel = (key: string) => invoke<void>('db_query_cancel', { key })
 export const dbQueryPage = (key: string, page: number) => invoke<CellValue[][]>('db_query_page', { key, page })
-export const dbQueryExport = (key: string, path: string, format: ExportFormat, table: string, rows: number[] | null = null, csv?: CsvOptions) =>
-  invoke<void>('db_query_export', { key, path, format, table, rows, csv })
+export const dbQueryExport = (key: string, path: string, format: ExportFormat, table: string, rows: number[] | null = null, csv?: CsvOptions, columns?: number[]) =>
+  invoke<void>('db_query_export', { key, path, format, table, rows, csv, columns })
 export const dbQueryRelease = (keys: string[]) => invoke<void>('db_query_release', { keys })
 
 export interface QueryHistoryEntry {

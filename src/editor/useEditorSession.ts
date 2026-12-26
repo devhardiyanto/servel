@@ -1,5 +1,7 @@
 import { onBeforeUnmount, watch } from 'vue'
-import { backupPut, backupDrop, backupList } from './api'
+import { backupList } from './api'
+import { dropBackup, dropObsolete, holdBackup, putBackup, type BackupFailure } from './backups'
+import { baseName } from './paths'
 import type { EditorModel } from './useEditorModel'
 import type { EditorViews } from './useEditorViews'
 import type { EditorFiles } from './useEditorFiles'
@@ -9,7 +11,7 @@ interface Callbacks {
 }
 
 export function useEditorSession(model: EditorModel, views: EditorViews, files: EditorFiles, callbacks: Callbacks) {
-  const { roots, groups, fg, allTabs, locate, tabByPath, docOf, replaceDoc, ensureGroups, recentPaths } = model
+  const { roots, groups, fg, allTabs, locate, tabByPath, docOf, replaceDoc, ensureGroups, recentPaths, toast } = model
   const { activate } = views
   const { openFile } = files
   const { closeGroup } = callbacks
@@ -18,15 +20,32 @@ export function useEditorSession(model: EditorModel, views: EditorViews, files: 
   let backupTimer = 0
   function scheduleBackup(): void {
     window.clearTimeout(backupTimer)
-    backupTimer = window.setTimeout(() => void writeBackups(), 1000)
+    backupTimer = window.setTimeout(() => void timedBackup(), 1000)
   }
-  async function writeBackups(): Promise<void> {
+  const dirtyTabs = () => allTabs.value.filter((t) => t.dirty)
+  let warned = false
+  /** Kegagalan disebut sekali, sampai cadangan berhasil lagi. */
+  async function timedBackup(): Promise<void> {
+    const [bad] = await writeBackups()
+    if (bad && !warned) toast(`Kova couldn't back up ${baseName(bad.path)}: ${bad.reason.replace(/\.$/, '')}. Save it before you close the window.`)
+    warned = !!bad
+  }
+  /** Samakan cadangan di disk dengan file yang belum disimpan. Hasilnya yang gagal ditulis. */
+  async function writeBackups(): Promise<BackupFailure[]> {
     window.clearTimeout(backupTimer)
-    for (const t of allTabs.value) {
-      if (!t.dirty) continue
-      const st = docOf(t)
-      await backupPut({ path: t.path, text: st.doc.toString(), eol: t.eol, bom: t.bom, encoding: t.encoding, mtime: t.mtime }).catch(() => {})
-    }
+    const written = new Set<string>()
+    const done = await Promise.all(dirtyTabs().map((t) => {
+      const { path } = t
+      // Saat gilirannya tiba tab bisa sudah bersih, dipindah, atau ditutup.
+      return putBackup(path, () => {
+        if (t.path !== path || !dirtyTabs().includes(t)) return null
+        written.add(path)
+        return { path, text: docOf(t).doc.toString(), eol: t.eol, bom: t.bom, encoding: t.encoding, mtime: t.mtime }
+      })
+    }))
+    const failed = done.filter((x) => x !== null)
+    if (!failed.length) await dropObsolete(dirtyTabs().map((t) => t.path), written)
+    return failed
   }
   /** Saat jendela dibuka atau dimuat ulang setelah crash: kembalikan isi tab. */
   async function restoreBackups(): Promise<void> {
@@ -36,10 +55,11 @@ export function useEditorSession(model: EditorModel, views: EditorViews, files: 
       await openFile(b.path, { focus: false })
       const t = tabByPath(b.path)
       if (!t) continue
+      holdBackup(b.path)
       if (b.encoding && b.encoding !== t.encoding) t.encoding = b.encoding
       const st = docOf(t)
       if (st.doc.toString() === b.text) {
-        void backupDrop(b.path).catch(() => {})
+        void dropBackup(b.path)
         continue
       }
       replaceDoc(t, b.text)

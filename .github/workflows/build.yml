@@ -58,11 +58,14 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
-          node-version: 20
+          # Tes Kova Editor memuat file .ts langsung (Node 22.18+).
+          node-version: 22
       - name: Check source file lengths
         run: |
           node --test scripts/*.test.mjs
           npm run check:lines
+      - name: Kova Editor unit tests (Node)
+        run: node --test src/editor/tests/*.test.mjs
 
   # Unit test Rust (deteksi project, parser php.ini, PECL, kanal kontrol, dst).
   # Satu runner Linux sudah cukup: logika yang diuji tidak bergantung OS,
@@ -90,7 +93,7 @@ jobs:
           npm ci
           npm run build
 
-      # Fungsi murni frontend (Vitest). Kova Editor (src/editor) tidak diuji di sini.
+      # Fungsi murni dan composable, termasuk Kova Editor (`*.test.ts`).
       - name: Frontend unit tests (Vitest)
         run: npm run test:unit
 

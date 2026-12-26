@@ -12,16 +12,11 @@ vi.mock('./api', () => ({
   errorCode: (e: unknown) => String(e).split(':')[0], errorText: (e: unknown) => String(e),
 }))
 vi.mock('vue', async (original) => ({ ...(await original<typeof import('vue')>()), onBeforeUnmount: () => {} }))
+import { makeTab } from './tests/fixture'
 import { useEditorNotices } from './useEditorNotices'
 import { useEditorSave } from './useEditorSave'
 
-function tab(name: string): Tab {
-  const state = EditorState.create({ doc: `${name} edited` })
-  return {
-    path: `/p/${name}`, name, rel: name, state, saved: EditorState.create({ doc: name }).doc, mtime: 1, eol: '\n', bom: false, encoding: 'utf-8',
-    large: false, readonly: false, lang: 'Plain text', preview: false, dirty: true, banner: null, server: null, restored: true,
-  }
-}
+const tab = (name: string): Tab => makeTab(name, { restored: true })
 function setup(...names: string[]) {
   const allTabs = ref(names.map(tab))
   const model = {
