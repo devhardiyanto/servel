@@ -1,6 +1,7 @@
 import { ref, toRaw } from 'vue'
 import { dropBackup } from './backups'
 import { lspClosed } from './lsp'
+import { createTaskQueue } from './taskQueue'
 import type { Tab } from './editorTypes'
 import type { EditorModel } from './useEditorModel'
 import type { EditorViews } from './useEditorViews'
@@ -12,14 +13,24 @@ export function useEditorTabs(model: EditorModel, views: EditorViews, persistenc
   const { save, saving, settled } = persistence
 
   // Tutup tab dan jendela
-  interface Ask { title: string; body: string; files: string[]; resolve: (r: 'save' | 'discard' | 'cancel') => void }
+  type Answer = 'save' | 'discard' | 'cancel'
+  interface Ask { title: string; body: string; files: string[]; resolve: (r: Answer) => void }
   const asking = ref<Ask | null>(null)
-  function askSave(title: string, body: string, files: string[]): Promise<'save' | 'discard' | 'cancel'> {
-    return new Promise((resolve) => { asking.value = { title, body, files, resolve } })
+  // Satu dialog pada satu waktu; tab lain menunggu gilirannya.
+  const dialogs = createTaskQueue<'ask'>()
+  /** `clean`: saat gilirannya tiba tab sudah tersimpan, jadi tidak perlu bertanya. */
+  function askSave(t: Tab): Promise<Answer | 'clean'> {
+    return dialogs.run('ask', () => {
+      if (!t.dirty) return 'clean'
+      return new Promise<Answer>((resolve) => {
+        asking.value = { title: `Save changes to ${t.name}?`, body: "Don't save discards the changes in this file.", files: [], resolve }
+      })
+    })
   }
-  function answer(r: 'save' | 'discard' | 'cancel'): void {
-    asking.value?.resolve(r)
+  function answer(r: Answer): void {
+    const a = asking.value
     asking.value = null
+    a?.resolve(r)
     if (r === 'cancel') focused.value.view?.focus()
   }
 
@@ -42,7 +53,7 @@ export function useEditorTabs(model: EditorModel, views: EditorViews, persistenc
     if (saving(t)) await settled(t)
     // Diulang: yang diketik selama Save berjalan belum ikut tertulis.
     while (t.dirty) {
-      const r = await askSave(`Save changes to ${t.name}?`, "Don't save discards the changes in this file.", [])
+      const r = await askSave(t)
       if (r === 'cancel') return false
       if (r === 'save' && !(await save(t))) return false
       if (r === 'discard') {

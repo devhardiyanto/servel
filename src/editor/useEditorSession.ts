@@ -1,6 +1,7 @@
 import { onBeforeUnmount, watch } from 'vue'
 import { backupList } from './api'
-import { dropBackup, putBackup } from './backups'
+import { dropBackup, putBackup, type BackupFailure } from './backups'
+import { baseName } from './paths'
 import type { EditorModel } from './useEditorModel'
 import type { EditorViews } from './useEditorViews'
 import type { EditorFiles } from './useEditorFiles'
@@ -10,7 +11,7 @@ interface Callbacks {
 }
 
 export function useEditorSession(model: EditorModel, views: EditorViews, files: EditorFiles, callbacks: Callbacks) {
-  const { roots, groups, fg, allTabs, locate, tabByPath, docOf, replaceDoc, ensureGroups, recentPaths } = model
+  const { roots, groups, fg, allTabs, locate, tabByPath, docOf, replaceDoc, ensureGroups, recentPaths, toast } = model
   const { activate } = views
   const { openFile } = files
   const { closeGroup } = callbacks
@@ -19,13 +20,22 @@ export function useEditorSession(model: EditorModel, views: EditorViews, files: 
   let backupTimer = 0
   function scheduleBackup(): void {
     window.clearTimeout(backupTimer)
-    backupTimer = window.setTimeout(() => void writeBackups(), 1000)
+    backupTimer = window.setTimeout(() => void timedBackup(), 1000)
   }
-  async function writeBackups(): Promise<void> {
+  let warned = false
+  /** Kegagalan disebut sekali, sampai cadangan berhasil lagi. */
+  async function timedBackup(): Promise<void> {
+    const [bad] = await writeBackups()
+    if (bad && !warned) toast(`Kova couldn't back up ${baseName(bad.path)}: ${bad.reason.replace(/\.$/, '')}. Save it before you close the window.`)
+    warned = !!bad
+  }
+  /** Tulis cadangan semua file yang belum disimpan. Hasilnya yang gagal. */
+  async function writeBackups(): Promise<BackupFailure[]> {
     window.clearTimeout(backupTimer)
-    await Promise.all(allTabs.value.filter((t) => t.dirty).map((t) => putBackup(t.path, () => (
+    const done = await Promise.all(allTabs.value.filter((t) => t.dirty).map((t) => putBackup(t.path, () => (
       t.dirty ? { path: t.path, text: docOf(t).doc.toString(), eol: t.eol, bom: t.bom, encoding: t.encoding, mtime: t.mtime } : null
     ))))
+    return done.filter((x) => x !== null)
   }
   /** Saat jendela dibuka atau dimuat ulang setelah crash: kembalikan isi tab. */
   async function restoreBackups(): Promise<void> {

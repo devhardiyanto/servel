@@ -140,10 +140,11 @@ export function useEditorSave(
   }
 
   /**
-   * Ganti isi tab dengan versi di disk (bisa di-undo dengan Ctrl Z). `auto`: dari
-   * watcher; dibatalkan bila tab mulai diedit selama file dibaca.
+   * Ganti isi tab dengan versi di disk (bisa di-undo dengan Ctrl Z). Dibatalkan bila
+   * isinya berubah selama file dibaca: ketikan itu datang setelah pengguna memilih.
    */
-  async function useDisk(t: Tab, auto = false): Promise<void> {
+  async function useDisk(t: Tab): Promise<void> {
+    const before = docOf(t).doc
     let ft
     try {
       ft = await readFile(t.path, t.encoding)
@@ -151,7 +152,7 @@ export function useEditorSave(
       t.banner = { kind: 'error', title: `Couldn't read ${t.name} from disk`, text: errorText(e) }
       return
     }
-    if (auto && t.dirty) {
+    if (!docOf(t).doc.eq(before)) {
       changedOnDisk(t)
       return
     }
@@ -182,7 +183,7 @@ export function useEditorSave(
       t.compare = null
     } else if (t.mtime === null || m !== t.mtime) {
       if (!t.dirty) {
-        await useDisk(t, true)
+        await useDisk(t)
         if (t.mtime !== null && !t.dirty) toast(`${t.name} reloaded: it changed on disk and had no unsaved edits.`)
       } else {
         changedOnDisk(t)
@@ -214,20 +215,27 @@ export function useEditorSave(
     }
   }
   async function retarget(t: Tab, path: string): Promise<void> {
-    const st = docOf(t)
+    const old = t.path
     const name = baseName(path)
     const lang = t.large ? null : langFor(name)
-    const langExt = lang ? await lang.load() : []
+    if (t.dirty) void dropBackup(old)
+    // Langsung, supaya save selama bahasa dimuat tidak membuat lagi file di path lama.
+    Object.assign(t, { path, name, rel: relOf(path), lang: lang?.name ?? 'Plain text' })
+    const langExt = lang ? await lang.load().catch(() => []) : []
+    // Dipindah lagi atau ditutup selama menunggu.
+    if (t.path !== path || !allTabs.value.includes(t)) return
+    const st = docOf(t)
     const lsp = t.large ? { ext: [], server: null } : lspFor(path, name)
     const ns = markRaw(EditorState.create({ doc: st.doc, selection: st.selection, extensions: extensions(langExt, t.readonly, lsp.ext) }))
     const v = viewOf(t)
-    if (t.dirty) void dropBackup(t.path)
-    const old = t.path
-    Object.assign(t, { path, name, rel: relOf(path), lang: lang?.name ?? 'Plain text', server: lsp.server, state: ns })
+    Object.assign(t, { server: lsp.server, state: ns })
     if (v) v.setState(ns)
     lspClosed(old)
     if (t.dirty) scheduleBackup()
-    try { t.mtime = await statFile(path) } catch { /* biarkan */ }
+    const { mtime } = t
+    const now = await statFile(path).catch(() => mtime)
+    // Save selama stat sudah menetapkan mtime yang lebih baru.
+    if (t.mtime === mtime && !saving(t)) t.mtime = now
   }
   async function onDeleted(paths: string[]): Promise<void> {
     indexStale.value = true
@@ -258,8 +266,13 @@ export function useEditorSave(
       toast('Save or revert your changes first. Reopening replaces the text with the file on disk.')
       return
     }
+    const before = docOf(t).doc
     try {
       const ft = await readFile(t.path, enc)
+      if (!docOf(t).doc.eq(before)) {
+        toast(`${t.name} was edited while it was being reopened. Your text is unchanged.`)
+        return
+      }
       replaceDoc(t, ft.text)
       Object.assign(t, { saved: markRaw(docOf(t).doc), mtime: ft.mtime, eol: ft.eol, bom: ft.bom, encoding: ft.encoding, dirty: false })
     } catch (e) {

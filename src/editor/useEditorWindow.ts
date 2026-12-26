@@ -14,14 +14,14 @@ import type { EditorKeys } from './useEditorKeys'
 
 export function useEditorWindow(
   model: EditorModel, files: EditorFiles, session: EditorSession, tools: EditorTools,
-  persistence: EditorSave, panels: EditorPanels, keys: EditorKeys,
+  persistence: EditorSave, panels: EditorPanels, keys: EditorKeys, mayClose: () => Promise<boolean>,
 ) {
   const {
     win, root, roots, wsName, multi, rootName, sep, loadError, explorer, groups, focused, current,
     tabByPath, toast,
   } = model
   const { openFile, originOf, dropped } = files
-  const { writeBackups, restoreBackups, saveSession, restoreSession } = session
+  const { restoreBackups, saveSession, restoreSession } = session
   const { applyWorkspaceEdit } = tools
   const { checkDisk, onDiskChange, saveOnFocusChange } = persistence
   const { focusTree, loadApplied, refreshKovaMembership } = panels
@@ -74,9 +74,9 @@ export function useEditorWindow(
     })
     // Hot exit: menutup jendela tidak bertanya. Isi yang belum disimpan
     // ditulis ke cadangan dulu dan kembali saat folder ini dibuka lagi.
-    unClose = await win.onCloseRequested(async () => {
-      await writeBackups()
+    unClose = await win.onCloseRequested(async (e) => {
       saveSession()
+      if (!(await mayClose())) e.preventDefault()
     })
     unDrop = await getCurrentWebview().onDragDropEvent((ev) => {
       if (ev.payload.type === 'drop') void dropped(ev.payload.paths)

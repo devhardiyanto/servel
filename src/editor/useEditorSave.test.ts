@@ -6,7 +6,8 @@ const api = vi.hoisted(() => ({
 }))
 const lsp = vi.hoisted(() => ({ capabilities: vi.fn(), lspRequest: vi.fn() }))
 vi.mock('@tauri-apps/plugin-dialog', () => ({ save: vi.fn() }))
-vi.mock('./languages', () => ({ langFor: () => null }))
+const lang = vi.hoisted(() => ({ load: null as null | (() => Promise<unknown>) }))
+vi.mock('./languages', () => ({ langFor: () => (lang.load ? { name: 'TypeScript', load: lang.load } : null) }))
 vi.mock('./lsp', () => ({ ...lsp, INSTALL: {}, logs: {}, status: {}, problems: new Map(), restartServer: vi.fn(), lspClosed: vi.fn(), lspFor: () => ({ ext: [], server: null }), pathUri: (p: string) => p, uriPath: (p: string) => p }))
 vi.mock('./api', () => ({ ...api, ENCODINGS: [], backupList: vi.fn(), errorCode: (e: unknown) => String(e).split(':')[0], errorText: (e: unknown) => String(e) }))
 vi.mock('vue', async (original) => ({ ...(await original<typeof import('vue')>()), onBeforeUnmount: () => {} }))
@@ -34,6 +35,7 @@ beforeEach(() => {
   for (const f of [...Object.values(api), ...Object.values(lsp)]) f.mockReset()
   for (const f of [api.backupPut, api.backupDrop, api.formatFile]) f.mockResolvedValue(null)
   api.writeFile.mockResolvedValue(2)
+  lang.load = null
   Object.assign(editorSettings, { formatOnSave: false, autoSave: 'off' })
 })
 
