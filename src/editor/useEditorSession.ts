@@ -1,6 +1,6 @@
 import { onBeforeUnmount, watch } from 'vue'
 import { backupList } from './api'
-import { dropBackup, putBackup, type BackupFailure } from './backups'
+import { dropBackup, dropObsolete, holdBackup, putBackup, type BackupFailure } from './backups'
 import { baseName } from './paths'
 import type { EditorModel } from './useEditorModel'
 import type { EditorViews } from './useEditorViews'
@@ -22,6 +22,7 @@ export function useEditorSession(model: EditorModel, views: EditorViews, files: 
     window.clearTimeout(backupTimer)
     backupTimer = window.setTimeout(() => void timedBackup(), 1000)
   }
+  const dirtyTabs = () => allTabs.value.filter((t) => t.dirty)
   let warned = false
   /** Kegagalan disebut sekali, sampai cadangan berhasil lagi. */
   async function timedBackup(): Promise<void> {
@@ -29,13 +30,22 @@ export function useEditorSession(model: EditorModel, views: EditorViews, files: 
     if (bad && !warned) toast(`Kova couldn't back up ${baseName(bad.path)}: ${bad.reason.replace(/\.$/, '')}. Save it before you close the window.`)
     warned = !!bad
   }
-  /** Tulis cadangan semua file yang belum disimpan. Hasilnya yang gagal. */
+  /** Samakan cadangan di disk dengan file yang belum disimpan. Hasilnya yang gagal ditulis. */
   async function writeBackups(): Promise<BackupFailure[]> {
     window.clearTimeout(backupTimer)
-    const done = await Promise.all(allTabs.value.filter((t) => t.dirty).map((t) => putBackup(t.path, () => (
-      t.dirty ? { path: t.path, text: docOf(t).doc.toString(), eol: t.eol, bom: t.bom, encoding: t.encoding, mtime: t.mtime } : null
-    ))))
-    return done.filter((x) => x !== null)
+    const written = new Set<string>()
+    const done = await Promise.all(dirtyTabs().map((t) => {
+      const { path } = t
+      // Saat gilirannya tiba tab bisa sudah bersih, dipindah, atau ditutup.
+      return putBackup(path, () => {
+        if (t.path !== path || !dirtyTabs().includes(t)) return null
+        written.add(path)
+        return { path, text: docOf(t).doc.toString(), eol: t.eol, bom: t.bom, encoding: t.encoding, mtime: t.mtime }
+      })
+    }))
+    const failed = done.filter((x) => x !== null)
+    if (!failed.length) await dropObsolete(dirtyTabs().map((t) => t.path), written)
+    return failed
   }
   /** Saat jendela dibuka atau dimuat ulang setelah crash: kembalikan isi tab. */
   async function restoreBackups(): Promise<void> {
@@ -45,6 +55,7 @@ export function useEditorSession(model: EditorModel, views: EditorViews, files: 
       await openFile(b.path, { focus: false })
       const t = tabByPath(b.path)
       if (!t) continue
+      holdBackup(b.path)
       if (b.encoding && b.encoding !== t.encoding) t.encoding = b.encoding
       const st = docOf(t)
       if (st.doc.toString() === b.text) {

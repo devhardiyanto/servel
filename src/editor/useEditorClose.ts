@@ -26,7 +26,10 @@ export function useEditorClose(model: EditorModel, session: EditorSession, persi
     problem.value = null
     p?.resolve(choice)
   }
-  const dirtyTexts = () => model.allTabs.value.filter((t) => t.dirty).map((t) => model.docOf(t).doc)
+  /** Semua yang menentukan isi folder cadangan, berurutan. */
+  const snapshot = (): unknown[] => model.allTabs.value.filter((t) => t.dirty)
+    .flatMap((t) => [t, t.path, model.docOf(t).doc, t.eol, t.bom, t.encoding, t.mtime])
+  const same = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((x, i) => x === b[i])
 
   /** `false`: jendela tetap terbuka. Permintaan kedua selama yang pertama belum selesai diabaikan. */
   async function mayClose(): Promise<boolean> {
@@ -34,13 +37,11 @@ export function useEditorClose(model: EditorModel, session: EditorSession, persi
     checking = true
     try {
       for (;;) {
-        const texts = dirtyTexts()
+        const before = snapshot()
         const bad = await session.writeBackups()
-        if (!bad.length) {
-          // Diketik selama cadangan ditulis: tulis lagi, jangan menutup dengan isi lama.
-          if (dirtyTexts().some((d, i) => d !== texts[i])) continue
-          return true
-        }
+        // Diketik, di-undo, atau dipindah selama cadangan ditulis: hasilnya sudah usang.
+        if (!same(before, snapshot())) continue
+        if (!bad.length) return true
         const choice = await ask(bad)
         if (choice === 'cancel') return false
         if (choice === 'discard') return true

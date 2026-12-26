@@ -209,33 +209,37 @@ export function useEditorSave(
   /** File atau folder di-rename / dipindah: tab ikut path barunya. */
   async function onMoved(from: string, to: string): Promise<void> {
     indexStale.value = true
-    for (const t of allTabs.value) {
+    // Bersamaan: semua path harus langsung benar, juga bila satu tab lama dimuat.
+    await Promise.all(allTabs.value.map((t) => {
       const np = movedPath(t.path, from, to)
-      if (np) await retarget(t, np)
-    }
+      return np ? retarget(t, np) : undefined
+    }))
   }
+  /** Perpindahan terakhir tiap tab, dengan path lama yang belum ditutup di language server. */
+  const moves = new WeakMap<Tab, string[]>()
   async function retarget(t: Tab, path: string): Promise<void> {
-    const old = t.path
+    const old = [...(moves.get(t) ?? []), t.path]
+    moves.set(t, old)
+    const latest = () => moves.get(t) === old && allTabs.value.includes(t)
     const name = baseName(path)
     const lang = t.large ? null : langFor(name)
-    if (t.dirty) void dropBackup(old)
     // Langsung, supaya save selama bahasa dimuat tidak membuat lagi file di path lama.
     Object.assign(t, { path, name, rel: relOf(path), lang: lang?.name ?? 'Plain text' })
+    // Cadangan lama baru dihapus setelah yang baru tertulis (dropObsolete).
+    if (t.dirty) scheduleBackup()
     const langExt = lang ? await lang.load().catch(() => []) : []
-    // Dipindah lagi atau ditutup selama menunggu.
-    if (t.path !== path || !allTabs.value.includes(t)) return
+    if (!latest()) return
     const st = docOf(t)
     const lsp = t.large ? { ext: [], server: null } : lspFor(path, name)
     const ns = markRaw(EditorState.create({ doc: st.doc, selection: st.selection, extensions: extensions(langExt, t.readonly, lsp.ext) }))
     const v = viewOf(t)
     Object.assign(t, { server: lsp.server, state: ns })
     if (v) v.setState(ns)
-    lspClosed(old)
-    if (t.dirty) scheduleBackup()
+    for (const p of old.splice(0)) if (p !== path) lspClosed(p)
     const { mtime } = t
     const now = await statFile(path).catch(() => mtime)
-    // Save selama stat sudah menetapkan mtime yang lebih baru.
-    if (t.mtime === mtime && !saving(t)) t.mtime = now
+    // Dipindah lagi, atau save selama stat sudah menetapkan mtime yang lebih baru.
+    if (latest() && t.mtime === mtime && !saving(t)) t.mtime = now
   }
   async function onDeleted(paths: string[]): Promise<void> {
     indexStale.value = true

@@ -75,8 +75,9 @@ export function useEditorWindow(
     // Hot exit: menutup jendela tidak bertanya. Isi yang belum disimpan
     // ditulis ke cadangan dulu dan kembali saat folder ini dibuka lagi.
     unClose = await win.onCloseRequested(async (e) => {
+      if (!(await mayClose())) return e.preventDefault()
+      // Setelahnya, supaya path yang berubah selama menunggu ikut tercatat.
       saveSession()
-      if (!(await mayClose())) e.preventDefault()
     })
     unDrop = await getCurrentWebview().onDragDropEvent((ev) => {
       if (ev.payload.type === 'drop') void dropped(ev.payload.paths)

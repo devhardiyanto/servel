@@ -208,3 +208,112 @@ describe('menutup jendela bila cadangan gagal (CR-146-05)', () => {
     vi.useRealTimers()
   })
 })
+
+describe('keadaan berubah selama menutup (review PR #146, putaran 2)', () => {
+  /** Isi folder cadangan, seperti di disk: nama filenya tidak membedakan huruf besar. */
+  let disk: Map<string, { path: string; text: string }>
+  beforeEach(async () => {
+    disk = new Map()
+    api.backupPut.mockImplementation(async (b: { path: string; text: string }) => { disk.set(b.path.toLowerCase(), b); return null })
+    api.backupDrop.mockImplementation(async (path: string) => { disk.delete(path.toLowerCase()); return null })
+    api.statFile.mockResolvedValue(1)
+  })
+  const saved = () => [...disk.values()].map((b) => [b.path, b.text])
+  /** Mulai menutup, dan tahan penulisan cadangan pertama sampai `release`. */
+  async function closing(...tabs: Tab[]) {
+    const s = setup(...tabs)
+    const close = useEditorClose(s.model as never, s.session, s.save)
+    const gate = deferred<null>()
+    const put = api.backupPut.getMockImplementation()!
+    api.backupPut.mockImplementationOnce(async (b) => { await gate.promise; return put(b) })
+    const may = close.mayClose()
+    await settle()
+    return { ...s, close, may, release: () => gate.resolve(null) }
+  }
+  it('CR-146-07: rename saat cadangan ditulis: cadangan pindah ke path baru', async () => {
+    const s = await closing(makeTab('a'))
+    void s.save.onMoved('/p/a', '/p/b')
+    s.release()
+    expect(await s.may).toBe(true)
+    expect(saved()).toEqual([['/p/b', 'a edited']])
+  })
+  it('CR-146-07: cadangan lama tidak dihapus bila yang baru gagal ditulis', async () => {
+    const s = await closing(makeTab('a'))
+    api.backupPut.mockRejectedValue('disk full')
+    void s.save.onMoved('/p/a', '/p/b')
+    s.release()
+    await settle()
+    expect(s.close.problem.value).toMatchObject({ files: ['b'] })
+    expect(saved()).toEqual([['/p/a', 'a edited']])
+    s.close.choose('cancel')
+    expect(await s.may).toBe(false)
+  })
+  it('rename folder: semua tab langsung pindah, tanpa menunggu tab sebelumnya', async () => {
+    const s = await closing(makeTab('d/a'), makeTab('d/b'))
+    lang.load = () => new Promise(() => {})
+    void s.save.onMoved('/p/d', '/p/e')
+    s.release()
+    expect(await s.may).toBe(true)
+    expect(saved().map((x) => x[0]).sort()).toEqual(['/p/e/a', '/p/e/b'])
+  })
+  it('rename yang hanya mengubah huruf besar tidak menghapus cadangannya', async () => {
+    const s = await closing(makeTab('a'))
+    void s.save.onMoved('/p/a', '/p/A')
+    s.release()
+    expect(await s.may).toBe(true)
+    expect(saved()).toEqual([['/p/A', 'a edited']])
+  })
+  it('CR-146-08: undo sampai bersih saat menutup membuang cadangan usang', async () => {
+    const s = await closing(makeTab('a'))
+    s.model.replaceDoc(s.t, 'a')
+    s.t.dirty = false
+    s.release()
+    expect(await s.may).toBe(true)
+    expect(saved()).toEqual([])
+  })
+  it('CR-146-08: undo sampai bersih tanpa menutup juga membuangnya', async () => {
+    const s = setup(makeTab('a'))
+    await s.session.writeBackups()
+    s.model.replaceDoc(s.t, 'a')
+    s.t.dirty = false
+    await s.session.writeBackups()
+    expect(saved()).toEqual([])
+  })
+  it('tab yang dibuang selama antre tidak dicadangkan lagi', async () => {
+    const s = await closing(makeTab('a'), makeTab('b', { dirty: false }))
+    void s.session.writeBackups()
+    const shut = s.editor.closeTab(0, 0)
+    await settle()
+    s.editor.answer('discard')
+    await shut
+    s.release()
+    expect(await s.may).toBe(true)
+    expect(saved()).toEqual([])
+  })
+  it('CR-146-09: stat dari rename lama tidak menimpa mtime', async () => {
+    const s = setup(makeTab('a'))
+    const [b, c] = [deferred<number>(), deferred<number>()]
+    api.statFile.mockReturnValueOnce(b.promise).mockReturnValueOnce(c.promise)
+    const first = s.save.onMoved('/p/a', '/p/b')
+    await settle()
+    const second = s.save.onMoved('/p/b', '/p/c')
+    await settle()
+    c.resolve(1)
+    await second
+    b.resolve(77)
+    await first
+    expect(s.t).toMatchObject({ path: '/p/c', mtime: 1 })
+  })
+  it('CR-146-09: kembali ke path yang sama memakai stat terakhir', async () => {
+    const s = setup(makeTab('a'))
+    const old = deferred<number>()
+    api.statFile.mockReturnValueOnce(old.promise).mockResolvedValue(1)
+    const first = s.save.onMoved('/p/a', '/p/b')
+    await settle()
+    await s.save.onMoved('/p/b', '/p/c')
+    await s.save.onMoved('/p/c', '/p/b')
+    old.resolve(77)
+    await first
+    expect(s.t).toMatchObject({ path: '/p/b', mtime: 1 })
+  })
+})
