@@ -37,6 +37,25 @@ fn root_for_picks_the_folder_that_holds_the_path() {
 }
 
 #[test]
+fn nested_folders_belong_to_the_deepest_root() {
+    let base = std::env::temp_dir().join(format!("kova-nested-{}", std::process::id()));
+    std::fs::create_dir_all(base.join("source/api")).unwrap();
+    std::fs::write(base.join("source/api/web.php"), "x").unwrap();
+    std::fs::write(base.join("compose.yaml"), "x").unwrap();
+    let base = std::fs::canonicalize(&base).unwrap();
+    let api = base.join("source/api");
+    let folders = vec![base.clone(), api.clone()];
+    assert_eq!(EditorRoots::nested(&folders, &base), vec![api.clone()]);
+    assert!(EditorRoots::nested(&folders, &api).is_empty());
+    assert_eq!(fs::index(&base, EditorRoots::nested(&folders, &base)), vec!["compose.yaml"]);
+    let roots = EditorRoots::default();
+    roots.0.lock().unwrap().insert("w".into(), Workspace { name: "x".into(), folders, single: false, source: None });
+    assert_eq!(roots.root_for("w", &api.join("web.php").to_string_lossy()).unwrap(), api);
+    assert_eq!(roots.root_for("w", &base.join("compose.yaml").to_string_lossy()).unwrap(), base);
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+#[test]
 fn query_is_encoded() {
     assert_eq!(encode_query("C:\\dev\\a b"), "C%3A%5Cdev%5Ca%20b");
 }

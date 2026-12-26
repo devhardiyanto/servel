@@ -88,10 +88,10 @@ pub fn editor_list_dir(window: tauri::WebviewWindow, roots: tauri::State<'_, Edi
     list_dir(&resolve(&root, &path)?)
 }
 
-/// Path relatif (pemisah `/`) semua file di folder, mengikuti .gitignore.
-pub fn index(root: &Path) -> Vec<String> {
+/// Path relatif (pemisah `/`) semua file di folder, mengikuti .gitignore, tanpa isi folder `skip`.
+pub fn index(root: &Path, skip: Vec<PathBuf>) -> Vec<String> {
     let mut out = Vec::new();
-    let walker = ignore::WalkBuilder::new(root).hidden(false).filter_entry(|e| e.file_name() != ".git").build();
+    let walker = ignore::WalkBuilder::new(root).hidden(false).filter_entry(move |e| e.file_name() != ".git" && !skip.iter().any(|s| s == e.path())).build();
     for e in walker.flatten() {
         if out.len() >= INDEX_MAX {
             break;
@@ -115,7 +115,7 @@ pub struct Index {
 #[tauri::command]
 pub async fn editor_index(window: tauri::WebviewWindow, roots: tauri::State<'_, EditorRoots>) -> Result<Index, String> {
     let folders = roots.folders(window.label())?;
-    tokio::task::spawn_blocking(move || Index { folders: folders.iter().map(|f| display_path(f)).collect(), files: folders.iter().map(|f| index(f)).collect() })
+    tokio::task::spawn_blocking(move || Index { folders: folders.iter().map(|f| display_path(f)).collect(), files: folders.iter().map(|f| index(f, EditorRoots::nested(&folders, f))).collect() })
         .await
         .map_err(|e| e.to_string())
 }
@@ -266,7 +266,7 @@ mod tests {
         write_atomic(&f, b"new").unwrap();
         assert_eq!(std::fs::read_to_string(&f).unwrap(), "new");
         assert!(!dir.join("src/.a.txt.kova-tmp").exists());
-        let idx = index(&dir);
+        let idx = index(&dir, Vec::new());
         assert_eq!(idx, vec!["src/a.txt".to_string()]);
         let _ = std::fs::remove_dir_all(&dir);
     }

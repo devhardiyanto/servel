@@ -134,7 +134,8 @@ fn overrides(root: &std::path::Path, q: &Query) -> Result<ignore::overrides::Ove
 }
 
 /// Jalankan pencarian; `emit` dipanggil per file. Mengembalikan (file, kecocokan, terpotong).
-pub fn run(root: &std::path::Path, q: &Query, cancel: &AtomicBool, emit: &(dyn Fn(String, Vec<Hit>) + Sync)) -> Result<(usize, usize, bool), String> {
+/// Isi folder `skip` tidak dibaca (folder workspace di dalam folder ini).
+pub fn run(root: &std::path::Path, skip: Vec<PathBuf>, q: &Query, cancel: &AtomicBool, emit: &(dyn Fn(String, Vec<Hit>) + Sync)) -> Result<(usize, usize, bool), String> {
     if q.pattern.is_empty() {
         return Ok((0, 0, false));
     }
@@ -144,7 +145,7 @@ pub fn run(root: &std::path::Path, q: &Query, cancel: &AtomicBool, emit: &(dyn F
     let files = AtomicUsize::new(0);
     let matches = AtomicUsize::new(0);
     let truncated = AtomicBool::new(false);
-    let walker = ignore::WalkBuilder::new(root).hidden(false).overrides(ov).filter_entry(|e| e.file_name() != ".git").build_parallel();
+    let walker = ignore::WalkBuilder::new(root).hidden(false).overrides(ov).filter_entry(move |e| e.file_name() != ".git" && !skip.iter().any(|s| s == e.path())).build_parallel();
     walker.run(|| {
         let re = re.clone();
         let matcher = matcher.clone();
@@ -207,7 +208,7 @@ pub fn editor_search(
         let (mut files, mut matches, mut truncated) = (0, 0, false);
         let mut error = None;
         for root in &folders {
-            match run(root, &query, &cancel, &emit) {
+            match run(root, EditorRoots::nested(&folders, root), &query, &cancel, &emit) {
                 Ok((f, m, t)) => {
                     files += f;
                     matches += m;
@@ -291,15 +292,19 @@ mod tests {
         let mut query = q("user");
         query.include = "*.php".into();
         query.exclude = "vendor/**".into();
-        let (files, matches, truncated) = run(&root, &query, &AtomicBool::new(false), &emit).unwrap();
+        let (files, matches, truncated) = run(&root, Vec::new(), &query, &AtomicBool::new(false), &emit).unwrap();
         let got = got.into_inner().unwrap();
         assert_eq!((files, matches, truncated), (1, 2, false), "{:?}", got);
         assert!(got[0].0.ends_with("User.php"));
         query.case_sensitive = true;
         query.include.clear();
         query.exclude.clear();
-        let (files, matches, _) = run(&root, &query, &AtomicBool::new(false), &|_, _| {}).unwrap();
+        let (files, matches, _) = run(&root, Vec::new(), &query, &AtomicBool::new(false), &|_, _| {}).unwrap();
         assert_eq!((files, matches), (1, 1));
+        // Folder workspace di dalam folder ini dibaca sebagai folder sendiri.
+        let nested = EditorRoots::nested(&[root.clone(), root.join("app")], &root);
+        let (files, _, _) = run(&root, nested, &q("user"), &AtomicBool::new(false), &|_, _| {}).unwrap();
+        assert_eq!(files, 2);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

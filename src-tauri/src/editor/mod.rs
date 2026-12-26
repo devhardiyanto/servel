@@ -53,6 +53,10 @@ impl EditorRoots {
     pub fn folders(&self, label: &str) -> Result<Vec<PathBuf>, String> {
         self.0.lock().unwrap().get(label).map(|w| w.folders.clone()).filter(|f| !f.is_empty()).ok_or_else(|| "this window has no folder".to_string())
     }
+    /// Folder workspace lain yang berada di dalam `root` (dibaca sebagai folder sendiri).
+    pub fn nested(folders: &[PathBuf], root: &Path) -> Vec<PathBuf> {
+        folders.iter().filter(|f| f.as_path() != root && f.starts_with(root)).cloned().collect()
+    }
     pub fn primary(&self, label: &str) -> Result<PathBuf, String> {
         Ok(self.folders(label)?.remove(0))
     }
@@ -62,6 +66,9 @@ impl EditorRoots {
         if !Path::new(path).is_absolute() {
             return Ok(folders[0].clone());
         }
+        // Folder terdalam menang: workspace bisa memuat folder induk dan anaknya.
+        let mut folders = folders;
+        folders.sort_by_key(|f| std::cmp::Reverse(f.components().count()));
         folders
             .into_iter()
             .find(|f| fs::resolve(f, path).is_ok() || ops::resolve_entry(f, path).is_ok())
