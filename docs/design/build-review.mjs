@@ -34,6 +34,9 @@ const bundle =
 await writeFile(join(assets, 'screens.js'), bundle)
 if (sites) {
   const source = join(root, 'review/sites')
+  const dialog = await read('review/KD-D4-columns.html')
+  await writeFile(join(output, 'KD-D4-columns.html'), dialog.replaceAll('href="../', 'href="./'))
+  for (const css of ['kova.css', 'kdb.css']) await copyFile(join(root, css), join(output, css))
   for (const name of await readdir(source)) {
     if (/\.(js|css|html)$/.test(name)) await copyFile(join(source, name), join(output, name))
   }

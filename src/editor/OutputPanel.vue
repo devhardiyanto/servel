@@ -20,24 +20,23 @@ watch(() => lines.value.length, () => {
 
 <template>
   <div class="ko">
-    <div class="ko-bar">
-      <label class="ko-lbl">Log
+    <Teleport defer to="#ke-ptools">
+      <label class="ko-lbl">
         <select v-model="server" class="ko-sel" aria-label="Language server log">
           <option v-if="!servers.length" :value="null">No language server yet</option>
           <option v-for="s in servers" :key="s" :value="s">{{ status[s]?.label ?? s }}</option>
         </select>
       </label>
-      <button type="button" class="ke-btn" :disabled="!server" @click="server && clearLog(server)">Clear</button>
-    </div>
+      <button type="button" class="ke-btn quiet" :disabled="!server" @click="server && clearLog(server)">Clear</button>
+    </Teleport>
     <pre ref="pre" class="ko-pre" tabindex="0" aria-label="Log output">{{ lines.length ? lines.join('\n') : 'Nothing logged yet. Lines from the language server show here.' }}</pre>
   </div>
 </template>
 
 <style scoped>
 .ko { height: 100%; display: flex; flex-direction: column; min-height: 0; }
-.ko-bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 12px; }
-.ko-lbl { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
-.ko-sel { height: 24px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--bg); color: var(--text); font: 12px var(--font-sans); }
+.ko-lbl { min-width: 0; }
+.ko-sel { max-width: 100%; height: 24px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--bg); color: var(--text); font: 12px var(--font-sans); }
 .ko-sel:focus-visible, .ko-pre:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.ko-pre { flex: 1; min-height: 0; margin: 0; padding: 4px 12px 8px; overflow: auto; color: var(--text); font: 12px/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-word; }
+.ko-pre { flex: 1; min-height: 0; margin: 0; padding: 6px 14px 8px; overflow: auto; color: var(--text); font: 12px/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-word; }
 </style>

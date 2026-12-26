@@ -86,7 +86,7 @@ defineExpose({ focus: () => root.value?.querySelector<HTMLElement>('button')?.fo
         <p v-if="!active(p) && kova.runnable(p) && !kova.busy[p.id]" class="kv-msg">Dumps and Mail stay empty until the project runs.</p>
 
         <div class="kv-sec">
-          Services<span v-if="kova.profileName(p)" class="kv-faint"> · {{ kova.profileName(p) }}</span>
+          Services<span v-if="kova.profileName(p)" class="kv-faint">· {{ kova.profileName(p) }}</span>
         </div>
         <ul v-if="kova.servicesOf(p).length" class="kv-list">
           <li v-for="s in kova.servicesOf(p)" :key="s.id" class="kv-row">
@@ -139,7 +139,7 @@ defineExpose({ focus: () => root.value?.querySelector<HTMLElement>('button')?.fo
 .kv-body { flex: 1; min-height: 0; overflow: auto; padding-bottom: 12px; }
 .kv-proj + .kv-proj { border-top: 1px solid var(--border); margin-top: 6px; }
 .kv-pn { margin: 8px 14px 0; font-size: 13px; font-weight: 600; }
-.kv-sec { height: 24px; display: flex; align-items: center; margin-top: 6px; padding: 0 14px; font-size: 12px; font-weight: 600; color: var(--text); }
+.kv-sec { height: 24px; display: flex; gap: 4px; align-items: center; margin-top: 6px; padding: 0 14px; font-size: 12px; font-weight: 600; color: var(--text); }
 .kv-faint { color: var(--muted); font-weight: 400; }
 .kv-row { display: flex; align-items: center; gap: 8px; min-height: 22px; padding: 0 14px; font-size: 13px; }
 .kv-row.out { justify-content: space-between; }

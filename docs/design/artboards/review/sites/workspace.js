@@ -32,7 +32,7 @@ function workspace(el,id){
  const label=kv?(docMode?'MongoDB':'Redis'):['MongoDB','Redis'].includes(p.type)?'PostgreSQL':p.type
  const target=label===p.type?p.name:docMode?'Activity':kv?'Cache':'Orders'
  el.innerHTML=`<style>
- .desk{height:960px;background:#14171c;color:#e4e9ee;font:15px/1.5 system-ui;display:grid;grid-template:52px 1fr 34px / 216px 1fr}
+ .desk{height:960px;background:#14171c;color:#e4e9ee;font:15px/1.5 system-ui;display:grid;grid-template:auto minmax(0,1fr) auto / 216px minmax(0,1fr)}
  .desk *{box-sizing:border-box}.desk header,.desk footer,.desk nav{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #303640;flex-wrap:wrap}
  .desk header,.desk footer{grid-column:1/-1;background:#1b1f25}.desk footer{padding:5px 16px}
  .desk aside{border-right:1px solid #303640;background:#111419;padding:15px 10px}
@@ -46,6 +46,7 @@ function workspace(el,id){
  .desk td,.desk th{padding:7px 9px;border:1px solid #303640;text-align:left}
  .desk th{color:#b4cedc;background:#1d222a}.desk tr:hover{background:#202a34}
  .desk label{display:inline-flex;gap:5px;padding:7px}.desk h3{font-size:17px;margin:14px 0}
+ .desk main,.desk nav,.desk section{min-width:0}.desk header,.desk footer,.desk button{overflow-wrap:anywhere}.desk aside{overflow:auto}.desk pre{max-height:320px;overflow:auto}.desk :focus-visible{outline:2px solid #84d8fa}
  </style><div class="desk"><header></header><aside></aside><section><nav></nav><main></main></section><footer></footer></div>`
  const q=s=>el.querySelector(s),side=q('aside'),main=q('main'),nav=q('nav')
  function put(parent,tag,text='',cls=''){const n=document.createElement(tag);n.textContent=text;n.className=cls;parent.append(n);return n}
@@ -64,6 +65,7 @@ function workspace(el,id){
  button(side,'Search database',()=>jump('D6'))
  put(q('footer'),'small','Local preview   /   No server requests   /   '+target)
  const locked=!!(p.production||p.prod||p.readOnly||p.settings?.readOnly)
+ if(locked)put(nav,'strong','Writes locked · Read-only')
  if(kv)return storeDemo({main,nav,put,button,docMode,locked})
  const rows=samples[tableName],fields=Object.keys(rows[0]),visible=fields.filter(f=>!hiddenFields.includes(f))
  const data=filteredRows(rows,tableName)

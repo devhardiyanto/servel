@@ -6,7 +6,7 @@ import { openTinker } from './tinker'
 import { indexFiles, showMain, errorText } from './api'
 import { rank } from './fuzzy'
 import { restartServer, stopIdleServers } from './lsp'
-import { baseName } from './paths'
+import { baseName, placeOf } from './paths'
 import { kindName } from './symbols'
 import type { EditorModel } from './useEditorModel'
 import type { EditorViews } from './useEditorViews'
@@ -21,7 +21,7 @@ export function useEditorPalette(
   persistence: EditorSave, tabs: EditorTabs, panels: EditorPanels,
 ) {
   const {
-    roots, multi, rootOf, relOf, explorer, fg, focused, current, allTabs, activeOf, indexStale, side, searchPanel,
+    roots, multi, rootOf, relOf, explorer, fg, focused, current, recentPaths, activeOf, indexStale, side, searchPanel,
     togglePanel, toggleTerminal, newTerminal, toast, settingsOpen, qo, resolvePick,
   } = model
   const { toggleWrap } = views
@@ -84,13 +84,20 @@ export function useEditorPalette(
     { label: 'View: Show Outline', run: () => showOutline() },
     ...shellCommands({ view: () => (activeOf(focused.value) ? focused.value.view : null), toast }),
   ]
+  /** File yang terakhir dibuka di jendela ini, termasuk yang tab-nya sudah ditutup. */
+  function recent(): PickItem[] {
+    return recentPaths.value.slice(0, 8).map((p) => {
+      const name = baseName(p)
+      return { label: name, file: name, detail: placeOf(relOf(p), multi.value), group: 'recently opened', id: p, run: () => openFile(p) }
+    })
+  }
   // KE1 K2: `%`, `k `, `?` dan daftar prefix saat kosong (quickPrefixes.ts).
   const quickExtras = useQuickExtras(toRef(qo, 'text'), computed(() => qo.open && qo.mode === 'quick'), {
     openQuick,
     openFile: (path, line, col) => void openFile(path, { line, col }),
     rel: (p) => relOf(p),
     roots: () => roots.value,
-    recent: () => allTabs.value.map((x) => ({ label: x.name, detail: x.rel, kind: 'Open', run: () => openFile(x.path) })),
+    recent,
     openTinker,
     showSearch: (q) => { showSearch(); void nextTick(() => searchPanel.value?.focus(q, false)) },
     showKovaView: () => { side.value = 'kova' },
@@ -120,19 +127,19 @@ export function useEditorPalette(
       const label = Number.isFinite(ln) ? (Number.isFinite(col) ? `Go to line ${ln}, column ${col}` : `Go to line ${ln}`) : 'Type a line number'
       return [{ label, run: () => { if (Number.isFinite(ln)) goLine(ln, Number.isFinite(col) ? col : 1) } }]
     }
-    if (!t.trim()) {
-      return allTabs.value.map((x) => ({ label: x.name, detail: x.rel, run: () => openFile(x.path) }))
-    }
+    if (!t.trim()) return recent()
     // `file:12` membuka file di baris 12.
     const m = /^(.*?):(\d+)(?::(\d+))?$/.exec(t.trim())
     const q = m ? m[1] : t
     const line = m ? parseInt(m[2], 10) : undefined
     const col = m?.[3] ? parseInt(m[3], 10) : undefined
     return rank(q, index.value ?? [], 40, multi.value && current.value ? `${baseName(rootOf(current.value.path))}/` : '').map((r) => ({
-      label: r.path.split('/').pop() ?? r.path, detail: r.path,
+      label: baseName(r.path), file: baseName(r.path), detail: placeOf(r.path, multi.value), id: r.path,
       run: () => openFile(indexAbs.get(r.path) ?? r.path, { line, col }),
     }))
   })
+  /** Baris petunjuk prefix hanya saat mencari nama file. */
+  const quickHint = computed(() => qo.mode === 'quick' && /^[^>%@:?]/.test(qo.text) && quickItems.value.some((it) => it.file))
   const quickPlaceholder = computed(() => {
     if (qo.mode === 'pick') return qo.placeholder
     return indexing.value ? 'Indexing files…' : 'Search files by name. Type ? to see all prefixes'
@@ -191,7 +198,7 @@ export function useEditorPalette(
   }
 
   return {
-    index, indexing, commands, quickItems, quickPlaceholder, quickEmpty, openQuick, onPick, closeQuick,
+    index, indexing, commands, quickItems, quickPlaceholder, quickHint, quickEmpty, openQuick, onPick, closeQuick,
   }
 }
 

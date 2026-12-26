@@ -7,12 +7,20 @@ import { langFor } from './languages'
 import { lspClosed, lspFor } from './lsp'
 import { editorSettings } from './settings'
 import { baseName, isInside, movedPath, samePath } from './paths'
-import type { Tab } from './editorTypes'
+import type { Banner, Tab } from './editorTypes'
 import type { EditorModel } from './useEditorModel'
 import type { EditorViews } from './useEditorViews'
 import type { EditorFiles } from './useEditorFiles'
 import type { EditorSession } from './useEditorSession'
 import type { EditorTools } from './useEditorTools'
+
+const clock = (ms: number): string => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+/** Kalimat pertama error menjadi judul kartu, sisanya penjelasan (WS-F10). */
+function saveError(name: string, text: string): Banner {
+  const i = text.indexOf('. ')
+  const head = (i < 0 ? text : text.slice(0, i)).replace(/\.$/, '')
+  return { kind: 'error', title: `Couldn't save ${name}: ${head}`, text: `${i < 0 ? '' : `${text.slice(i + 2)} `}Your changes are still here.` }
+}
 
 export function useEditorSave(
   model: EditorModel, views: EditorViews, files: EditorFiles, session: EditorSession,
@@ -40,6 +48,7 @@ export function useEditorSave(
       t.saved = markRaw(st.doc)
       t.dirty = false
       t.preview = false
+      t.restored = false
       t.compare = null
       if (t.banner?.kind !== 'large') t.banner = null
       void backupDrop(t.path).catch(() => {})
@@ -48,8 +57,8 @@ export function useEditorSave(
     } catch (e) {
       const code = errorCode(e)
       t.banner = code === 'conflict'
-        ? { kind: 'conflict', text: `${t.name} changed on disk after you started editing. Nothing was saved yet.` }
-        : { kind: 'error', text: `Couldn't save ${t.name}: ${errorText(e)}` }
+        ? { kind: 'conflict', title: `${t.name} changed on disk after you started editing`, text: 'Nothing was saved yet.' }
+        : saveError(t.name, errorText(e))
       if (code !== 'conflict') t.compare = null
       else if (!quiet) await openCompare(t)
       return false
@@ -61,6 +70,7 @@ export function useEditorSave(
     try {
       const ft = await readFile(t.path, t.encoding)
       t.compare = { text: ft.text, mtime: ft.mtime }
+      if (t.banner?.kind === 'conflict') t.banner.text = `Another program wrote it at ${clock(ft.mtime)}. Nothing was saved yet.`
     } catch (e) {
       t.compare = null
       toast(`Couldn't read ${t.name} from disk: ${errorText(e)}`)
@@ -107,7 +117,7 @@ export function useEditorSave(
     try {
       ft = await readFile(t.path, t.encoding)
     } catch (e) {
-      t.banner = { kind: 'error', text: errorText(e) }
+      t.banner = { kind: 'error', title: `Couldn't read ${t.name} from disk`, text: errorText(e) }
       return
     }
     replaceDoc(t, ft.text)
@@ -116,6 +126,7 @@ export function useEditorSave(
     t.eol = ft.eol
     t.bom = ft.bom
     t.dirty = false
+    t.restored = false
     t.banner = null
     t.compare = null
   }
@@ -126,7 +137,7 @@ export function useEditorSave(
     let m: number | null
     try { m = await statFile(t.path) } catch { return }
     if (m === null) {
-      if (t.banner?.kind !== 'deleted') t.banner = { kind: 'deleted', text: `${t.name} was deleted on disk. Your copy is still open. Save to put it back.` }
+      if (t.banner?.kind !== 'deleted') t.banner = { kind: 'deleted', title: `${t.name} was deleted on disk`, text: 'Your copy is still open. Save to put it back, or close the tab.' }
       t.mtime = null
       t.compare = null
     } else if (t.mtime === null || m !== t.mtime) {
@@ -134,7 +145,7 @@ export function useEditorSave(
         await useDisk(t)
         if (t.mtime !== null) toast(`${t.name} reloaded: it changed on disk and had no unsaved edits.`)
       } else {
-        t.banner = { kind: 'changed', text: `${t.name} changed on disk. Compare the two versions, or keep editing.` }
+        t.banner = { kind: 'changed', title: `${t.name} changed on disk`, text: 'You have unsaved changes. Compare the two versions, or keep editing.' }
         if (t.compare && t.compare.mtime !== m) await openCompare(t)
       }
     }

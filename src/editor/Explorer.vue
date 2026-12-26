@@ -3,7 +3,8 @@
 import { computed, reactive, ref, watch } from 'vue'
 import ContextMenu, { type MenuItem } from './ContextMenu.vue'
 import { baseName, dirName, isInside, relPath, rootFor, samePath } from './paths'
-import { fileIcon } from './fileIcons'
+import UiIcon from '@/components/ui/UiIcon.vue'
+import FileIcon from './FileIcon.vue'
 import { useExplorerTree, type Row } from './useExplorerTree'
 import { useExplorerOperations, type ExplorerEvents } from './useExplorerOperations'
 
@@ -26,6 +27,12 @@ function copyText(text: string): void {
 }
 function rootOf(p: string): string {
   return rootFor(props.roots, p) ?? props.roots[0]
+}
+/** Folder dengan nama projectnya bila workspace. */
+function dirLabel(dir: string): string {
+  const root = rootOf(dir)
+  const rel = relPath(dir, root)
+  return props.roots.length > 1 ? [baseName(root), rel].filter(Boolean).join('/') : rel || baseName(root)
 }
 const isActive = (r: Row): boolean => !!props.activePath && samePath(props.activePath, r.e.path)
 // Baris file yang aktif selalu terlihat, kecuali sedang mengetik nama.
@@ -68,6 +75,10 @@ function openMenu(ev: MouseEvent | null, r: Row | undefined): void {
       { label: 'Delete', keys: 'Delete', disabled: isRoot, run: () => askDelete(r) },
     ],
   }
+}
+function moreMenu(ev: MouseEvent): void {
+  const box = (ev.currentTarget as HTMLElement).getBoundingClientRect()
+  menu.value = { x: box.left, y: box.bottom + 4, items: [{ label: 'Refresh', run: refreshAll }, { label: 'Collapse Folders', run: collapseAll }] }
 }
 function closeMenu(): void {
   menu.value = null
@@ -180,23 +191,11 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
   <aside class="kx" aria-label="Explorer">
     <div class="kx-sh">
       <span>Explorer</span>
-      <span v-if="dirty.length" class="kx-badge" :aria-label="`${dirty.length} unsaved`">{{ dirty.length }}</span>
+      <span v-if="dirty.length" class="kx-badge">{{ dirty.length }} unsaved</span>
       <span class="kx-sp"></span>
-      <button type="button" class="kx-icon" aria-label="New file" title="New file" @click="startNew('file')">
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M9 2H4v12h8V5z M9 2v3h3 M8 8v4 M6 10h4"/></svg>
-      </button>
-      <button type="button" class="kx-icon" aria-label="New folder" title="New folder" @click="startNew('folder')">
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M2 4h4l1.5 1.5H14V13H2z M8 8v3.5 M6.25 9.75h3.5"/></svg>
-      </button>
-      <button v-if="roots.length === 1" type="button" class="kx-icon" aria-label="Add folder to workspace…" title="Add folder to workspace…" @click="emit('addFolder')">
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M1.5 3.5h4l1.5 1.5h5.5v3 M1.5 3.5V12h6 M12 9.5v5 M9.5 12h5"/></svg>
-      </button>
-      <button type="button" class="kx-icon" aria-label="Refresh" title="Refresh" @click="refreshAll">
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.5 M13 2.5V5h-2.5"/></svg>
-      </button>
-      <button type="button" class="kx-icon" aria-label="Collapse folders" title="Collapse folders" @click="collapseAll">
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M3 3h10v10H3z M5.5 8h5"/></svg>
-      </button>
+      <button type="button" class="ke-ib" aria-label="New file" title="New file" @click="startNew('file')"><UiIcon name="file-plus" /></button>
+      <button type="button" class="ke-ib" aria-label="New folder" title="New folder" @click="startNew('folder')"><UiIcon name="folder-plus" /></button>
+      <button type="button" class="ke-ib" aria-label="More Explorer actions" title="More Explorer actions" aria-haspopup="menu" @click="moreMenu"><UiIcon name="more" /></button>
     </div>
     <div ref="treeEl" class="kx-tree" role="tree" aria-label="Files" @keydown="treeKey" @contextmenu.prevent.self="openMenu($event, undefined)">
       <template v-for="(r, i) in rows" :key="r.e.path">
@@ -210,10 +209,11 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
           @click="rowClick(r, false)" @dblclick="rowClick(r, true)" @pointerdown="rowDown($event, r)"
           @contextmenu.prevent.stop="openMenu($event, r)" @focus="focusPath = r.e.path"
         >
-          <span v-if="r.e.dir" class="kx-caret" aria-hidden="true">{{ expanded.has(r.e.path) ? '▾' : '▸' }}</span>
-          <span v-else-if="r.nested.length" class="kx-caret nest" aria-hidden="true" @click.stop="toggle(r.e)" @dblclick.stop>{{ expanded.has(r.e.path) ? '▾' : '▸' }}</span>
+          <span v-if="r.e.dir" class="kx-caret" aria-hidden="true"><UiIcon name="chevron" :class="{ open: expanded.has(r.e.path) }" /></span>
+          <span v-else-if="r.nested.length" class="kx-caret nest" aria-hidden="true" @click.stop="toggle(r.e)" @dblclick.stop><UiIcon name="chevron" :class="{ open: expanded.has(r.e.path) }" /></span>
           <span v-else class="kx-caret" aria-hidden="true"></span>
-          <span v-if="!r.e.dir" class="kx-fi" :style="{ background: fileIcon(r.e.name).color }" aria-hidden="true">{{ fileIcon(r.e.name).label }}</span>
+          <FileIcon v-if="!r.e.dir" :name="r.e.name" />
+          <UiIcon v-else-if="!r.root" name="folder" class="kx-dir" />
           <span class="kx-name">{{ r.e.name }}</span>
           <span v-if="r.nested.length && !expanded.has(r.e.path)" class="kx-nest" aria-hidden="true">+ {{ r.nested.length === 1 ? r.nested[0].name : `${r.nested.length} files` }}</span>
           <span v-if="letter(r)" class="kx-gs" :class="`g${letter(r)}`" aria-hidden="true">{{ letter(r) }}</span>
@@ -228,12 +228,14 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
             :aria-label="edit.kind === 'file' ? 'New file name' : 'New folder name'" :aria-invalid="!!editError" @keydown="editKey" @blur="commitEdit"
           />
           <p v-if="editError" class="kx-ee" role="alert">{{ editError }}</p>
+          <p v-else class="kx-ee tip">Enter creates, Esc cancels. {{ edit.kind === 'file' ? 'a/b.php also creates folder a.' : 'a/b also creates folder a.' }}</p>
         </div>
       </template>
       <p v-for="[p, msg] in failed" :key="p" class="kx-err" role="alert">{{ baseName(p) }}: {{ msg }}</p>
       <p v-for="n in gitNotes" :key="n" class="kx-hint kx-git">{{ n }}</p>
       <p v-if="roots.length && rows.length === 1 && !failed.size && children.get(roots[0])?.length === 0" class="kx-hint">This folder is empty. Use New file to start.</p>
     </div>
+    <button v-if="roots.length === 1" type="button" class="kx-add" @click="emit('addFolder')">Add folder to workspace…</button>
     <div v-if="drag.active" class="kx-ghost" :style="{ left: drag.x + 12 + 'px', top: drag.y + 8 + 'px' }" aria-hidden="true">
       {{ baseName(drag.from) }}<template v-if="drag.over"> → {{ baseName(drag.over) }}</template>
     </div>
@@ -255,7 +257,7 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
       <div v-if="clash" class="ke-scrim">
       <div class="ke-modal" role="dialog" aria-modal="true" aria-labelledby="kx-clash-t" @keydown.esc="clash = null">
         <h2 id="kx-clash-t">{{ baseName(clash.dir) }} already has {{ baseName(clash.from) }}</h2>
-        <p>Moving {{ baseName(clash.from) }} from {{ relPath(dirName(clash.from), rootOf(clash.from)) || baseName(dirName(clash.from)) }} into {{ relPath(clash.dir, rootOf(clash.dir)) || baseName(clash.dir) }}.</p>
+        <p>Moving {{ baseName(clash.from) }} from {{ dirLabel(dirName(clash.from)) }} into {{ dirLabel(clash.dir) }}.</p>
         <ul class="kx-clash">
           <li><span class="kx-clash-k">Moving</span> {{ baseName(clash.from) }} · {{ infoText(clash.moving) }}</li>
           <li><span class="kx-clash-k">Already there</span> {{ baseName(clash.from) }} · {{ infoText(clash.existing) }}</li>
@@ -264,7 +266,7 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
         <div class="acts">
           <button type="button" class="ke-btn" @click="clash = null">Cancel</button>
           <button v-focus type="button" class="ke-btn" @click="clashKeepBoth">Keep both</button>
-          <button type="button" class="ke-btn pri" @click="clashReplace">Replace</button>
+          <button type="button" class="ke-btn danger" @click="clashReplace">Replace</button>
         </div>
       </div>
     </div>
@@ -275,23 +277,24 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
 .kx { grid-row: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; height: 100%; }
 .kx-sh { height: 34px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 6px 0 14px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .kx-sp { flex: 1; }
-.kx-badge { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--accent); color: var(--bg); font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
-.kx-icon { width: 24px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 4px; background: none; color: var(--muted); cursor: pointer; }
-.kx-icon:hover { background: var(--surface2); color: var(--text); }
-.kx-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.kx-badge { height: 18px; padding: 0 6px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface2); color: var(--text); font-size: 11px; line-height: 16px; white-space: nowrap; }
 .kx-tree { flex: 1; min-height: 0; overflow: auto; padding-bottom: 12px; }
+.kx-add { flex: none; height: 32px; margin: 8px 10px; padding: 0 12px; border: 1px dashed var(--border-strong); border-radius: 6px; background: none; color: var(--muted); font: 12px var(--font-sans); text-align: left; cursor: pointer; }
+.kx-add:hover { background: var(--surface2); color: var(--text); }
+.kx-add:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .kx-row { display: flex; align-items: center; gap: 4px; height: 22px; padding-right: 8px; color: var(--text); cursor: pointer; white-space: nowrap; user-select: none; }
 .kx-row:hover { background: var(--surface2); }
-.kx-row.sel { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.kx-row.sel { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
 .kx-row.root { font-weight: 600; font-size: 12px; }
 .kx-row.cut .kx-name { opacity: .55; }
 .kx-row.drop { background: color-mix(in srgb, var(--accent) 20%, transparent); box-shadow: inset 0 0 0 1px var(--accent); }
 .kx-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.kx-caret { width: 12px; flex: none; color: var(--muted); font-size: 10px; }
+.kx-caret { width: 14px; height: 14px; flex: none; color: var(--muted); }
+.kx-caret .open { transform: rotate(90deg); }
+.kx-dir { color: var(--muted); }
 .kx-caret.nest { cursor: pointer; }
 .kx-caret.nest:hover { color: var(--text); }
 .kx-name { overflow: hidden; text-overflow: ellipsis; }
-.kx-fi { width: 18px; height: 14px; flex: none; border-radius: 3px; font: 700 8.5px/14px var(--font-sans); text-align: center; color: #111317; letter-spacing: -.02em; overflow: hidden; }
 .kx-nest { color: var(--faint); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
 .kx-gs { margin-left: auto; padding-left: 8px; font: 500 11px var(--font-mono); }
 .kx-gs.gM { color: var(--amber); }
@@ -299,12 +302,12 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
 .kx-gs.gD, .kx-gs.gC { color: var(--red); }
 .kx-gs.gR { color: var(--accent); }
 .kx-row.ign .kx-name { color: var(--faint); }
-.kx-row.ign .kx-fi { opacity: .55; }
-.kx-git { border-top: 1px solid var(--border); margin-top: 8px; }
+.kx-row.ign .kx-git { border-top: 1px solid var(--border); margin-top: 8px; }
 .kx-edit { padding: 1px 8px 1px 0; }
 .kx-input { width: 100%; box-sizing: border-box; height: 22px; padding: 0 6px; border: 1px solid var(--accent); border-radius: 3px; background: var(--bg); color: var(--text); font: 13px var(--font-sans); outline: none; }
 .kx-input[aria-invalid="true"] { border-color: var(--red); }
 .kx-ee { margin: 2px 0 4px; padding: 4px 6px; border-radius: 4px; background: var(--surface2); color: var(--red); font-size: 12px; white-space: normal; }
+.kx-ee.tip { background: none; color: var(--muted); }
 .kx-err { padding: 8px 14px; color: var(--red); margin: 0; }
 .kx-hint { padding: 8px 14px; color: var(--muted); margin: 0; font-size: 12px; }
 .kx-ghost { position: fixed; z-index: 80; padding: 3px 8px; border-radius: 4px; background: var(--surface3); border: 1px solid var(--border-strong); font-size: 12px; pointer-events: none; white-space: nowrap; }

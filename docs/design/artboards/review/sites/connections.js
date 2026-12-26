@@ -36,6 +36,7 @@ function mountConnections(el,id){
  .cx main{padding:26px 42px}.cx h2{margin:4px 0 12px}.cx .panel{padding:10px 22px 20px;background:#1b1e24;border:1px solid #323842;border-radius:8px}
  .cx [hidden]{display:none}.cx code{display:block;padding:14px 0;color:#a5d8f5;overflow-wrap:anywhere}.cx label{margin:9px 0;grid-template-columns:190px 1fr}
  .cx input:read-only:not([type=checkbox]){color:#aabaca}.cx :focus-visible{outline:2px solid #86d5fa;outline-offset:2px}
+ .cx{grid-template-columns:244px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}.cx aside{overflow:auto}.cx code,.cx h2,.cx button{overflow-wrap:anywhere}.cx main{min-width:0}.cx .row:last-child{position:sticky;bottom:0;background:#16181d;padding:10px 0;border-top:1px solid #343c47}
  </style><div class="cx" style="height:${boards[id][2]}px"><aside><b>　Kova Database</b></aside><main><small>ACME SHOP　 /　 DATABASE</small></main></div>`
  const side=el.querySelector('aside'),body=el.querySelector('main')
  function add(parent,tag,text='',cls=''){

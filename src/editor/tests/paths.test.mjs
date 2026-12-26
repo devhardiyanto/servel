@@ -2,7 +2,7 @@
 // (Node 22.18+ membaca file .ts langsung; versi lebih lama: tambah --experimental-strip-types).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { baseName, dirName, isInside, joinPath, movedPath, relPath, rootFor, samePath, splitNewName, tabHints } from '../paths.ts'
+import { baseName, dirName, isInside, joinPath, movedPath, placeOf, relPath, rootFor, samePath, splitNewName, tabHints } from '../paths.ts'
 
 test('paths on Windows and Unix', () => {
   assert.equal(baseName('C:\\dev\\shop-api\\app\\User.php'), 'User.php')
@@ -38,4 +38,11 @@ test('tab hints tell files with the same name apart', () => {
   assert.deepEqual(tabHints(['/d/a/x.php', '/d/b/x.php'], ['/d/a', '/d/b']), ['a', 'b'])
   assert.deepEqual(tabHints(['/d/a/web/index.vue', '/d/a/api/index.vue', '/d/a/index.vue'], ['/d/a']), ['web', 'api', './'])
   assert.deepEqual(tabHints(['/d/a/x/ui/i.ts', '/d/a/y/ui/i.ts'], ['/d/a', '/d/b']), ['a · x/ui', 'a · y/ui'])
+})
+
+test('place shown next to a file name', () => {
+  assert.equal(placeOf('acme-api/app/Http/A.php', true), 'acme-api · app/Http')
+  assert.equal(placeOf('acme-api/composer.json', true), 'acme-api')
+  assert.equal(placeOf('app/Http/A.php', false), 'app/Http')
+  assert.equal(placeOf('artisan', false), '')
 })

@@ -20,6 +20,8 @@ export interface ServerStatus {
   state: 'starting' | 'running' | 'missing' | 'stopped' | 'restarting' | 'error'
   text: string
   label: string
+  /** Kode keluar proses bila server berhenti sendiri. */
+  exit?: number | null
 }
 export const status = reactive<Partial<Record<Server, ServerStatus>>>({})
 
@@ -150,8 +152,8 @@ const CRASH_MAX = 5
 function label(e: Entry): string {
   return status[e.server]?.label ?? DEFAULT_LABEL[e.server]
 }
-function setStatus(e: Entry, state: ServerStatus['state'], text: string, lbl = label(e)): void {
-  status[e.server] = { state, text, label: lbl }
+function setStatus(e: Entry, state: ServerStatus['state'], text: string, lbl = label(e), exit?: number | null): void {
+  status[e.server] = { state, text, label: lbl, exit }
 }
 
 function onExit(entry: Entry, code: number | null): void {
@@ -167,8 +169,7 @@ function onExit(entry: Entry, code: number | null): void {
   entry.crashes = entry.crashes.filter((t) => now - t < CRASH_WINDOW)
   entry.crashes.push(now)
   if (entry.crashes.length > CRASH_MAX) {
-    setStatus(entry, 'error', `${label(entry)} stopped after ${CRASH_MAX} crashes in 3 minutes. Open the log, then click Restart.`)
-    notify(`${label(entry)} keeps crashing. Kova stopped restarting it; see View log.`)
+    setStatus(entry, 'error', `It crashed ${entry.crashes.length} times in 3 minutes, so Kova stopped restarting it.`, label(entry), code)
     return
   }
   const wait = backoff(entry.crashes.length)

@@ -10,17 +10,23 @@ import OutputPanel from './OutputPanel.vue'
 import EditPreview from './EditPreview.vue'
 import EditorSettingsForm from './EditorSettings.vue'
 import TitleBar from './TitleBar.vue'
+import UiBanner from '@/components/ui/UiBanner.vue'
+import UiIcon from '@/components/ui/UiIcon.vue'
+import FileNotice from './FileNotice.vue'
+import SessionNotices from './SessionNotices.vue'
+import SevIcon from './SevIcon.vue'
 import OutlineView from './OutlineView.vue'
 import Watermark from './Watermark.vue'
+import TabStrip from './TabStrip.vue'
+import WorkspaceDialogs from './WorkspaceDialogs.vue'
 import QuickPick from './QuickPick.vue'
 import ContextMenu from './ContextMenu.vue'
 import KovaView from './KovaView.vue'
 import TinkerTab from './TinkerTab.vue'
 import { openTinker, tinkerTab } from './tinker'
 import { showMain, encodingLabel } from './api'
-import { restartServer } from './lsp'
+import { capabilities, restartServer } from './lsp'
 import { editorSettings } from './settings'
-import AppliedSettingsList from '@/components/AppliedSettingsList.vue'
 import { baseName } from './paths'
 import { kindName } from './symbols'
 import { useEditorModel } from './useEditorModel'
@@ -30,6 +36,7 @@ import { useEditorSession } from './useEditorSession'
 import { useEditorTools } from './useEditorTools'
 import { useEditorSave } from './useEditorSave'
 import { useEditorTabs } from './useEditorTabs'
+import { useEditorNotices } from './useEditorNotices'
 import { useEditorPanels } from './useEditorPanels'
 import { useEditorPalette } from './useEditorPalette'
 import { useEditorKeys } from './useEditorKeys'
@@ -45,6 +52,8 @@ const views = useEditorViews(model, {
   moveBulb: () => tools.moveBulb(),
   saveOnFocusChange: () => persistence.saveOnFocusChange(),
   globalKey: (value) => keys.globalKey(value),
+  canFix: () => !!model.current.value && !!capabilities(model.current.value.path)?.codeActionProvider,
+  quickFix: () => void tools.showCodeActions(),
 })
 const files = useEditorFiles(model, views, {
   scheduleBackup: () => session.scheduleBackup(),
@@ -55,6 +64,7 @@ const session = useEditorSession(model, views, files, {
 const tools = useEditorTools(model, files)
 const persistence = useEditorSave(model, views, files, session, tools)
 const tabs = useEditorTabs(model, views, persistence)
+const notices = useEditorNotices(model, persistence, { closeTab: tabs.closeTab, showInLaravelLog: files.showInLaravelLog })
 const panels = useEditorPanels(model, views, files)
 const palette = useEditorPalette(model, views, files, tools, persistence, tabs, panels)
 const keys = useEditorKeys(model, views, tools, persistence, tabs, panels, palette)
@@ -76,19 +86,17 @@ const {
   showCodeActions, bulb, vSelect,
 } = tools
 const {
-  save, saveAs, openCompare, closeCompare, useDisk, onDiskChange, onMoved, onDeleted, chooseEncoding,
+  onDiskChange, onMoved, onDeleted, chooseEncoding,
 } = persistence
 const {
   asking, answer, closeTab, tabMenu,
 } = tabs
 const {
   revealCrumb, goSymbol, focusTree, showOutline, outline, outlineInstall, showSearch,
-  closeTinker, openHit, wsPreview, usableFolders, applied, showApplied, copyApplied, notInKova,
-  kovaHintDismissed, makeWs, addToKova, addFolderToWorkspace, confirmMakeWorkspace,
-  openPreviewWorkspace,
+  closeTinker, openHit, notInKova, kovaHintDismissed, addToKova, addFolderToWorkspace,
 } = panels
 const {
-  index, indexing, commands, quickItems, quickPlaceholder, quickEmpty, openQuick, onPick, closeQuick,
+  index, indexing, commands, quickItems, quickPlaceholder, quickHint, quickEmpty, openQuick, onPick, closeQuick,
 } = palette
 const {
   tabKey,
@@ -126,7 +134,7 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
         v-if="side === 'outline'" ref="outlineView" v-bind="outline" @go="(s) => goSymbol(fg, s)"
         @restart="current?.server && restartServer(current.server)" @copy-install="outlineInstall"
       />
-      <SearchPanel v-show="side === 'search'" ref="searchPanel" :root-name="rootName" :rel="relOf" :apply="applyReplace" @open="openHit" @toast="toast" />
+      <SearchPanel v-show="side === 'search'" ref="searchPanel" :root-name="rootName" :roots="roots" :rel="relOf" :apply="applyReplace" @open="openHit" @toast="toast" />
       <KovaView v-if="side === 'kova'" :roots="roots" :name="rootName" @tinker="openTinker" @add-to-kova="addToKova" />
     </div>
     <div v-if="loadError" class="ke-scrim">
@@ -140,30 +148,19 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
     </div>
 
     <main class="ke-main">
-      <div v-if="notInKova.length && !kovaHintDismissed" class="ke-banner info" role="status">
-        <span class="bt"><b>{{ baseName(notInKova[0]) }} is not a Kova project.</b> Editing, search and the terminal work. Logs, tasks and Environment need a project.</span>
-        <button type="button" class="ke-btn pri" @click="addToKova(notInKova[0])">Add to Kova</button>
-        <button type="button" class="ke-btn" @click="kovaHintDismissed = true">Dismiss</button>
-      </div>
+      <UiBanner v-if="notInKova.length && !kovaHintDismissed" class="ke-note" tone="info" :title="`${baseName(notInKova[0])} is not a Kova project`">
+        Editing, search and the terminal work. Logs, tasks and Environment need a project.
+        <template #actions>
+          <button type="button" class="ke-btn" @click="addToKova(notInKova[0])">Add to Kova</button>
+          <button type="button" class="ke-btn quiet" @click="kovaHintDismissed = true">Dismiss</button>
+        </template>
+      </UiBanner>
       <div v-show="!tinkerTab.shown" class="ke-groups">
         <section
           v-for="(g, gi) in groups" :key="g.key" class="ke-group" :class="{ focused: gi === fg && groups.length > 1 }"
           :aria-label="groups.length > 1 ? `Editor group ${gi + 1}` : 'Editor'" @focusin="fg = gi"
         >
-          <div class="ke-tabs" role="tablist" :aria-label="`Open files${groups.length > 1 ? ` in group ${gi + 1}` : ''}`">
-            <div
-              v-for="(t, i) in g.tabs" :key="t.path" class="ke-tab" :class="{ on: i === g.active, pv: t.preview }" role="tab"
-              :aria-selected="i === g.active" :title="t.rel" :tabindex="i === Math.max(0, g.active) ? 0 : -1" :data-tab="`${g.key}-${i}`"
-              :aria-label="`${t.name}${hintOf(t) ? `, ${hintOf(t)}` : ''}${t.dirty ? ', unsaved' : ''}${t.preview ? ', preview' : ''}`"
-              @click="activate(gi, i)" @dblclick="t.preview = false" @keydown="tabKey($event, gi, i)"
-              @auxclick.prevent="closeTab(gi, i)" @contextmenu.prevent="tabMenu($event, gi, i)"
-            >
-              <span class="nm" :class="{ del: t.banner?.kind === 'deleted' }">{{ t.name }}</span>
-              <span v-if="hintOf(t)" class="hint">{{ hintOf(t) }}</span>
-              <span v-if="t.dirty" class="dot" aria-label="unsaved">●</span>
-              <button v-else type="button" class="x" :aria-label="`Close ${t.name}`" tabindex="-1" @click.stop="closeTab(gi, i)">×</button>
-            </div>
-          </div>
+          <TabStrip :group="g" :index="gi" :many="groups.length > 1" :hint-of="hintOf" @activate="(i) => activate(gi, i)" @close="(i) => closeTab(gi, i)" @menu="(e, i) => tabMenu(e, gi, i)" @key="(e, i) => tabKey(e, gi, i)" />
           <template v-if="activeOf(g)">
             <nav class="ke-crumb" aria-label="Breadcrumbs">
               <template v-for="(c, k) in crumbDirs(activeOf(g)!)" :key="c.path">
@@ -178,23 +175,10 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
             <div v-if="activeOf(g)!.origin" class="ke-origin" role="status">
               <span class="bt">{{ originText(activeOf(g)!.origin!) }}</span>
               <button type="button" class="ke-btn" @click="showInLaravelLog(activeOf(g)!)">Show in Laravel log</button>
-              <button type="button" class="x" aria-label="Hide this note" @click="activeOf(g)!.origin = null">×</button>
+              <button type="button" class="x" aria-label="Hide this note" @click="activeOf(g)!.origin = null"><UiIcon name="close" /></button>
             </div>
-            <div v-if="activeOf(g)!.banner" class="ke-banner" :class="activeOf(g)!.banner!.kind" role="status">
-              <span class="bt">{{ activeOf(g)!.banner!.text }}</span>
-              <template v-if="activeOf(g)!.banner!.kind === 'conflict' || activeOf(g)!.banner!.kind === 'changed'">
-                <button v-if="!activeOf(g)!.compare && !activeOf(g)!.large" type="button" class="ke-btn pri" @click="openCompare(activeOf(g)!)">Compare</button>
-                <button type="button" class="ke-btn" :class="{ pri: activeOf(g)!.compare }" @click="save(activeOf(g), true)">Overwrite with mine</button>
-                <button type="button" class="ke-btn" @click="useDisk(activeOf(g)!)">Use disk version</button>
-                <button v-if="activeOf(g)!.compare" type="button" class="ke-btn" @click="closeCompare(activeOf(g)!)">Keep editing</button>
-              </template>
-              <button v-else-if="activeOf(g)!.banner!.kind === 'deleted'" type="button" class="ke-btn" @click="save(activeOf(g), true)">Save to restore</button>
-              <template v-else-if="activeOf(g)!.banner!.kind === 'error'">
-                <button type="button" class="ke-btn" @click="saveAs(activeOf(g)!)">Save as…</button>
-                <button type="button" class="ke-btn" @click="save(activeOf(g))">Try again</button>
-              </template>
-              <button v-else-if="activeOf(g)!.banner!.kind === 'restored' || activeOf(g)!.banner!.kind === 'line'" type="button" class="ke-btn" @click="activeOf(g)!.banner = null">Dismiss</button>
-            </div>
+            <SessionNotices v-if="gi === fg" :notices="notices" />
+            <FileNotice v-if="activeOf(g)!.banner" :tab="activeOf(g)!" :banner="activeOf(g)!.banner!" @act="(n) => notices.act(activeOf(g)!, n)" />
           </template>
           <ComparePane v-if="activeOf(g)?.compare" :key="`${activeOf(g)!.path}:${activeOf(g)!.compare!.mtime}`" :name="activeOf(g)!.name" :disk="activeOf(g)!.compare!" :mine="docOf(activeOf(g)!).doc.toString()" />
           <div v-show="!activeOf(g)?.compare" :ref="(el) => mountHost(g, el)" class="ke-host" :class="{ empty: !activeOf(g) }"></div>
@@ -210,11 +194,11 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
         :file-count="allTabs.length" @open="(p, l) => openFile(p, { line: l })" @close="closeTinker"
       />
       <section v-show="panelOpen" class="ke-panel" aria-label="Panel">
-        <PanelTabs :tab="panelTab" :problems="problemCounts.e + problemCounts.w" @show="showPanelTab" @hide="hideTerminal" />
+        <PanelTabs :tab="panelTab" :errors="problemCounts.e" :warnings="problemCounts.w" @show="showPanelTab" @hide="hideTerminal" />
         <div class="ke-pbody">
-          <ProblemsPanel v-if="panelTab === 'problems'" :rel="relOf" @open="(p, l, c) => openFile(p, { line: l, col: c })" />
+          <ProblemsPanel v-if="panelTab === 'problems'" :rel="relOf" :multi="multi" @open="(p, l, c) => openFile(p, { line: l, col: c })" />
           <OutputPanel v-else-if="panelTab === 'output'" v-model="outputServer" />
-          <TerminalPanel v-show="panelTab === 'terminal'" ref="termPanel" :folder-name="baseName(root)" :font-size="editorSettings.fontSize" @hide="hideTerminal" @error="toast" />
+          <TerminalPanel v-show="panelTab === 'terminal'" ref="termPanel" :active="panelTab === 'terminal'" :folder-name="baseName(root)" :font-size="editorSettings.fontSize" @hide="hideTerminal" @error="toast" />
         </div>
       </section>
     </main>
@@ -222,8 +206,8 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
     <footer class="ke-status" aria-label="Status bar">
       <span :title="roots.join('\n')">{{ rootName }}<template v-if="multi"> (Workspace)</template></span>
       <span v-if="indexing">Indexing files…</span>
-      <button type="button" class="sb" :title="`${problemCounts.e} errors, ${problemCounts.w} warnings (Ctrl Shift M)`" :aria-label="`${problemCounts.e} errors, ${problemCounts.w} warnings`" @click="togglePanel('problems')">
-        <span class="pi err" aria-hidden="true"></span>{{ problemCounts.e }} <span class="pi warn" aria-hidden="true"></span>{{ problemCounts.w }}
+      <button type="button" class="sb prob" :title="`${problemCounts.e} errors, ${problemCounts.w} warnings (Ctrl Shift M)`" :aria-label="`${problemCounts.e} errors, ${problemCounts.w} warnings`" @click="togglePanel('problems')">
+        <SevIcon kind="error" />{{ problemCounts.e }}<SevIcon kind="warning" class="w" />{{ problemCounts.w }}
       </button>
       <span class="sp"></span>
       <template v-if="current">
@@ -239,7 +223,7 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
     </footer>
 
     <QuickPick
-      v-if="qo.open" v-model="qo.text" :items="quickItems" :placeholder="quickPlaceholder" :label="qo.label"
+      v-if="qo.open" v-model="qo.text" :items="quickItems" :placeholder="quickPlaceholder" :label="qo.label" :hint="quickHint"
       :busy="qo.mode === 'quick' && indexing && !index" :empty="quickEmpty" @pick="onPick" @close="closeQuick"
     />
 
@@ -269,54 +253,7 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
         </div>
       </form>
     </div>
-    <div v-if="showApplied" class="ke-scrim">
-      <div class="ke-modal ke-ws" role="dialog" aria-modal="true" aria-labelledby="ke-ap-t" @keydown.esc="showApplied = false">
-        <h2 id="ke-ap-t">What was applied</h2>
-        <AppliedSettingsList v-if="applied && (applied.used.length || applied.notUsed.length)" :applied="applied" />
-        <p v-else>No .vscode/settings.json or .code-workspace settings for this window. Settings › Editor in Kova applies.</p>
-        <div class="acts">
-          <button v-if="applied && (applied.used.length || applied.notUsed.length)" type="button" class="ke-btn" @click="copyApplied">Copy list</button>
-          <button v-focus type="button" class="ke-btn pri" @click="showApplied = false">Done</button>
-        </div>
-      </div>
-    </div>
-    <div v-if="makeWs" class="ke-scrim">
-      <div class="ke-modal ke-ws" role="dialog" aria-modal="true" aria-labelledby="ke-mw-t" @keydown.esc="makeWs = null">
-        <h2 id="ke-mw-t">Make a workspace</h2>
-        <p>{{ baseName(root) }} will open together with the folder you picked.</p>
-        <label class="ke-field">Workspace name
-          <input v-model="makeWs.name" v-focus type="text" maxlength="60" @keydown.enter.prevent="confirmMakeWorkspace" />
-        </label>
-        <ul class="ke-wsl">
-          <li><b>{{ baseName(root) }}</b><span class="p">{{ root }}</span><span class="st">{{ notInKova.includes(root) ? 'Added to Kova' : 'Project' }}</span></li>
-          <li><b>{{ baseName(makeWs.folder) }}</b><span class="p">{{ makeWs.folder }}</span><span class="st">Added to Kova if it is not a project yet</span></li>
-        </ul>
-        <p class="ke-hint">Kova makes a group with both folders. No .code-workspace file is written. To undo, move the project out of the group in Projects.</p>
-        <p v-if="makeWs.error" class="ke-hint err" role="alert">{{ makeWs.error }}</p>
-        <div class="acts">
-          <button type="button" class="ke-btn" @click="makeWs = null">Cancel</button>
-          <button type="button" class="ke-btn pri" :disabled="!makeWs.name.trim()" @click="confirmMakeWorkspace">Make workspace</button>
-        </div>
-      </div>
-    </div>
-    <div v-if="wsPreview" class="ke-scrim">
-      <div class="ke-modal ke-ws" role="dialog" aria-modal="true" aria-labelledby="ke-ws-t" @keydown.esc="wsPreview = null">
-        <h2 id="ke-ws-t">{{ wsPreview.title }}</h2>
-        <p>Preview: Kova opens the folders below in one window. {{ wsPreview.source === 'Kova project group' ? 'From your Kova project group.' : wsPreview.source }}</p>
-        <ul class="ke-wsl">
-          <li v-for="f in wsPreview.folders" :key="f.path" :class="{ off: !f.exists || f.unsupported }">
-            <b>{{ f.name }}</b><span class="p">{{ f.path }}</span>
-            <span v-if="f.unsupported" class="why">Skipped: {{ f.unsupported }}</span>
-            <span v-else-if="!f.exists" class="why">Skipped: folder not found</span>
-          </li>
-        </ul>
-        <p v-if="wsPreview.ignored.length" class="ke-hint">Not applied: {{ wsPreview.ignored.join(', ') }}. Kova reads the folder list only.</p>
-        <div class="acts">
-          <button type="button" class="ke-btn" @click="wsPreview = null">Cancel</button>
-          <button v-focus type="button" class="ke-btn pri" :disabled="!usableFolders.length" @click="openPreviewWorkspace">Open {{ usableFolders.length }} folder{{ usableFolders.length === 1 ? '' : 's' }}</button>
-        </div>
-      </div>
-    </div>
+    <WorkspaceDialogs :panels="panels" :root="root" />
     <div v-if="settingsOpen" class="ke-scrim">
       <div class="ke-modal ke-set" role="dialog" aria-modal="true" aria-labelledby="ke-set-t" @keydown.esc="settingsOpen = false">
         <h2 id="ke-set-t">Editor settings</h2>
@@ -329,8 +266,10 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
 
     <div class="ke-toast-wrap" role="status" aria-live="polite">
       <div v-if="toastState" class="ke-toast">
-        <span>{{ toastState.text }}</span>
-        <button v-if="toastState.action" type="button" class="ke-btn" @click="toastAction">{{ toastState.action.label }}</button>
+        <SevIcon :kind="toastState.action ? 'ok' : 'info'" />
+        <span class="tx">{{ toastState.text }}</span>
+        <button v-if="toastState.action" type="button" class="ke-btn" @click="toastAction">{{ toastState.action.label }}<kbd v-if="toastState.action.keys">{{ toastState.action.keys }}</kbd></button>
+        <button type="button" class="ke-ib" aria-label="Dismiss" title="Dismiss" @click="toastState = null"><UiIcon name="close" /></button>
       </div>
     </div>
   </div>
@@ -345,10 +284,26 @@ html.kova-editor, html.kova-editor body, html.kova-editor #app { height: 100%; m
 .kova-editor .ke-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .kova-editor .ke-btn:disabled { opacity: .5; cursor: default; }
 .kova-editor .ke-btn.pri { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.kova-editor .ke-btn.quiet { background: none; border-color: transparent; color: var(--muted); }
+.kova-editor .ke-btn.quiet:hover { background: var(--surface3); color: var(--text); }
+.kova-editor .ke-btn.danger { background: var(--red); border-color: var(--red); color: var(--red-ink); }
+.kova-editor .ke-btn kbd { margin-left: 8px; padding: 0 4px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--bg); color: var(--muted); font: 11px var(--font-mono); }
+.kova-editor .ke-ib { width: 24px; height: 24px; flex: none; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 4px; background: none; color: var(--muted); cursor: pointer; }
+.kova-editor .ke-ib:hover:not(:disabled) { background: var(--surface2); color: var(--text); }
+.kova-editor .ke-ib:disabled { opacity: .4; cursor: default; }
+.kova-editor .ke-ib:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.kova-editor .ke-note { flex: none; margin: 8px 12px 0; }
 .kova-editor .ke-scrim { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .35); display: flex; justify-content: center; align-items: flex-start; }
 .kova-editor .ke-modal { margin-top: 18vh; width: min(440px, calc(100% - 32px)); background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: var(--shadow-md); padding: 18px 20px; }
 .kova-editor .ke-modal h2 { margin: 0 0 8px; font-size: 16px; }
 .kova-editor .ke-modal p { margin: 0; color: var(--muted); }
+.kova-editor .ke-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin: 8px 0; }
+.kova-editor .ke-field input { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface2); color: inherit; font: inherit; }
+.kova-editor .ke-field input:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.kova-editor .ke-hint.err { color: var(--red); }
+.kova-editor .ke-input { width: 100%; box-sizing: border-box; height: 30px; padding: 0 10px; border: 1px solid var(--accent); border-radius: 6px; background: var(--bg); color: var(--text); font: 13px var(--font-sans); outline: none; }
+.kova-editor .ke-modal .ke-hint { margin-top: 6px; font-size: 12px; }
+.kova-editor .ke-ws { width: min(620px, calc(100% - 32px)); }
 .kova-editor .ke-modal .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 </style>
 

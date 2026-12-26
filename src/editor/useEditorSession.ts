@@ -9,7 +9,7 @@ interface Callbacks {
 }
 
 export function useEditorSession(model: EditorModel, views: EditorViews, files: EditorFiles, callbacks: Callbacks) {
-  const { roots, groups, fg, allTabs, locate, tabByPath, docOf, replaceDoc, ensureGroups } = model
+  const { roots, groups, fg, allTabs, locate, tabByPath, docOf, replaceDoc, ensureGroups, recentPaths } = model
   const { activate } = views
   const { openFile } = files
   const { closeGroup } = callbacks
@@ -48,25 +48,29 @@ export function useEditorSession(model: EditorModel, views: EditorViews, files: 
       t.bom = b.bom
       t.eol = b.eol
       if (b.mtime !== null && t.mtime !== b.mtime) {
-        t.banner = { kind: 'changed', text: `${t.name}: unsaved changes are back, and the file also changed on disk. Saving will ask which version to keep.` }
+        t.banner = { kind: 'changed', title: `${t.name} also changed on disk`, text: 'Your unsaved changes are back from the last session. Compare the two versions before you save.' }
         t.mtime = b.mtime
       } else {
-        t.banner = { kind: 'restored', text: `Unsaved changes to ${t.name} are back from your last session. Nothing was written to the file yet.` }
+        t.restored = true
       }
     }
   }
 
   // Sesi per folder: tab yang terbuka dibuka lagi saat jendela dibuka.
-  interface Session { groups: { tabs: string[]; active: number }[]; focused: number }
+  interface Session { groups: { tabs: string[]; active: number }[]; focused: number; recent?: string[] }
   const sessionKey = () => `kova.editor.session:${[...roots.value].sort().join('|').toLowerCase()}`
   function saveSession(): void {
-    const s: Session = { groups: groups.value.map((g) => ({ tabs: g.tabs.filter((t) => !t.preview || t.dirty).map((t) => t.path), active: g.active })), focused: fg.value }
+    const s: Session = { groups: groups.value.map((g) => ({ tabs: g.tabs.filter((t) => !t.preview || t.dirty).map((t) => t.path), active: g.active })), focused: fg.value, recent: recentPaths.value }
     try { localStorage.setItem(sessionKey(), JSON.stringify(s)) } catch { /* tanpa storage */ }
   }
   async function restoreSession(): Promise<void> {
     let s: Session | null = null
     try { s = JSON.parse(localStorage.getItem(sessionKey()) ?? 'null') } catch { s = null }
-    if (!s?.groups?.length) return
+    const recent = (s?.recent ?? []).filter((p) => typeof p === 'string')
+    if (!s?.groups?.length) {
+      recentPaths.value = recent
+      return
+    }
     const list = s.groups.filter((g) => g.tabs.length).slice(0, 2)
     if (list.length > 1) await ensureGroups(2)
     for (let gi = 0; gi < list.length; gi++) {
@@ -78,6 +82,7 @@ export function useEditorSession(model: EditorModel, views: EditorViews, files: 
       if (at) activate(at.gi, at.i, false)
     }
     if (groups.value[1] && !groups.value[1].tabs.length) closeGroup(1)
+    if (recent.length) recentPaths.value = recent
   }
   let sessionTimer = 0
   watch(() => [allTabs.value.map((t) => t.path + (t.preview ? '?' : '')).join('|'), fg.value], () => {

@@ -1,0 +1,91 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<title>Kova Database · KD-D4</title>
+<link rel=stylesheet href="../kova.css"><link rel=stylesheet href="../kdb.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:13px var(--sans);color-scheme:dark}
+main{min-height:100dvh;display:grid;place-content:center;padding:12px;gap:12px}
+nav,header,footer,.line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+nav,small,#note{color:var(--muted);font-size:12px}nav b{color:var(--accent)}
+article.kd-dlg{width:min(600px,calc(100vw - 24px));max-height:none}
+section{padding:16px;display:grid;gap:14px}
+.k-seg{flex-wrap:wrap;margin-top:6px;display:flex;width:fit-content}
+.k-seg button:disabled{opacity:.45;cursor:not-allowed}
+.box{border:1px solid var(--border2);border-radius:6px;background:var(--bg);padding:6px 10px;margin-top:8px}
+.box label{display:flex;gap:9px;padding:5px 0;align-items:center;font:12px var(--mono)}
+.box small{margin-left:auto}input{accent-color:var(--accent)}.k-input{display:block;margin-top:6px;width:100%}
+#csv label{flex:1;min-width:110px}#note{margin-top:7px;line-height:1.55;overflow-wrap:anywhere}
+#note strong{color:var(--amber);font-weight:500}button:focus-visible{outline:2px solid var(--accent)}
+#msg{max-width:min(600px,calc(100vw - 24px));line-height:1.6;overflow-wrap:anywhere;color:var(--green)}
+[hidden]{display:none!important}.k-sp{flex:1}footer{background:var(--surface)}
+</style>
+<main>
+<nav><b>KD-D4</b> Kova Database / Export<span class=k-sp></span>Interactive mockup</nav>
+<article class=kd-dlg>
+<header class=kd-dh><b>Export invoices</b><span class=k-sp></span>acme_shop</header>
+<section>
+<div>Format<div id=fmt class=k-seg role=group aria-label=Format></div></div>
+<div>Rows<div id=rows class=k-seg role=group aria-label=Rows></div></div>
+<div>Columns<div id=cols class=k-seg role=group aria-label=Columns></div>
+<div id=list class=box hidden></div>
+<div id=note aria-live=polite></div></div>
+<div id=csv class=line><label>Delimiter<input id=sep class=k-input value=","></label><label>NULL as<input class=k-input placeholder="(empty)"></label></div>
+<label>File<input class="k-input mono" id=path value="invoices.csv"></label>
+<label id=head><input type=checkbox checked> Header row</label>
+</section>
+<footer class=kd-df><button class=k-btn id=copy>Copy page to clipboard</button><span class=k-sp></span><button class="k-btn quiet" id=cancel>Cancel</button><button id=save class="k-btn pri"></button></footer>
+</article>
+<button id=reopen class="k-btn pri" hidden>Export invoices…</button>
+<div role=status id=msg>No files or clipboard data will change.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const names=['id','number','customer_id','status','amount','due_at']
+const shown=[0,1,3,4,5], all=names.map((_,i)=>i)
+const modes={fmt:['CSV','JSON','Markdown','XLSX','INSERT'],rows:['This page (200)','All matching (311)','Selected (3)'],cols:['Visible (5)','All (6)','Custom']}
+const state={fmt:0,rows:1,cols:0}
+let custom=new Set(shown)
+for(const [id,opts] of Object.entries(modes))opts.forEach((name,i)=>{
+ const b=document.createElement('button')
+ b.textContent=name
+ b.onclick=()=>{
+ state[id]=i
+ if(id==='fmt')$('path').value=$('path').value.replace(/\.[^.]*$/,'')+'.'+['csv','json','md','xlsx','sql'][i]
+ render()
+ }
+ $(id).append(b)
+})
+names.forEach((n,i)=>{
+ const row=document.createElement('label')
+ row.innerHTML='<input type=checkbox>'+n+'<small>'+(shown.includes(i)?'':'Hidden in grid')+'</small>'
+ row.firstChild.onchange=e=>{if(e.target.checked)custom.add(i);else custom.delete(i);render()}
+ $('list').append(row)
+})
+function ids(){return state.cols===0?shown:state.cols===1?all:all.filter(i=>custom.has(i))}
+function count(){return [200,311,3][state.rows]}
+function render(){
+ for(const id in modes)Array.from($(id).children).forEach((b,i)=>{
+ b.classList.toggle('on',state[id]===i);b.setAttribute('aria-pressed',state[id]===i)
+ })
+ $('list').hidden=state.cols!==2
+ Array.from($('list').children).forEach((row,i)=>row.firstChild.checked=custom.has(i))
+ const selected=ids(),csv=state.fmt===0
+ $('csv').hidden=$('head').hidden=!csv
+ const invalid=csv&&!/^[^"\r\n]$/u.test($('sep').value)
+ $('note').innerHTML=!selected.length?'<strong>Select at least one column.</strong>':selected.length+' of 6 columns. '+(selected.includes(2)?'<strong>Includes hidden column customer_id.</strong>':'Hidden column customer_id excluded.')
+ $('copy').disabled=!selected.length||state.fmt===3||invalid
+ $('copy').textContent=state.rows===2?'Copy selected to clipboard':'Copy page to clipboard'
+ $('save').textContent='Export '+count()+' rows'
+ $('save').disabled=!selected.length||invalid||!$('path').value.trim()
+ $('msg').textContent=invalid?'Enter a single delimiter other than a quote or line break.':state.fmt===3?'XLSX is file only. This is a simulation.':'No files or clipboard data will change.'
+}
+function preview(copy){
+ $('msg').textContent=(copy?'Clipboard':'File')+' preview · '+modes.fmt[state.fmt]+' · '+(copy&&state.rows!==2?200:count())+' rows · '+ids().map(i=>names[i]).join(', ')
+}
+$('save').onclick=()=>preview(false)
+$('copy').onclick=()=>preview(true)
+$('sep').oninput=$('path').oninput=render
+$('cancel').onclick=()=>{document.querySelector('article').hidden=true;$('reopen').hidden=false;$('msg').textContent='Export cancelled.';$('reopen').focus()}
+$('reopen').onclick=()=>location.reload()
+document.onkeydown=e=>{if(e.key==='Escape')$('cancel').click()}
+render()
+</script></html>

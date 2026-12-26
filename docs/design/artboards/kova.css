@@ -279,3 +279,23 @@ select.k-input{appearance:none;-webkit-appearance:none;padding-right:28px}
 .k-upd p{margin:0;font-size:12px;color:var(--muted)}
 .k-upd .ua{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .k-upd.ok{border-color:rgba(127,214,164,.45)}.k-upd.ok .ui{color:var(--green)}.k-upd.err{border-color:rgba(241,154,154,.55)}
+
+/* v3.40: Commands di kaki navigasi, tabel Services, lencana tab */
+.k-cmdk{display:flex;align-items:center;justify-content:space-between;width:100%;height:34px;padding:0 12px;border-radius:var(--r6);border:1px solid var(--border);background:none;color:var(--muted);font:400 12px var(--sans);cursor:pointer}
+.k-rail-foot:has(.k-cmdk){padding:8px 0}
+.k-svt{border:1px solid var(--border);border-radius:var(--r8);background:var(--surface);display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+.k-svh{padding:12px 16px 6px;font-size:12px;font-weight:600;color:var(--muted)}
+.k-svr{display:grid;grid-template-columns:36px 24px minmax(0,1fr) 104px 60px 92px 32px;align-items:center;gap:12px;min-height:53px;padding:6px 16px;font-size:12px}
+.k-svr.on{background:rgba(111,195,234,.05)}
+.k-svr .id{border:0;background:none;padding:0;text-align:left;color:inherit;font:inherit;min-width:0;cursor:pointer}
+.k-svr .nm{display:block;font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k-svr .img,.k-svr .pt,.k-svr .ram{font:12px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k-svr .img{display:block;color:var(--faint)}
+.k-svr .ram{text-align:right}
+.k-svr .stc{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.k-svr .act{border:0;background:none;padding:0;color:var(--accent);font:12px var(--sans);cursor:pointer}
+.k-svt.wide .k-svr{grid-template-columns:36px 24px minmax(0,1fr) 120px 68px 92px 76px 32px}
+.k-svt.slim .k-svr{grid-template-columns:36px 22px minmax(0,1fr) 52px 56px 88px 32px;gap:10px}
+.k-svf{margin-top:auto;display:flex;justify-content:space-between;padding:8px 20px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.k-svl{display:flex;align-items:center;gap:10px;padding:6px 8px;font:12px var(--mono);color:var(--muted)}
+.k-svl b{font:600 12px var(--sans)}

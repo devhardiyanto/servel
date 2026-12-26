@@ -63,6 +63,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KD · Crash Windows dan kesesuaian artboard | 9 | 0 | 0 | v3.39.18 |
 | KD · Kesesuaian artboard, bagian 2 | 8 | 0 | 0 | v3.39.19 |
 | KE · Kova Editor, bug hasil audit | 7 | 0 | 0 | v3.40.3 |
+| KE · Kova Editor, gaya jendela | 13 | 0 | 0 | v3.40.4 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -1043,7 +1044,7 @@ Server uji: lihat bagian SQL Server di atas.
 | TC-KP17 | Laravel log: ketik di Filter text, matikan Follow, lalu Clear view. | Daftar tersaring dan diam, lalu kosong. Isi laravel.log tidak berubah. | ⬜ | ⬜ | | v3.40.2 |
 | TC-KP18 | Hentikan container Redis dari luar Kova, tunggu Kova menyalakannya lagi. | Panel Redis menyebut jamnya, dan daftar menulis restarted 1×. | ⬜ | ⬜ | | v3.40.2 |
 
-## KE · Kova Editor (v3.40.3)
+## KE · Kova Editor (v3.40.3, v3.40.4)
 
 | ID | Langkah | Hasil yang diharapkan | Windows | Linux | Catatan | Versi |
 |---|---|---|---|---|---|---|
@@ -1054,3 +1055,16 @@ Server uji: lihat bagian SQL Server di atas.
 | TC-KE-AV5 | Ubah file tanpa menyimpan, lalu hapus dari Explorer. Ulangi dengan foldernya. | Dialog menyebut perubahan yang belum disimpan. Tab tetap terbuka. | ⬜ | ⬜ | | v3.40.3 |
 | TC-KE-AV6 | Rename symbol yang dipakai di beberapa file. | Baris lama dan baru terlihat penuh di pratinjau. | ⬜ | ⬜ | | v3.40.3 |
 | TC-KE-AV7 | Buka terminal di Windows, jalankan perintah dengan keluaran panjang, ubah lebar jendela. | Huruf JetBrains Mono rapi, kursor tepat di posisinya. | ⬜ | ⬜ | | v3.40.3 |
+| TC-KE-AW1 | Buat language server berhenti berulang (mis. matikan prosesnya enam kali), lalu buka file bahasanya. | Kartu merah menyebut kode keluar dan baris log terakhir. Restart menyalakannya lagi dan kartu hilang. | ⬜ | ⬜ | | v3.40.4 |
+| TC-KE-AW2 | Ubah dua file tanpa menyimpan, tutup jendela editor, buka lagi. Coba Save all, ulangi dengan Discard all. | Satu kartu untuk kedua file. Discard meminta persetujuan, dan Ctrl Z mengembalikan perubahan. | ⬜ | ⬜ | | v3.40.4 |
+| TC-KE-AW3 | Search kata yang juga ada di vendor, lalu klik Search them too dan Skip them. | Hasil dari vendor muncul lalu hilang. Hasil dikelompokkan per folder workspace. | ⬜ | ⬜ | | v3.40.4 |
+| TC-KE-AW4 | Ketik di kotak Replace, buang centang satu baris, lalu Replace all. | Pratinjau tampil saat mengetik. Baris tanpa centang tidak berubah. | ⬜ | ⬜ | | v3.40.4 |
+| TC-KE-AW5 | Buka tiga file, tutup semuanya, lalu Ctrl P. Tutup dan buka lagi jendela editor. | Ketiganya ada di "recently opened" dan bisa dibuka lagi. | ⬜ | ⬜ | | v3.40.4 |
+| TC-KE-AW6 | Buka dua terminal, pindah lewat menu di baris tab, ganti nama dengan F2, lalu Kill dan Close. | Nama baru tampil. Kecilkan jendela: pemilih tetap bisa dipakai. | ⬜ | ⬜ | | v3.40.4 |
+| TC-KE-AW7 | Arahkan kursor ke garis bawah merah, lalu klik Quick fix. Ketik nama method untuk membuka completion. | Kotak masalah menampilkan sumber dan Quick fix. Completion menampilkan jenis di kiri dan asal di kanan. | ⬜ | ⬜ | | v3.40.4 |
+| TC-KE-AW8 | Isi Search dan Replace, klik Search them too, lalu langsung klik Replace all. | Replace all mati sampai pencarian selesai. Jumlah file di dialog sama dengan yang ditulis. | ⬜ | ⬜ | | v3.40.4 |
+| TC-KE-AW9 | Kembalikan dua file dari sesi sebelumnya, simpan satu, lalu ubah lagi file itu. Klik Discard di kartu. | Hanya file yang belum disimpan yang disebut dan dibuang. Edit baru tetap ada. | ⬜ | ⬜ | | v3.40.4 |
+| TC-KE-AW10 | Di hasil Search, lipat file. Dengan Replace terisi, buang centang file lalu centang satu barisnya. | Layar langsung berubah. Hanya baris yang dicentang yang diganti. | ⬜ | ⬜ | | v3.40.4 |
+| TC-KE-AW11 | Ketik di Search lalu segera tekan Esc. Ulangi dari kotak Replace dan Files to include. | Pencarian tidak berjalan dan hasil lama tetap tampil. Enter mencari lagi. | ⬜ | ⬜ | | v3.40.4 |
+| TC-KE-AW12 | Isi Search dan Replace, lepas semua centang, lalu centang satu baris. | Replace all mati saat 0 selected, lalu hidup dan dialog menyebut 1 occurrence. | ⬜ | ⬜ | | v3.40.4 |
+| TC-KE-AW13 | Cari kata yang muncul di lebih dari 200 baris satu file. Isi Replace, klik Replace all, batalkan, lalu klik Show more sampai habis dan lepas satu centang di bagian akhir. | Dialog pertama menyebut jumlah yang belum tampil. Setelah dibuka semua, peringatan hilang dan baris tanpa centang tidak diganti. | ⬜ | ⬜ | | v3.40.4 |

@@ -35,6 +35,8 @@ pub struct Query {
     pub exclude: String,
     /// Diisi bila pengguna ingin pratinjau Replace.
     pub replace: Option<String>,
+    /// Cari juga di file yang dilewati .gitignore.
+    pub ignored: bool,
 }
 
 #[derive(Serialize, Debug, PartialEq)]
@@ -145,7 +147,7 @@ pub fn run(root: &std::path::Path, skip: Vec<PathBuf>, q: &Query, cancel: &Atomi
     let files = AtomicUsize::new(0);
     let matches = AtomicUsize::new(0);
     let truncated = AtomicBool::new(false);
-    let walker = ignore::WalkBuilder::new(root).hidden(false).overrides(ov).filter_entry(move |e| e.file_name() != ".git" && !skip.iter().any(|s| s == e.path())).build_parallel();
+    let walker = ignore::WalkBuilder::new(root).standard_filters(!q.ignored).hidden(false).overrides(ov).filter_entry(move |e| e.file_name() != ".git" && !skip.iter().any(|s| s == e.path())).build_parallel();
     walker.run(|| {
         let re = re.clone();
         let matcher = matcher.clone();
@@ -305,6 +307,13 @@ mod tests {
         let nested = EditorRoots::nested(&[root.clone(), root.join("app")], &root);
         let (files, _, _) = run(&root, nested, &q("user"), &AtomicBool::new(false), &|_, _| {}).unwrap();
         assert_eq!(files, 2);
+        // File di .gitignore dilewati, kecuali diminta. `.ignore` dipakai karena berlaku tanpa repo git.
+        std::fs::write(dir.join(".ignore"), "vendor/\n").unwrap();
+        let mut query = q("user");
+        query.include = "*.php".into();
+        assert_eq!(run(&root, Vec::new(), &query, &AtomicBool::new(false), &|_, _| {}).unwrap().0, 1);
+        query.ignored = true;
+        assert_eq!(run(&root, Vec::new(), &query, &AtomicBool::new(false), &|_, _| {}).unwrap().0, 2);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
