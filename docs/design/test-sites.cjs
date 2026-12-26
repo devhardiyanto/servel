@@ -5,10 +5,10 @@ async function run(scenario) {
 const fs=require('fs'),{JSDOM}=require('jsdom')
 const w=new JSDOM(fs.readFileSync('index.html','utf8'),{url:'https://example.org',runScripts:'outside-only'}).window,d=w.document
 w.ResizeObserver=class{observe(){}}
-w.structuredClone=structuredClone
+w.structuredClone=structuredClone;w.TextEncoder=TextEncoder;w.Blob=Blob
 w.HTMLElement.prototype.scrollTo=()=>{}
 w.HTMLElement.prototype.scrollIntoView=()=>{}
-w.eval([...d.scripts].map(s=>fs.readFileSync(s.getAttribute('src'),'utf8')).join('\n;\n'))
+w.eval([...d.scripts].map(s=>fs.readFileSync(s.getAttribute('src'),'utf8')).join('\n;\n')+'\n;window.routes=Object.keys(hints)')
 const wait=()=>new Promise(r=>setTimeout(r,30))
 async function click(t,root=d.querySelector('#sheet div').shadowRoot){
  const b=[...root.querySelectorAll('button')].find(b=>b.textContent.includes(t));if(!b)throw Error(t);b.click();await wait();console.log(w.location.hash)
@@ -110,6 +110,48 @@ await jump('R2');change(one('textarea'),'{');await click('Save document');assert
 console.log('PASS')
 })()
 }
+if(scenario==='coverage'){
+ for(const route of w.routes){
+  w.location.hash=route+'/demo';await wait()
+  assert.equal(d.getElementById('id').textContent,route)
+  assert.equal(d.getElementById('demo').getAttribute('aria-pressed'),'true')
+  assert.ok(root().textContent.length>0)
+ }
+ console.log('PASS routes',w.routes.length)
+}
+if(scenario==='review'){
+ const jump=async k=>{w.location.hash='KD-'+k+'/demo';await wait()}
+ const q=s=>root().querySelector(s)
+ function choose(title,n){const el=q('[aria-label="'+title+'"]');el.selectedIndex=n;el.dispatchEvent(new w.Event('change',{bubbles:true}))}
+ await jump('D4')
+ let file
+ w.URL.createObjectURL=b=>{file=b;return 'blob:sample'}
+ w.URL.revokeObjectURL=()=>{}
+ w.HTMLAnchorElement.prototype.click=()=>{}
+ choose('Format',4);await click('Download XLSX')
+ const bytes=Buffer.from(await file.arrayBuffer())
+ assert.equal(bytes.readUInt32LE(0),0x04034b50)
+ assert.ok(bytes.includes('xl/worksheets/sheet1.xml'))
+ await jump('S3')
+ assert.ok(q('main button').disabled)
+ q('main input').click();await click('Apply schema')
+ assert.match(q('main p').textContent,/0 missing/)
+ await jump('R1');choose('Redis tab',2);change(q('main input'),'sample');await click('Publish locally')
+ assert.match(q('main pre').textContent,/sample/)
+ choose('Redis tab',3);assert.match(q('main pre').textContent,/HGETALL/)
+ await jump('R2')
+ change(q('nav input'),'{"event":"paid"}')
+ assert.equal(q('main output').textContent,'')
+ choose('Projection',3);await click('Index selected field')
+ assert.match(q('main small').textContent,/amount/)
+ w.confirm=()=>true;await click('Drop amount index')
+ change(q('nav input'),'{"$where":"test"}')
+ assert.match(q('main output').textContent,/disabled/)
+ await jump('C1');await click('Cache');await click('Connect',root().querySelector('main'))
+ assert.match(q('nav').textContent,/Writes locked/)
+ await click('order:4101');assert.ok([...root().querySelectorAll('button')].find(b=>b.textContent==='Save TTL (s)').disabled)
+ console.log('PASS review')
+}
 w.close()
 }
-;(async()=>{for(const key of ['config','explorer','grid','tools'])await run(key)})().catch(err=>{console.error(err);process.exitCode=1})
+;(async()=>{for(const key of ['config','explorer','grid','tools','review','coverage'])await run(key)})().catch(err=>{console.error(err);process.exitCode=1})

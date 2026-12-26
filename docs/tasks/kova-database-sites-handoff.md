@@ -2,9 +2,9 @@
 
 ## Mulai di sini
 
-Baca AGENTS.md, docs/development-pattern.md, docs/coding-architecture.md, docs/kova-database.md dan docs/tasks/kova-database-artboard-checklist.md. Periksa status PR #130 sebelum bekerja. Jika belum digabung, gunakan branch codex/kd-sites-grid untuk meninjau desain. Perubahan desktop terakhir dalam lingkup ini adalah PR #129. Pastikan kondisi main terbaru sebelum membuat branch implementasi.
+Baca AGENTS.md, docs/development-pattern.md, docs/coding-architecture.md, docs/kova-database.md dan docs/tasks/kova-database-artboard-checklist.md. PR #130 sudah masuk main. Dasar implementasi desktop saat serah terima ini adalah v3.40.3 (1b00d91). Bandingkan kode sebelum menambah fitur. Prioritaskan selisih aktual dan pertahankan peningkatan Claude di v3.39.15–v3.40.3.
 
-[Galeri](https://kova-artboards-d727278.happy-shark-9732.chatgpt.site/#KD-C3/demo) dan sumber docs/design/artboards/review/sites/ mengacu ke commit Sites 3ff608a. Gunakan Artboard untuk membandingkan tampilan asli dan Simulasi untuk alur interaktif. Pertahankan integrasi ENV dan perlindungan production. Seluruh data, koneksi, waktu dan hasil server dalam simulasi adalah contoh.
+[Galeri](https://kova-artboards-d727278.happy-shark-9732.chatgpt.site/#KD-C3/demo) dan sumber docs/design/artboards/review/sites/ mengacu ke commit Sites 9c0f671. Gunakan Artboard untuk membandingkan tampilan asli dan Simulasi untuk alur interaktif. Pertahankan integrasi ENV dan perlindungan production. Seluruh data, koneksi, waktu dan hasil server dalam simulasi adalah contoh.
 
 ## Acuan tampilan (keputusan pemilik, 22 Desember 2026)
 
@@ -46,10 +46,17 @@ Bandingkan jarak, tipografi, kontras, kepadatan, navigasi keyboard dan hierarki 
 
 - C3–C8 memakai pengaturan dan pengujian jaringan tiruan. Verifikasi perilaku driver asli, sertifikat, tunnel, penyimpanan aman, pembatalan dan pemulihan.
 - D1–D3 hanya mendukung perbandingan sederhana dengan satu jenis penghubung per filter. Commit dan Rollback hanya mengubah sampel. Uji transaksi nyata, batas production dan kegagalan parsial secara terpisah.
-- D4 menghasilkan CSV, JSON, Markdown dan SQL INSERT dari sampel. XLSX di Sites hanya pratinjau. Periksa implementasi XLSX desktop yang sudah ada. Uji NULL, delimiter, kutipan, formula spreadsheet dan cakupan kolom.
+- D4 menghasilkan CSV, JSON, Markdown dan SQL INSERT dari sampel. XLSX mengunduh satu lembar Results dengan teks inline dan angka. Periksa implementasi XLSX desktop yang sudah ada. Uji NULL, delimiter, kutipan, formula spreadsheet dan cakupan kolom.
 - Q1–Q3 hanya menerima SELECT contoh. Explain ilustratif. S3 memakai perbedaan skema tetap. S4 melakukan append dalam memori dengan pengecekan ID duplikat. Belum ada simulasi lengkap Q4–Q5, S2 atau S5.
-- R1 menyediakan 16 DB contoh, TTL tanpa jam kedaluwarsa, PING, DBSIZE, TTL, pesan lokal dan slow log statis. R2 mendukung pencarian teks, proyeksi satu field, urutan amount, validasi dokumen, pembuatan collection dan indeks contoh. Filter BSON lengkap dan pengelolaan indeks lanjutan belum disimulasikan.
+- R1 menyediakan 16 DB contoh, TTL tanpa jam kedaluwarsa, PING, DBSIZE, TTL, KEYS *, HGETALL, EXPIRE, kanal pesan lokal dan slow log dengan waktu ilustratif. R2 mendukung pencarian teks dan JSON kesetaraan, proyeksi satu field, urutan amount, validasi dokumen, pembuatan dan penghapusan collection dan indeks contoh. Filter BSON lengkap dan pengelolaan indeks lanjutan belum disimulasikan.
 
 ## Setelah review pemilik
 
 Petakan selisih dengan kode asli sebelum mengubah desktop. Susun PR terpisah sesuai AGENTS.md untuk koneksi, Explorer, grid, query dan ekspor, lalu Redis dan MongoDB. Pertahankan perilaku yang sudah benar. Gunakan composable Vue dan modul Rust per domain, maksimal 400 baris per file. UI bahasa Inggris. Catatan rilis dan kasus uji bahasa Indonesia. Jangan menyalin parser SQL demo atau data contoh ke runtime. Jalankan seluruh quality gate untuk perubahan aplikasi, laporkan keterbatasan native dan driver nyata. Jangan merge atau merilis sendiri.
+
+
+## Prompt implementasi desktop setelah review desain
+
+Kerjakan satu area per PR dari main mengikuti AGENTS.md. Gunakan artboard KD dan checklist desktop terbaru sebagai dasar. Simulasi Sites memperlihatkan usulan interaksi tambahan. Jangan menyalin penyimpanan dalam memori, parser SQL atau data demo ke aplikasi. Mulai dengan menguji apakah ekspor data menghormati pilihan kolom dan filter. Tambahkan tes regresi sebelum mengubah perilaku. Pertahankan dukungan SQL Server, pengamanan production, integrasi ENV dan kemampuan ekspor desktop. Laporkan perubahan kontrak, pengujian native dan risiko tersisa.
+
+Catatan versi: mode Sites menyimpan lencana audit historis v3.39.13 (33 papan). Daftar terkini terdapat di docs/tasks/kova-database-artboard-checklist.md (34 papan termasuk KD-C10). Galeri offline memakai ekspor di checkout saat build. Audit visual aplikasi desktop tidak memvalidasi simulasi Sites.

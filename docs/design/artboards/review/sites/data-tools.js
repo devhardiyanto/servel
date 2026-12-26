@@ -16,10 +16,11 @@ function dataTools({mode,main,put,button,grid,fields,visible,data,jump,locked}){
   const custom=put(main,'div')
   const boxes=fields.map(k=>{const b=put(put(custom,'label',k),'input');b.type='checkbox';b.checked=visible.includes(k);return b})
   const note=put(main,'p'),pre=put(main,'pre');pre.style.cssText='max-height:390px;overflow:auto'
+  let file
   const download=button(main,'Download',()=>{
    const a=document.createElement('a')
-   a.href=URL.createObjectURL(new Blob([pre.textContent],{type:'text/plain;charset=utf-8'}))
-   a.download=name+'.'+['csv','json','md','sql'][fmt.selectedIndex]
+   a.href=URL.createObjectURL(file||new Blob([pre.textContent],{type:'text/plain;charset=utf-8'}))
+   a.download=name+'.'+['csv','json','md','sql','xlsx'][fmt.selectedIndex]
    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
   },'pri')
   function render(){
@@ -28,12 +29,12 @@ function dataTools({mode,main,put,button,grid,fields,visible,data,jump,locked}){
    const rows=data.map(r=>cols.map(k=>r[k]))
    const format=fmt.value
    sep.disabled=header.disabled=format!=='CSV'
-   download.disabled=!cols.length||format==='XLSX'
-   download.textContent=format==='XLSX'?'Workbook preview only':'Download '+format
+   file=null;download.disabled=!cols.length
+   download.textContent='Download '+format
    note.textContent=data.length+' committed rows · '+cols.length+' columns · Pending edits excluded'
    pre.hidden=format==='XLSX';main.querySelector('table')?.remove()
    if(!cols.length){pre.hidden=false;pre.textContent='Select a column to continue.';return}
-   if(format==='XLSX')return grid(main,data,cols)
+   if(format==='XLSX'){file=workbook(cols,rows);return grid(main,data,cols)}
    if(format==='JSON')pre.textContent=JSON.stringify(data.map(r=>Object.fromEntries(cols.map(c=>[c,r[c]]))),null,2)
    if(format==='SQL INSERT')pre.textContent=rows.map(r=>'INSERT INTO '+name+' ('+cols.join(', ')+') VALUES ('+r.map(literal).join(', ')+');').join('\n')
    if(format==='Markdown')pre.textContent=[cols,cols.map(()=> '---'),...rows].map(r=>'| '+r.map(v=>String(v).replaceAll('|','\\|')).join(' | ')+' |').join('\n')
@@ -61,6 +62,9 @@ function dataTools({mode,main,put,button,grid,fields,visible,data,jump,locked}){
    if(plan){
     put(output,'h3','Illustrative plan · no server timings')
     put(output,'pre','Limit  ·  '+rows.length+' rows\n  └─ Table scan  ·  '+m[1]+'  ·  '+src.length+' available')
+    grid(output,[{node:'Limit',rows:rows.length,source:m[1]},{node:'Table scan',rows:src.length,source:m[1]}],['node','rows','source'])
+    const meter=put(output,'progress');meter.max=src.length;meter.value=rows.length
+    put(output,'small','  '+rows.length+' of '+src.length+' rows returned')
    }else{state.history.unshift(sql);grid(output,rows,Object.keys(src[0]))}
   }
   function library(){
@@ -79,20 +83,27 @@ function dataTools({mode,main,put,button,grid,fields,visible,data,jump,locked}){
   if(mode==='Q3')run(true)
   return
  }
+ const target=state.targets[name]??=[]
+ const schemaKey='schema_'+name
+ const staging=state[schemaKey]??=fields.slice(0,-1)
  if(mode==='S3'){
   put(bar,'b',name+' → staging.'+name)
-  put(main,'p','Example schema comparison · staging lacks the last column.')
-  const key=fields.at(-1)
-  grid(main,fields.map(f=>({column:f,source:'Present',staging:f===key?'Missing':'Present'})),['column','source','staging'])
-  put(main,'pre','ALTER TABLE '+name+' ADD COLUMN '+key+' TEXT;')
+  const diff=fields.filter(f=>!staging.includes(f))
+  put(main,'p',diff.length+' missing columns · '+target.length+' staging rows')
+  grid(main,fields.map(f=>({column:f,source:typeof samples[name][0][f]==='number'?'INTEGER':'TEXT',staging:staging.includes(f)?'Present':'Missing'})),['column','source','staging'])
+  if(diff.length){
+   put(main,'pre',diff.map(f=>'ALTER TABLE '+name+' ADD COLUMN '+f+' TEXT;').join('\n'))
+   const ack=put(put(main,'label','Confirm schema change in staging'),'input');ack.type='checkbox';ack.disabled=locked
+   const apply=button(main,'Apply schema',()=>{staging.push(...diff);jump('S3')})
+   apply.disabled=true;ack.onchange=()=>apply.disabled=!ack.checked||locked
+  }
   button(main,'Preview transfer',()=>jump('S4'));return
  }
  const source=choice(['Filtered rows','Generate sample data'],'Source')
  const count=put(bar,'input');count.type='number';count.min=1;count.max=50;count.value=5
- const target=state.targets[name]??=[]
  const note=put(main,'p'),preview=put(main,'div')
  const ack=put(put(main,'label','Confirm append to staging'),'input');ack.type='checkbox'
- const apply=button(main,'Append to demo',()=>{target.push(...batch.map(x=>({...x})));update()},'pri')
+ const apply=button(main,'Append to demo',()=>{target.push(...batch.map(x=>Object.fromEntries(staging.map(k=>[k,x[k]]))));update()},'pri')
  let batch
  function update(){
   count.disabled=!source.selectedIndex
@@ -101,7 +112,9 @@ function dataTools({mode,main,put,button,grid,fields,visible,data,jump,locked}){
   preview.replaceChildren()
   const duplicate=batch.some(x=>target.some(y=>x.id===y.id))
   note.textContent='Staging · '+target.length+' saved · '+batch.length+' incoming'+(locked?' · Read-only':duplicate?' · Duplicate IDs':!batch.length?' · No rows to append':'')
-  grid(preview,batch.slice(0,6),fields)
+  put(preview,'small','Preview · '+staging.join(', ')+ (staging.length<fields.length?' · Missing columns excluded. Open Compare to sync.':''))
+  grid(preview,batch.slice(0,6),staging)
+  if(target.length){put(preview,'h3','Staging · latest rows');grid(preview,target.slice(-4),staging)}
   ack.checked=false;ack.disabled=locked||duplicate||!batch.length;apply.disabled=true
   ack.onchange=()=>apply.disabled=ack.disabled||!ack.checked
  }

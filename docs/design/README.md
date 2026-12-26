@@ -76,7 +76,7 @@ Bila desain berbeda dengan file tugas, ikuti file tugas.
 
 ### Simulasi Sites · Kova Database
 
-Jalankan `node docs/design/build-review.mjs --sites` dari akar repo. Buka `docs/design/dist/sites/index.html`, pilih artboard, lalu klik **Simulasi**. Mode ini memakai [sumber Sites](artboards/review/sites/), katalog dan pencarian bersama, serta 242 artboard asli. Build tanpa opsi tetap menghasilkan galeri sebelumnya. Sinkronisasi ini manual, dari commit Sites `3ff608a`.
+Jalankan `node docs/design/build-review.mjs --sites` dari akar repo. Buka `docs/design/dist/sites/index.html`, pilih artboard, lalu klik **Simulasi**. Mode ini memakai [sumber Sites](artboards/review/sites/), katalog dan pencarian bersama, serta 242 artboard asli. Build tanpa opsi tetap menghasilkan galeri sebelumnya. Sinkronisasi ini manual, dari commit Sites `9c0f671`.
 
 - KD-C1–C4, C6–C9 dan N-F9 memuat alur koneksi manual, ENV dan ringkasan project.
 - KD-O1–O3 memuat pohon objek, inspector dan pencarian.
