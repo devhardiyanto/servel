@@ -4,7 +4,7 @@ Dibandingkan ulang 26 Desember 2026 terhadap v3.40.2: 207 pasangan gambar artboa
 
 Status: ✅ isi dan susunan sama · 🔵 berbeda karena keputusan · 🟡 masih ada selisih · ⬜ belum bisa dicek.
 
-"Sesuai" bukan berarti sama per piksel. Semua layar punya bagian yang lebih baru dari desain: tab tambahan di panel project, New group, New project, Open…, dan tombol Commands. Canvas akan diperbarui mengikutinya. Papan `C-*` diperiksa lewat token dan kode, bukan digambar ulang.
+"Sesuai" bukan berarti sama per piksel. Semua layar punya bagian yang lebih baru dari desain: tab tambahan di panel project, New group, New project, Open…, dan tombol Commands. Canvas sudah diperbarui mengikutinya pada 26 Desember 2026, sehingga 10 layar yang tadinya "berbeda karena keputusan" kini sesuai. Papan `C-*` diperiksa lewat token dan kode, bukan digambar ulang.
 
 ## Ringkasan
 
@@ -13,7 +13,7 @@ Status: ✅ isi dan susunan sama · 🔵 berbeda karena keputusan · 🟡 masih 
 | Alur A: instal pertama | 9 | 9 | 0 | 0 | 0 |
 | Alur B: project | 13 | 10 | 1 | 1 | 1 |
 | Alur C: gagal start | 7 | 7 | 0 | 0 | 0 |
-| Alur D: services | 5 | 0 | 5 | 0 | 0 |
+| Alur D: services | 5 | 5 | 0 | 0 | 0 |
 | Alur E: runtimes | 8 | 0 | 0 | 8 | 0 |
 | Alur F: update | 5 | 5 | 0 | 0 | 0 |
 | Alur G: logs | 5 | 5 | 0 | 0 | 0 |
@@ -22,16 +22,16 @@ Status: ✅ isi dan susunan sama · 🔵 berbeda karena keputusan · 🟡 masih 
 | Alur J: custom service | 1 | 0 | 0 | 1 | 0 |
 | Alur K: container | 1 | 0 | 0 | 1 | 0 |
 | Alur L: WSL dan tool | 1 | 0 | 0 | 1 | 0 |
-| Layar dan keadaan | 7 | 0 | 2 | 5 | 0 |
+| Layar dan keadaan | 7 | 2 | 0 | 5 | 0 |
 | Komponen UI | 6 | 3 | 0 | 3 | 0 |
 | Fitur: dev server dan project baru | 6 | 0 | 0 | 6 | 0 |
 | Fitur: Inspector | 5 | 4 | 0 | 1 | 0 |
 | Fitur: Laravel log | 4 | 1 | 0 | 2 | 1 |
-| Fitur: Artisan, Routes, Queue | 5 | 2 | 1 | 2 | 0 |
+| Fitur: Artisan, Routes, Queue | 5 | 3 | 0 | 2 | 0 |
 | Fitur: Profile | 3 | 1 | 0 | 2 | 0 |
 | Fitur: tab Database | 10 | 2 | 0 | 8 | 0 |
-| UX recovery | 16 | 13 | 2 | 1 | 0 |
-| **Total** | **126** | **70** | **11** | **43** | **2** |
+| UX recovery | 16 | 15 | 0 | 1 | 0 |
+| **Total** | **126** | **80** | **1** | **43** | **2** |
 
 ## Selisih yang berulang (temuan audit v3.39.21, sudah dikerjakan di v3.40.0 sampai v3.40.2)
 
@@ -113,11 +113,11 @@ Status: ✅ isi dan susunan sama · 🔵 berbeda karena keputusan · 🟡 masih 
 
 | Artboard | Isi | Status | Sisa selisih |
 |---|---|---|---|
-| FD1 | Services: all | 🔵 disengaja | Services tetap tabel dengan saklar (keputusan pemilik). |
-| FD2 | Profile Acme | 🔵 disengaja | Services tetap tabel dengan saklar (keputusan pemilik). |
-| FD3 | Services starting | 🔵 disengaja | Services tetap tabel dengan saklar (keputusan pemilik). |
-| FD4 | Connect panel | 🔵 disengaja | Services tetap tabel dengan saklar (keputusan pemilik). |
-| FD5 | Copied | 🔵 disengaja | Services tetap tabel dengan saklar (keputusan pemilik). |
+| FD1 | Services: all | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tabel dengan saklar. |
+| FD2 | Profile Acme | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tabel dengan saklar. |
+| FD3 | Services starting | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tabel dengan saklar. |
+| FD4 | Connect panel | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tabel dengan saklar. |
+| FD5 | Copied | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tabel dengan saklar. |
 
 ## Alur E: runtimes
 
@@ -194,9 +194,9 @@ Status: ✅ isi dan susunan sama · 🔵 berbeda karena keputusan · 🟡 masih 
 | Artboard | Isi | Status | Sisa selisih |
 |---|---|---|---|
 | S-Projects | Projects, 6 keadaan | 🟡 sisa kecil | Kartu config rusak sempit; kerangka memuat tanpa panel. |
-| S-Services | Services, 6 keadaan | 🔵 disengaja | Services tetap tabel dengan saklar (keputusan pemilik). |
+| S-Services | Services, 6 keadaan | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tabel dengan saklar. |
 | S-Runtimes | Runtimes, 6 keadaan | 🟡 sisa kecil | Keadaan kosong tidak memuat isian versi; tab hilang saat mise belum ada. |
-| S-Logs | Logs, 4 keadaan | 🔵 disengaja | Log dibaca dari memori, jadi tidak ada keadaan memuat. |
+| S-Logs | Logs, 4 keadaan | ✅ sesuai | Artboard digambar ulang 26 Des 2026: keadaan memuat diganti satu project. |
 | S-Settings | Settings, 4 keadaan | 🟡 sisa kecil | Lebih banyak bagian daripada desain; tidak ada kerangka memuat. |
 | S-Onboarding | Onboarding, 6 keadaan | 🟡 sisa kecil | Keluaran winget saat gagal. |
 | S-Overlays | Modal, menu, drawer, palet (8 keadaan) | 🟡 sisa kecil | Nama program pemilik port di Add project. |
@@ -248,7 +248,7 @@ Status: ✅ isi dan susunan sama · 🔵 berbeda karena keputusan · 🟡 masih 
 |---|---|---|---|
 | N-D1 | Artisan di command palette | ✅ sesuai |  |
 | N-D2 | Form Artisan dari signature | ✅ sesuai |  |
-| N-D3 | Route explorer | 🔵 disengaja | Daftar dengan rincian mengikuti K-UX14 yang lebih baru. |
+| N-D3 | Route explorer | ✅ sesuai | Artboard digambar ulang 26 Des 2026 mengikuti K-UX14. |
 | N-D4 | Queue & Schedule | 🟡 sisa kecil | Pending, Last run, dan scheduler. |
 | N-D5 | State: artisan, boot gagal, antrean kosong, sync | 🟡 sisa kecil | Tombol sync hanya membuka Environment. |
 
@@ -283,7 +283,7 @@ Status: ✅ isi dan susunan sama · 🔵 berbeda karena keputusan · 🟡 masih 
 | K-UX02 | Onboarding · Retry | ✅ sesuai |  |
 | K-UX03 | Open localhost | ✅ sesuai |  |
 | K-UX04 | Service · Change port | ✅ sesuai |  |
-| K-UX05 | Project group · Search | 🔵 disengaja | Stop all berada di menu titik tiga. |
+| K-UX05 | Project group · Search | ✅ sesuai | Artboard digambar ulang 26 Des 2026: Stop all di menu titik tiga. |
 | K-UX06 | Onboarding · Copy | ✅ sesuai |  |
 | K-UX07 | View log · Service | ✅ sesuai |  |
 | K-UX08 | Open project · Recovery | ✅ sesuai |  |
@@ -291,7 +291,7 @@ Status: ✅ isi dan susunan sama · 🔵 berbeda karena keputusan · 🟡 masih 
 | K-UX10 | New project · Background | 🟡 sisa kecil | Retry setelah gagal. |
 | K-UX11 | Tray & Projects | ✅ sesuai |  |
 | K-UX12 | Laravel · Large logs | ✅ sesuai |  |
-| K-UX13 | Projects · Narrow detail panel | 🔵 disengaja | Tombol panel selalu di baris sendiri. |
+| K-UX13 | Projects · Narrow detail panel | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tombol di baris sendiri. |
 | K-UX14 | Projects · Routes list | ✅ sesuai |  |
 | K-UX15 | Kova Database · Redis databases | ✅ sesuai |  |
 | K-UX16 | Kova Database · Column filter | ✅ sesuai |  |

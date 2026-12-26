@@ -4,7 +4,7 @@ Salinan statis artboard dari canvas desain Kova, untuk rujukan saat mengerjakan 
 
 ## Sinkron dengan canvas
 
-Ekspor terakhir: 22 Desember 2026, sesuai Kova v3.39.14, seluruh halaman canvas (1 Sitemap, 2 User flows, 3 Screens & states, 4 Components, 6 Kova Editor, 7 Peta alur UI, 8 Kova Database, 9 Kova UX recovery; canvas tidak punya halaman 5). 242 artboard, ditambah 8 file CSS.
+Ekspor terakhir: 26 Desember 2026, sesuai Kova v3.40.3, seluruh halaman canvas (1 Sitemap, 2 User flows, 3 Screens & states, 4 Components, 6 Kova Editor, 7 Peta alur UI, 8 Kova Database, 9 Kova UX recovery; canvas tidak punya halaman 5). 242 artboard, ditambah 8 file CSS.
 
 | Halaman canvas | Artboard |
 |---|---|

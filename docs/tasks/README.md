@@ -51,6 +51,7 @@ Setiap versi mengikuti checklist masing-masing, batas 400 baris, pengujian dan d
 | v3.40.3 | Kova Editor: perbaikan bug hasil audit | [Rincian AV](v3.40.3-kova-editor-fixes.md) | Menunggu review | v3.40.2 |
 | v3.40.4 | Kova Editor: gaya bersama jendela editor | [checklist](kova-editor-artboard-checklist.md) | menunggu | v3.40.3 |
 | v3.40.5 | Kova Editor: layar workspace, Settings Editor, Open Recent | [checklist](kova-editor-artboard-checklist.md) | menunggu | v3.40.4 |
+| - | Ringkasan status ketiga checklist | [artboard-status.md](artboard-status.md) | acuan | - |
 | - | Checklist artboard Kova (jendela utama) | [kova-artboard-checklist.md](kova-artboard-checklist.md) | acuan | - |
 | - | Checklist artboard Kova Editor | [kova-editor-artboard-checklist.md](kova-editor-artboard-checklist.md) | acuan | - |
 | - | Checklist artboard Kova Database | [kova-database-artboard-checklist.md](kova-database-artboard-checklist.md) | acuan | - |

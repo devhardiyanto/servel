@@ -1,6 +1,6 @@
 # Checklist artboard Kova Database
 
-Status setiap artboard `KD-*` di [docs/design/artboards/](../design/artboards/) (canvas halaman 8 · Kova Database). Diperbarui di v3.39.19 (25 Desember 2026).
+Status setiap artboard `KD-*` di [docs/design/artboards/](../design/artboards/) (canvas halaman 8 · Kova Database). Dibandingkan di v3.39.19 (25 Desember 2026); artboard diperbarui 26 Desember 2026.
 
 Ada dua lapis status:
 
@@ -93,7 +93,7 @@ Keterangan: ✅ selesai · 🟡 sebagian, ada selisih terbuka · ⬜ belum.
 
 ## Urutan berikutnya
 
-1. Selisih yang disengaja dicatat di [v3.39.18](v3.39.18-kova-database-parity.md) dan [v3.39.19](v3.39.19-kova-database-parity-2.md). Canvas belum diperbarui mengikutinya.
+1. Selisih yang disengaja dicatat di [v3.39.18](v3.39.18-kova-database-parity.md) dan [v3.39.19](v3.39.19-kova-database-parity-2.md). Canvas sudah diperbarui mengikutinya pada 26 Desember 2026 (C3, C4, C5, C8, O1, O3, D6, Q1 sampai Q5, S1, S4, S5, R1, X3).
 2. Tambahkan SSL dan akun Windows SQL Server ke canvas.
 
 Rincian audit per patch: [v3.39.9](v3.39.9-kova-database-open-table.md), [v3.39.10](v3.39.10-kova-database-artboard.md), [v3.39.11](v3.39.11-kova-database-mssql.md), [v3.39.12](v3.39.12-kova-database-connections.md), [v3.39.13](v3.39.13-kova-database-data-query.md), [v3.39.15](v3.39.15-kova-database-tools.md), [v3.39.16](v3.39.16-kova-database-mssql-tls.md), [v3.39.17](v3.39.17-kova-database-mssql-structure.md), [v3.39.18](v3.39.18-kova-database-parity.md), [v3.39.19](v3.39.19-kova-database-parity-2.md).

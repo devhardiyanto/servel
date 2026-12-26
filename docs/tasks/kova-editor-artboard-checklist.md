@@ -1,23 +1,23 @@
 # Checklist artboard Kova Editor
 
-Dibandingkan 26 Desember 2026 terhadap v3.40.2: tiap artboard `WS-*` digambar di samping aplikasi (Playwright, backend tiruan, 1200x760), lalu beberapa layar di 900x600. Ini audit pertama. Bug AV-01 sampai AV-11 diperbaiki di [v3.40.3](v3.40.3-kova-editor-fixes.md); selisih per artboard di bawah belum dihitung ulang.
+Dibandingkan 26 Desember 2026 terhadap v3.40.2: tiap artboard `WS-*` digambar di samping aplikasi (Playwright, backend tiruan, 1200x760), lalu beberapa layar di 900x600. Ini audit pertama. Bug AV-01 sampai AV-11 diperbaiki di [v3.40.3](v3.40.3-kova-editor-fixes.md); statusnya dihitung ulang 26 Desember 2026 setelah perbaikan itu dan setelah artboard diperbarui.
 
 Status: ✅ isi dan susunan sama · 🔵 berbeda karena keputusan atau bukan layar · 🟡 ada selisih · ⬜ belum dibangun.
 
-Batas audit: backend dan language server ditiru, jadi yang dinilai adalah tampilan dan alur, bukan hasil Phpactor, terminal, atau Recycle Bin sungguhan. Artboard E, F, L, S, dan W digambar sebelum shell KE1 (menu bar, command center, chip dev server); selisih di bagian atas jendela itu tidak dihitung karena K1 yang berlaku. Tombol jendela Windows memakai bingkai native. Jendela editor selalu gelap.
+Batas audit: backend dan language server ditiru, jadi yang dinilai adalah tampilan dan alur, bukan hasil Phpactor, terminal, atau Recycle Bin sungguhan. Sejak 26 Desember 2026 artboard E, F, L, S, dan W memakai shell KE1 (menu bar, command center, chip dev server) tanpa tombol jendela, karena bingkainya native. Jendela editor selalu gelap.
 
 ## Ringkasan
 
 | Kelompok | Artboard | ✅ | 🔵 | 🟡 | ⬜ |
 |---|---|---|---|---|---|
-| Shell dan panel Kova (K) | 8 | 1 | 2 | 3 | 2 |
+| Shell dan panel Kova (K) | 8 | 1 | 1 | 4 | 2 |
 | Editor (E) | 10 | 0 | 0 | 10 | 0 |
 | File dan simpan (F) | 10 | 2 | 0 | 8 | 0 |
 | Language server (L) | 2 | 0 | 0 | 2 | 0 |
 | Aksesibilitas (A) | 1 | 0 | 0 | 1 | 0 |
-| Titik masuk (S) | 7 | 0 | 1 | 6 | 0 |
+| Titik masuk (S) | 7 | 1 | 0 | 6 | 0 |
 | Workspace di jendela utama (W) | 10 | 0 | 1 | 6 | 3 |
-| **Total** | **48** | **3** | **4** | **36** | **5** |
+| **Total** | **48** | **4** | **2** | **37** | **5** |
 
 ## Bug (terlepas dari desain), diperbaiki di v3.40.3
 
@@ -48,7 +48,7 @@ AV-01 sampai AV-03, AV-05, AV-09, dan AV-11 dipastikan lewat kode dan gambar. Pe
 | WS-K3 | Source Control | ⬜ | Milestone v3.41 |
 | WS-K4 | Extensions | ⬜ | Milestone v3.42 |
 | WS-K5 | View Kova | 🟡 | Captured (Dumps, Mail, Health check, Tasks) dan masalah dari Inspector/Health check di Problems belum ada (tercatat di ROADMAP AY); spasi hilang di "Services· Acme"; nama service berwarna hijau |
-| WS-K6 | Tinker | 🔵 | Scratch disimpan Kova, bukan file `scratch.php` (keputusan v3.33). Catatan kecil: teks bantuan awal terpotong di kiri karena kursor ditaruh di ujung baris panjang |
+| WS-K6 | Tinker | 🟡 | Artboard mengikuti keputusan v3.33 (scratch disimpan Kova). Sisa: teks bantuan awal terpotong di kiri karena kursor ditaruh di ujung baris panjang |
 | WS-K7 | Tampilan kosong | ✅ | Ada tambahan nama folder |
 | WS-K8 | Keadaan view baru | 🔵 | Tinker error dan dev server berhenti sesuai; empat potongan lain ikut K3 dan K4 |
 
@@ -56,8 +56,8 @@ AV-01 sampai AV-03, AV-05, AV-09, dan AV-11 dipastikan lewat kode dan gambar. Pe
 
 | Artboard | Isi | Status | Selisih |
 |---|---|---|---|
-| WS-E1 | Jendela workspace | 🟡 | AV-01, AV-02, AV-03, AV-04; kotak error memakai tampilan bawaan CodeMirror (garis merah tebal), tanpa sumber, saran, dan tombol Quick fix |
-| WS-E2 | Quick Open | 🟡 | AV-05; nama folder dan path tidak dipisah ke kanan; petunjuk prefix `>` `@` `:` tidak tampil saat mengetik |
+| WS-E1 | Jendela workspace | 🟡 | Kotak error memakai tampilan bawaan CodeMirror (garis merah tebal), tanpa sumber, saran, dan tombol Quick fix |
+| WS-E2 | Quick Open | 🟡 | Nama folder dan path tidak dipisah ke kanan; petunjuk prefix `>` `@` `:` tidak tampil saat mengetik |
 | WS-E3 | Search | 🟡 | Hasil tidak dikelompokkan per folder; tidak ada kalimat folder yang dikecualikan dan "Search them too"; Replace tertutup lebih dulu |
 | WS-E4 | Completion dan hover | 🟡 | Popup bawaan CodeMirror: rapat, tipe miring di sebelah nama, dan kotak dokumentasi menutupi Explorer |
 | WS-E5 | Terminal | 🟡 | Kalimat environment (PHP/Node yang dipakai) tidak tampil; pemilih terminal berupa tab, bukan dropdown |
@@ -73,11 +73,11 @@ AV-01 sampai AV-03, AV-05, AV-09, dan AV-11 dipastikan lewat kode dan gambar. Pe
 |---|---|---|---|
 | WS-F1 | New file | 🟡 | Petunjuk "Enter creates, Esc cancels" dan `a/b.php` tidak tampil; ikon file tidak ada |
 | WS-F2 | Rename | ✅ | Pesan nama tidak sah tampil di tempat yang sama |
-| WS-F3 | Hapus file | 🟡 | AV-07; tidak ada "Don't ask again" beserta pengaturannya |
+| WS-F3 | Hapus file | 🟡 | Tidak ada "Don't ask again" beserta pengaturannya |
 | WS-F4 | Undo hapus | 🟡 | Tombol Undo tanpa Ctrl Z dan tanpa tombol tutup |
-| WS-F5 | Pindah, nama bentrok | 🟡 | Replace memakai tombol utama biru, bukan merah; nama folder ikut salah karena AV-02 |
+| WS-F5 | Pindah, nama bentrok | 🟡 | Replace memakai tombol utama biru, bukan merah |
 | WS-F6 | Tutup tab | ✅ | Lokasi file tidak disebut di dialog |
-| WS-F7 | Konflik simpan | 🟡 | AV-06; Overwrite bukan tombol utama |
+| WS-F7 | Konflik simpan | 🟡 | Overwrite bukan tombol utama |
 | WS-F8 | Berubah di luar | 🟡 | Kartu tanpa judul terpisah dan tombol Close |
 | WS-F9 | Hot exit | 🟡 | Satu kartu per file, tanpa Save all dan Discard all; "Untitled-1" tidak ada karena Kova belum punya file tanpa nama |
 | WS-F10 | Simpan gagal | 🟡 | Isi sama, tetapi judul dan penjelasan jadi satu kalimat dan kartu tanpa ikon |
@@ -87,23 +87,23 @@ AV-01 sampai AV-03, AV-05, AV-09, dan AV-11 dipastikan lewat kode dan gambar. Pe
 | Artboard | Isi | Status | Selisih |
 |---|---|---|---|
 | WS-L1 | Problems | 🟡 | Posisi `[Ln, Col]` menempel ke pesan, bukan di kanan; angka gabungan; kotak filter di baris sendiri |
-| WS-L2 | Rename symbol | 🟡 | AV-08; nama ditanya lewat dialog, bukan di kode; centang hanya per file, bukan per perubahan |
+| WS-L2 | Rename symbol | 🟡 | Nama ditanya lewat dialog, bukan di kode; centang hanya per file, bukan per perubahan |
 
 ### Aksesibilitas (A)
 
 | Artboard | Isi | Status | Selisih |
 |---|---|---|---|
-| WS-A1 | Keyboard dan fokus | 🟡 | AV-09; Ctrl Tab berpindah berurutan, bukan urutan terakhir dipakai |
+| WS-A1 | Keyboard dan fokus | 🟡 | Ctrl Tab berpindah berurutan, bukan urutan terakhir dipakai |
 
 ### Titik masuk (S)
 
 | Artboard | Isi | Status | Selisih |
 |---|---|---|---|
-| WS-S0 | Peluncuran pertama | 🔵 | Open folder dan Import ada; Add project dan New project ditambah |
+| WS-S0 | Peluncuran pertama | ✅ | Sesuai. Artboard kini memuat Add project dan New project |
 | WS-S1 | Buka folder/workspace | 🟡 | Tombol Open… tanpa bingkai dan ikon; menu tanpa ikon dan judul Recent |
-| WS-S2 | Satu folder | 🟡 | AV-01; "Add folder to workspace…" hanya ikon di header Explorer |
+| WS-S2 | Satu folder | 🟡 | "Add folder to workspace…" hanya ikon di header Explorer |
 | WS-S3 | Folder luar Kova, Recent | 🟡 | Tidak ada Open Recent di jendela editor (hanya di jendela utama) |
-| WS-S4 | Tambah folder | 🟡 | AV-10; stack hasil deteksi tidak tampil; tidak ada "Remove folder from workspace" |
+| WS-S4 | Tambah folder | 🟡 | Stack hasil deteksi tidak tampil; tidak ada "Remove folder from workspace" |
 | WS-S5 | Show window | 🟡 | Tombolnya ada di grup dan panel project; baris "Editor: Open in the ... window" tidak ada |
 | WS-S6 | Menutup editor | 🟡 | Pemberitahuan "2 unsaved files are kept" di Kova tidak ada |
 
