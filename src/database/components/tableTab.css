@@ -21,3 +21,4 @@
 .tt-lim { width: auto; height: 26px; font-size: 12px; }
 .tt-lock { color: var(--red); flex: none; }
 .tt-foot .kd-help { white-space: nowrap; }
+.tt-addf { width: auto; max-width: 160px; }

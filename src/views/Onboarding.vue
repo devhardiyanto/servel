@@ -294,6 +294,7 @@ async function addFirst(start: boolean): Promise<void> {
           </div>
 
           <div v-if="!firstPath" class="ob-drop">
+            <span class="ob-drop__i" aria-hidden="true"><UiIcon name="folder" :size="16" /></span>
             <span class="ob-text ob-text--faint">Laravel, WordPress, PHP, Django, FastAPI, Flask, Vite, Next, Nuxt, Angular, Node, Go</span>
             <UiButton variant="primary" size="md" @click="chooseFirstFolder">Choose folder</UiButton>
           </div>

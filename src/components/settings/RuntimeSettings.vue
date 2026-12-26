@@ -41,7 +41,7 @@ function openMiseDocs(): void {
     <EmptyState v-if="miseCtx && !versionCtx.isMise.value" title="mise is not installed" icon="lines">
       Kova uses mise to install and switch PHP, Node, Go and Python. Install it once; your projects' mise.toml files keep working.
       <code class="setting-value-mono">{{ isWindowsHost ? 'winget install jdx.mise' : 'curl https://mise.run | sh' }}</code>
-      <span v-if="miseError" class="rts-err">{{ miseError }}</span>
+      <span v-if="miseError && !/not installed/i.test(miseError)" class="rts-err">{{ miseError }}</span>
       <template #actions>
         <UiButton v-if="isWindowsHost" variant="primary" :loading="installingMise" @click="installMise">Install mise</UiButton>
         <UiButton variant="quiet" @click="openMiseDocs">I'll install it myself</UiButton>

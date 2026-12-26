@@ -26,6 +26,8 @@ import { useToast } from '@/composables/useToast'
 import { useConfig } from '@/composables/useConfig'
 import RestartOnCrash from '@/components/RestartOnCrash.vue'
 import { connectionInfo, envFor, type EnvFormat } from '@/utils/connect'
+import { useRestartLimits } from '@/composables/useRestartLimits'
+import { keyOf } from '@/utils/restartLimit'
 import type { ServiceDef } from '@/types/service'
 
 const props = defineProps<{ def: ServiceDef; focusTab?: { tab: 'connect' | 'data' | 'logs'; n: number } | null }>()
@@ -75,6 +77,9 @@ const dot = computed<DotState>(() => {
 })
 const statusText = computed(() => (conflict.value && !running.value ? 'port in use' : status.value === 'not_created' ? 'not created' : status.value))
 const conflict = computed(() => services.portConflicts.value.find((c) => c.serviceId === props.def.id) ?? null)
+const restartStore = useRestartLimits()
+const restarted = computed(() => restartStore.recent.value[keyOf('service', props.def.id)] ?? null)
+const restartTime = computed(() => new Date(restarted.value?.at ?? 0).toTimeString().slice(0, 8))
 const portOpen = ref(false)
 /** Port bebas berikutnya untuk tombol Change port… di banner konflik. */
 const conflictSuggestion = ref<number | null>(null)
@@ -162,6 +167,7 @@ function dismissPortChange(): void {
         <span class="sd-actions">
           <UiButton v-if="info.webUrl" variant="quiet" @click="openUrl(info.webUrl!)"><UiIcon name="external" />Open web UI</UiButton>
           <UiButton :variant="running ? 'default' : 'accent'" :disabled="busy" @click="toggleRun"><UiIcon :name="running ? 'stop' : 'play'" />{{ running ? 'Stop' : 'Start' }}</UiButton>
+          <UiButton v-if="running" :disabled="busy" @click="services.restart(def.id)"><UiIcon name="restart" />Restart</UiButton>
           <UiButton variant="quiet" aria-label="Close service details" @click="emit('close')"><UiIcon name="close" /></UiButton>
         </span>
       </div>
@@ -172,6 +178,9 @@ function dismissPortChange(): void {
       </div>
     </header>
 
+    <UiBanner v-if="restarted && running" tone="warn" :title="`${def.name} ${restarted.removed ? 'was removed outside Kova' : 'stopped by itself'} at ${restartTime}`" dismissible @dismiss="restartStore.forget('service', def.id)">
+      Kova started it again{{ restarted.count > 1 ? `, ${restarted.count} times since Kova opened` : '' }}. The Logs tab shows its last output.
+    </UiBanner>
     <RestartLimitCard kind="service" :id="def.id" :running="running" :start="startAgain" @log="tab = 'logs'" />
     <UiTabs v-model="tab" :tabs="tabs" label="Service details" id-base="sd" overflow="menu" />
 
@@ -251,7 +260,7 @@ function dismissPortChange(): void {
     </div>
 
     <div v-else class="sd-body" v-bind="tabPanelAttrs('sd', tab)">
-      <LogTail v-if="serviceLines.length" :lines="serviceLines" max-height="calc(100vh - 320px)" />
+      <LogTail v-if="serviceLines.length" :lines="serviceLines" :show-source="false" max-height="calc(100vh - 320px)" />
       <p v-else class="sd-note">No output from Kova for {{ def.name }} in this session.</p>
       <p class="sd-note">Container output: <code class="sd-mono">kova logs {{ def.id }} -f</code></p>
     </div>

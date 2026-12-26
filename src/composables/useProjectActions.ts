@@ -130,7 +130,7 @@ export function useProjectActions() {
   function stateLabel(p: Project): string {
     const info = runtime.infoOf(p.id)
     const building = p.runMode === 'dockerfile' && inBuildPhase(p.name, logs.value)
-    if (dotOf(p) === 'exited' && info?.state !== 'exited') return 'could not start'
+    if (dotOf(p) === 'exited' && info?.state !== 'exited') return /\bport \d+ is used by another program/.test(errors.value[p.id] ?? '') ? 'port in use' : 'could not start'
     if (building && info?.state === 'exited') return 'build failed'
     if (building && info?.state === 'starting') return 'building'
     if (info?.state === 'exited') return info.exitCode !== null ? `exited (${info.exitCode})` : 'exited'

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // Form Artisan dari signature perintah; pratinjau perintah selalu tampil sebelum Run.
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import UiModal from '@/components/ui/UiModal.vue'
+import UiDrawer from '@/components/ui/UiDrawer.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { useArtisan } from '@/composables/useArtisan'
 import { useToast } from '@/composables/useToast'
@@ -15,11 +15,16 @@ const toast = useToast()
 const t = art.target
 
 const values = ref<FormValues>({ args: {}, opts: {} })
-watch(t, (x) => {
+watch(t, async (x) => {
   values.value = x ? emptyValues(x.cmd) : { args: {}, opts: {} }
   output.value = []
   result.value = null
   runError.value = ''
+  // Ctrl Enter di palet: jalankan langsung bila tidak ada argumen wajib.
+  if (x?.runNow) {
+    await nextTick()
+    void run()
+  }
 })
 const args = computed(() => (t.value ? buildArgs(t.value.cmd, values.value) : []))
 const missing = computed(() => (t.value ? missingArgs(t.value.cmd, values.value) : []))
@@ -57,6 +62,10 @@ async function run(): Promise<void> {
   }
 }
 
+async function copyCommand(): Promise<void> {
+  try { await navigator.clipboard.writeText(preview(args.value)); toast.show('Command copied') } catch { toast.error('Could not copy to the clipboard') }
+}
+
 async function copyOutput(): Promise<void> {
   const text = [`$ ${preview(args.value)}`, ...output.value.map((o) => o.line)].join('\n')
   try { await navigator.clipboard.writeText(text); toast.show('Output copied') } catch { toast.error('Could not copy to the clipboard') }
@@ -86,7 +95,7 @@ function close(): void {
 </script>
 
 <template>
-  <UiModal :open="!!t" :title="t ? `artisan ${t.cmd.name}` : ''" size="md" @close="close">
+  <UiDrawer :open="!!t" :title="t ? `artisan ${t.cmd.name}` : ''" wide @close="close">
     <template v-if="t">
       <p class="am-dim">{{ t.cmd.description }} · runs in {{ t.project.name }}</p>
       <form class="am-form" @submit.prevent="run">
@@ -106,7 +115,7 @@ function close(): void {
           <span class="am-label"><code>--{{ o.name }}</code> <span class="am-dim">({{ o.valueRequired ? 'value' : 'optional value' }})</span></span>
           <input v-model="values.opts[o.name] as string" type="text" autocomplete="off" spellcheck="false" :aria-label="`--${o.name}: ${o.description}`" />
         </label>
-        <code class="am-preview" aria-live="polite">{{ preview(args) }}</code>
+        <div class="am-prev"><code class="am-preview" aria-live="polite">{{ preview(args) }}</code><UiButton @click="copyCommand">Copy</UiButton></div>
         <p v-if="missing.length" class="am-dim">Fill in {{ missing.join(', ') }} to run.</p>
       </form>
 
@@ -124,7 +133,7 @@ function close(): void {
         <p v-if="runError" class="am-bad" role="alert">{{ runError }}</p>
         <p v-if="result?.files.length" class="am-files">
           <span class="am-dim">Open in Kova Editor:</span>
-          <button v-for="f in result.files" :key="f" type="button" class="am-link" :title="f" @click="openFile(f)">{{ fileLabel(f) }}</button>
+          <UiButton v-for="f in result.files" :key="f" :title="f" @click="openFile(f)">{{ fileLabel(f) }}</UiButton>
         </p>
       </section>
     </template>
@@ -132,19 +141,20 @@ function close(): void {
       <UiButton size="md" :disabled="running" @click="close">{{ result ? 'Close' : 'Cancel' }}</UiButton>
       <UiButton size="md" variant="accent" :loading="running" :disabled="!!missing.length" @click="run">{{ result ? 'Run again' : 'Run' }}</UiButton>
     </template>
-  </UiModal>
+  </UiDrawer>
 </template>
 
 <style scoped>
 .am-dim { color: var(--muted); font-size: var(--text-xs); margin: 0; }
 .am-form { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
 .am-field { display: flex; flex-direction: column; gap: 2px; font-size: var(--text-sm); }
-.am-field input { padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius-xs); background: var(--bg-sunken); color: var(--text); font: inherit; font-family: var(--font-mono); }
+.am-field input { padding: 5px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-xs); background: var(--bg-sunken); color: var(--text); font: inherit; font-family: var(--font-mono); }
 .am-label { font-size: var(--text-xs); color: var(--text); }
-.am-opts { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.am-opts { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 14px; }
 .am-check { display: inline-flex; gap: 6px; align-items: center; font-size: var(--text-xs); }
 .am-check code, .am-label code { font-family: var(--font-mono); }
-.am-preview { display: block; padding: 6px 8px; border-radius: var(--radius-xs); background: var(--bg-sunken); font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; }
+.am-prev { display: flex; align-items: flex-start; gap: var(--space-2); }
+.am-preview { flex: 1; min-width: 0; display: block; padding: 6px 8px; border-radius: var(--radius-xs); background: var(--bg-sunken); font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; }
 .am-out { margin-top: var(--space-3); display: flex; flex-direction: column; gap: 6px; }
 .am-out-h { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
 .am-sp { flex: 1; }
@@ -152,5 +162,4 @@ function close(): void {
 .am-cmd { color: var(--muted); }
 .am-bad { color: var(--red); }
 .am-files { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; margin: 0; }
-.am-link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-family: var(--font-mono); font-size: var(--text-xs); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 </style>

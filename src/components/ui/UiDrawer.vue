@@ -4,7 +4,7 @@
 import { nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { focusables, trapTab } from '@/utils/focusTrap'
 
-const props = defineProps<{ open: boolean; title: string }>()
+const props = defineProps<{ open: boolean; title: string; wide?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 
 const panel = ref<HTMLElement | null>(null)
@@ -49,6 +49,7 @@ function onKey(e: KeyboardEvent): void {
         <aside
           ref="panel"
           class="ui-drawer"
+          :class="{ 'ui-drawer--wide': wide }"
           role="dialog"
           aria-modal="true"
           :aria-labelledby="titleId"
@@ -117,4 +118,5 @@ function onKey(e: KeyboardEvent): void {
 .ui-drawer-leave-to { opacity: 0; }
 .ui-drawer-enter-from .ui-drawer,
 .ui-drawer-leave-to .ui-drawer { transform: translateX(24px); }
+.ui-drawer--wide { width: min(600px, 100vw); }
 </style>

@@ -159,6 +159,8 @@ const artisanProject = computed<Project | null>(() => {
 watch(artisanMode, (on) => {
   if (on && artisanProject.value) void art.load(artisanProject.value)
 })
+/** Ctrl Enter: jalankan perintah Artisan tanpa opsi. */
+const runNow = ref(false)
 const artisanResults = computed<PaletteCommand[]>(() => {
   const p = artisanProject.value
   if (!p) return []
@@ -172,7 +174,7 @@ const artisanResults = computed<PaletteCommand[]>(() => {
     group: i < recent.length ? `Recent · ${c.description}` : c.description || 'Artisan',
     keywords: '',
     run: () => {
-      art.target.value = { project: p, cmd: c }
+      art.target.value = { project: p, cmd: c, runNow: runNow.value && !c.arguments.some((a) => a.required) }
     },
   }))
 })
@@ -240,7 +242,7 @@ function onGlobalKey(e: KeyboardEvent): void {
 function onKey(e: KeyboardEvent): void {
   if (e.key === 'ArrowDown') { e.preventDefault(); move(1) }
   else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1) }
-  else if (e.key === 'Enter') { e.preventDefault(); void run(results.value[active.value]) }
+  else if (e.key === 'Enter') { e.preventDefault(); runNow.value = e.ctrlKey || e.metaKey; void run(results.value[active.value]) }
   else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); hide() }
   else if (e.key === 'Tab') { e.preventDefault() }
 }
@@ -266,14 +268,14 @@ defineExpose({ show })
         aria-expanded="true"
         aria-controls="cp-list"
         :aria-activedescendant="results.length ? `cp-opt-${active}` : undefined"
-      /></div>
+      /><span v-if="artisanMode && artisanProject" class="cp-proj">{{ artisanProject.name }}</span></div>
       <ul id="cp-list" ref="listEl" class="cp-list" role="listbox" aria-label="Commands">
         <li
           v-for="(cmd, i) in results"
           :id="`cp-opt-${i}`"
           :key="cmd.id"
           class="cp-item"
-          :class="{ 'cp-item--on': i === active }"
+          :class="{ 'cp-item--on': i === active, 'cp-item--art': artisanMode }"
           role="option"
           :aria-selected="i === active"
           @mousemove="active = i"
@@ -299,6 +301,7 @@ defineExpose({ show })
       <div class="cp-foot">
         <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
         <span><kbd>Enter</kbd> {{ artisanMode ? 'open form' : 'run' }}</span>
+        <span v-if="artisanMode"><kbd>Ctrl</kbd><kbd>Enter</kbd> run without options</span>
         <span><kbd>Esc</kbd> close</span>
       </div>
     </div>
@@ -326,6 +329,9 @@ defineExpose({ show })
   box-shadow: var(--shadow-md);
   overflow: hidden;
 }
+.cp-proj { flex: none; padding: 2px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-xs); font-size: var(--text-xs); color: var(--text); }
+.cp-item--art .cp-label { flex: none; max-width: 50%; font-family: var(--font-mono); }
+.cp-item--art .cp-group { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-sans); color: var(--muted); }
 .cp-search { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-4); border-bottom: 1px solid var(--border); color: var(--muted); }
 .cp-act { margin-right: 10px; vertical-align: -2px; color: var(--muted); }
 .cp-label b { font-weight: 600; color: var(--text); }

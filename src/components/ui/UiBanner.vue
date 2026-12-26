@@ -60,6 +60,7 @@ const emit = defineEmits<{ dismiss: [] }>()
 /* Di wadah sempit (panel detail) aksi turun ke bawah teks, sejajar judul. */
 .ui-banner { container-type: inline-size; }
 @container (max-width: 480px) {
+  .ui-banner__body { flex-basis: 110px; }
   .ui-banner__actions { order: 2; flex: 1 1 100%; min-width: 0; margin-left: 0; padding-left: 26px; }
 }
 .ui-banner--info { background: color-mix(in srgb, var(--accent) 7%, transparent); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }

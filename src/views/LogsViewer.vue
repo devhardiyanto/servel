@@ -157,7 +157,7 @@ watch(
           :aria-pressed="laravelProject?.id === p.id"
           @click="laravelName = p.name"
         >
-          {{ p.name }}
+          <StatusDot :state="projectActions.dotOf(p)" />{{ p.name }}
         </button>
       </div>
       <div class="lv-header__right">

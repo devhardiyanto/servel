@@ -5,7 +5,7 @@
 import { nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { focusables, trapTab } from '@/utils/focusTrap'
 
-const props = withDefaults(defineProps<{ open: boolean; title: string; subtitle?: string; size?: 'sm' | 'md'; danger?: boolean }>(), {
+const props = withDefaults(defineProps<{ open: boolean; title: string; subtitle?: string; size?: 'sm' | 'md' | 'lg'; danger?: boolean }>(), {
   size: 'md',
   subtitle: '',
   danger: false,
@@ -95,6 +95,7 @@ function onKey(e: KeyboardEvent): void {
   outline: none;
 }
 .ui-modal--md { width: min(540px, 100%); }
+.ui-modal--lg { width: min(620px, 100%); }
 .ui-modal--sm { width: min(440px, 100%); }
 .ui-modal__head { padding: 18px 20px 6px; }
 .ui-modal__head h2 { margin: 0; font-size: var(--text-lg); font-weight: 600; color: var(--text); }

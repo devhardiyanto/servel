@@ -191,10 +191,52 @@ export function batchMarks(b: InspectBatch, slowMs = SLOW_DEFAULT_MS): { slow: n
   return { slow: m.slow.size, dup: Math.max(0, ...m.dup.values()), nPlusOne: Math.max(0, ...m.nPlusOne.values()) }
 }
 
+export interface QueryRow {
+  /** Query pertama dari kelompok. */
+  e: InspectEvent
+  count: number
+  ms: number
+  slow: boolean
+  nPlusOne: boolean
+  dup: boolean
+}
+
+/** Query untuk ditampilkan: N+1 dan duplikat digabung menjadi satu baris di tempat pertamanya. */
+export function queryRows(events: InspectEvent[], marks: QueryMarks): QueryRow[] {
+  const rows: QueryRow[] = []
+  const byKey = new Map<string, QueryRow>()
+  for (const e of events) {
+    if (e.type !== 'query') continue
+    const m = queryMark(marks, e)
+    const key = m.nPlusOne ? sqlKey(e) : m.dup ? `${sqlKey(e)}|${JSON.stringify(e.bindings ?? [])}` : ''
+    const seen = key ? byKey.get(key) : undefined
+    if (seen) {
+      seen.count++
+      seen.ms += e.ms ?? 0
+      seen.slow ||= m.slow
+      continue
+    }
+    const row: QueryRow = { e, count: 1, ms: e.ms ?? 0, slow: m.slow, nPlusOne: m.nPlusOne > 0, dup: m.dup > 0 }
+    rows.push(row)
+    if (key) byKey.set(key, row)
+  }
+  return rows
+}
+
+/** Penanda sumbu waktu: lima angka bulat dari 0 sampai akhir request. */
+export function axisTicks(totalMs: number): number[] {
+  const raw = Math.max(1, totalMs) / 4
+  const unit = 10 ** Math.floor(Math.log10(raw))
+  const step = [1, 2, 2.5, 5, 10].map((n) => n * unit).find((n) => n >= raw * 0.8) ?? raw
+  const out: number[] = []
+  for (let t = 0; t <= totalMs + 0.001; t += step) out.push(Math.round(t * 100) / 100)
+  return out
+}
+
 // NB3: timeline
 
 export interface Segment {
-  kind: 'boot' | 'route' | 'query' | 'view' | 'mail' | 'job' | 'log' | 'exception' | 'response'
+  kind: 'request' | 'boot' | 'route' | 'query' | 'view' | 'mail' | 'job' | 'log' | 'exception' | 'response'
   label: string
   detail: string
   start: number
@@ -205,9 +247,10 @@ export interface Segment {
 export function timeline(b: InspectBatch): Segment[] {
   const out: Segment[] = []
   const route = b.events.find((e) => e.type === 'route')
+  if (b.request?.uri) out.push({ kind: 'request', label: 'Request', detail: `${b.request.method ?? ''} ${b.request.uri}`.trim(), start: 0, ms: b.ms })
   if (route) out.push({ kind: 'boot', label: 'Boot', detail: 'framework, middleware', start: 0, ms: route.at })
   for (const e of b.events) {
-    if (e.type === 'route') out.push({ kind: 'route', label: 'Route', detail: e.action || e.name || '', start: e.at, ms: 0 })
+    if (e.type === 'route') out.push({ kind: 'route', label: 'Controller', detail: e.action || e.name || '', start: e.at, ms: Math.max(0, b.ms - e.at) })
     else if (e.type === 'query') out.push({ kind: 'query', label: 'Query', detail: e.sql ?? '', start: Math.max(0, e.at - (e.ms ?? 0)), ms: e.ms ?? 0 })
     else if (e.type === 'mail') out.push({ kind: 'mail', label: 'Mail', detail: e.subject || '(no subject)', start: Math.max(0, e.at - (e.ms ?? 0)), ms: e.ms ?? 0 })
     else if (e.type === 'view') out.push({ kind: 'view', label: 'View', detail: e.name ?? '', start: e.at, ms: 0 })

@@ -1,39 +1,39 @@
 # Checklist artboard Kova (jendela utama)
 
-Hasil audit 25 Desember 2026 terhadap Kova v3.39.21. Setiap artboard digambar bersebelahan dengan aplikasi (Playwright, backend tiruan, data dan ukuran sama), lalu dibandingkan. Gambar pembandingnya ada di galeri audit milik pemilik. Artboard fitur yang belum dikerjakan (N-G) dan artboard "sebelum dan sesudah" (A4) tidak ikut.
+Dibandingkan ulang 26 Desember 2026 terhadap v3.40.2: 207 pasangan gambar artboard dan aplikasi (Playwright, backend tiruan, 1200x760). Audit pertama dilakukan 25 Desember 2026 terhadap v3.39.21, dan hasilnya waktu itu 8 dari 126 sesuai.
 
-Status: ✅ sesuai · 🟡 ada selisih yang belum dicatat sebagai keputusan · 🔵 hanya selisih yang disengaja · ⬜ belum bisa dicek. Kolom Penting dan Bug menghitung selisih di artboard itu saja; selisih yang berulang ada di tabel pertama.
+Status: ✅ isi dan susunan sama · 🔵 berbeda karena keputusan · 🟡 masih ada selisih · ⬜ belum bisa dicek.
 
-Status di bawah adalah hasil audit v3.39.21. Yang sudah diperbaiki sejak itu: bug dan bagian berulang di [v3.40.0](v3.40.0-kova-parity.md), lalu Services, Runtimes, Logs, Settings, dan alur project di [v3.40.1](v3.40.1-kova-screens.md). Status per artboard diperbarui setelah perbandingan ulang di v3.40.2.
+"Sesuai" bukan berarti sama per piksel. Semua layar punya bagian yang lebih baru dari desain: tab tambahan di panel project, New group, New project, Open…, dan tombol Commands. Canvas akan diperbarui mengikutinya. Papan `C-*` diperiksa lewat token dan kode, bukan digambar ulang.
 
 ## Ringkasan
 
-| Kelompok | Artboard | ✅ | 🟡 | 🔵 | ⬜ |
+| Kelompok | Artboard | ✅ | 🔵 | 🟡 | ⬜ |
 |---|---|---|---|---|---|
-| Alur A: instal pertama | 9 | 1 | 8 | 0 | 0 |
-| Alur B: project | 13 | 0 | 11 | 1 | 1 |
-| Alur C: gagal start | 7 | 0 | 7 | 0 | 0 |
+| Alur A: instal pertama | 9 | 9 | 0 | 0 | 0 |
+| Alur B: project | 13 | 10 | 1 | 1 | 1 |
+| Alur C: gagal start | 7 | 7 | 0 | 0 | 0 |
 | Alur D: services | 5 | 0 | 5 | 0 | 0 |
-| Alur E: runtimes | 8 | 0 | 8 | 0 | 0 |
-| Alur F: update | 5 | 0 | 5 | 0 | 0 |
-| Alur G: logs | 5 | 0 | 5 | 0 | 0 |
-| Alur H: environment | 8 | 0 | 8 | 0 | 0 |
-| Alur I: port | 1 | 0 | 1 | 0 | 0 |
-| Alur J: custom service | 1 | 0 | 1 | 0 | 0 |
-| Alur K: container | 1 | 0 | 1 | 0 | 0 |
-| Alur L: WSL dan tool | 1 | 0 | 1 | 0 | 0 |
-| Layar dan keadaan | 7 | 0 | 7 | 0 | 0 |
-| Komponen UI | 6 | 0 | 6 | 0 | 0 |
-| Fitur: dev server dan project baru | 6 | 0 | 6 | 0 | 0 |
-| Fitur: Inspector | 5 | 0 | 5 | 0 | 0 |
-| Fitur: Laravel log | 4 | 0 | 3 | 0 | 1 |
-| Fitur: Artisan, Routes, Queue | 5 | 0 | 5 | 0 | 0 |
-| Fitur: Profile | 3 | 0 | 3 | 0 | 0 |
-| Fitur: tab Database | 10 | 0 | 10 | 0 | 0 |
-| UX recovery | 16 | 7 | 9 | 0 | 0 |
-| **Total** | **126** | **8** | **115** | **1** | **2** |
+| Alur E: runtimes | 8 | 0 | 0 | 8 | 0 |
+| Alur F: update | 5 | 5 | 0 | 0 | 0 |
+| Alur G: logs | 5 | 5 | 0 | 0 | 0 |
+| Alur H: environment | 8 | 8 | 0 | 0 | 0 |
+| Alur I: port | 1 | 0 | 0 | 1 | 0 |
+| Alur J: custom service | 1 | 0 | 0 | 1 | 0 |
+| Alur K: container | 1 | 0 | 0 | 1 | 0 |
+| Alur L: WSL dan tool | 1 | 0 | 0 | 1 | 0 |
+| Layar dan keadaan | 7 | 0 | 2 | 5 | 0 |
+| Komponen UI | 6 | 3 | 0 | 3 | 0 |
+| Fitur: dev server dan project baru | 6 | 0 | 0 | 6 | 0 |
+| Fitur: Inspector | 5 | 4 | 0 | 1 | 0 |
+| Fitur: Laravel log | 4 | 1 | 0 | 2 | 1 |
+| Fitur: Artisan, Routes, Queue | 5 | 2 | 1 | 2 | 0 |
+| Fitur: Profile | 3 | 1 | 0 | 2 | 0 |
+| Fitur: tab Database | 10 | 2 | 0 | 8 | 0 |
+| UX recovery | 16 | 13 | 2 | 1 | 0 |
+| **Total** | **126** | **70** | **11** | **43** | **2** |
 
-## Selisih yang berulang di banyak layar
+## Selisih yang berulang (temuan audit v3.39.21, sudah dikerjakan di v3.40.0 sampai v3.40.2)
 
 | ID | Bagian | Selisih utama | Kode |
 |---|---|---|---|
@@ -67,236 +67,236 @@ Status di bawah adalah hasil audit v3.39.21. Yang sudah diperbaiki sejak itu: bu
 
 ## Alur A: instal pertama
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| FA1 | First launch: checking engine | 🟡 berbeda |  |  | Tombol Check again (nonaktif) sudah tampil |
-| FA2 | Engine ready | 🟡 berbeda |  |  | Engine terpakai diberi garis biru dan chip "in use"; Tombol Check again tampil saat semua beres |
-| FA3 | Runtimes: mise not installed | 🟡 berbeda |  |  | Judul menyebut Python; Tombol Install mise tanpa ikon unduh |
-| FA4 | Installing mise | 🟡 berbeda |  |  | Bar progres bergerak bolak-balik |
-| FA5 | mise installed | ✅ sesuai |  |  | Selisih bersama: SHARED-onboarding-card, SHARED-tokens, SHARED-buttons. Isi, urutan dan teks sama; sisa selisih hanya gaya. |
-| FA6 | First project | 🟡 berbeda |  |  | Ikon folder di area pilih folder tidak ada; Daftar framework bertambah |
-| FA7 | Detection result | 🟡 berbeda |  |  | Kartu hasil deteksi abu-abu; Kolom Port lebih sempit; dan 1 lagi |
-| FA8 | Projects: starting | 🟡 berbeda |  |  | Tombol "Starting…" abu-abu |
-| FA9 | Projects: running | 🟡 berbeda |  |  | Toast muncul di atas bar tombol bawah |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| FA1 | First launch: checking engine | ✅ sesuai |  |
+| FA2 | Engine ready | ✅ sesuai |  |
+| FA3 | Runtimes: mise not installed | ✅ sesuai |  |
+| FA4 | Installing mise | ✅ sesuai |  |
+| FA5 | mise installed | ✅ sesuai |  |
+| FA6 | First project | ✅ sesuai |  |
+| FA7 | Detection result | ✅ sesuai |  |
+| FA8 | Projects: starting | ✅ sesuai |  |
+| FA9 | Projects: running | ✅ sesuai |  |
 
 ## Alur B: project
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| FB1 | Projects | 🟡 berbeda |  |  | Selisih bersama: SHARED-nav-rail, SHARED-projects-header, SHARED-project-card, SHARED-detail-panel, SHARED-log-lines, SHARED-tokens, SHARED-buttons. Tidak ada selisih khusus di luar selisih bersama. L |
-| FB2 | Choose folder | 🔵 sengaja |  |  | Dialog folder memakai dialog bawaan sistem |
-| FB3 | Detecting | 🟡 berbeda |  | 1 | Spinner terpisah di atas teks "Detecting project type…" (kecil, bug); Kerangka form lebih pendek |
-| FB4 | Detection result | 🟡 berbeda |  |  | Service profile tidak terisi sendiri (sedang); Susunan pilihan service; dan 2 lagi |
-| FB5 | Starting | 🟡 berbeda |  |  | Tombol "Starting…" abu-abu |
-| FB6 | Running | 🟡 berbeda |  |  | Selisih bersama: SHARED-nav-rail, SHARED-projects-header, SHARED-project-card, SHARED-detail-panel, SHARED-log-lines, SHARED-tokens, SHARED-buttons. Tidak ada selisih khusus di luar selisih bersama. |
-| FB7 | Opened in browser | ⬜ belum dicek |  |  | Browser luar tidak bisa digambar. Kode memanggil pembuka URL sistem untuk localhost:port (src/composables/openLocalhost.ts); layar Kova di belakangnya sama dengan FB6. |
-| FB8 | Framework detected | 🟡 berbeda |  |  | Service profile tidak terisi sendiri (sedang) |
-| FB9 | Project groups | 🟡 berbeda |  |  | Ungrouped tidak bisa dilipat (sedang); Hitungan "0 running" tidak ditulis; dan 2 lagi |
-| FB10 | New group | 🟡 berbeda |  |  | Grup baru ditambahkan paling bawah; Keterangan di samping nama; dan 1 lagi |
-| FB11 | Reorder by drag | 🟡 berbeda |  |  | Kartu asal meninggalkan ruang kosong |
-| FB12 | Click again to hide details | 🟡 berbeda |  |  | Kartu tetap tersorot setelah panel ditutup; Strip service tidak terlihat |
-| FB13 | Folder already in Kova | 🟡 berbeda |  |  | Dialog berbeda bentuk; Nama grup dan akibatnya tidak disebut |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| FB1 | Projects | ✅ sesuai |  |
+| FB2 | Choose folder | 🔵 disengaja | Dialog folder milik sistem operasi. |
+| FB3 | Detecting | ✅ sesuai |  |
+| FB4 | Detection result | ✅ sesuai |  |
+| FB5 | Starting | ✅ sesuai |  |
+| FB6 | Running | ✅ sesuai |  |
+| FB7 | Opened in browser | ⬜ belum dicek | Browser dibuka di luar Kova. |
+| FB8 | Framework detected | ✅ sesuai |  |
+| FB9 | Project groups | ✅ sesuai |  |
+| FB10 | New group | ✅ sesuai |  |
+| FB11 | Reorder by drag | ✅ sesuai |  |
+| FB12 | Click again to hide details | ✅ sesuai |  |
+| FB13 | Folder already in Kova | 🟡 sisa kecil | Memakai dialog sendiri, bukan kartu di dalam Add project. |
 
 ## Alur C: gagal start
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| FC1 | Project failed | 🟡 berbeda |  |  | Selisih bersama: SHARED-nav-rail, SHARED-projects-header, SHARED-project-card, SHARED-detail-panel, SHARED-log-lines, SHARED-tokens, SHARED-buttons. Tidak ada selisih khusus di luar selisih bersama. |
-| FC2 | See the error | 🟡 berbeda |  |  | Tombol utama di kartu error berbeda; Pilihan tombol Start ada dua |
-| FC3 | View log | 🟡 berbeda |  |  | Selisih bersama: SHARED-nav-rail, SHARED-logs-view, SHARED-log-lines, SHARED-tokens, SHARED-buttons, SHARED-toggle. Tidak ada selisih khusus di luar selisih bersama. |
-| FC4 | Fix environment | 🟡 berbeda |  |  | Kolom nama dan nilai sama lebar (sedang); Tip "Services › MySQL › Connect" tidak terlihat; dan 2 lagi |
-| FC5 | Restarting | 🟡 berbeda |  |  | Selisih bersama: SHARED-nav-rail, SHARED-projects-header, SHARED-project-card, SHARED-detail-panel, SHARED-log-lines, SHARED-tokens, SHARED-buttons. Tidak ada selisih khusus di luar selisih bersama. |
-| FC6 | Running again | 🟡 berbeda |  |  | Toast menyebut localhost dan punya tombol Open |
-| FC7 | Ended without listening | 🟡 berbeda | 1 |  | Tombol Edit command tidak ada (penting); Judul tidak menjelaskan masalah (sedang); dan 2 lagi |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| FC1 | Project failed | ✅ sesuai |  |
+| FC2 | See the error | ✅ sesuai |  |
+| FC3 | View log | ✅ sesuai |  |
+| FC4 | Fix environment | ✅ sesuai |  |
+| FC5 | Restarting | ✅ sesuai |  |
+| FC6 | Running again | ✅ sesuai |  |
+| FC7 | Ended without listening | ✅ sesuai |  |
 
 ## Alur D: services
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| FD1 | Services: all | 🟡 berbeda |  |  | Profil "All" bukan bawaan |
-| FD2 | Profile Acme | 🟡 berbeda |  |  | Status service mati ditulis dua cara |
-| FD3 | Services starting | 🟡 berbeda |  |  | Ringkasan bawah tanpa "3 starting" |
-| FD4 | Connect panel | 🟡 berbeda |  |  | Urutan nilai berbeda |
-| FD5 | Copied | 🟡 berbeda |  |  | Toast menyebut service, bukan format |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| FD1 | Services: all | 🔵 disengaja | Services tetap tabel dengan saklar (keputusan pemilik). |
+| FD2 | Profile Acme | 🔵 disengaja | Services tetap tabel dengan saklar (keputusan pemilik). |
+| FD3 | Services starting | 🔵 disengaja | Services tetap tabel dengan saklar (keputusan pemilik). |
+| FD4 | Connect panel | 🔵 disengaja | Services tetap tabel dengan saklar (keputusan pemilik). |
+| FD5 | Copied | 🔵 disengaja | Services tetap tabel dengan saklar (keputusan pemilik). |
 
 ## Alur E: runtimes
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| FE1 | Runtimes: PHP | 🟡 berbeda |  |  | Selisih bersama: SHARED-nav-rail, SHARED-runtimes-layout, SHARED-tokens, SHARED-buttons, SHARED-toggle. Tidak ada selisih khusus di luar selisih bersama. |
-| FE2 | Installing | 🟡 berbeda |  |  | Tidak ada bar progres (sedang); Judul memakai versi yang diketik |
-| FE3 | Installed | 🟡 berbeda |  |  | Toast menyebut versi yang diketik; Panel extension langsung pindah ke versi baru |
-| FE4 | Version menu | 🟡 berbeda |  |  | Selisih bersama: SHARED-nav-rail, SHARED-runtimes-layout, SHARED-tokens, SHARED-buttons, SHARED-toggle. Tidak ada selisih khusus di luar selisih bersama. Isi menu sama persis. |
-| FE5 | Use in project | 🟡 berbeda |  |  | Dialog lebih lebar; Tautan Show all projects; dan 1 lagi |
-| FE6 | Enable intl | 🟡 berbeda | 1 |  | Toast tidak punya tombol Restart (penting); Chip tetap "new" setelah dipakai project |
-| FE7 | Checking xdebug | 🟡 berbeda |  |  | Berhasil menyalakan extension tidak terlihat (sedang); Saat memeriksa, saklar tetap tampil |
-| FE8 | Rolled back | 🟡 berbeda | 1 |  | Kartu gagal muncul di bawah daftar, sebagian di luar layar (penting); Teks lebih panjang |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| FE1 | Runtimes: PHP | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. |
+| FE2 | Installing | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. |
+| FE3 | Installed | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. |
+| FE4 | Version menu | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. |
+| FE5 | Use in project | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. |
+| FE6 | Enable intl | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. |
+| FE7 | Checking xdebug | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. |
+| FE8 | Rolled back | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. |
 
 ## Alur F: update
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| FF1 | Update available | 🟡 berbeda |  |  | Selisih bersama: SHARED-nav-rail, SHARED-projects-header, SHARED-project-card, SHARED-detail-panel, SHARED-log-lines, SHARED-tokens, SHARED-buttons. Tidak ada selisih khusus di luar selisih bersama. K |
-| FF2 | Downloading | 🟡 berbeda |  |  | Selisih bersama: SHARED-nav-rail, SHARED-projects-header, SHARED-project-card, SHARED-detail-panel, SHARED-log-lines, SHARED-tokens, SHARED-buttons. Tidak ada selisih khusus di luar selisih bersama. K |
-| FF3 | Ready to restart | 🟡 berbeda |  |  | Selisih bersama: SHARED-nav-rail, SHARED-projects-header, SHARED-project-card, SHARED-detail-panel, SHARED-log-lines, SHARED-tokens, SHARED-buttons. Tidak ada selisih khusus di luar selisih bersama. K |
-| FF4 | Updated | 🟡 berbeda |  |  | Susunan kata toast |
-| FF5 | Update failed | 🟡 berbeda |  | 1 | Kalimat error menempel tanpa titik (sedang, bug) |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| FF1 | Update available | ✅ sesuai |  |
+| FF2 | Downloading | ✅ sesuai |  |
+| FF3 | Ready to restart | ✅ sesuai |  |
+| FF4 | Updated | ✅ sesuai |  |
+| FF5 | Update failed | ✅ sesuai |  |
 
 ## Alur G: logs
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| FG1 | Logs: all sources | 🟡 berbeda |  |  | Nama sumber tidak seragam |
-| FG2 | One source | 🟡 berbeda |  |  | Selisih bersama: SHARED-nav-rail, SHARED-logs-view, SHARED-log-lines, SHARED-tokens, SHARED-buttons, SHARED-toggle. Tidak ada selisih khusus di luar selisih bersama. |
-| FG3 | Errors & warnings | 🟡 berbeda |  |  | Footer |
-| FG4 | Text filter & copy | 🟡 berbeda |  | 1 | Salah bentuk jamak (kecil, bug); Kata yang cocok disorot |
-| FG5 | Clear one source | 🟡 berbeda |  |  | Teks setelah Clear menyesatkan (sedang); Badge dan tombol setelah Clear |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| FG1 | Logs: all sources | ✅ sesuai |  |
+| FG2 | One source | ✅ sesuai |  |
+| FG3 | Errors & warnings | ✅ sesuai |  |
+| FG4 | Text filter & copy | ✅ sesuai |  |
+| FG5 | Clear one source | ✅ sesuai |  |
 
 ## Alur H: environment
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| FH1 | Environments | 🟡 berbeda |  |  | Kolom nama dan nilai sama lebar (sedang); Susunan baris atas |
-| FH2 | New environment | 🟡 berbeda |  |  | Nama project tidak disebut |
-| FH3 | Override per tenant | 🟡 berbeda |  |  | Kolom nama dan nilai sama lebar (sedang); Baris dibagi dua kelompok |
-| FH4 | Paste bulk / Edit as .env | 🟡 berbeda | 1 | 1 | Ringkasan tambah/ganti/lewati tidak muncul saat menyimpan dari mode teks (penting, bug); Save memindahkan ke tampilan baris; dan 1 lagi |
-| FH5 | Switch while running | 🟡 berbeda |  |  | Tombol Restart di bawah teks |
-| FH6 | Running with tenant-b | 🟡 berbeda |  |  | Letak baris Environment di Overview |
-| FH7 | Unsaved changes | 🟡 berbeda |  |  | Tombol dialog kecil dan Save tidak menonjol (sedang); Jumlah variabel yang berubah tidak disebut |
-| FH8 | Help behind ? | 🟡 berbeda |  |  | Selisih bersama: SHARED-nav-rail, SHARED-projects-header, SHARED-project-card, SHARED-detail-panel, SHARED-log-lines, SHARED-tokens, SHARED-buttons. Tidak ada selisih khusus di luar selisih bersama. I |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| FH1 | Environments | ✅ sesuai |  |
+| FH2 | New environment | ✅ sesuai |  |
+| FH3 | Override per tenant | ✅ sesuai |  |
+| FH4 | Paste bulk / Edit as .env | ✅ sesuai |  |
+| FH5 | Switch while running | ✅ sesuai |  |
+| FH6 | Running with tenant-b | ✅ sesuai |  |
+| FH7 | Unsaved changes | ✅ sesuai |  |
+| FH8 | Help behind ? | ✅ sesuai |  |
 
 ## Alur I: port
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| FI-Port | Port (11 layar I1-I11) | 🟡 berbeda | 1 | 1 | I1: project yang gagal start tetap ditulis "stopped" (penting); I4: kartu "Port changed to 3002" tidak ada (sedang); dan 7 lagi |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| FI-Port | Port (11 layar I1-I11) | 🟡 sisa kecil | Waktu mulai program, pratinjau nilai koneksi, dan keterangan di bawah Terminal here. |
 
 ## Alur J: custom service
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| FJ-Services | Custom service dan menu ⋯ (8 layar J1-J8) | 🟡 berbeda |  |  | J3: nilai yang ditampilkan untuk custom service (sedang); J3: service baru perlu dicari dengan scroll (sedang); dan 4 lagi |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| FJ-Services | Custom service dan menu ⋯ (8 layar J1-J8) | 🟡 sisa kecil | Ukuran volume. Form Add service masih perlu digulir. |
 
 ## Alur K: container
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| FK-Container | Project container mode (7 layar K1-K7) | 🟡 berbeda | 1 |  | K2: output build dan bar progres tidak terlihat (penting); K2/K4: kartu menulis starting dan exited (1) (sedang); dan 8 lagi |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| FK-Container | Project container mode (7 layar K1-K7) | 🟡 sisa kecil | Rebuild, saklar rebuild, tombol di tab Logs, dan kartu Use Kova's. |
 
 ## Alur L: WSL dan tool
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| FL-Wsl | Runtimes di WSL (8 layar L1-L8) | 🟡 berbeda |  |  | Panel kanan "Go on Windows / Go in Ubuntu-24.04" tidak ada (sedang); L4: toast tanpa "Use in project…" (sedang); dan 7 lagi |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| FL-Wsl | Runtimes di WSL (8 layar L1-L8) | 🟡 sisa kecil | Panel kartu, Version manager di bawah, dan pilihan Both. |
 
 ## Layar dan keadaan
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| S-Projects | Projects, 6 keadaan | 🟡 berbeda | 1 | 1 | Error config: path file dan Open folder tidak pernah muncul (penting, bug); Memuat: jendela kosong total (sedang); dan 4 lagi |
-| S-Services | Services, 6 keadaan | 🟡 berbeda |  | 2 | Memuat: kerangka baris tidak terlihat (sedang, bug); Port bentrok: pesan ganda dan status "stopped" (sedang); dan 3 lagi |
-| S-Runtimes | Runtimes, 6 keadaan | 🟡 berbeda |  |  | mise belum ada: judul dan tab hilang (sedang); Kosong: isian versi terpisah dari pesan kosong; dan 3 lagi |
-| S-Logs | Logs, 4 keadaan | 🟡 berbeda |  |  | Memuat: tidak ada kerangka; Kosong: tombol Start kecil dan hanya garis; dan 1 lagi |
-| S-Settings | Settings, 4 keadaan | 🟡 berbeda | 1 | 1 | Container engine dan Command line jauh di bawah (penting); Kolom tidak seimbang (sedang); dan 7 lagi |
-| S-Onboarding | Onboarding, 6 keadaan | 🟡 berbeda |  |  | Keadaan 3: teks baris WSL pecah dua baris; Keadaan 3: tautan WSL releases; dan 2 lagi |
-| S-Overlays | Modal, menu, drawer, palet (8 keadaan) | 🟡 berbeda | 1 | 1 | Port bentrok: Save dan Save & start tetap bisa diklik (penting); Port bentrok: program pemakai port tidak disebut (sedang); dan 6 lagi |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| S-Projects | Projects, 6 keadaan | 🟡 sisa kecil | Kartu config rusak sempit; kerangka memuat tanpa panel. |
+| S-Services | Services, 6 keadaan | 🔵 disengaja | Services tetap tabel dengan saklar (keputusan pemilik). |
+| S-Runtimes | Runtimes, 6 keadaan | 🟡 sisa kecil | Keadaan kosong tidak memuat isian versi; tab hilang saat mise belum ada. |
+| S-Logs | Logs, 4 keadaan | 🔵 disengaja | Log dibaca dari memori, jadi tidak ada keadaan memuat. |
+| S-Settings | Settings, 4 keadaan | 🟡 sisa kecil | Lebih banyak bagian daripada desain; tidak ada kerangka memuat. |
+| S-Onboarding | Onboarding, 6 keadaan | 🟡 sisa kecil | Keluaran winget saat gagal. |
+| S-Overlays | Modal, menu, drawer, palet (8 keadaan) | 🟡 sisa kecil | Nama program pemilik port di Add project. |
 
 ## Komponen UI
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| C-Tokens | Tokens | 🟡 berbeda |  |  | Token font data (sedang); Token warna sumber log (sedang); dan 12 lagi |
-| C-Controls | Controls | 🟡 berbeda |  |  | Toggle menyala warnanya redup (sedang); Tombol quiet bergaris (sedang); dan 6 lagi |
-| C-Patterns | Patterns | 🟡 berbeda |  | 2 | Ikon banner info (sedang, bug); Palet perintah (sedang); dan 5 lagi |
-| C-A11y | Tray, title bar & accessibility | 🟡 berbeda |  |  | Panah atas/bawah tidak memindah pilihan di daftar project (sedang); Teks minimum 12px (sedang); dan 3 lagi |
-| C-TrayPlan | Tray popup v3.15 | 🟡 berbeda |  |  | Judul grup; Kolom Find a project; dan 3 lagi |
-| C-KovaNew | Komponen fitur Kova | 🟡 berbeda |  |  | Label method kecil dan tidak berwarna untuk GET (sedang); Chip penanda (slow, N+1) (sedang); dan 9 lagi |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| C-Tokens | Tokens | ✅ sesuai |  |
+| C-Controls | Controls | ✅ sesuai |  |
+| C-Patterns | Patterns | ✅ sesuai |  |
+| C-A11y | Tray, title bar & accessibility | 🟡 sisa kecil | Cincin fokus navigasi di dalam tombol. |
+| C-TrayPlan | Tray popup v3.15 | 🟡 sisa kecil | Judul grup dan kolom pencarian di tray. |
+| C-KovaNew | Komponen fitur Kova | 🟡 sisa kecil | Explain sebagai alur, dan ukuran langkah bernomor. |
 
 ## Fitur: dev server dan project baru
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| N-A1 | New project: Laravel dengan starter kit | 🟡 berbeda |  |  | Pilihan starter kit tersembunyi di bawah isian lain (sedang); Kartu Livewire turun ke baris kedua (sedang); dan 3 lagi |
-| N-A2 | Project dibuat, perintah dev: php artisan dev | 🟡 berbeda |  |  | Setelah dibuat, hasil tampil di dialog, bukan di panel project (sedang); Penjelasan perintah dev dan tautan Edit command tidak ada (sedang); dan 2 lagi |
-| N-A3 | Start on open | 🟡 berbeda |  |  | Service digabung dalam satu langkah (sedang); Recent output tidak terlihat saat menunggu (sedang); dan 3 lagi |
-| N-A4 | Self-healing: restart otomatis | 🟡 berbeda | 1 |  | Panel Redis tidak menjelaskan bahwa service baru saja mati (penting); Jumlah restart tidak tampil di daftar (sedang); dan 4 lagi |
-| N-A5 | Port bentrok dan Health check | 🟡 berbeda |  | 1 | Status project tidak menyebut port bentrok (sedang); Health check berada di bawah data project; dan 5 lagi |
-| N-A6 | State: memuat, gagal, batas restart, offline | 🟡 berbeda | 1 |  | Pesan offline berada di luar layar (penting); Dua kartu error untuk satu kejadian saat restart berhenti (sedang); dan 4 lagi |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| N-A1 | New project: Laravel dengan starter kit | 🟡 sisa kecil | Isian masih satu kolom dan perlu digulir. |
+| N-A2 | Project dibuat, perintah dev: php artisan dev | 🟡 sisa kecil | Hasil tampil di dialog, bukan di panel project. |
+| N-A3 | Start on open | 🟡 sisa kecil | Saklar Start on open per project. |
+| N-A4 | Self-healing: restart otomatis | 🟡 sisa kecil | Restart after a crash berada di tab Data. |
+| N-A5 | Port bentrok dan Health check | 🟡 sisa kecil | Health check berada di bawah data project. |
+| N-A6 | State: memuat, gagal, batas restart, offline | 🟡 sisa kecil | Kalimat tentang hitungan yang direset. |
 
 ## Fitur: Inspector
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| N-B1 | Inspector: query lambat, duplikat, N+1 | 🟡 berbeda | 2 | 1 | Query N+1 yang sama ditulis satu per satu (penting); Judul request pecah per huruf di panel bawaan (penting, bug); dan 5 lagi |
-| N-B2 | Only slow + tab Views | 🟡 berbeda |  |  | Isi data view (sedang); Tab Dumps di dalam request (sedang); dan 2 lagi |
-| N-B3 | Request timeline, Replay, Copy as curl | 🟡 berbeda |  |  | Sumbu waktu dan keterangan warna tidak ada (sedang); Baris Request dan Controller tidak ada (sedang); dan 4 lagi |
-| N-B4 | Replay POST: konfirmasi dulu | 🟡 berbeda |  |  | Catatan 419 sebagai teks biasa; Tombol Replay POST |
-| N-B5 | State Inspector | 🟡 berbeda |  |  | Keadaan kosong tampil sebagai kotak putus-putus kecil (sedang); Saat penerima baru mulai, layar tetap bilang belum ada request (sedang); dan 2 lagi |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| N-B1 | Inspector: query lambat, duplikat, N+1 | ✅ sesuai |  |
+| N-B2 | Only slow + tab Views | 🟡 sisa kecil | Waktu render per view tidak diukur. |
+| N-B3 | Request timeline, Replay, Copy as curl | ✅ sesuai |  |
+| N-B4 | Replay POST: konfirmasi dulu | ✅ sesuai |  |
+| N-B5 | State Inspector | ✅ sesuai |  |
 
 ## Fitur: Laravel log
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| N-C1 | Logs: sumber Laravel log | 🟡 berbeda | 1 | 1 | Tidak bisa mencari teks di Laravel log (penting); Follow, Copy dan Clear view tidak ada (sedang); dan 6 lagi |
-| N-C2 | Error page Laravel: link file membuka Kova | ⬜ belum dicek |  |  | Artboard ini menggambar browser dan dialog izin browser, bukan layar Kova, jadi tidak bisa ditampilkan dengan backend tiruan. Dari kode: src-tauri/src/dumps/inspector.php:26 mengisi app.editor = kova  |
-| N-C3 | Kova Editor terbuka di baris error | 🟡 berbeda |  |  | Penjelasan error tidak tampil di baris kode (sedang); Baris tujuan hampir tidak menonjol (sedang); dan 2 lagi |
-| N-C4 | State: log belum ada, besar, link ditolak | 🟡 berbeda |  | 1 | Log belum ada; File harian; dan 3 lagi |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| N-C1 | Logs: sumber Laravel log | 🟡 sisa kecil | URL request dan jumlah error di chip. |
+| N-C2 | Error page Laravel: link file membuka Kova | ⬜ belum dicek | Halaman error Laravel di browser. |
+| N-C3 | Kova Editor terbuka di baris error | 🟡 sisa kecil | Berada di Kova Editor (v3.40.3). |
+| N-C4 | State: log belum ada, besar, link ditolak | ✅ sesuai |  |
 
 ## Fitur: Artisan, Routes, Queue
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| N-D1 | Artisan di command palette | 🟡 berbeda |  | 1 | Nama perintah memakai huruf biasa, penjelasan huruf data (sedang); Ctrl Enter menjalankan tanpa opsi (sedang); dan 3 lagi |
-| N-D2 | Form Artisan dari signature | 🟡 berbeda |  |  | Dialog di tengah, bukan panel samping (sedang); Opsi mengalir tanpa kolom; dan 3 lagi |
-| N-D3 | Route explorer | 🟡 berbeda |  | 1 | Label method (sedang); Teks rincian keluar dari panel di jendela sempit (sedang, bug); dan 2 lagi |
-| N-D4 | Queue & Schedule | 🟡 berbeda | 2 | 3 | Nama job tidak terbaca (penting, bug); Retry dan Forget keluar dari panel bawaan (penting, bug); dan 7 lagi |
-| N-D5 | State: artisan, boot gagal, antrean kosong, sync | 🟡 berbeda |  |  | Banner QUEUE_CONNECTION=sync biru dengan ikon unduh (sedang); Membaca daftar artisan tanpa penanda memuat; dan 2 lagi |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| N-D1 | Artisan di command palette | ✅ sesuai |  |
+| N-D2 | Form Artisan dari signature | ✅ sesuai |  |
+| N-D3 | Route explorer | 🔵 disengaja | Daftar dengan rincian mengikuti K-UX14 yang lebih baru. |
+| N-D4 | Queue & Schedule | 🟡 sisa kecil | Pending, Last run, dan scheduler. |
+| N-D5 | State: artisan, boot gagal, antrean kosong, sync | 🟡 sisa kecil | Tombol sync hanya membuka Environment. |
 
 ## Fitur: Profile
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| N-E1 | Profile request: rekam satu request | 🟡 berbeda |  |  | Langkah bernomor tidak ada (sedang); Filter hilang saat menunggu; dan 3 lagi |
-| N-E2 | Hasil profile: fungsi teratas | 🟡 berbeda |  | 1 | Hasil berada di bawah form rekam (sedang); Saran yang menghubungkan ke Inspector (sedang); dan 3 lagi |
-| N-E3 | State Profile | 🟡 berbeda |  |  | Gagal: jalan keluar (sedang); Memasang tanpa kemajuan; dan 1 lagi |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| N-E1 | Profile request: rekam satu request | 🟡 sisa kecil | Daftar extension PHP. |
+| N-E2 | Hasil profile: fungsi teratas | ✅ sesuai |  |
+| N-E3 | State Profile | 🟡 sisa kecil | Kemajuan pemasangan dan pilihan versi PHP lain. |
 
 ## Fitur: tab Database
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| N-F1 | Database: koneksi tertaut dan data tabel | 🟡 berbeda | 2 | 1 | Nomor baris tabel menutupi tombol bawah panel (penting, bug); Tabel hanya mendapat 6 baris (penting); dan 4 lagi |
-| N-F2 | Edit langsung, review SQL | 🟡 berbeda | 1 | 1 | Nomor baris tabel menutupi tombol bawah panel (penting, bug); Undo last apply (sedang); dan 3 lagi |
-| N-F3 | Query: tab per project, autocomplete | 🟡 berbeda | 1 |  | Tab query bernama per project (penting); Hasil query di luar layar (sedang); dan 3 lagi |
-| N-F4 | EXPLAIN dari query Inspector | 🟡 berbeda | 1 |  | Penjelasan dan saran tidak terlihat (penting); Asal query tidak disebut (sedang); dan 2 lagi |
-| N-F5 | Structure: perubahan skema jadi migration | 🟡 berbeda |  |  | Pratinjau migration tidak berdampingan dengan form index (sedang); Rujukan foreign key; dan 2 lagi |
-| N-F6 | Redis: key, tipe, TTL | 🟡 berbeda |  |  | Saran cache:clear tidak ada (sedang); Nama key terpotong (sedang); dan 1 lagi |
-| N-F7 | MongoDB: dokumen dengan filter JSON | 🟡 berbeda |  |  | Kartu dokumen tanpa kepala (sedang); Daftar koleksi menjadi pilihan; dan 1 lagi |
-| N-F8 | Keadaan Database | 🟡 berbeda | 1 |  | MySQL berhenti: tidak ada jalan untuk menyalakannya (penting); Host remote tidak menjawab (sedang); dan 4 lagi |
-| N-F9 | Pindah koneksi dan menu ⋯ | 🟡 berbeda |  |  | Teks "This host is outside Kova." memakai huruf data |
-| N-F10 | Database remote: baca saja sampai diizinkan | 🟡 berbeda | 1 | 1 | Nomor baris tabel menutupi tombol bawah panel (penting, bug); Dialog lebih lebar dan tombolnya redup (sedang); dan 1 lagi |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| N-F1 | Database: koneksi tertaut dan data tabel | 🟡 sisa kecil | Panel tidak selebar layar; filter belum berupa chip. |
+| N-F2 | Edit langsung, review SQL | 🟡 sisa kecil | Kata di dialog dan Undo last apply. |
+| N-F3 | Query: tab per project, autocomplete | 🟡 sisa kecil | Tab query bernama dan menu Export. |
+| N-F4 | EXPLAIN dari query Inspector | 🟡 sisa kecil | Alur kiri ke kanan, asal request, dan baris index. |
+| N-F5 | Structure: perubahan skema jadi migration | 🟡 sisa kecil | Pratinjau migration di samping form. |
+| N-F6 | Redis: key, tipe, TTL | 🟡 sisa kecil | Ukuran dan TTL di daftar, saran cache:clear. |
+| N-F7 | MongoDB: dokumen dengan filter JSON | 🟡 sisa kecil | Daftar koleksi di kiri dan kartu dokumen ringkas. |
+| N-F8 | Keadaan Database | 🟡 sisa kecil | Dialog query tulis dan sel yang gagal. |
+| N-F9 | Pindah koneksi dan menu ⋯ | ✅ sesuai |  |
+| N-F10 | Database remote: baca saja sampai diizinkan | ✅ sesuai |  |
 
 ## UX recovery
 
-| Artboard | Isi | Status | Penting | Bug | Selisih utama |
-|---|---|---|---|---|---|
-| K-UX01 | Save & start | 🟡 berbeda | 2 | 2 | Gagal menyimpan project tidak memberi pesan apa pun (penting, bug); Saat menyimpan dan menyalakan, dialog menulis folder sudah dipakai (penting, bug); dan 1 lagi |
-| K-UX02 | Onboarding · Retry | ✅ sesuai |  |  | Artboard K-UX adalah simulasi alur dengan tampilan sederhana, jadi yang dibandingkan isi, keadaan dan aksi, bukan ukuran. "Could not save setup" dengan penyebab dan Retry ada. Kalimat "Your project is |
-| K-UX03 | Open localhost | ✅ sesuai |  |  | Kalimat dan urutan tombol |
-| K-UX04 | Service · Change port | 🟡 berbeda |  | 2 | Setelah gagal, kolom masih menulis "6380 is free" (sedang, bug); Gagal menyimpan memunculkan tiga pesan (kecil, bug); dan 1 lagi |
-| K-UX05 | Project group · Search | 🟡 berbeda | 1 | 1 | Tombol grup terdorong keluar daftar di jendela 900px (penting, bug); Stop all ada di menu ⋯; dan 1 lagi |
-| K-UX06 | Onboarding · Copy | ✅ sesuai |  |  | Artboard K-UX adalah simulasi alur dengan tampilan sederhana, jadi yang dibandingkan isi, keadaan dan aksi, bukan ukuran. Berhasil dan ditolak tampil sebagai toast. |
-| K-UX07 | View log · Service | ✅ sesuai |  | 1 | Toast tetap menutupi Export logs setelah View log (kecil, bug) |
-| K-UX08 | Open project · Recovery | ✅ sesuai |  |  | Kalimat gagal server |
-| K-UX09 | Auto-restart · Limit | 🟡 berbeda |  |  | Dua kartu dengan tombol yang sama untuk project (sedang); Angka berbeda (sedang); dan 1 lagi |
-| K-UX10 | New project · Background | 🟡 berbeda |  |  | Gagal: tidak ada Retry (sedang) |
-| K-UX11 | Tray & Projects | 🟡 berbeda |  |  | Project yang tidak menjawab tidak bisa diklik (sedang); Tray tidak menampilkan langkah dan tombol perbaikan; dan 1 lagi |
-| K-UX12 | Laravel · Large logs | 🟡 berbeda |  |  | Log kosong; Hanya error yang tampil saat dibuka |
-| K-UX13 | Projects · Narrow detail panel | 🟡 berbeda |  | 1 | Label tombol bawah tidak tampil di panel 640px (sedang, bug); Tombol Open, Stop, Restart |
-| K-UX14 | Projects · Routes list | ✅ sesuai |  |  | Label HEAD tidak berwarna; Kepala rincian: URI jadi biru saat dibuka |
-| K-UX15 | Kova Database · Redis databases | 🟡 berbeda |  |  | Tab Keys dan Console; Database kosong |
-| K-UX16 | Kova Database · Column filter | ✅ sesuai |  |  | Artboard K-UX adalah simulasi alur dengan tampilan sederhana, jadi yang dibandingkan isi, keadaan dan aksi, bukan ukuran. Digambar di tab Database project; komponennya sama dengan jendela Kova Databas |
+| Artboard | Isi | Status | Sisa selisih |
+|---|---|---|---|
+| K-UX01 | Save & start | ✅ sesuai |  |
+| K-UX02 | Onboarding · Retry | ✅ sesuai |  |
+| K-UX03 | Open localhost | ✅ sesuai |  |
+| K-UX04 | Service · Change port | ✅ sesuai |  |
+| K-UX05 | Project group · Search | 🔵 disengaja | Stop all berada di menu titik tiga. |
+| K-UX06 | Onboarding · Copy | ✅ sesuai |  |
+| K-UX07 | View log · Service | ✅ sesuai |  |
+| K-UX08 | Open project · Recovery | ✅ sesuai |  |
+| K-UX09 | Auto-restart · Limit | ✅ sesuai |  |
+| K-UX10 | New project · Background | 🟡 sisa kecil | Retry setelah gagal. |
+| K-UX11 | Tray & Projects | ✅ sesuai |  |
+| K-UX12 | Laravel · Large logs | ✅ sesuai |  |
+| K-UX13 | Projects · Narrow detail panel | 🔵 disengaja | Tombol panel selalu di baris sendiri. |
+| K-UX14 | Projects · Routes list | ✅ sesuai |  |
+| K-UX15 | Kova Database · Redis databases | ✅ sesuai |  |
+| K-UX16 | Kova Database · Column filter | ✅ sesuai |  |
 
-## Komponen yang diukur
+## Komponen yang diukur (v3.39.21)
 
 175 pengukuran, 80 sama dan 95 berbeda. Yang berbeda dan bukan detail kecil:
 

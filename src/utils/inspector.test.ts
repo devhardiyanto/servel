@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { batchMarks, curlCommand, eagerLoadHint, markQueries, queryMark, timeline, timelineNote, type InspectBatch, type InspectEvent } from './inspector'
+import { axisTicks, batchMarks, curlCommand, eagerLoadHint, markQueries, queryMark, queryRows, timeline, timelineNote, type InspectBatch, type InspectEvent } from './inspector'
 
 const q = (sql: string, bindings: unknown[], ms: number, at = 10): InspectEvent => ({ type: 'query', sql, bindings, ms, at })
 
@@ -38,10 +38,12 @@ describe('timeline and curl', () => {
       { type: 'mail', at: 170, ms: 120, subject: 'Invoice' },
     ],
   }
-  it('starts with boot and ends with the response', () => {
+  it('starts with the whole request and ends with the response', () => {
     const t = timeline(b)
-    expect(t[0]).toMatchObject({ kind: 'boot', ms: 34 })
-    expect(t[2]).toMatchObject({ kind: 'mail', start: 50, ms: 120 })
+    expect(t[0]).toMatchObject({ kind: 'request', start: 0, ms: 240 })
+    expect(t[1]).toMatchObject({ kind: 'boot', ms: 34 })
+    expect(t[2]).toMatchObject({ label: 'Controller', start: 34, ms: 206 })
+    expect(t[3]).toMatchObject({ kind: 'mail', start: 50, ms: 120 })
     expect(t[t.length - 1]).toMatchObject({ kind: 'response', detail: '302' })
     expect(timelineNote(b)).toContain('Mail took half')
   })
@@ -53,4 +55,18 @@ describe('timeline and curl', () => {
     expect(c).toContain("-b 'acme_shop_session=a b'")
     expect(c).toContain("--data-raw 'note=it'\\''s'")
   })
+})
+
+it('N+1 dan duplikat menjadi satu baris di tempat pertamanya', () => {
+  const q = (sql: string, b: unknown, ms: number) => ({ type: 'query' as const, at: 0, sql, bindings: [b], ms })
+  const events = [q('select * from invoices where id > ?', 0, 5), ...[1, 2, 3].map((n) => q('select * from customers where id = ?', n, 2)), q('select 1 where a = ?', 1, 150), q('select 1 where a = ?', 1, 1)]
+  const rows = queryRows(events, markQueries(events, 100))
+  expect(rows.map((r) => [r.count, r.ms, r.nPlusOne, r.dup, r.slow])).toEqual([
+    [1, 5, false, false, false], [3, 6, true, false, false], [2, 151, false, true, true],
+  ])
+})
+
+it('sumbu waktu memakai angka bulat', () => {
+  expect(axisTicks(240)).toEqual([0, 50, 100, 150, 200])
+  expect(axisTicks(8)).toEqual([0, 2, 4, 6, 8])
 })

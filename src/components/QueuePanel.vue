@@ -7,6 +7,8 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import ArtisanFailure from '@/components/ArtisanFailure.vue'
+import { useServices } from '@/composables/useServices'
+import { failureCause } from '@/utils/failureCause'
 import { useToast } from '@/composables/useToast'
 import {
   baseName, clock,
@@ -15,7 +17,7 @@ import {
 import type { Project } from '@/types/mise'
 
 const props = defineProps<{ project: Project }>()
-const emit = defineEmits<{ laravelLog: []; env: [] }>()
+const emit = defineEmits<{ laravelLog: []; env: []; failed: [count: number] }>()
 const toast = useToast()
 
 const queue = ref<QueueResult | null>(null)
@@ -68,6 +70,10 @@ watch(() => [props.project.id, props.project.path], () => {
 const connection = computed(() => queue.value?.connection.name ?? null)
 const isSync = computed(() => connection.value === 'sync')
 const jobs = computed(() => queue.value?.jobs ?? [])
+watch(() => jobs.value.length, (n) => emit('failed', n))
+const services = useServices()
+const cause = computed(() => failureCause(jobs.value, services.definitions.value))
+const causeUp = computed(() => !!cause.value && services.uiState.value[cause.value.service.id]?.status === 'running')
 /** Pesan boot sama di kedua perintah: tampilkan sekali. */
 const scheduleFailure = computed(() => {
   const s = schedule.value?.failure
@@ -144,7 +150,7 @@ function failedTime(s: string): string {
         </div>
 
         <!-- N-D5: queue sync -->
-        <UiBanner v-if="isSync && !keepSync" tone="info" title="QUEUE_CONNECTION=sync">
+        <UiBanner v-if="isSync && !keepSync" tone="warn" title="QUEUE_CONNECTION=sync">
           Jobs run inside the request, so nothing waits in a queue and failures show as request errors in Inspector.
           Schedule still lists tasks; Run now works with any driver.
           <div class="qp-row qp-row--top">
@@ -160,7 +166,14 @@ function failedTime(s: string): string {
           <EmptyState v-if="!jobs.length" title="No failed jobs" icon="layers">
             Jobs that throw after their last try land here with the exception, so you can retry them.
           </EmptyState>
-          <div v-else class="qp-wrap">
+          <UiBanner v-if="cause" tone="warn" :title="`${cause.count} ${cause.count === 1 ? 'failure points' : 'failures point'} at port ${cause.port}`">
+            {{ cause.service.name }} uses that port and is {{ causeUp ? 'running now, so retrying can work' : 'not running. Start it, then retry the jobs' }}.
+            <template #actions>
+              <UiButton v-if="!causeUp" variant="accent" @click="services.start([cause.service.id])">Start {{ cause.service.name }}</UiButton>
+              <UiButton v-else-if="jobs.length > 1" @click="retryAllOpen = true">Retry all failed</UiButton>
+            </template>
+          </UiBanner>
+          <div v-if="jobs.length" class="qp-wrap">
             <table class="qp-table qp-table--jobs">
               <caption class="qp-sr">Failed jobs of {{ project.name }}</caption>
               <thead>
@@ -291,10 +304,10 @@ function failedTime(s: string): string {
 .qp-mono { font-family: var(--font-mono); overflow-wrap: anywhere; }
 .qp-faint { color: var(--muted); }
 .qp-nowrap { white-space: nowrap; }
-.qp-exc { color: var(--red); overflow-wrap: anywhere; min-width: 180px; }
+.qp-exc { color: var(--red); overflow-wrap: anywhere; min-width: 130px; }
 .qp-acts { white-space: nowrap; text-align: right !important; }
 .qp-acts :deep(.ui-btn + .ui-btn) { margin-left: 8px; }
-.qp-table--jobs td:first-child { min-width: 220px; }
+.qp-table--jobs td:first-child { min-width: 170px; }
 .qp-table--jobs td:nth-child(2) { white-space: nowrap; }
 /* Panel sempit: tiap job menjadi satu blok, supaya nama utuh dan tombolnya terlihat. */
 @container pd (max-width: 640px) {

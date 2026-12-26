@@ -2,6 +2,8 @@
 import ServiceLogo from '@/components/ui/ServiceLogo.vue'
 import { statsAt } from '@/composables/useServices'
 import { computed } from 'vue'
+import { useRestartLimits } from '@/composables/useRestartLimits'
+import { keyOf } from '@/utils/restartLimit'
 import type { ServiceDef, ServiceUiState } from '@/types/service'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiToggle from '@/components/ui/UiToggle.vue'
@@ -36,6 +38,8 @@ const ramDisplay = computed(() => {
   }
   return '–'
 })
+
+const restarts = computed(() => useRestartLimits().recent.value[keyOf('service', props.def.id)]?.count ?? 0)
 
 const emit = defineEmits<{
   toggle: [id: string]
@@ -110,7 +114,7 @@ const statusLabel = computed(() => (props.portTaken && failed.value ? 'port in u
       @click="emit('connect', def.id)"
     >
       <span class="svc-name">{{ def.name }}<UiChip v-if="def.custom" class="svc-custom" tone="accent">custom</UiChip></span>
-      <span class="svc-version">{{ imageTag(def) }}</span>
+      <span class="svc-version">{{ imageTag(def) }}<template v-if="restarts"> · restarted {{ restarts }}×</template></span>
     </button>
     <span class="svc-port">{{ formatPorts(def) }}</span>
     <span class="svc-ram" :title="ramTitle"><span aria-hidden="true">{{ ramDisplay }}</span><span class="sr-only">{{ ramDisplay === '–' ? 'Not running' : ramDisplay }}</span></span>

@@ -48,6 +48,9 @@
   gap: 6px;
 }
 .lv-header .lv-chips { flex: 1 1 100%; }
+/* Laravel log: filternya di dalam panel, jadi Open project ikut baris chip. */
+.lv-header:has(+ .lv-laravel) .lv-chips { flex: 1 1 0; }
+.lv-header:has(+ .lv-laravel) .lv-header__right { flex: none; }
 
 /* Baris kedua: proses di dalam project terpilih, sedikit menjorok. */
 .lv-laravel { flex: 1; min-height: 0; overflow: auto; padding: var(--space-3) var(--space-5); background: var(--bg); }

@@ -5,11 +5,15 @@ import { ref } from 'vue'
 import { keyOf, limitFrom, type RestartLimit } from '@/utils/restartLimit'
 import type { AutoRestartEvent } from '@/composables/useAutoRestart'
 
+/** Restart otomatis yang berhasil selama Kova berjalan, untuk panel dan daftar service. */
+export interface RecentRestart { at: number; count: number; removed: boolean }
+const recent = ref<Record<string, RecentRestart>>({})
 const limits = ref<Record<string, RestartLimit>>({})
 
 function receive(e: AutoRestartEvent): void {
   const l = limitFrom(e)
   const key = keyOf(e.kind, e.id)
+  if (!e.gaveUp) recent.value = { ...recent.value, [key]: { at: Date.now(), count: (recent.value[key]?.count ?? 0) + 1, removed: !!e.removed } }
   const next = { ...limits.value }
   if (l) next[key] = l
   else delete next[key]
@@ -41,5 +45,9 @@ async function startAgain(kind: RestartLimit['kind'], id: string, start: () => P
 }
 
 export function useRestartLimits() {
-  return { limits, receive, clear, startAgain }
+  function forget(kind: RestartLimit['kind'], id: string): void {
+    const { [keyOf(kind, id)]: _gone, ...rest } = recent.value
+    recent.value = rest
+  }
+  return { limits, recent, forget, receive, clear, startAgain }
 }

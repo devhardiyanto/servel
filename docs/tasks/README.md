@@ -46,8 +46,8 @@ Setiap versi mengikuti checklist masing-masing, batas 400 baris, pengujian dan d
 | v3.39.20 | Mailpit dan alat schema SQL Server | [Rincian AR](v3.39.20-mailpit-mssql-tools.md) | selesai | v3.39.19 |
 | v3.39.21 | Scrollbar bar tab | [catatan rilis](../releases/v3.39.21.md) | selesai | v3.39.20 |
 | v3.40.0 | Kesesuaian Kova: bug dan bagian yang berulang | [Rincian AS](v3.40.0-kova-parity.md) | selesai | v3.39.21 |
-| v3.40.1 | Kesesuaian Kova: Services, Runtimes, Logs, Settings, alur project | [Rincian AT](v3.40.1-kova-screens.md) | Menunggu review | v3.40.0 |
-| v3.40.2 | Kesesuaian Kova: Inspector, Laravel log, Queue, Profile, tab Database | [checklist](kova-artboard-checklist.md) | menunggu | v3.40.1 |
+| v3.40.1 | Kesesuaian Kova: Services, Runtimes, Logs, Settings, alur project | [Rincian AT](v3.40.1-kova-screens.md) | selesai | v3.40.0 |
+| v3.40.2 | Kesesuaian Kova: Inspector, Laravel log, Queue, Profile, tab Database | [Rincian AU](v3.40.2-kova-tools.md) | Menunggu review | v3.40.1 |
 | v3.40.3 | Audit dan kesesuaian Kova Editor | belum ada | menunggu | v3.40.2 |
 | - | Checklist artboard Kova (jendela utama) | [kova-artboard-checklist.md](kova-artboard-checklist.md) | acuan | - |
 | - | Checklist artboard Kova Database | [kova-database-artboard-checklist.md](kova-database-artboard-checklist.md) | acuan | - |

@@ -5,6 +5,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import UiBanner from '@/components/ui/UiBanner.vue'
+import UiMethod from '@/components/ui/UiMethod.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiSegmented from '@/components/ui/UiSegmented.vue'
@@ -128,10 +129,6 @@ async function copyUrl(): Promise<void> {
     toast.error(`Could not copy: ${String(e)}`)
   }
 }
-
-function methodClass(m: string): string {
-  return `rp-m rp-m--${m.toLowerCase()}`
-}
 </script>
 
 <template>
@@ -175,7 +172,7 @@ function methodClass(m: string): string {
             :aria-label="`${r.methods.join(' ')} ${r.uri}, show actions`"
             @click="select(r)"
           >
-            <span class="rp-methods"><span v-for="m in r.methods" :key="m" :class="methodClass(m)">{{ m }}</span></span>
+            <span class="rp-methods"><UiMethod v-for="m in r.methods" :key="m" :method="m" /></span>
             <span class="rp-uri"><template v-if="r.domain">{{ r.domain }}</template>{{ r.uri }}</span>
             <span class="rp-meta">
               <span v-if="r.name" class="rp-cut" :title="r.name">{{ r.name }}</span>
@@ -238,14 +235,9 @@ function methodClass(m: string): string {
 .rp-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); min-width: 0; }
 .rp-item + .rp-item { border-top: 1px solid var(--border); }
 .rp-head { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px var(--space-2); align-items: baseline; padding: 6px 10px; border: 0; background: none; color: var(--text); font: inherit; font-size: var(--text-xs); text-align: left; cursor: pointer; }
-.rp-head:hover .rp-uri { color: var(--accent); }
+.rp-head:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
 .rp-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.rp-methods { white-space: nowrap; }
-.rp-m { display: inline-block; font-family: var(--font-mono); font-size: 11px; font-weight: 500; padding: 1px 5px; border-radius: 3px; margin-right: 3px; background: var(--surface2, var(--bg-sunken)); color: var(--text); }
-.rp-m--get { color: var(--green); }
-.rp-m--post { color: var(--accent); }
-.rp-m--put, .rp-m--patch { color: var(--amber); }
-.rp-m--delete { color: var(--red); }
+.rp-methods { display: inline-flex; gap: 3px; min-width: 52px; }
 .rp-uri { font-family: var(--font-mono); overflow-wrap: anywhere; }
 .rp-meta { grid-column: 2; display: flex; gap: var(--space-3); min-width: 0; font-family: var(--font-mono); color: var(--muted); }
 .rp-cut { flex: 0 1 auto; max-width: 30%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
