@@ -14,6 +14,7 @@ import UiBanner from '@/components/ui/UiBanner.vue'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import FileNotice from './FileNotice.vue'
 import SessionNotices from './SessionNotices.vue'
+import CloseProblem from './CloseProblem.vue'
 import SevIcon from './SevIcon.vue'
 import OutlineView from './OutlineView.vue'
 import Watermark from './Watermark.vue'
@@ -36,6 +37,7 @@ import { useEditorSession } from './useEditorSession'
 import { useEditorTools } from './useEditorTools'
 import { useEditorSave } from './useEditorSave'
 import { useEditorTabs } from './useEditorTabs'
+import { useEditorClose } from './useEditorClose'
 import { useEditorNotices } from './useEditorNotices'
 import { useEditorPanels } from './useEditorPanels'
 import { useEditorPalette } from './useEditorPalette'
@@ -68,7 +70,8 @@ const notices = useEditorNotices(model, persistence, { closeTab: tabs.closeTab, 
 const panels = useEditorPanels(model, views, files)
 const palette = useEditorPalette(model, views, files, tools, persistence, tabs, panels)
 const keys = useEditorKeys(model, views, tools, persistence, tabs, panels, palette)
-useEditorWindow(model, files, session, tools, persistence, panels, keys)
+const closing = useEditorClose(model, session, persistence)
+useEditorWindow(model, files, session, tools, persistence, panels, keys, closing.mayClose)
 
 const {
   root, roots, multi, rootName, relOf, loadError, groups, fg, focused, current, allTabs, hintOf, docOf,
@@ -227,6 +230,7 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
       :busy="qo.mode === 'quick' && indexing && !index" :empty="quickEmpty" @pick="onPick" @close="closeQuick"
     />
 
+    <CloseProblem :state="closing" />
     <div v-if="asking" class="ke-scrim">
       <div class="ke-modal" role="dialog" aria-modal="true" :aria-label="asking.title" @keydown.esc="answer('cancel')">
         <h2>{{ asking.title }}</h2>

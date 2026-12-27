@@ -139,7 +139,7 @@ async fn sqlite_end_to_end() {
     // Export
     for (fmt, name) in [(ExportFormat::Csv, "u.csv"), (ExportFormat::Json, "u.json"), (ExportFormat::Insert, "u.sql"), (ExportFormat::Markdown, "u.md")] {
         let path = dir.join(name).to_string_lossy().to_string();
-        let r = export(&s, &users(), &ExportOptions { format: fmt, scope: "all".into(), query: q(vec![], vec![]), path: path.clone(), rows: None, csv: Default::default() }).await.unwrap();
+        let r = export(&s, &users(), &ExportOptions { format: fmt, scope: "all".into(), query: q(vec![], vec![]), path: path.clone(), marks: None, csv: Default::default(), columns: None }).await.unwrap();
         assert_eq!(r.rows, 3);
         let text = std::fs::read_to_string(&path).unwrap();
         assert_eq!(r.bytes, text.len() as u64);
@@ -154,17 +154,18 @@ async fn sqlite_end_to_end() {
     let path = dir.join("page.csv").to_string_lossy().to_string();
     let mut pq = q(vec![], vec![]);
     pq.limit = 1;
-    let r = export(&s, &users(), &ExportOptions { format: ExportFormat::Csv, scope: "page".into(), query: pq, path, rows: None, csv: Default::default() }).await.unwrap();
+    let r = export(&s, &users(), &ExportOptions { format: ExportFormat::Csv, scope: "page".into(), query: pq, path, marks: None, csv: Default::default(), columns: None }).await.unwrap();
     assert_eq!(r.rows, 1);
-    // Baris terpilih: indeks 0 dan 2 dari halaman berisi tiga baris.
+    // Baris terpilih: yang pertama dan ketiga dari halaman berisi tiga baris.
+    let marks = rows_page(&s, &users(), &q(vec![], vec![])).await.unwrap().marks;
     let path = dir.join("picked.csv").to_string_lossy().to_string();
-    let r = export(&s, &users(), &ExportOptions { format: ExportFormat::Csv, scope: "page".into(), query: q(vec![], vec![]), path: path.clone(), rows: Some(vec![0, 2]), csv: Default::default() }).await.unwrap();
+    let r = export(&s, &users(), &ExportOptions { format: ExportFormat::Csv, scope: "page".into(), query: q(vec![], vec![]), path: path.clone(), marks: Some(vec![marks[0].clone(), marks[2].clone()]), csv: Default::default(), columns: None }).await.unwrap();
     assert_eq!(r.rows, 2);
     let text = std::fs::read_to_string(&path).unwrap();
     assert_eq!(text.lines().count(), 3, "{text}");
     assert!(text.contains("\r\n1,") && text.contains("\r\n4,"), "{text}");
     let path = dir.join("u.xlsx").to_string_lossy().to_string();
-    let r = export(&s, &users(), &ExportOptions { format: ExportFormat::Xlsx, scope: "all".into(), query: q(vec![], vec![]), path: path.clone(), rows: None, csv: Default::default() }).await.unwrap();
+    let r = export(&s, &users(), &ExportOptions { format: ExportFormat::Xlsx, scope: "all".into(), query: q(vec![], vec![]), path: path.clone(), marks: None, csv: Default::default(), columns: None }).await.unwrap();
     assert_eq!(r.rows, 3);
     let mut book: calamine::Xlsx<_> = calamine::open_workbook(&path).unwrap();
     let range = calamine::Reader::worksheet_range(&mut book, "users").unwrap();
@@ -228,6 +229,7 @@ async fn closed_port_is_network_error() {
     assert_eq!(e.step.as_deref(), Some("connect"));
 }
 
+mod export;
 mod migration;
 
 #[tokio::test]

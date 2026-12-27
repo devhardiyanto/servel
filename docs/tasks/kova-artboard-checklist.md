@@ -272,7 +272,7 @@ Status: ✅ isi dan susunan sama · 🔵 berbeda karena keputusan · 🟡 masih 
 | N-F6 | Redis: key, tipe, TTL | 🟡 sisa kecil | Ukuran dan TTL di daftar, saran cache:clear. |
 | N-F7 | MongoDB: dokumen dengan filter JSON | 🟡 sisa kecil | Daftar koleksi di kiri dan kartu dokumen ringkas. |
 | N-F8 | Keadaan Database | 🟡 sisa kecil | Dialog query tulis dan sel yang gagal. |
-| N-F9 | Pindah koneksi dan menu ⋯ | ✅ sesuai |  |
+| N-F9 | Pindah koneksi dan menu ⋯ | ✅ sesuai | Daftar semua koneksi kembali di v3.40.5. Di v3.40.2 sempat menjadi dropdown dan keliru ditandai sesuai. |
 | N-F10 | Database remote: baca saja sampai diizinkan | ✅ sesuai |  |
 
 ## UX recovery

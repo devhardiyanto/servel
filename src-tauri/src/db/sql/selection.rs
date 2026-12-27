@@ -91,7 +91,9 @@ pub fn push_where(b: &mut SqlBuf, d: Dialect, cols: &[ColumnMeta], filters: &[Fi
 
 pub const MAX_LIMIT: u64 = 5000;
 
-/// ORDER BY dari sort grid; tanpa sort, urut PK supaya paging stabil.
+/// ORDER BY dari sort grid, diakhiri kolom PK yang belum dipakai: baris bernilai
+/// kembar tetap punya satu urutan, jadi tidak berulang atau terlewat antar halaman.
+/// Arahnya ikut sort terakhir supaya index `(kolom, PK)` tetap bisa dipakai.
 /// Mengembalikan true bila ORDER BY ditulis (SQL Server butuh untuk paging).
 pub fn push_order(b: &mut SqlBuf, d: Dialect, cols: &[ColumnMeta], sort: &[Sort], prefix: &str) -> DbResult<bool> {
     let mut parts = Vec::new();
@@ -99,10 +101,9 @@ pub fn push_order(b: &mut SqlBuf, d: Dialect, cols: &[ColumnMeta], sort: &[Sort]
         let c = find(cols, &s.column)?;
         parts.push(format!("{}{} {}", prefix, d.quote(&c.name), if s.desc { "DESC" } else { "ASC" }));
     }
-    if parts.is_empty() {
-        for c in cols.iter().filter(|c| c.primary_key) {
-            parts.push(format!("{}{} ASC", prefix, d.quote(&c.name)));
-        }
+    let tail = if sort.last().is_some_and(|s| s.desc) { "DESC" } else { "ASC" };
+    for c in cols.iter().filter(|c| c.primary_key && !sort.iter().any(|s| s.column == c.name)) {
+        parts.push(format!("{}{} {}", prefix, d.quote(&c.name), tail));
     }
     if !parts.is_empty() {
         b.raw(" ORDER BY ");
@@ -128,7 +129,12 @@ pub fn select_expr(d: Dialect, c: &ColumnMeta, prefix: &str) -> String {
 
 /// SELECT halaman grid: `exec` dijalankan (CAST + alias), `display` untuk status bar.
 pub fn select_rows(d: Dialect, t: &TableRef, cols: &[ColumnMeta], q: &RowsQuery, limit: u64, offset: u64) -> DbResult<(Stmt, String)> {
-    let list: Vec<String> = cols.iter().map(|c| select_expr(d, c, "t.")).collect();
+    select_columns(d, t, cols, cols, q, limit, offset)
+}
+
+/// Seperti `select_rows`, tetapi hanya membaca `pick`. Filter dan urutan tetap boleh memakai semua `cols`.
+pub fn select_columns(d: Dialect, t: &TableRef, cols: &[ColumnMeta], pick: &[ColumnMeta], q: &RowsQuery, limit: u64, offset: u64) -> DbResult<(Stmt, String)> {
+    let list: Vec<String> = pick.iter().map(|c| select_expr(d, c, "t.")).collect();
     let mut b = SqlBuf::new(d);
     b.raw(&format!("SELECT {} FROM {} AS t", list.join(", "), d.table(t)));
     push_where(&mut b, d, cols, &q.filters, "t.")?;

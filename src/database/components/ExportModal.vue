@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Export data tabel (KD-D4): CSV, JSON, Markdown, XLSX, atau INSERT; halaman
-// ini, semua yang cocok dengan filter, atau baris terpilih. Ke file (ditulis
+// ini, semua yang cocok dengan filter, atau baris terpilih, dengan kolom yang
+// dipilih. Ke file (ditulis
 // backend) atau ke clipboard.
 import { computed, reactive, ref } from 'vue'
 import { save as saveDialog } from '@tauri-apps/plugin-dialog'
@@ -9,13 +10,18 @@ import Modal from './Modal.vue'
 import { asDbError, dbExport, dbQueryExport, type CellValue, type Column, type DbKind, type ExportFormat, type RowsQuery, type TableRef } from '../api'
 import { formatBytes } from '../cells'
 import { CSV_DEFAULTS, fileExtension, formatPage, hasPartialValues, validDelimiter } from '../exportText'
+import { pagingRisk } from '../exportColumns'
 import { copyText, toast } from '../store'
+import { useExportColumns } from '../useExportColumns'
+import ExportColumnPicker from './ExportColumnPicker.vue'
 
 /** `selected`: indeks baris halaman yang terpilih di grid. */
-const props = defineProps<{ connId: string; kind: DbKind; table: TableRef; query?: RowsQuery; resultKey?: string; columns: Column[]; rows: CellValue[][]; total: number | null; selected?: number[] }>()
+const props = defineProps<{ connId: string; kind: DbKind; table: TableRef; query?: RowsQuery; resultKey?: string; columns: Column[]; hidden?: string[]; rows: CellValue[][]; marks?: string[]; total: number | null; selected?: number[] }>()
 const emit = defineEmits<{ close: [] }>()
 
 const format = ref<ExportFormat>('csv')
+const cols = useExportColumns(props, format)
+const { picked: pickedColumns, pickedNames } = cols
 const picked = computed(() => props.selected ?? [])
 const scope = ref<'page' | 'all' | 'selected'>(picked.value.length > 1 ? 'selected' : 'all')
 const path = ref('')
@@ -38,6 +44,9 @@ const count = computed(() => (scope.value === 'page' ? props.rows.length : scope
 const shown = computed(() => (scope.value === 'selected' ? picked.value.map((i) => props.rows[i]).filter((r) => r !== undefined) : props.rows))
 const countText = computed(() => (count.value === null ? 'all matching rows' : `${count.value.toLocaleString('en-US')} row${count.value === 1 ? '' : 's'}`))
 
+const blocked = computed(() => badDelimiter.value || !pickedColumns.value.length)
+const risk = computed(() => (props.query && scope.value === 'all' ? pagingRisk(props.columns, props.total) : null))
+
 async function choose(): Promise<void> {
   const ext = fileExtension(format.value)
   const p = await saveDialog({ title: `Export ${props.table.name}`, defaultPath: path.value || `${props.table.name}.${ext}`, filters: [{ name: ext.toUpperCase(), extensions: [ext] }] })
@@ -45,23 +54,23 @@ async function choose(): Promise<void> {
 }
 
 async function run(): Promise<void> {
-  if (badDelimiter.value) return
+  if (blocked.value) return
   if (!path.value) await choose()
   if (!path.value) return
   busy.value = true
   error.value = ''
   try {
     if (props.resultKey) {
-      await dbQueryExport(props.resultKey, path.value, format.value, props.table.name, scope.value === 'selected' ? picked.value : null, { ...csv })
+      await dbQueryExport(props.resultKey, path.value, format.value, props.table.name, scope.value === 'selected' ? picked.value : null, { ...csv }, pickedColumns.value)
       emit('close')
       toast('Exported ' + countText.value + ' to ' + path.value + '.')
       return
     }
     if (!props.query) return
-    const selectedOnly = scope.value === 'selected'
-    const r = await dbExport(props.connId, props.table, { format: format.value, scope: scope.value === 'all' ? 'all' : 'page', query: props.query, path: path.value, rows: selectedOnly ? picked.value : undefined, csv: { ...csv } })
+    const marks = scope.value === 'all' ? undefined : scope.value === 'selected' ? picked.value.map((i) => props.marks?.[i] ?? '') : props.marks
+    const r = await dbExport(props.connId, props.table, { format: format.value, scope: scope.value === 'all' ? 'all' : 'page', query: props.query, path: path.value, marks, csv: { ...csv }, columns: pickedNames.value })
     emit('close')
-    toast(`Exported ${r.rows.toLocaleString('en-US')} rows (${formatBytes(r.bytes)}) to ${r.path}.`, { label: 'Show in folder', run: () => void revealItemInDir(r.path).catch(() => toast("Couldn't open the folder.")) })
+    toast(`Exported ${r.rows.toLocaleString('en-US')} rows (${formatBytes(r.bytes)}) to ${r.path}.${r.stable ? '' : ' The table has no primary key, so check the row count.'}`, { label: 'Show in folder', run: () => void revealItemInDir(r.path).catch(() => toast("Couldn't open the folder.")) })
   } catch (e) {
     error.value = asDbError(e).message
   } finally {
@@ -70,7 +79,9 @@ async function run(): Promise<void> {
 }
 
 function copy(): void {
-  const text = formatPage(format.value, props.table.name, props.columns, shown.value, props.kind === 'postgres' ? '"' : '`', csv)
+  const at = pickedColumns.value
+  const quote = props.kind === 'mysql' || props.kind === 'mariadb' ? '`' : '"'
+  const text = formatPage(format.value, props.table.name, at.map((i) => props.columns[i]), shown.value.map((r) => at.map((i) => r[i])), quote, csv)
   void copyText(text, `Copied ${shown.value.length} rows as ${FORMATS.find((f) => f.id === format.value)?.label}.`)
 }
 </script>
@@ -92,7 +103,10 @@ function copy(): void {
           <button type="button" role="radio" :aria-checked="scope === 'selected'" :disabled="!picked.length" title="Select rows in the grid with Ctrl or Shift" @click="scope = 'selected'">Selected ({{ picked.length.toLocaleString('en-US') }})</button>
         </div>
         <span v-if="query && scope !== 'selected'" class="kd-help">{{ query.filters.length ? 'Uses the WHERE and ORDER BY of the grid.' : 'Uses the ORDER BY of the grid. No filter is set.' }}</span>
+        <span v-if="risk === 'unkeyed'" class="kd-help ex-warn">This table has no primary key, so an export this large can repeat or miss rows. Filter to 20,000 rows or fewer for a complete file.</span>
+        <span v-else-if="risk === 'changes'" class="kd-help">Rows that other sessions add or delete during the export can be missed or repeated.</span>
       </div>
+      <ExportColumnPicker :state="cols" />
       <div v-if="format === 'csv'" class="ex-csv">
         <div class="kd-f">
           <label for="ex-delim">Delimiter</label>
@@ -122,10 +136,10 @@ function copy(): void {
       <p v-if="error" class="kd-res err" role="alert">{{ error }}</p>
     </div>
     <template #foot>
-      <button type="button" class="kd-btn" :disabled="!shown.length || format === 'xlsx' || badDelimiter" :title="format === 'xlsx' ? 'XLSX can only be saved to a file' : scope === 'selected' ? 'Copies the selected rows' : 'Copies the rows on this page'" @click="copy">Copy {{ scope === 'selected' ? 'selected' : 'page' }} to clipboard</button>
+      <button type="button" class="kd-btn" :disabled="!shown.length || format === 'xlsx' || blocked" :title="format === 'xlsx' ? 'XLSX can only be saved to a file' : scope === 'selected' ? 'Copies the selected rows' : 'Copies the rows on this page'" @click="copy">Copy {{ scope === 'selected' ? 'selected' : 'page' }} to clipboard</button>
       <span class="kd-sp"></span>
       <button type="button" class="kd-btn quiet" @click="emit('close')">Cancel</button>
-      <button type="button" class="kd-btn pri" :disabled="busy || badDelimiter" @click="run"><span v-if="busy" class="kd-spin" aria-hidden="true"></span>Export {{ countText }}</button>
+      <button type="button" class="kd-btn pri" :disabled="busy || blocked" @click="run"><span v-if="busy" class="kd-spin" aria-hidden="true"></span>Export {{ countText }}</button>
     </template>
   </Modal>
 </template>
@@ -134,5 +148,6 @@ function copy(): void {
 .ex-csv { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .ex-own { width: 44px; flex: none; text-align: center; }
 .ex-bad { color: var(--red); }
+.kd-help.ex-warn { color: var(--amber); }
 @media (max-width: 560px) { .ex-csv { grid-template-columns: minmax(0, 1fr); } }
 </style>

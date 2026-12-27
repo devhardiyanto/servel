@@ -52,7 +52,7 @@ Keterangan: ✅ selesai · 🟡 sebagian, ada selisih terbuka · ⬜ belum.
 | D1 | Data tabel: WHERE, ORDER BY, paging | ✅ v3.36 (BB) | ✅ v3.39.19 | Tab pratinjau, toolbar satu baris, Refresh, status bar, NULL rata kanan di kolom angka, pemisah ribuan desimal. |
 | D2 | Edit grid, preview SQL, simpan | ✅ v3.36 (BB) | ✅ v3.39.19 | Sesuai. |
 | D3 | Detail sel dan filter cepat dari header | ✅ v3.36 (BB); panel Columns v3.39.5 | ✅ v3.39.19 | Nilai dari baris aktif, judul menu. |
-| D4 | Export hasil | ✅ v3.36 (BB); Markdown, XLSX, Selected v3.39.13 | ✅ v3.39.19 | Delimiter, NULL as, Header row (SB-03). |
+| D4 | Export hasil | ✅ v3.36 (BB); Markdown, XLSX, Selected v3.39.13 | ✅ v3.39.19 | Delimiter, NULL as, Header row (SB-03). Columns sejak v3.40.5, mengikuti rancangan KD-D4-columns; canvas belum memuatnya. |
 | D5 | Cari, sorot, ganti di tabel | ✅ v3.39.0 (BH) | ✅ v3.39.19 | Search kini muncul lewat Ctrl F atau tombol Search (OT-04). |
 | D6 | Cari di seluruh database | ✅ v3.39.0 (BH) | ✅ v3.39.18 | Dibandingkan berdampingan. Disengaja: nama kolom ikut tampil di konteks baris. |
 

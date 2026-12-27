@@ -22,8 +22,28 @@ export function toCsv(columns: Column[], rows: CellValue[][], delimiter = ',', h
   return lines.join('\r\n')
 }
 
+/** Nama kembar diberi akhiran: `id, id, id_2, id` menjadi `id, id_3, id_2, id_4`. Sama dengan `unique_names` di Rust. */
+export function uniqueNames(names: string[]): string[] {
+  const used = new Set(names)
+  const seen = new Set<string>()
+  return names.map((name) => {
+    if (!seen.has(name)) {
+      seen.add(name)
+      return name
+    }
+    let n = 2
+    while (used.has(`${name}_${n}`)) n++
+    used.add(`${name}_${n}`)
+    return `${name}_${n}`
+  })
+}
+
+/** Ditulis manual: objek JavaScript memindahkan kunci berupa angka ke depan. */
 export function toJson(columns: Column[], rows: CellValue[][]): string {
-  return JSON.stringify(rows.map((r) => Object.fromEntries(columns.map((c, i) => [c.name, plain(r[i] ?? null)]))), null, 2)
+  if (!rows.length) return '[]'
+  const names = uniqueNames(columns.map((c) => c.name))
+  const row = (r: CellValue[]) => `  {\n${names.map((n, i) => `    ${JSON.stringify(n)}: ${JSON.stringify(plain(r[i] ?? null))}`).join(',\n')}\n  }`
+  return `[\n${rows.map(row).join(',\n')}\n]`
 }
 
 function sqlLiteral(v: CellValue): string {
@@ -37,7 +57,7 @@ function sqlLiteral(v: CellValue): string {
 /** Satu INSERT per baris. Identifier diberi tanda kutip sesuai dialek. */
 export function toInsert(table: string, columns: Column[], rows: CellValue[][], quote: '`' | '"' = '`'): string {
   const q = (s: string) => `${quote}${s.split(quote).join(quote + quote)}${quote}`
-  const cols = columns.map((c) => q(c.name)).join(', ')
+  const cols = uniqueNames(columns.map((c) => c.name)).map(q).join(', ')
   return rows.map((r) => `INSERT INTO ${q(table)} (${cols}) VALUES (${r.map(sqlLiteral).join(', ')});`).join('\n')
 }
 

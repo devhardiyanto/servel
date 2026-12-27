@@ -129,6 +129,8 @@ pub struct RowsQuery {
 pub struct RowsPage {
     pub columns: Vec<Column>,
     pub rows: Vec<Vec<CellValue>>,
+    /// Sidik jari isi lengkap tiap baris, untuk mengenalinya lagi saat Export.
+    pub marks: Vec<String>,
     pub total: Option<u64>,
     pub read_only_reason: Option<String>,
     pub ms: u64,
@@ -195,11 +197,14 @@ pub struct ExportOptions {
     pub scope: String,
     pub query: RowsQuery,
     pub path: String,
-    /// Scope `page`: hanya baris halaman dengan indeks ini (baris terpilih).
+    /// Scope `page`: baris yang diekspor, menurut `RowsPage::marks`. Kosong berarti seluruh halaman.
     #[serde(default)]
-    pub rows: Option<Vec<u64>>,
+    pub marks: Option<Vec<String>>,
     #[serde(default)]
     pub csv: CsvOptions,
+    /// Nama kolom yang diekspor, sesuai urutannya. Kosong berarti semua kolom tabel.
+    #[serde(default)]
+    pub columns: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -208,4 +213,6 @@ pub struct ExportResult {
     pub rows: u64,
     pub bytes: u64,
     pub path: String,
+    /// `false`: dibaca bertahap dari tabel tanpa primary key, jadi baris bisa berulang atau terlewat.
+    pub stable: bool,
 }

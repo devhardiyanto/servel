@@ -72,6 +72,21 @@ pub fn create(root: &Path, path: &str, dir: bool) -> Result<String, String> {
     Ok(display_path(&p))
 }
 
+/// Dua path untuk satu file: hanya berbeda huruf besar, dan disknya tidak membedakannya.
+fn same_file(a: &Path, b: &Path) -> bool {
+    if a.to_string_lossy().to_lowercase() != b.to_string_lossy().to_lowercase() {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let id = |p: &Path| std::fs::symlink_metadata(p).ok().map(|m| (m.dev(), m.ino()));
+        id(a) == id(b)
+    }
+    #[cfg(not(unix))]
+    true
+}
+
 /// Rename atau pindah. Ganti huruf besar/kecil saja (`a.txt` → `A.txt`) boleh.
 pub fn rename(root: &Path, from: &str, to: &str) -> Result<String, String> {
     let src = resolve_entry(root, from)?;
@@ -83,8 +98,7 @@ pub fn rename(root: &Path, from: &str, to: &str) -> Result<String, String> {
     if src == dst {
         return Ok(display_path(&dst));
     }
-    let same_ci = src.to_string_lossy().to_lowercase() == dst.to_string_lossy().to_lowercase();
-    if exists(&dst) && !same_ci {
+    if exists(&dst) && !same_file(&src, &dst) {
         return Err(format!("exists: {} already exists there", dst.file_name().unwrap_or_default().to_string_lossy()));
     }
     if src.is_dir() && dst.starts_with(&src) {
@@ -293,6 +307,24 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::canonicalize(&dir).unwrap()
+    }
+
+    /// Di Linux keduanya dua file; rename tidak boleh menimpa yang sudah ada.
+    #[test]
+    fn rename_that_only_changes_case_never_replaces_another_file() {
+        let root = tmp("case");
+        let (lower, upper) = (root.join("notes.ts"), root.join("Notes.ts"));
+        let s = |p: &Path| p.to_string_lossy().to_string();
+        std::fs::write(&lower, "lower").unwrap();
+        rename(&root, &s(&lower), &s(&upper)).unwrap();
+        assert_eq!(std::fs::read_to_string(&upper).unwrap(), "lower");
+        std::fs::write(&lower, "second").unwrap();
+        // Disk yang tidak membedakan huruf besar: hanya ada satu file.
+        if std::fs::read_dir(&root).unwrap().count() == 2 {
+            assert!(rename(&root, &s(&lower), &s(&upper)).unwrap_err().starts_with("exists:"));
+            assert_eq!(std::fs::read_to_string(&upper).unwrap(), "lower");
+        }
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
