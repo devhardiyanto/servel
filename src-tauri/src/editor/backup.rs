@@ -80,6 +80,8 @@ fn drop_in(d: &Path, path: &str) -> Result<(), String> {
     }
 }
 
+/// Satu cadangan per file: yang baru, atau yang bernama lama bila yang baru tidak ada atau
+/// tidak bisa dibaca.
 fn list_in(d: &Path) -> Vec<Backup> {
     let Ok(entries) = std::fs::read_dir(d) else { return vec![] };
     let mut out: Vec<Backup> = entries
@@ -87,7 +89,8 @@ fn list_in(d: &Path) -> Vec<Backup> {
         .filter_map(|e| {
             let b = read(&e.path())?;
             let now = d.join(file_name(&b.path));
-            (e.path() == now || !now.exists()).then_some(b)
+            let usable = || read(&now).is_some_and(|n| n.path == b.path);
+            (e.path() == now || (e.path() == d.join(old_name(&b.path)) && !usable())).then_some(b)
         })
         .collect();
     out.sort_by(|a, b| a.path.cmp(&b.path));
@@ -213,7 +216,27 @@ mod tests {
         let old = d.join(old_name("/p/Notes.ts"));
         std::fs::write(&old, serde_json::to_vec(&backup("/p/Notes.ts", "old")).unwrap()).unwrap();
         assert!(put_in(&d, &backup("/p/Notes.ts", "new")).is_err());
-        assert_eq!(read(&old).unwrap().text, "old");
+        assert_eq!(texts(&d), [pair("/p/Notes.ts", "old")]);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// CR-146-16: file baru yang rusak atau milik path lain tidak menyembunyikan cadangan lama.
+    #[test]
+    fn older_backup_is_listed_when_the_new_one_is_unusable() {
+        let d = folder("broken");
+        std::fs::create_dir_all(&d).unwrap();
+        let json = |path: &str, text: &str| serde_json::to_vec(&backup(path, text)).unwrap();
+        std::fs::write(d.join(old_name("/p/Notes.ts")), json("/p/Notes.ts", "old")).unwrap();
+        let now = d.join(file_name("/p/Notes.ts"));
+        for bad in [b"{\"path\":".to_vec(), json("/p/other.ts", "wrong place")] {
+            std::fs::write(&now, bad).unwrap();
+            assert_eq!(texts(&d), [pair("/p/Notes.ts", "old")]);
+        }
+        // Sisa penulisan yang terputus bukan cadangan kedua untuk file yang sama.
+        std::fs::write(d.join(".x.json.kova-tmp"), json("/p/Notes.ts", "partial")).unwrap();
+        assert_eq!(texts(&d), [pair("/p/Notes.ts", "old")]);
+        put_in(&d, &backup("/p/Notes.ts", "new")).unwrap();
+        assert_eq!(texts(&d), [pair("/p/Notes.ts", "new")]);
         let _ = std::fs::remove_dir_all(&d);
     }
 
