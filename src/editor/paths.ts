@@ -22,18 +22,19 @@ export function joinPath(dir: string, name: string): string {
   return dir.endsWith(sep) ? dir + name : dir + sep + name
 }
 
-function norm(p: string): string {
+/** Kunci file: huruf besar diabaikan hanya untuk path Windows. */
+export function pathKey(p: string): string {
   return sepOf(p) === '\\' ? p.toLowerCase() : p
 }
 
 export function samePath(a: string, b: string): boolean {
-  return norm(a) === norm(b)
+  return pathKey(a) === pathKey(b)
 }
 
 /** `p` sama dengan `dir` atau berada di dalamnya. */
 export function isInside(p: string, dir: string): boolean {
-  const a = norm(p)
-  const d = norm(dir)
+  const a = pathKey(p)
+  const d = pathKey(dir)
   if (a === d) return true
   const sep = sepOf(dir)
   return a.startsWith(d.endsWith(sep) ? d : d + sep)

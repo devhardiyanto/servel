@@ -4,6 +4,9 @@ export interface TaskQueue<K> {
   busy: (key: K) => boolean
   /** Selesai saat tidak ada lagi tugas `key`, termasuk yang masuk selama menunggu. */
   idle: (key: K) => Promise<void>
+  anyBusy: () => boolean
+  /** Seperti `idle`, untuk semua kunci. */
+  allIdle: () => Promise<void>
 }
 
 /** Antrean per kunci: tugas dengan kunci sama berurutan, kunci lain tidak menunggu. */
@@ -19,5 +22,8 @@ export function createTaskQueue<K>(): TaskQueue<K> {
   async function idle(key: K): Promise<void> {
     for (let p = last.get(key); p; p = last.get(key)) await p.then(() => {}, () => {})
   }
-  return { run, busy: (key) => last.has(key), idle }
+  async function allIdle(): Promise<void> {
+    while (last.size) await Promise.all([...last.keys()].map(idle))
+  }
+  return { run, busy: (key) => last.has(key), idle, anyBusy: () => last.size > 0, allIdle }
 }

@@ -26,11 +26,12 @@ export function useEditorSession(model: EditorModel, views: EditorViews, files: 
   let warned = false
   /** Kegagalan disebut sekali, sampai cadangan berhasil lagi. */
   async function timedBackup(): Promise<void> {
-    const [bad] = await writeBackups()
+    // Cadangan usang yang gagal dihapus dicoba lagi berikutnya, dan ditanyakan saat menutup.
+    const bad = (await writeBackups()).find((b) => !b.stale)
     if (bad && !warned) toast(`Kova couldn't back up ${baseName(bad.path)}: ${bad.reason.replace(/\.$/, '')}. Save it before you close the window.`)
     warned = !!bad
   }
-  /** Samakan cadangan di disk dengan file yang belum disimpan. Hasilnya yang gagal ditulis. */
+  /** Samakan cadangan di disk dengan file yang belum disimpan. Hasilnya yang gagal. */
   async function writeBackups(): Promise<BackupFailure[]> {
     window.clearTimeout(backupTimer)
     const written = new Set<string>()
@@ -44,8 +45,7 @@ export function useEditorSession(model: EditorModel, views: EditorViews, files: 
       })
     }))
     const failed = done.filter((x) => x !== null)
-    if (!failed.length) await dropObsolete(dirtyTabs().map((t) => t.path), written)
-    return failed
+    return failed.length ? failed : dropObsolete(dirtyTabs().map((t) => t.path), written)
   }
   /** Saat jendela dibuka atau dimuat ulang setelah crash: kembalikan isi tab. */
   async function restoreBackups(): Promise<void> {

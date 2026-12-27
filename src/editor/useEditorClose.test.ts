@@ -210,12 +210,13 @@ describe('menutup jendela bila cadangan gagal (CR-146-05)', () => {
 })
 
 describe('keadaan berubah selama menutup (review PR #146, putaran 2)', () => {
-  /** Isi folder cadangan, seperti di disk: nama filenya tidak membedakan huruf besar. */
+  /** Isi folder cadangan. Nama filenya tidak membedakan huruf besar hanya untuk path Windows, lihat backup.rs. */
+  const nameOf = (path: string) => (path.includes('\\') ? path.toLowerCase() : path)
   let disk: Map<string, { path: string; text: string }>
   beforeEach(async () => {
     disk = new Map()
-    api.backupPut.mockImplementation(async (b: { path: string; text: string }) => { disk.set(b.path.toLowerCase(), b); return null })
-    api.backupDrop.mockImplementation(async (path: string) => { disk.delete(path.toLowerCase()); return null })
+    api.backupPut.mockImplementation(async (b: { path: string; text: string }) => { disk.set(nameOf(b.path), b); return null })
+    api.backupDrop.mockImplementation(async (path: string) => { disk.delete(nameOf(path)); return null })
     api.statFile.mockResolvedValue(1)
   })
   const saved = () => [...disk.values()].map((b) => [b.path, b.text])
@@ -257,11 +258,14 @@ describe('keadaan berubah selama menutup (review PR #146, putaran 2)', () => {
     expect(saved().map((x) => x[0]).sort()).toEqual(['/p/e/a', '/p/e/b'])
   })
   it('rename yang hanya mengubah huruf besar tidak menghapus cadangannya', async () => {
-    const s = await closing(makeTab('a'))
-    void s.save.onMoved('/p/a', '/p/A')
-    s.release()
-    expect(await s.may).toBe(true)
-    expect(saved()).toEqual([['/p/A', 'a edited']])
+    for (const [from, to] of [['C:\\p\\a', 'C:\\p\\A'], ['/p/a', '/p/A']]) {
+      disk.clear()
+      const s = await closing(makeTab('a', { path: from }))
+      void s.save.onMoved(from, to)
+      s.release()
+      expect(await s.may).toBe(true)
+      expect(saved()).toEqual([[to, 'a edited']])
+    }
   })
   it('CR-146-08: undo sampai bersih saat menutup membuang cadangan usang', async () => {
     const s = await closing(makeTab('a'))
@@ -315,5 +319,78 @@ describe('keadaan berubah selama menutup (review PR #146, putaran 2)', () => {
     old.resolve(77)
     await first
     expect(s.t).toMatchObject({ path: '/p/b', mtime: 1 })
+  })
+  it('CR-146-11: dua file yang hanya beda huruf besar punya cadangan sendiri', async () => {
+    const s = await closing(makeTab('notes.ts'), makeTab('Notes.ts'))
+    s.release()
+    expect(await s.may).toBe(true)
+    expect(saved().sort()).toEqual([['/p/Notes.ts', 'Notes.ts edited'], ['/p/notes.ts', 'notes.ts edited']])
+    // Yang satu di-undo: cadangan yang lain tetap ada.
+    s.model.replaceDoc(s.t, 'notes.ts')
+    s.t.dirty = false
+    expect(await s.close.mayClose()).toBe(true)
+    expect(saved()).toEqual([['/p/Notes.ts', 'Notes.ts edited']])
+  })
+  it('CR-146-12: cadangan usang yang gagal dihapus ditanyakan, bukan ditelan', async () => {
+    const s = setup(makeTab('a'))
+    const close = useEditorClose(s.model as never, s.session, s.save)
+    await s.session.writeBackups()
+    s.model.replaceDoc(s.t, 'a')
+    s.t.dirty = false
+    const drop = api.backupDrop.getMockImplementation()!
+    api.backupDrop.mockRejectedValue('denied')
+    const may = close.mayClose()
+    await settle()
+    expect(close.problem.value).toMatchObject({ files: ['a'], reason: 'denied', stale: true })
+    close.choose('cancel')
+    expect(await may).toBe(false)
+    const again = close.mayClose()
+    await settle()
+    api.backupDrop.mockImplementation(drop)
+    close.choose('retry')
+    expect(await again).toBe(true)
+    expect(saved()).toEqual([])
+  })
+  it('CR-146-12: hapus yang gagal setelah Save diulang saat menutup', async () => {
+    const s = setup(makeTab('a'))
+    await s.session.writeBackups()
+    api.backupDrop.mockRejectedValueOnce('locked')
+    await s.save.save(s.t)
+    await settle()
+    expect(saved()).toHaveLength(1)
+    expect(await useEditorClose(s.model as never, s.session, s.save).mayClose()).toBe(true)
+    expect(saved()).toEqual([])
+  })
+  it('CR-146-13: menutup menunggu cadangan berkala yang masih berjalan', async () => {
+    const s = setup(makeTab('a'))
+    const gate = deferred<null>()
+    const put = api.backupPut.getMockImplementation()!
+    api.backupPut.mockImplementationOnce(async (b) => { await gate.promise; return put(b) })
+    void s.session.writeBackups()
+    await settle()
+    s.model.replaceDoc(s.t, 'a')
+    s.t.dirty = false
+    let closed = false
+    const may = useEditorClose(s.model as never, s.session, s.save).mayClose().then((ok) => { closed = ok; return ok })
+    await settle()
+    expect(closed).toBe(false)
+    gate.resolve(null)
+    expect(await may).toBe(true)
+    expect(saved()).toEqual([])
+  })
+  it('CR-146-13: menutup menunggu penghapusan cadangan yang masih berjalan', async () => {
+    const s = setup(makeTab('a'))
+    await s.session.writeBackups()
+    const gate = deferred<null>()
+    const drop = api.backupDrop.getMockImplementation()!
+    api.backupDrop.mockImplementationOnce(async (p) => { await gate.promise; return drop(p) })
+    await s.save.save(s.t)
+    let closed = false
+    const may = useEditorClose(s.model as never, s.session, s.save).mayClose().then((ok) => { closed = ok; return ok })
+    await settle()
+    expect(closed).toBe(false)
+    gate.resolve(null)
+    expect(await may).toBe(true)
+    expect(saved()).toEqual([])
   })
 })
