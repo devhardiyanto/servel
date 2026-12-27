@@ -38,9 +38,10 @@ fn hashed(key: &str) -> String {
 }
 
 /// Huruf besar diabaikan hanya untuk path Windows, sama dengan `pathKey` di paths.ts.
-/// Di Linux `notes.ts` dan `Notes.ts` adalah dua file.
+/// Di Linux `notes.ts` dan `Notes.ts` adalah dua file. Awalan `c-` membuat nama ini tidak
+/// mungkin sama dengan `old_name` file lain, yang bisa masih ada di folder yang sama.
 fn file_name(path: &str) -> String {
-    if path.contains('\\') { old_name(path) } else { hashed(path) }
+    if path.contains('\\') { old_name(path) } else { format!("c-{}", hashed(path)) }
 }
 
 /// Nama sebelum v3.40.5, yang mengabaikan huruf besar di semua OS.
@@ -171,11 +172,48 @@ mod tests {
         assert_eq!(texts(&d), [pair("/p/Notes.ts", "new")]);
         drop_in(&d, "/p/Notes.ts").unwrap();
         assert!(texts(&d).is_empty());
-        // Nama lama bisa juga nama baru milik file lain, dan itu tidak boleh terhapus.
         put_in(&d, &backup("/p/notes.ts", "other")).unwrap();
         put_in(&d, &backup("/p/Notes.ts", "new")).unwrap();
         drop_in(&d, "/p/Notes.ts").unwrap();
         assert_eq!(texts(&d), [pair("/p/notes.ts", "other")]);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// CR-146-14: nama lama `Notes.ts` tidak boleh dipakai atau dihapus oleh `notes.ts`, dan sebaliknya.
+    #[test]
+    fn older_backup_of_a_file_that_differs_in_case_is_left_alone() {
+        for (owner, other) in [("/p/Notes.ts", "/p/notes.ts"), ("/p/notes.ts", "/p/Notes.ts"), ("/p/Notes.ts", "/p/NOTES.ts")] {
+            let d = folder("collide");
+            std::fs::create_dir_all(&d).unwrap();
+            let old = d.join(old_name(owner));
+            std::fs::write(&old, serde_json::to_vec(&backup(owner, "old")).unwrap()).unwrap();
+            drop_in(&d, other).unwrap();
+            assert_eq!(texts(&d), [pair(owner, "old")]);
+
+            put_in(&d, &backup(other, "new")).unwrap();
+            let mut both = [pair(owner, "old"), pair(other, "new")];
+            both.sort();
+            assert_eq!(texts(&d), both);
+            drop_in(&d, other).unwrap();
+            assert_eq!(texts(&d), [pair(owner, "old")]);
+
+            // Pemiliknya sendiri memindahkannya ke nama baru.
+            put_in(&d, &backup(owner, "newer")).unwrap();
+            assert!(!old.exists());
+            assert_eq!(texts(&d), [pair(owner, "newer")]);
+            let _ = std::fs::remove_dir_all(&d);
+        }
+    }
+
+    #[test]
+    fn older_backup_survives_when_the_new_one_cannot_be_written() {
+        let d = folder("fail");
+        // Folder di tempat file baru: rename di akhir penulisan gagal.
+        std::fs::create_dir_all(d.join(file_name("/p/Notes.ts")).join("x")).unwrap();
+        let old = d.join(old_name("/p/Notes.ts"));
+        std::fs::write(&old, serde_json::to_vec(&backup("/p/Notes.ts", "old")).unwrap()).unwrap();
+        assert!(put_in(&d, &backup("/p/Notes.ts", "new")).is_err());
+        assert_eq!(read(&old).unwrap().text, "old");
         let _ = std::fs::remove_dir_all(&d);
     }
 
