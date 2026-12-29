@@ -201,7 +201,7 @@ impl SqlBuf {
         let lit = render_literal(self.d, &p);
         self.s.params.push(p);
         let ph = match self.d {
-            Dialect::Postgres => format!("${}", self.s.params.len()),
+            Dialect::Postgres => format!("${}{}", self.s.params.len(), pg_param_type(self.s.params.last())),
             Dialect::Mssql => format!("@P{}", self.s.params.len()),
             _ => "?".to_string(),
         };
@@ -220,19 +220,6 @@ impl SqlBuf {
     pub fn finish(self) -> Stmt {
         self.s
     }
-}
-
-/// Tipe untuk CAST parameter di Postgres; `None` bila nilai sudah cocok.
-fn pg_cast<'a>(col: &'a ColumnMeta, p: &Param) -> Option<&'a str> {
-    let fits = matches!(
-        (col.class, p),
-        (ValueClass::Text, Param::Text(_))
-            | (ValueClass::Int, Param::Int(_))
-            | (ValueClass::Float, Param::Float(_) | Param::Int(_))
-            | (ValueClass::Bool, Param::Bool(_))
-            | (ValueClass::Binary, Param::Bytes(_))
-    );
-    if fits { None } else { Some(col.full_type.as_str()) }
 }
 
 fn err_sql(msg: impl Into<String>) -> DbError {
@@ -256,6 +243,8 @@ pub fn like_escape(v: &str) -> String {
 }
 
 pub mod float;
+mod pg;
+use pg::{param_type as pg_param_type, pg_cast};
 mod selection;
 pub use selection::*;
 

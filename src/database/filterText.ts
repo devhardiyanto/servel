@@ -2,6 +2,7 @@
 // terstruktur (`Filter[]`, `Sort[]`), bukan SQL bebas, jadi teks di sini
 // dibaca menjadi bentuk itu dan ditulis balik dengan cara yang sama.
 import type { Filter, FilterOp, Sort } from './api'
+import { nonFinite } from './cells'
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: string }
 
@@ -42,7 +43,7 @@ function tokenize(text: string): Tok[] | string {
     if (c === ',') { out.push({ t: 'comma', v: c }); i++; continue }
     const num = /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(text.slice(i))
     if (num && (c === '-' || /\d|\./.test(c))) { out.push({ t: 'num', v: num[0] }); i += num[0].length; continue }
-    const word = /^[A-Za-z_][\w$.]*/.exec(text.slice(i))
+    const word = /^(?:-inf(?:inity)?\b|[A-Za-z_][\w$.]*)/i.exec(text.slice(i))
     if (word) { out.push({ t: 'word', v: word[0] }); i += word[0].length; continue }
     return `Kova can't read "${text.slice(i, i + 12)}". ${HELP}`
   }
@@ -58,6 +59,9 @@ function valueOf(t: Tok | undefined): string | null | undefined {
   return undefined
 }
 
+/** Tanpa kutip berarti angka, `'Infinity'` berarti teks: SQLite bisa menyimpan keduanya. */
+const isSpecial = (t: Tok | undefined): boolean => t?.t === 'word' && nonFinite(t.v) !== null
+
 /** Pola LIKE yang bisa diwakili filter: `%x%`, `x%`, `%x`. */
 function likeOp(pattern: string): { op: FilterOp; value: string } | null {
   const start = pattern.startsWith('%')
@@ -72,12 +76,14 @@ function likeOp(pattern: string): { op: FilterOp; value: string } | null {
   return { op: 'eq', value: inner }
 }
 
+type InValue = string | { float: string }
+
 const CMP: Record<string, FilterOp> = { '=': 'eq', '!=': 'ne', '<>': 'ne', '<': 'lt', '>': 'gt', '<=': 'le', '>=': 'ge' }
 
 /**
  * Baca teks WHERE. Didukung: `kolom op nilai` (=, !=, <>, <, >, <=, >=),
  * `LIKE 'x%'`, `IS [NOT] NULL`, `IN (a, b)`, digabung dengan AND.
- * Nilai `IN` dikirim sebagai JSON array berisi string.
+ * Nilai `IN` dikirim sebagai JSON array berisi string, atau `{ float }`.
  */
 export function parseWhere(text: string): Parsed<Filter[]> {
   if (!text.trim()) return { ok: true, value: [] }
@@ -99,7 +105,7 @@ export function parseWhere(text: string): Parsed<Filter[]> {
         if (nx.v === '=') filters.push({ column, op: 'null', value: null })
         else if (CMP[nx.v] === 'ne') filters.push({ column, op: 'notNull', value: null })
         else return { ok: false, error: `${column} ${nx.v} NULL is never true. Use IS NULL.` }
-      } else filters.push({ column, op: CMP[nx.v], value: v })
+      } else filters.push({ column, op: CMP[nx.v], value: v, ...(isSpecial(toks[i + 1]) ? { float: true } : {}) })
       i += 2
     } else if (isWord(nx, 'IS')) {
       if (isWord(toks[i + 1], 'NULL')) { filters.push({ column, op: 'null', value: null }); i += 2 }
@@ -116,12 +122,12 @@ export function parseWhere(text: string): Parsed<Filter[]> {
       i += negate ? 3 : 2
     } else if (isWord(nx, 'IN')) {
       if (toks[i + 1]?.t !== 'lp') return { ok: false, error: `IN needs a list, for example ${column} IN (1, 2).` }
-      const vals: string[] = []
+      const vals: InValue[] = []
       let j = i + 2
       for (;;) {
         const v = valueOf(toks[j])
         if (v === undefined || v === null) return { ok: false, error: `IN needs a list of values, for example ${column} IN (1, 2).` }
-        vals.push(v)
+        vals.push(isSpecial(toks[j]) ? { float: v } : v)
         j++
         if (toks[j]?.t === 'comma') { j++; continue }
         if (toks[j]?.t === 'rp') { j++; break }
@@ -164,13 +170,13 @@ export function formatFilter(f: Filter): string {
     case 'starts': return `${c} LIKE ${quoteValue(`${pattern}%`, false)}`
     case 'ends': return `${c} LIKE ${quoteValue(`%${pattern}`, false)}`
     case 'in': {
-      let vals: string[] = []
-      try { vals = JSON.parse(v) as string[] } catch { vals = v.split(',') }
-      return `${c} IN (${vals.map((x) => quoteValue(String(x))).join(', ')})`
+      let vals: InValue[] = []
+      try { vals = JSON.parse(v) as InValue[] } catch { vals = v.split(',') }
+      return `${c} IN (${vals.map((x) => (typeof x === 'object' ? x.float : quoteValue(String(x)))).join(', ')})`
     }
     default: {
       const ops: Record<string, string> = { eq: '=', ne: '!=', lt: '<', gt: '>', le: '<=', ge: '>=' }
-      return `${c} ${ops[f.op]} ${quoteValue(v)}`
+      return `${c} ${ops[f.op]} ${f.float ? v : quoteValue(v)}`
     }
   }
 }

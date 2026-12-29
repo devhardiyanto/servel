@@ -102,6 +102,12 @@ pub async fn generated(s: &Session, t: &TableRef) -> DbResult<BTreeSet<String>> 
     Ok(super::schema_catalog::structure(s, t).await?.columns.into_iter().filter(|c| c.generated).map(|c| c.name).collect())
 }
 
+/// Seperti `==`, tetapi NaN sama dengan NaN: tanpa ini ia selalu tampil sebagai perbedaan
+/// dan menghasilkan UPDATE yang tidak perlu.
+fn equal(a: &Option<Param>, b: &Option<Param>) -> bool {
+    matches!((a, b), (Some(Param::Float(x)), Some(Param::Float(y))) if x.is_nan() && y.is_nan()) || a == b
+}
+
 /// SQL Server menulis nilai yang sama dengan cara lain: `bit`, huruf besar
 /// UUID, pemisah `T`, dan nol di belakang pecahan detik.
 fn equivalent(a: &Option<Param>, b: &Option<Param>) -> bool {
@@ -114,11 +120,9 @@ fn equivalent(a: &Option<Param>, b: &Option<Param>) -> bool {
             Some(Param::Text(if s.contains('.') { s.trim_end_matches('0').trim_end_matches('.').into() } else { s }))
         }
         Some(Param::Text(s)) if UUID.is_match(s) => Some(Param::Text(s.to_ascii_lowercase())),
-        // NaN tidak pernah sama dengan NaN, sehingga selalu tampil sebagai perbedaan.
-        Some(Param::Float(f)) if f.is_nan() => Some(Param::Text("NaN".into())),
         v => v.clone(),
     };
-    plain(a) == plain(b)
+    equal(&plain(a), &plain(b))
 }
 
 pub struct Compared {
@@ -133,7 +137,7 @@ pub async fn compare(
     delete: bool,
 ) -> DbResult<Compared> {
     let ms = |s: &Session| s.conn.kind == DbKind::Mssql;
-    let same: fn(&Option<Param>, &Option<Param>) -> bool = if ms(source) != ms(target) { equivalent } else { |a, b| a == b };
+    let same: fn(&Option<Param>, &Option<Param>) -> bool = if ms(source) != ms(target) { equivalent } else { equal };
     check_table(&input.tables.source, &input.pair.source.database)?;
     check_table(&input.tables.target, &input.pair.target.database)?;
     let (left_cols, right_cols) = tokio::try_join!(
@@ -266,6 +270,21 @@ pub use transfer::transfer;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// CR-147-01
+    #[test]
+    fn nan_equals_only_nan_for_every_pair_of_databases() {
+        let f = |x: f64| Some(Param::Float(x));
+        let nan_text = Some(Param::Text("NaN".into()));
+        for same in [equal, equivalent] {
+            assert!(same(&f(f64::NAN), &f(-f64::NAN)));
+            assert!(same(&f(f64::INFINITY), &f(f64::INFINITY)));
+            for other in [None, nan_text.clone(), f(1.5), f(f64::INFINITY)] {
+                assert!(!same(&f(f64::NAN), &other) && !same(&other, &f(f64::NAN)), "{other:?}");
+            }
+            assert!(!same(&f(f64::INFINITY), &f(f64::NEG_INFINITY)));
+        }
+    }
 
     #[test]
     fn values_written_differently_by_mssql_are_equal() {

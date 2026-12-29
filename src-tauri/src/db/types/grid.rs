@@ -139,6 +139,9 @@ pub struct Filter {
     pub column: String,
     pub op: FilterOp,
     pub value: Option<String>,
+    /// `value` berarti Infinity atau NaN sebagai angka, bukan teks. Di `in`: elemen `{ "float": … }`.
+    #[serde(default)]
+    pub float: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

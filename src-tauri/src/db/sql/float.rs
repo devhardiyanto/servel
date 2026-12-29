@@ -31,12 +31,35 @@ pub fn literal(d: Dialect, n: NonFinite) -> String {
     }
 }
 
-/// Nilai filter untuk kolom yang bisa berisi float. SQLite menyimpan float juga di kolom
-/// NUMERIC dan DECIMAL, yang kelasnya teks.
-pub fn filter_value(d: Dialect, col: &ColumnMeta, value: &str) -> Option<f64> {
+/// `numeric`, `decimal`, dan variasinya di SQLite, yang kelas nilainya teks.
+fn is_decimal(col: &ColumnMeta) -> bool {
     let base = col.base.to_ascii_lowercase();
-    let holds = col.class == ValueClass::Float || d == Dialect::Sqlite && (base.contains("num") || base.contains("dec"));
-    if holds { NonFinite::parse(value).map(NonFinite::value) } else { None }
+    base.contains("num") || base.contains("dec")
+}
+
+/// Nilai filter sebagai float, atau `None` bila tetap teks. `special`: pengguna memilih
+/// angkanya, bukan teks yang sama. Hanya SQLite yang bisa menyimpan keduanya di satu kolom.
+pub fn filter_value(d: Dialect, col: &ColumnMeta, value: &str, special: bool) -> Option<f64> {
+    use ValueClass::{Float, Int, Text, UInt};
+    let base = col.base.to_ascii_lowercase();
+    let numeric = match d {
+        // Afinitas TEXT mengubah angka menjadi teks, jadi di sana tidak ada float.
+        Dialect::Sqlite => special && !(col.class == Text && ["char", "clob", "text"].iter().any(|t| base.contains(t))),
+        Dialect::Postgres => col.class == Float,
+        // Ditolak `check`: MySQL membandingkan teksnya sebagai 0.
+        Dialect::Mysql | Dialect::Mssql => matches!(col.class, Float | Int | UInt) || is_decimal(col),
+    };
+    if numeric { NonFinite::parse(value).map(NonFinite::value) } else { None }
+}
+
+/// Teks dari file import. CSV tidak menyimpan tipe, jadi di kolom pecahan selalu angka.
+pub fn import_value(d: Dialect, col: &ColumnMeta, text: &str) -> Result<Option<f64>, &'static str> {
+    let Some(n) = NonFinite::parse(text).filter(|_| col.class == ValueClass::Float || is_decimal(col)) else { return Ok(None) };
+    check(d, n.value())?;
+    if d == Dialect::Postgres && n != NonFinite::NaN && is_decimal(col) && col.full_type.contains('(') {
+        return Err("A numeric column with a precision cannot store Infinity. Use a number or NULL.");
+    }
+    Ok(Some(n.value()))
 }
 
 /// Untuk `Param` di file hasil query.

@@ -18,7 +18,7 @@ async fn only_the_chosen_columns_leave_the_database() {
     for format in [ExportFormat::Csv, ExportFormat::Json, ExportFormat::Markdown, ExportFormat::Insert] {
         // Urutan pilihan dipertahankan, dan filter boleh memakai kolom yang tidak ikut.
         let mut o = opt(format, &dir, Some(&["score", "id"]));
-        o.query.filters = vec![Filter { column: "email".into(), op: FilterOp::Starts, value: Some("a@".into()) }];
+        o.query.filters = vec![Filter { column: "email".into(), op: FilterOp::Starts, value: Some("a@".into()), float: false }];
         assert_eq!(export(&s, &users(), &o).await.unwrap().rows, 1);
         let t = text(&dir);
         assert!(!t.contains("acme.test") && !t.contains("email"), "{t}");

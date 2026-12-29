@@ -18,7 +18,7 @@ fn tref(db: &str, schema: Option<&str>, name: &str) -> TableRef {
 }
 
 fn f(column: &str, op: FilterOp, value: Option<&str>) -> Filter {
-    Filter { column: column.into(), op, value: value.map(Into::into) }
+    Filter { column: column.into(), op, value: value.map(Into::into), float: false }
 }
 
 #[test]
@@ -184,4 +184,19 @@ fn projection_reads_only_the_chosen_columns() {
     let q = RowsQuery { search: None, offset: 0, limit: 10, filters: vec![f("token", FilterOp::NotNull, None)], sort: vec![Sort { column: "token".into(), desc: false }] };
     let (s, _) = select_columns(d, &tref("main", None, "users"), &cols, &cols[1..2], &q, 10, 0).unwrap();
     assert_eq!(s.sql, "SELECT t.\"email\" FROM \"users\" AS t WHERE t.\"token\" IS NOT NULL ORDER BY t.\"token\" ASC, t.\"id\" ASC LIMIT 10 OFFSET 0");
+}
+
+/// sqlx memakai ulang prepared statement menurut teks SQL, jadi jenis berbeda harus berbeda teksnya.
+#[test]
+fn postgres_sql_names_the_type_of_every_parameter() {
+    let col = ColumnMeta { name: "score".into(), full_type: "double precision".into(), base: "float8".into(), nullable: true, primary_key: false, auto_increment: false, default: None, class: ValueClass::Float };
+    let sql = |p: Param| {
+        let mut b = SqlBuf::new(Dialect::Postgres);
+        value_param(&mut b, Dialect::Postgres, &col, p).unwrap();
+        b.finish()
+    };
+    assert_eq!(sql(Param::Int(2)).sql, "$1::int8");
+    assert_eq!(sql(Param::Float(1.5)).sql, "$1::float8");
+    assert_eq!(sql(Param::Float(1.5)).display, "1.5");
+    assert_eq!(sql(Param::Text("2".into())).sql, "CAST($1 AS double precision)");
 }

@@ -8,7 +8,7 @@ fn table(name: &str) -> TableRef {
     TableRef { database: "acme_shop".into(), schema: Some("public".into()), name: name.into(), kind: "table".into() }
 }
 fn query(sort: &str, filter: Option<&str>) -> RowsQuery {
-    let filters = filter.map(|v| Filter { column: sort.into(), op: FilterOp::Eq, value: Some(v.into()) }).into_iter().collect();
+    let filters = filter.map(|v| Filter { column: sort.into(), op: FilterOp::Eq, value: Some(v.into()), float: false }).into_iter().collect();
     RowsQuery { offset: 0, limit: 200, sort: vec![Sort { column: sort.into(), desc: false }], filters, search: None }
 }
 fn special(float: NonFinite) -> CellValue {
@@ -71,4 +71,67 @@ async fn postgres_exports_every_row_once() {
     let ids: std::collections::HashSet<String> = std::fs::read_to_string(&path).unwrap().lines().skip(1).map(Into::into).collect();
     assert_eq!((r.rows, ids.len(), r.stable), (9001, 9001, true));
     s.execute_raw("DROP TABLE kova_orders").await.unwrap();
+}
+
+/// CR-147-01 dan CR-147-03 di PostgreSQL: NaN yang sama bukan perbedaan, dan CSV kembali utuh.
+#[tokio::test]
+#[ignore = "butuh PostgreSQL sementara pada KOVA_TEST_POSTGRES_PORT"]
+async fn postgres_compares_and_imports_special_values() {
+    use crate::db::{commands::compare_commands::prepared, data_move};
+    let s = session(DbKind::Postgres, "KOVA_TEST_POSTGRES_PORT", "SET statement_timeout = '20s'").await.unwrap();
+    for name in ["kova_left", "kova_right"] {
+        s.execute_raw(&format!("DROP TABLE IF EXISTS {name}")).await.unwrap();
+        s.execute_raw(&format!("CREATE TABLE {name} (id int PRIMARY KEY, score float8, n numeric, p numeric(10,2))")).await.unwrap();
+        s.execute_raw(&format!("INSERT INTO {name} VALUES (1, 'NaN', 'NaN', 'NaN'), (2, 'Infinity', 'Infinity', 1.50), (3, 'NaN', 1, 2)")).await.unwrap();
+    }
+    let at = || DatabaseTarget { connection_id: "live".into(), database: "acme_shop".into() };
+    let input = DataCompareInput {
+        pair: DatabasePair { source: at(), target: at() },
+        tables: TablePair { source: table("kova_left"), target: table("kova_right") },
+        source_key: "id".into(), target_key: "id".into(),
+    };
+    let same = data_move::compare(&s, &s, &input, true).await.unwrap();
+    assert_eq!((same.result.same, same.result.different, same.statements.len()), (3, 0, 0));
+    s.execute_raw("UPDATE kova_right SET score = 5 WHERE id = 3").await.unwrap();
+    let one = data_move::compare(&s, &s, &input, true).await.unwrap();
+    assert_eq!((one.result.same, one.result.different, one.statements.len()), (2, 1, 1));
+    s.transaction(&one.statements).await.unwrap();
+    assert_eq!(data_move::compare(&s, &s, &input, true).await.unwrap().result.same, 3);
+
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("m.csv").to_string_lossy().into_owned();
+    let o = ExportOptions { format: ExportFormat::Csv, scope: "all".into(), query: query("id", None), path: path.clone(), marks: None, csv: CsvOptions::default(), columns: None };
+    export(&s, &table("kova_left"), &o).await.unwrap();
+    s.execute_raw("DELETE FROM kova_right").await.unwrap();
+    let opt = || ImportOptions { path: path.clone(), sheet: None, header: true, date_format: "iso".into(), decimal_format: "dot".into(), mapping: vec![] };
+    let plan = prepared(&s, table("kova_right"), opt()).await.unwrap();
+    assert!(plan.review.issues.is_empty(), "{:?}", plan.review.issues);
+    s.transaction(&plan.statements).await.unwrap();
+    assert_eq!(data_move::compare(&s, &s, &input, true).await.unwrap().result.same, 3);
+
+    std::fs::write(&path, "id,p\n9,Infinity\n").unwrap();
+    let plan = prepared(&s, table("kova_right"), opt()).await.unwrap();
+    assert!(plan.review.issues[0].message.contains("precision cannot store Infinity"), "{:?}", plan.review.issues);
+    s.execute_raw("DROP TABLE kova_left, kova_right").await.unwrap();
+}
+
+/// sqlx menyimpan prepared statement menurut teks SQL: jenis parameter yang berbeda
+/// tidak boleh memakai statement yang sama.
+#[tokio::test]
+#[ignore = "butuh PostgreSQL sementara pada KOVA_TEST_POSTGRES_PORT"]
+async fn postgres_edits_with_mixed_number_types_keep_their_value() {
+    let s = session(DbKind::Postgres, "KOVA_TEST_POSTGRES_PORT", "SET statement_timeout = '20s'").await.unwrap();
+    s.execute_raw("DROP TABLE IF EXISTS kova_mix").await.unwrap();
+    s.execute_raw("CREATE TABLE kova_mix (id int PRIMARY KEY, score float8, n numeric)").await.unwrap();
+    s.execute_raw("INSERT INTO kova_mix SELECT i, 0, 0 FROM generate_series(1, 4) i").await.unwrap();
+    let set = |id: i64, col: &str, v: CellValue| Change::Update { key: map("id", CellValue::Int(id)), values: map(col, v) };
+    let changes = [
+        set(1, "score", CellValue::Float(1.5)), set(2, "score", CellValue::Int(2)), set(3, "score", CellValue::Float(2.5)), set(4, "score", special(Infinity)),
+        set(1, "n", CellValue::Text("1.50".into())), set(2, "n", CellValue::Int(7)), set(3, "n", special(NaN)), set(4, "n", CellValue::Float(0.25)),
+    ];
+    apply_changes(&s, &table("kova_mix"), &changes).await.unwrap();
+    let stmt = crate::db::sql::Stmt { sql: "SELECT score::text || ' ' || n::text FROM kova_mix ORDER BY id".into(), ..Default::default() };
+    let got: Vec<_> = s.query_text(&stmt).await.unwrap().into_iter().map(|r| r[0].clone().unwrap()).collect();
+    assert_eq!(got, ["1.5 1.50", "2 7", "2.5 NaN", "Infinity 0.25"]);
+    s.execute_raw("DROP TABLE kova_mix").await.unwrap();
 }

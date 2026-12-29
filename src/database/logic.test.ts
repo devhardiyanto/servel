@@ -22,6 +22,24 @@ function conn(p: Partial<Connection> & { id: string; name: string }): Connection
 const col = (name: string, type = 'varchar(20)', pk = false): Column =>
   ({ name, type, nullable: true, primaryKey: pk, autoIncrement: pk, default: null, editable: true })
 
+describe('filter Infinity dan NaN (CR-147-02)', () => {
+  it('tanpa kutip angka, dengan kutip teks, dan keduanya bertahan bolak-balik', () => {
+    const float = [
+      { column: 'score', op: 'eq' as const, value: '-Infinity', float: true },
+      { column: 'score', op: 'ne' as const, value: 'NaN', float: true },
+      { column: 'score', op: 'in' as const, value: '["1.5",{"float":"-inf"},"Infinity"]' },
+    ]
+    const text = [{ column: 'score', op: 'eq' as const, value: 'Infinity' }, { column: 'score', op: 'ne' as const, value: 'NaN' }]
+    expect(formatWhere(float)).toBe("score = -Infinity AND score != NaN AND score IN (1.5, -inf, 'Infinity')")
+    expect(formatWhere(text)).toBe("score = 'Infinity' AND score != 'NaN'")
+    for (const f of [float, text]) expect(parseWhere(formatWhere(f))).toEqual({ ok: true, value: f })
+  })
+  it('angka negatif dan kata biasa tidak berubah', () => {
+    expect(parseWhere('a = -1.5 AND b = open')).toEqual({ ok: true, value: [{ column: 'a', op: 'eq', value: '-1.5' }, { column: 'b', op: 'eq', value: 'open' }] })
+    expect(parseWhere('a = -info').ok).toBe(false)
+  })
+})
+
 describe('groupConnections', () => {
   const list = [
     conn({ id: 'a', name: 'logs' }),

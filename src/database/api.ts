@@ -168,7 +168,7 @@ export type NonFinite = 'Infinity' | '-Infinity' | 'NaN'
 export type CellValue = null | string | number | boolean | { binary: number } | { truncated: string; length: number } | { float: NonFinite }
 
 export type FilterOp = 'eq' | 'ne' | 'lt' | 'gt' | 'le' | 'ge' | 'contains' | 'notContains' | 'starts' | 'ends' | 'null' | 'notNull' | 'in'
-export interface Filter { column: string; op: FilterOp; value: string | null }
+export interface Filter { column: string; op: FilterOp; value: string | null; /** `value` adalah Infinity atau NaN sebagai angka. Di `in`: elemen `{ float }`. */ float?: boolean }
 export interface Sort { column: string; desc: boolean }
 
 export interface RowsQuery { offset: number; limit: number; sort: Sort[]; filters: Filter[]; search?: { text: string; columns: string[]; key?: string } }

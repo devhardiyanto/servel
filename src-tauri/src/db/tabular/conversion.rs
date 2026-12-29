@@ -1,4 +1,4 @@
-use crate::db::{sql::{float, ColumnMeta, Dialect, Param, ValueClass}, types::{ImportOptions, NonFinite}};
+use crate::db::{sql::{float, ColumnMeta, Dialect, Param, ValueClass}, types::ImportOptions};
 
 pub fn decimal(value: &str, format: &str) -> Result<String, &'static str> {
     let (decimal, group) = match format {
@@ -100,6 +100,9 @@ pub(super) fn convert(
             Err("This column does not allow an empty value.")
         };
     }
+    if let Some(f) = float::import_value(d, c, s)? {
+        return Ok(Some(Param::Float(f)));
+    }
     let ty = c.base.to_ascii_lowercase();
     let value = match c.class {
         ValueClass::Int => Param::Int(
@@ -116,10 +119,6 @@ pub(super) fn convert(
                 .unwrap_or_else(|_| Param::Text(n.to_string()))
         }
         ValueClass::Float => {
-            if let Some(n) = NonFinite::parse(s) {
-                float::check(d, n.value())?;
-                return Ok(Some(Param::Float(n.value())));
-            }
             let n = decimal(s, &opt.decimal_format)?
                 .parse::<f64>()
                 .map_err(|_| "Expected a decimal number.")?;
