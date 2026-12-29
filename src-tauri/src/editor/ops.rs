@@ -73,8 +73,16 @@ pub fn create(root: &Path, path: &str, dir: bool) -> Result<String, String> {
 }
 
 /// Dua path untuk satu file: hanya berbeda huruf besar, dan disknya tidak membedakannya.
+/// Bila kedua nama ada di daftar isi folder, keduanya file sendiri (juga hard link).
 fn same_file(a: &Path, b: &Path) -> bool {
     if a.to_string_lossy().to_lowercase() != b.to_string_lossy().to_lowercase() {
+        return false;
+    }
+    let listed = |p: &Path| {
+        let entries = p.parent().and_then(|d| std::fs::read_dir(d).ok());
+        entries.is_some_and(|mut d| d.any(|e| e.is_ok_and(|e| Some(e.file_name().as_os_str()) == p.file_name())))
+    };
+    if listed(a) && listed(b) {
         return false;
     }
     #[cfg(unix)]
@@ -261,18 +269,24 @@ pub async fn editor_untrash(window: tauri::WebviewWindow, roots: tauri::State<'_
     tokio::task::spawn_blocking(move || restore(&want)).await.map_err(|e| e.to_string())?
 }
 
+/// Item Trash terbaru untuk `want`. Tanpa `ignore_case`, `notes.ts` dan `Notes.ts` dua file.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+fn newest(items: &[(PathBuf, i64)], want: &Path, ignore_case: bool) -> Option<usize> {
+    let same = |p: &Path| p == want || ignore_case && p.to_string_lossy().to_lowercase() == want.to_string_lossy().to_lowercase();
+    items.iter().enumerate().filter(|(_, (p, _))| same(p)).max_by_key(|(_, (_, at))| *at).map(|(i, _)| i)
+}
+
 #[cfg(any(windows, all(unix, not(target_os = "macos"))))]
 fn restore(want: &[PathBuf]) -> Result<(), String> {
     let items = trash::os_limited::list().map_err(|e| format!("trash: {}", e))?;
-    let same = |a: &Path, b: &Path| a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase();
+    let known: Vec<(PathBuf, i64)> = items.iter().map(|i| (i.original_path(), i.time_deleted)).collect();
     let mut picked = Vec::new();
     for w in want {
         if exists(w) {
             return Err(format!("exists: {} already exists again", display_path(w)));
         }
-        let best = items.iter().filter(|i| same(&i.original_path(), w)).max_by_key(|i| i.time_deleted).cloned();
-        match best {
-            Some(i) => picked.push(i),
+        match newest(&known, w, cfg!(windows)) {
+            Some(i) => picked.push(items[i].clone()),
             None => return Err(format!("missing: {} is not in the Recycle Bin anymore", display_path(w))),
         }
     }
@@ -325,6 +339,33 @@ mod tests {
             assert_eq!(std::fs::read_to_string(&upper).unwrap(), "lower");
         }
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// CR-146-15: dua nama untuk satu inode tetap dua nama; rename-nya tidak berefek apa pun.
+    #[cfg(unix)]
+    #[test]
+    fn rename_onto_its_own_hard_link_is_refused() {
+        let root = tmp("link");
+        let (lower, upper) = (root.join("notes.ts"), root.join("Notes.ts"));
+        let s = |p: &Path| p.to_string_lossy().to_string();
+        std::fs::write(&lower, "x").unwrap();
+        if std::fs::hard_link(&lower, &upper).is_ok() {
+            assert!(rename(&root, &s(&lower), &s(&upper)).unwrap_err().starts_with("exists:"));
+            assert!(lower.exists() && upper.exists());
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn restore_picks_the_file_that_was_asked_for() {
+        let p = |s: &str| PathBuf::from(s);
+        let items = [(p("/p/Notes.ts"), 10), (p("/p/notes.ts"), 20), (p("/p/Notes.ts"), 15), (p("/p/other.ts"), 30)];
+        // Yang terbaru dari file itu sendiri, bukan dari file yang hanya beda huruf besar.
+        assert_eq!(newest(&items, &p("/p/Notes.ts"), false), Some(2));
+        assert_eq!(newest(&items, &p("/p/notes.ts"), false), Some(1));
+        assert_eq!(newest(&items, &p("/p/NOTES.ts"), false), None);
+        // Windows: satu file, apa pun hurufnya.
+        assert_eq!(newest(&items, &p("/p/NOTES.ts"), true), Some(1));
     }
 
     #[test]
