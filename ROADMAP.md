@@ -787,7 +787,7 @@ Disepakati 1 Desember 2026 setelah UAT v3.29.0.
 
 ## Status per 24 November 2026
 
-Versi terbaru: **v3.40.5**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
+Versi terbaru: **v3.40.6**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
 
 ### Uji di perangkat (prioritas tinggi)
 
@@ -1050,8 +1050,10 @@ Keputusan pemilik 25 Desember 2026: didahulukan dari Source Control, yang mundur
 - [x] **v3.40.3** Audit 48 artboard Kova Editor dan perbaikan 11 bug-nya ([rincian](docs/tasks/v3.40.3-kova-editor-fixes.md)).
 - [x] **v3.40.4** Kova Editor: gaya bersama jendela editor. [Rincian AW-01 sampai AW-09](docs/tasks/v3.40.4-kova-editor-shell.md).
 - [x] **v3.40.5** Keamanan data: menyimpan file di Kova Editor, pilihan kolom di Export, daftar koneksi project, dan tes editor di CI. [Rincian DS-01 sampai DS-32](docs/tasks/v3.40.5-data-safety.md).
-- [ ] **v3.40.6** Kova Editor: layar workspace di Kova, halaman Settings Editor, Open Recent. Search: kecocokan di luar potongan baris (CR-145-07) dan file terlipat (CR-145-08). Grid membedakan Infinity dan NaN dari NULL. Ganti nama ke hard link (CR-146-15). Checklist mencatat versi dan alur yang diuji.
-- [ ] **v3.40.7** Uji integrasi dengan database sungguhan, dan Export dengan cursor atau snapshot.
+- [x] **v3.40.6** Integritas data dan keandalan editor: Infinity dan NaN, Search, hard link, dan Trash di Linux. [Rincian DI-01 sampai DI-13](docs/tasks/v3.40.6-data-integrity.md).
+- [ ] **v3.40.7** Kova Editor: Open Recent, halaman Settings Editor, layar workspace (W1, W2, W3, W9, W10), dan kesesuaian artboard.
+- [ ] **v3.40.8** Uji integrasi dengan database sungguhan, Export dengan cursor atau snapshot, dan hasil yang konsisten saat data berubah selama Export.
+- [ ] **QA otomatis** (menunggu keputusan): Playwright dengan IPC tiruan, lalu tauri-driver, lalu aplikasi terpasang. Isolasi data harus ada lebih dulu.
 
 ### BE · v3.41: Kova Editor KE2, Source Control
 

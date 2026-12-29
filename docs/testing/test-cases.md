@@ -65,6 +65,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KE · Kova Editor, bug hasil audit | 7 | 0 | 0 | v3.40.3 |
 | KE · Kova Editor, gaya jendela | 13 | 0 | 0 | v3.40.4 |
 | DS · Keamanan data | 17 | 0 | 0 | v3.40.5 |
+| DI · Integritas data | 7 | 0 | 0 | v3.40.6 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -1091,3 +1092,15 @@ Server uji: lihat bagian SQL Server di atas.
 | TC-DS15 | Ketik di file, tunggu dua detik, Ctrl Z sampai tanda belum tersimpan hilang, lalu tutup dan buka lagi. | File tampil seperti di disk, tanpa pemberitahuan perubahan yang dikembalikan. | ⬜ | ⬜ | | v3.40.5 |
 | TC-DS16 | Linux: buat notes.ts dan Notes.ts, ubah keduanya tanpa menyimpan, tutup jendela Kova Editor, lalu buka lagi. Setelah itu ganti nama notes.ts menjadi Notes.ts. | Kedua file kembali dengan isinya masing-masing. Ganti nama ditolak karena Notes.ts sudah ada. | ⬜ | ⬜ | | v3.40.5 |
 | TC-DS17 | Ubah file, tunggu dua detik, lalu buat folder cadangan Kova hanya baca. Ctrl Z sampai bersih dan tutup jendela. | Muncul dialog Old backups couldn't be removed. Try again berhasil setelah izinnya dikembalikan. | ⬜ | ⬜ | | v3.40.5 |
+
+## DI · Integritas data (v3.40.6)
+
+| ID | Langkah | Hasil yang diharapkan | Windows | Linux | Catatan | Versi |
+|---|---|---|---|---|---|---|
+| TC-DI1 | SQLite atau PostgreSQL: buat tabel dengan kolom double, isi Infinity (`9e999` di SQLite), -Infinity, NULL, dan 1.5. Buka tabelnya. | Keempatnya tampil berbeda. Panel sel dan hasil di tab Query juga menampilkan Infinity. | ⬜ | ⬜ | | v3.40.6 |
+| TC-DI2 | Di tabel itu, klik dua kali sel Infinity lalu tekan Enter tanpa mengubah. Setelah itu ketik `-inf` dan Save. | Yang pertama tidak menjadi perubahan. Yang kedua tersimpan sebagai -Infinity. | ⬜ | ⬜ | | v3.40.6 |
+| TC-DI3 | Filter kolom itu dengan nilai Infinity. Ulangi di MySQL dengan kolom double yang berisi 0. | Baris Infinity ditemukan. Di MySQL muncul pesan bahwa nilai itu tidak didukung. | ⬜ | ⬜ | | v3.40.6 |
+| TC-DI4 | Export tabel itu sebagai INSERT dan CSV, lalu jalankan INSERT dan Import CSV ke tabel kosong. | Nilainya kembali sama. Di SQLite `typeof` kolomnya tetap real. | ⬜ | ⬜ | | v3.40.6 |
+| TC-DI5 | Kova Editor: cari kata yang muncul beberapa kali di file minified satu baris, dan isi Replace. | Baris menampilkan sisa kecocokan, misalnya +12. Dialog Replace all menyebut jumlah yang tidak terlihat. | ⬜ | ⬜ | | v3.40.6 |
+| TC-DI6 | Cari kata yang ada di lebih dari 50 file, isi Replace, klik Replace all, batalkan, lalu klik Expand all. | Dialog pertama menyebut semua kecocokan belum terlihat. Setelah Expand all jumlahnya berkurang. | ⬜ | ⬜ | | v3.40.6 |
+| TC-DI7 | Linux: hapus notes.ts dan Notes.ts dari Explorer satu per satu, lalu Undo dua kali. | Kedua file kembali dengan isinya masing-masing. | ⬜ | ⬜ | | v3.40.6 |
