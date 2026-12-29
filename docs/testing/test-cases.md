@@ -65,7 +65,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KE · Kova Editor, bug hasil audit | 7 | 0 | 0 | v3.40.3 |
 | KE · Kova Editor, gaya jendela | 13 | 0 | 0 | v3.40.4 |
 | DS · Keamanan data | 17 | 0 | 0 | v3.40.5 |
-| DI · Integritas data | 7 | 0 | 0 | v3.40.6 |
+| DI · Integritas data | 9 | 0 | 0 | v3.40.6 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -1104,3 +1104,5 @@ Server uji: lihat bagian SQL Server di atas.
 | TC-DI5 | Kova Editor: cari kata yang muncul beberapa kali di file minified satu baris, dan isi Replace. | Baris menampilkan sisa kecocokan, misalnya +12. Dialog Replace all menyebut jumlah yang tidak terlihat. | ⬜ | ⬜ | | v3.40.6 |
 | TC-DI6 | Cari kata yang ada di lebih dari 50 file, isi Replace, klik Replace all, batalkan, lalu klik Expand all. | Dialog pertama menyebut semua kecocokan belum terlihat. Setelah Expand all jumlahnya berkurang. | ⬜ | ⬜ | | v3.40.6 |
 | TC-DI7 | Linux: hapus notes.ts dan Notes.ts dari Explorer satu per satu, lalu Undo dua kali. | Kedua file kembali dengan isinya masing-masing. | ⬜ | ⬜ | | v3.40.6 |
+| TC-DI8 | PostgreSQL: di tabel dengan kolom double precision, ubah satu baris menjadi 1.5 dan baris lain menjadi 2, lalu Save sekaligus. Refresh. | Nilainya 1.5 dan 2. | ⬜ | ⬜ | | v3.40.6 |
+| TC-DI9 | SQLite: di kolom REAL, isi satu baris dengan teks (`'Infinity'`) dan satu dengan `9e999`. Pilih masing-masing sel, lalu pakai menu header Equals. | Hanya baris yang dipilih yang tampil. Kotak WHERE memakai kutip hanya untuk yang teks. | ⬜ | ⬜ | | v3.40.6 |
