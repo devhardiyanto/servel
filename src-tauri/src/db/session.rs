@@ -377,3 +377,5 @@ pub use execution::Rows;
 mod tests;
 #[cfg(test)]
 mod live_tests;
+#[cfg(test)]
+mod live_float_tests;
