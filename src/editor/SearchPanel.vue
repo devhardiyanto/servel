@@ -20,7 +20,7 @@ const emit = defineEmits<{ open: [path: string, line: number, col: number, endCo
 
 const search = useWorkspaceSearch({ roots: () => props.roots, rel: (path) => props.rel(path) })
 const {
-  q, replaceOn, results, state, summary, error, ready, plan, canReplace, confirm, run, stop, setFile, setHit, showMore, toggleFile, dismissFile, askReplace,
+  q, replaceOn, results, state, summary, error, ready, plan, canReplace, confirm, run, stop, setFile, setHit, showMore, toggleFile, closedRoots, toggleRoot, folded, expandAll, dismissFile, askReplace,
 } = search
 const showDetails = ref(false)
 const input = ref<HTMLInputElement | null>(null)
@@ -111,15 +111,15 @@ onBeforeUnmount(search.dispose)
         {{ q.ignored ? 'Files in .gitignore are searched too.' : 'Files in .gitignore are skipped.' }}
         <button type="button" class="ks-link" @click="q.ignored = !q.ignored">{{ q.ignored ? 'Skip them' : 'Search them too' }}</button>
       </p>
-      <p v-if="summary" class="ks-msg on" role="status">{{ summary }}<template v-if="replacing && ready && results.length"> · {{ plan.matches.toLocaleString('en-US') }} selected</template></p>
+      <p v-if="summary" class="ks-msg on" role="status">{{ summary }}<template v-if="replacing && ready && results.length"> · {{ plan.matches.toLocaleString('en-US') }} selected</template><button v-if="folded && results.length" type="button" class="ks-link ks-all" @click="expandAll">Expand all</button></p>
     </template>
     <SearchResults
-      :results="results" :multi="roots.length > 1" :replacing="replacing" @open="openHit" @file="setFile" @hit="setHit" @more="showMore" @toggle="toggleFile" @dismiss="dismissFile"
+      :results="results" :multi="roots.length > 1" :replacing="replacing" :closed="closedRoots" @root="toggleRoot" @open="openHit" @file="setFile" @hit="setHit" @more="showMore" @toggle="toggleFile" @dismiss="dismissFile"
     />
     <div v-if="confirm" class="ke-scrim">
       <div class="ke-modal" role="alertdialog" aria-modal="true" aria-labelledby="ks-c-t" @keydown.esc.stop="confirm = null">
         <h2 id="ks-c-t">Replace {{ confirm.matches.toLocaleString('en-US') }} occurrence{{ confirm.matches === 1 ? '' : 's' }} in {{ confirm.files.length }} file{{ confirm.files.length === 1 ? '' : 's' }}?</h2>
-        <p v-if="confirm.unseen" class="ks-unseen">{{ confirm.unseen.toLocaleString('en-US') }} of them {{ confirm.unseen === 1 ? 'is' : 'are' }} not shown in the list yet. Cancel and use Show more to check them.</p>
+        <p v-if="confirm.unseen" class="ks-unseen">{{ confirm.unseen.toLocaleString('en-US') }} of them {{ confirm.unseen === 1 ? 'is' : 'are' }} not visible in the list: in a folded file, past Show more, or further along a long line. Cancel to check them first.</p>
         <p>Files that are open change in the editor and stay unsaved. Other files are written now; undo with your version control.</p>
         <div class="acts">
           <button type="button" class="ke-btn" @click="confirm = null">Cancel</button>
@@ -155,6 +155,7 @@ onBeforeUnmount(search.dispose)
 .ks-msg.on { display: flex; align-items: center; gap: 6px; color: var(--text); overflow-wrap: anywhere; }
 .ke-modal .ks-unseen { margin-bottom: 8px; color: var(--amber); }
 .ks-link { padding: 0; border: 0; border-radius: 3px; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+.ks-all { margin-left: auto; flex: none; }
 .ks-link:hover { text-decoration: underline; }
 .ks-spin { width: 12px; height: 12px; flex: none; box-sizing: border-box; border: 1.5px solid var(--border-strong); border-top-color: var(--text); border-radius: 50%; animation: ks-spin .8s linear infinite; }
 @keyframes ks-spin { to { transform: rotate(360deg); } }
