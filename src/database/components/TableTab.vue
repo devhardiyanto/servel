@@ -151,8 +151,8 @@ function headerMenu(column: string, x: number, y: number): void {
     const ci = columns.value.findIndex((c) => c.name === column)
     if (vr && ci >= 0) value = grid.value?.cellValue(a.row, ci)
   }
-  const has = value !== undefined && value !== null && typeof value !== 'object'
-  const v = has ? String(value) : ''
+  const has = value !== undefined && value !== null && (typeof value !== 'object' || 'float' in value)
+  const v = has ? editText(value!) : ''
   const shown = has ? (v.length > 24 ? v.slice(0, 24) + '…' : v) : '…'
   const q = (s: string) => quoteValue(s)
   const filterOr = (op: Filter['op']) => {

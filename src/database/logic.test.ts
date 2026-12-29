@@ -311,7 +311,7 @@ describe('export text', () => {
   })
   it('writes JSON and INSERT', () => {
     expect(JSON.parse(toJson(cols, rows))[1]).toEqual({ id: 2, note: null })
-    expect(toInsert('notes', cols, [[1, "it's"]], '"')).toBe(`INSERT INTO "notes" ("id", "note") VALUES (1, 'it''s');`)
+    expect(toInsert('notes', cols, [[1, "it's"]], 'postgres')).toBe(`INSERT INTO "notes" ("id", "note") VALUES (1, 'it''s');`)
   })
 })
 
@@ -347,7 +347,7 @@ describe('connection options and CSV options (v3.39.15)', () => {
   })
   it('copies CSV with the chosen delimiter, header and NULL text', () => {
     const csv = { delimiter: ';', header: false, nullAs: '\\N' }
-    expect(formatPage('csv', 't', [col('a'), col('b')], [['x;y', null]], '`', csv)).toBe('"x;y";\\N')
+    expect(formatPage('csv', 't', [col('a'), col('b')], [['x;y', null]], 'mysql', csv)).toBe('"x;y";\\N')
     expect([',', '\t', '|'].every(validDelimiter)).toBe(true)
     expect(['', '"', '\n', ',,'].some(validDelimiter)).toBe(false)
   })

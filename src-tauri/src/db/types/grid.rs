@@ -57,7 +57,51 @@ pub struct Column {
     pub editable: bool,
 }
 
-/// Nilai sel: null, teks, angka, bool, `{ binary: n }`, `{ truncated, length }`.
+/// Float yang tidak punya bentuk di JSON.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum NonFinite {
+    Infinity,
+    #[serde(rename = "-Infinity")]
+    NegInfinity,
+    NaN,
+}
+
+impl NonFinite {
+    pub fn of(f: f64) -> Option<Self> {
+        match f {
+            f if f.is_nan() => Some(Self::NaN),
+            f64::INFINITY => Some(Self::Infinity),
+            f64::NEG_INFINITY => Some(Self::NegInfinity),
+            _ => None,
+        }
+    }
+    pub fn value(self) -> f64 {
+        match self {
+            Self::Infinity => f64::INFINITY,
+            Self::NegInfinity => f64::NEG_INFINITY,
+            Self::NaN => f64::NAN,
+        }
+    }
+    pub fn text(self) -> &'static str {
+        match self {
+            Self::Infinity => "Infinity",
+            Self::NegInfinity => "-Infinity",
+            Self::NaN => "NaN",
+        }
+    }
+    /// `inf`, `Infinity`, `-inf`, `NaN`, tanpa membedakan huruf besar. Sama dengan `nonFinite` di cells.ts.
+    pub fn parse(s: &str) -> Option<Self> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "inf" | "infinity" | "+inf" | "+infinity" => Some(Self::Infinity),
+            "-inf" | "-infinity" => Some(Self::NegInfinity),
+            "nan" => Some(Self::NaN),
+            _ => None,
+        }
+    }
+}
+
+/// Nilai sel: null, teks, angka, bool, `{ binary: n }`, `{ truncated, length }`, `{ float: "NaN" }`.
+/// `Float` selalu angka biasa; yang lain lewat `NonFinite`, lihat `to_cell`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(untagged)]
 pub enum CellValue {
@@ -68,6 +112,7 @@ pub enum CellValue {
     Text(String),
     Binary { binary: u64 },
     Truncated { truncated: String, length: u64 },
+    NonFinite { float: NonFinite },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

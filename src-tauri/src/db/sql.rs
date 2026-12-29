@@ -134,7 +134,7 @@ pub fn classify_type(d: Dialect, base: &str, full: &str) -> ValueClass {
 pub enum Param {
     Null,
     Int(i64),
-    Float(f64),
+    Float(#[serde(with = "float::json")] f64),
     Bool(bool),
     Text(String),
     Bytes(Vec<u8>),
@@ -143,13 +143,17 @@ pub enum Param {
 /// Literal untuk tampilan (preview, Copy SQL) dan rencana SQL Server yang hanya
 /// disusun. Tidak pernah dijalankan.
 pub fn render_literal(d: Dialect, p: &Param) -> String {
+    if let Param::Float(f) = p {
+        if let Some(n) = NonFinite::of(*f) {
+            return float::literal(d, n);
+        }
+    }
     match p {
         Param::Null => "NULL".into(),
         Param::Int(n) => n.to_string(),
         // Tanpa eksponen, SQL Server membacanya sebagai decimal (paling banyak 38 digit).
         Param::Float(f) if d == Dialect::Mssql && *f != 0.0 && !(1e-6..1e15).contains(&f.abs()) => format!("{:e}", f),
-        Param::Float(f) if f.is_finite() => format!("{}", f),
-        Param::Float(f) => format!("'{}'", f),
+        Param::Float(f) => format!("{}", f),
         Param::Bool(b) => match d {
             Dialect::Sqlite | Dialect::Mssql => if *b { "1".into() } else { "0".into() },
             _ => if *b { "TRUE".into() } else { "FALSE".into() },
@@ -251,6 +255,7 @@ pub fn like_escape(v: &str) -> String {
     out
 }
 
+pub mod float;
 mod selection;
 pub use selection::*;
 
@@ -263,6 +268,7 @@ pub fn cell_param(v: &CellValue) -> DbResult<Option<Param>> {
         CellValue::Bool(b) => Some(Param::Bool(*b)),
         CellValue::Int(n) => Some(Param::Int(*n)),
         CellValue::Float(f) => Some(Param::Float(*f)),
+        CellValue::NonFinite { float } => Some(Param::Float(float.value())),
         CellValue::Text(s) => Some(Param::Text(s.clone())),
         CellValue::Binary { .. } => return Err(err_sql("Binary values cannot be edited in the grid.")),
         CellValue::Truncated { .. } => return Err(err_sql("A shortened value cannot be used; open the full value first.")),
@@ -270,7 +276,10 @@ pub fn cell_param(v: &CellValue) -> DbResult<Option<Param>> {
 }
 
 /// Parameter dengan konversi kecil per dialek (bool di MySQL/SQLite = 0/1).
-pub(super) fn value_param(b: &mut SqlBuf, d: Dialect, col: &ColumnMeta, p: Param) {
+pub(super) fn value_param(b: &mut SqlBuf, d: Dialect, col: &ColumnMeta, p: Param) -> DbResult<()> {
+    if let Param::Float(f) = p {
+        float::check(d, f).map_err(|e| err_sql(format!("{}: {}", col.name, e)))?;
+    }
     let p = match (d, p) {
         (Dialect::Mysql | Dialect::Sqlite, Param::Bool(x)) => Param::Int(x as i64),
         (Dialect::Mssql, Param::Text(s)) => Param::Text(mssql::write_text(&col.base, s)),
@@ -278,6 +287,7 @@ pub(super) fn value_param(b: &mut SqlBuf, d: Dialect, col: &ColumnMeta, p: Param
     };
     let cast = if d == Dialect::Postgres { pg_cast(col, &p) } else { None };
     b.param(p, cast);
+    Ok(())
 }
 
 fn push_key(b: &mut SqlBuf, d: Dialect, cols: &[ColumnMeta], key: &Key) -> DbResult<()> {
@@ -296,7 +306,7 @@ fn push_key(b: &mut SqlBuf, d: Dialect, cols: &[ColumnMeta], key: &Key) -> DbRes
             }
             Some(p) => {
                 b.raw(&format!("{} = ", d.quote(&col.name)));
-                value_param(b, d, col, p);
+                value_param(b, d, col, p)?;
             }
         }
     }
@@ -322,7 +332,7 @@ pub fn change_stmt(d: Dialect, t: &TableRef, cols: &[ColumnMeta], ch: &Change) -
                     None => {
                         b.raw("NULL");
                     }
-                    Some(p) => value_param(&mut b, d, col, p),
+                    Some(p) => value_param(&mut b, d, col, p)?,
                 }
             }
             push_key(&mut b, d, cols, key)?;
@@ -348,7 +358,7 @@ pub fn change_stmt(d: Dialect, t: &TableRef, cols: &[ColumnMeta], ch: &Change) -
                         None => {
                             b.raw("NULL");
                         }
-                        Some(p) => value_param(&mut b, d, col, p),
+                        Some(p) => value_param(&mut b, d, col, p)?,
                     }
                 }
                 b.raw(")");

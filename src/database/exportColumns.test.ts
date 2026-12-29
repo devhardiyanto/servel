@@ -18,7 +18,7 @@ describe('kolom yang diekspor', () => {
   it('clipboard hanya memuat kolom terpilih, juga bila namanya kembar', () => {
     const at = exportedColumns(['id', 'id', 'secret'], [], 'custom', new Set([1]))
     const rows = [[1, 2, 'x']].map((r) => at.map((i) => r[i]))
-    expect(formatPage('csv', 't', at.map((i) => col(['id', 'id', 'secret'][i])), rows, '"')).toBe('id\r\n2')
+    expect(formatPage('csv', 't', at.map((i) => col(['id', 'id', 'secret'][i])), rows, 'sqlite')).toBe('id\r\n2')
   })
 })
 

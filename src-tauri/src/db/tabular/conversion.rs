@@ -1,4 +1,4 @@
-use crate::db::{sql::{ColumnMeta, Param, ValueClass}, types::ImportOptions};
+use crate::db::{sql::{float, ColumnMeta, Dialect, Param, ValueClass}, types::{ImportOptions, NonFinite}};
 
 pub fn decimal(value: &str, format: &str) -> Result<String, &'static str> {
     let (decimal, group) = match format {
@@ -87,6 +87,7 @@ fn normalized_time(s: &str) -> Result<&str, &'static str> {
 }
 
 pub(super) fn convert(
+    d: Dialect,
     c: &ColumnMeta,
     value: &str,
     opt: &ImportOptions,
@@ -115,6 +116,10 @@ pub(super) fn convert(
                 .unwrap_or_else(|_| Param::Text(n.to_string()))
         }
         ValueClass::Float => {
+            if let Some(n) = NonFinite::parse(s) {
+                float::check(d, n.value())?;
+                return Ok(Some(Param::Float(n.value())));
+            }
             let n = decimal(s, &opt.decimal_format)?
                 .parse::<f64>()
                 .map_err(|_| "Expected a decimal number.")?;

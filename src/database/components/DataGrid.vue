@@ -116,7 +116,7 @@ function commit(move: 0 | 1 = 0): void {
   if (vr && ci !== undefined) {
     const col = props.columns[ci]
     const cur = cellState(vr, ci)
-    const next = parseInput(ed.text, col)
+    const next = parseInput(ed.text, col, cur.value)
     // Sel NULL yang tidak diketik apa-apa tetap NULL.
     if (!(cur.value === null && ed.text === '')) emit('edit', vr.ref, col.name, next)
   }
@@ -255,7 +255,7 @@ function replaceCells(cells: SearchCell[]) {
     const vr = view.value[cell.row]
     const column = cols.value[cell.col]
     if (vr && column && column.c.name === cell.name && canEdit(vr, column.i)) {
-      emit('edit', vr.ref, cell.name, parseInput(cell.text, column.c))
+      emit('edit', vr.ref, cell.name, parseInput(cell.text, column.c, cellState(vr, column.i).value))
     }
   }
 }

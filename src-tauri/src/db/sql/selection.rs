@@ -1,4 +1,4 @@
-use super::{find, like_escape, pg_cast, ColumnMeta, Dialect, Param, SqlBuf, Stmt, ValueClass};
+use super::{find, float, like_escape, pg_cast, value_param, ColumnMeta, Dialect, Param, SqlBuf, Stmt, ValueClass};
 use crate::db::types::*;
 
 /// WHERE dari filter grid. `prefix` mis. `t.` untuk SELECT beralias.
@@ -10,10 +10,14 @@ pub fn push_where(b: &mut SqlBuf, d: Dialect, cols: &[ColumnMeta], filters: &[Fi
         first = false;
         let qc = format!("{}{}", prefix, d.quote(&col.name));
         let val = f.value.clone().unwrap_or_default();
-        let text_param = |b: &mut SqlBuf, v: String| {
+        let text_param = |b: &mut SqlBuf, v: String| -> DbResult<()> {
+            if let Some(f) = float::filter_value(d, col, &v) {
+                return value_param(b, d, col, Param::Float(f));
+            }
             let p = Param::Text(v);
             let cast = if d == Dialect::Postgres { pg_cast(col, &p) } else { None };
             b.param(p, cast);
+            Ok(())
         };
         match f.op {
             FilterOp::Null => {
@@ -32,7 +36,7 @@ pub fn push_where(b: &mut SqlBuf, d: Dialect, cols: &[ColumnMeta], filters: &[Fi
                     _ => ">=",
                 };
                 b.raw(&format!("{} {} ", qc, op));
-                text_param(b, val);
+                text_param(b, val)?;
             }
             FilterOp::Contains | FilterOp::NotContains | FilterOp::Starts | FilterOp::Ends => {
                 let e = like_escape(&val);
@@ -80,7 +84,7 @@ pub fn push_where(b: &mut SqlBuf, d: Dialect, cols: &[ColumnMeta], filters: &[Fi
                     if i > 0 {
                         b.raw(", ");
                     }
-                    text_param(b, it);
+                    text_param(b, it)?;
                 }
                 b.raw(")");
             }

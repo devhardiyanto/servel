@@ -114,6 +114,8 @@ fn equivalent(a: &Option<Param>, b: &Option<Param>) -> bool {
             Some(Param::Text(if s.contains('.') { s.trim_end_matches('0').trim_end_matches('.').into() } else { s }))
         }
         Some(Param::Text(s)) if UUID.is_match(s) => Some(Param::Text(s.to_ascii_lowercase())),
+        // NaN tidak pernah sama dengan NaN, sehingga selalu tampil sebagai perbedaan.
+        Some(Param::Float(f)) if f.is_nan() => Some(Param::Text("NaN".into())),
         v => v.clone(),
     };
     plain(a) == plain(b)
@@ -188,7 +190,7 @@ pub async fn compare(
                         .iter()
                         .map(|&&(i, j)| (&right_cols[j], &l[i]))
                         .collect::<Vec<_>>();
-                    statements.push((sync_stmt(d, table, (&right_cols[b], &r[b]), &values), true));
+                    statements.push((sync_stmt(d, table, (&right_cols[b], &r[b]), &values)?, true));
                     (
                         &l[a],
                         Difference::Changed,
@@ -224,7 +226,7 @@ pub async fn compare(
             (None, Some(r)) => {
                 result.target_only += 1;
                 if delete {
-                    statements.push((sync_stmt(d, table, (&right_cols[b], &r[b]), &[]), true));
+                    statements.push((sync_stmt(d, table, (&right_cols[b], &r[b]), &[])?, true));
                 }
                 (
                     &r[b],

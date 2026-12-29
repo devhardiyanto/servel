@@ -227,6 +227,7 @@ pub fn prepare(
         if fail.is_none() {
             for &(i, col) in &mapped {
                 match convert(
+                    dialect,
                     col,
                     row.values.get(i).map(String::as_str).unwrap_or(""),
                     opt,

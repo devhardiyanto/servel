@@ -162,8 +162,10 @@ export interface Column {
   editable: boolean
 }
 
+/** Infinity dan NaN tidak punya bentuk di JSON; tanpa ini keduanya tiba sebagai null. */
+export type NonFinite = 'Infinity' | '-Infinity' | 'NaN'
 /** Nilai sel. Biner dikirim sebagai `{ binary: n }` (jumlah byte); teks panjang dipotong di `truncated`. */
-export type CellValue = null | string | number | boolean | { binary: number } | { truncated: string; length: number }
+export type CellValue = null | string | number | boolean | { binary: number } | { truncated: string; length: number } | { float: NonFinite }
 
 export type FilterOp = 'eq' | 'ne' | 'lt' | 'gt' | 'le' | 'ge' | 'contains' | 'notContains' | 'starts' | 'ends' | 'null' | 'notNull' | 'in'
 export interface Filter { column: string; op: FilterOp; value: string | null }

@@ -1,4 +1,4 @@
-use crate::db::{sql::{Param, ValueClass}, types::CellValue};
+use crate::db::{sql::{Param, ValueClass}, types::{CellValue, NonFinite}};
 use sqlx::mysql::MySqlRow;
 use sqlx::postgres::{PgRow, PgValueFormat};
 use sqlx::sqlite::SqliteRow;
@@ -13,7 +13,7 @@ pub fn to_cell(v: Option<Param>, truncate: bool) -> CellValue {
     match v {
         None | Some(Param::Null) => CellValue::Null,
         Some(Param::Int(n)) => CellValue::Int(n),
-        Some(Param::Float(f)) => CellValue::Float(f),
+        Some(Param::Float(f)) => NonFinite::of(f).map_or(CellValue::Float(f), |float| CellValue::NonFinite { float }),
         Some(Param::Bool(b)) => CellValue::Bool(b),
         Some(Param::Bytes(b)) => CellValue::Binary { binary: b.len() as u64 },
         Some(Param::Text(s)) => {

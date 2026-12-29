@@ -230,6 +230,7 @@ async fn closed_port_is_network_error() {
 }
 
 mod export;
+mod non_finite;
 mod migration;
 
 #[tokio::test]
