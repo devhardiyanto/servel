@@ -25,4 +25,11 @@ describe('pengaturan editor (W4)', () => {
     expect(editorSettings).toMatchObject({ fontSize: 16, tabSize: 2 })
     applyWindowOverrides({})
   })
+  it('berganti file asal: setting yang tidak ada di file baru kembali ke bawaan (CR-148-03)', () => {
+    applyWindowOverrides({ tabSize: 2, wordWrap: true })
+    applyWindowOverrides({ tabSize: 8 })
+    expect(editorSettings).toMatchObject({ tabSize: 8, wordWrap: DEFAULTS.wordWrap })
+    applyWindowOverrides({})
+    expect(editorSettings.tabSize).toBe(DEFAULTS.tabSize)
+  })
 })

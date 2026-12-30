@@ -130,7 +130,8 @@ pub fn editor_recent(app: AppHandle) -> Vec<RecentView> {
             name: e.name,
             folders: e.folders,
             workspace: e.workspace,
-            source: e.source,
+            // File yang sudah dihapus: file asalnya dicari lagi dari folder saat dibuka.
+            source: e.source.filter(|s| Path::new(s).is_file()),
         })
         .collect()
 }

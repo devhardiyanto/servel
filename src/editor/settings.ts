@@ -60,7 +60,7 @@ export const editorSettings = reactive<EditorSettings>(read())
 let windowOverrides: Partial<EditorSettings> = {}
 export function applyWindowOverrides(o: Partial<EditorSettings>): void {
   windowOverrides = { ...o }
-  Object.assign(editorSettings, windowOverrides)
+  Object.assign(editorSettings, read(), windowOverrides)
 }
 
 export function setEditorSetting<K extends keyof EditorSettings>(key: K, value: EditorSettings[K]): void {

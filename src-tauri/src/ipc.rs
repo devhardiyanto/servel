@@ -256,6 +256,7 @@ pub(super) fn register(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<ta
             editor::kova::editor_kova_groups,
             editor::kova::editor_tasks,
             editor::kova::editor_read_code_workspace,
+            editor::kova::editor_real_paths,
             editor::editor_show_main,
             editor::editor_show_laravel_log,
             editor::fs::editor_list_dir,

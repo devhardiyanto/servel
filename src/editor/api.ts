@@ -45,6 +45,7 @@ export const showLaravelLog = (file: string) => invoke<void>('editor_show_larave
 // Workspace dan Kova (MVP 4).
 export interface WorkspaceInfo { name: string; folders: string[]; single: boolean }
 export const editorWorkspace = () => invoke<WorkspaceInfo>('editor_workspace')
+/** `source`: `''` bila memang tanpa file asal; `null` berarti dicari dari foldernya. */
 export const openWorkspace = (name: string, folders: string[], source: string | null = null) => invoke<string>('editor_open_workspace', { name, folders, source })
 /** Item Recent: dengan `source`, setting dari file `.code-workspace` tetap dipakai. */
 export const openRecentItem = (r: { name: string; folders: string[]; workspace: boolean; source: string | null }) =>
@@ -65,7 +66,9 @@ export function appliedText(a: AppliedSettings): string {
 export interface WsFolder { name: string; path: string; exists: boolean; unsupported: string | null; /** Path seperti di file `.code-workspace`. */ written?: string }
 export interface WorkspaceStatus { open: boolean; languageServers: number; languageServersMb: number; devServersMb: number }
 export const workspaceStatus = (folders: string[], projectIds: string[]) => invoke<WorkspaceStatus>('editor_workspace_status', { folders, projectIds })
-export const kovaGroups = () => invoke<{ id: string; name: string; folders: WsFolder[] }[]>('editor_kova_groups')
+export const kovaGroups = () => invoke<{ id: string; name: string; folders: WsFolder[]; source: string | null }[]>('editor_kova_groups')
+/** Path sebenarnya: symlink dan ejaan huruf diselesaikan. */
+export const realPaths = (paths: string[]) => invoke<string[]>('editor_real_paths', { paths })
 export const readCodeWorkspace = (path: string) => invoke<{ name: string; folders: WsFolder[]; ignored: string[] }>('editor_read_code_workspace', { path })
 export interface Task { label: string; detail: string; command: string; cwd: string; source: string }
 export const listTasks = () => invoke<Task[]>('editor_tasks')

@@ -30,14 +30,18 @@ const running = computed(() => members.value.filter((p) => isActive(stateOf(p.id
 const status = ref<WorkspaceStatus | null>(null)
 const showApplied = ref(false)
 let timer = 0
-let gone = false
+/** Putaran terakhir yang berhak menulis hasil dan menjadwalkan berikutnya. */
+let round = 0
 async function poll(): Promise<void> {
+  const mine = ++round
   window.clearTimeout(timer)
-  if (!document.hidden) status.value = await workspaceStatus(folders.value, members.value.map((p) => p.id)).catch(() => null)
-  if (!gone) timer = window.setTimeout(() => void poll(), 5000)
+  const next = document.hidden ? status.value : await workspaceStatus(folders.value, members.value.map((p) => p.id)).catch(() => null)
+  if (mine !== round) return
+  status.value = next
+  timer = window.setTimeout(() => void poll(), 5000)
 }
 onMounted(() => void poll())
-onBeforeUnmount(() => { gone = true; window.clearTimeout(timer) })
+onBeforeUnmount(() => { round++; window.clearTimeout(timer) })
 
 const memory = computed(() => {
   const s = status.value
@@ -45,7 +49,7 @@ const memory = computed(() => {
   return { total: parts.reduce((n, p) => n + p.mb, 0), parts: parts.filter((p) => p.mb > 0) }
 })
 async function open(): Promise<void> {
-  await entry.openGroup(props.group.name, folders.value)
+  await entry.openGroup(props.group, folders.value)
   void poll()
 }
 </script>

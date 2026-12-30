@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Import workspace (canvas W2, W3, W9): tabel folder dengan hasil deteksi, atau
 // sebab file tidak terbaca. Tidak ada yang berubah sebelum tombol import ditekan.
+import { computed } from 'vue'
 import UiBanner from '@/components/ui/UiBanner.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiChip from '@/components/ui/UiChip.vue'
@@ -10,6 +11,7 @@ import FrameworkLogo from '@/components/ui/FrameworkLogo.vue'
 import AppliedSettingsList from '@/components/AppliedSettingsList.vue'
 import { frameworkIcon } from '@/utils/framework'
 import { useWorkspaceImport } from '@/composables/useWorkspaceImport'
+import { samePath } from '@/utils/paths'
 import type { ImportRow } from '@/utils/workspaceImport'
 
 const { preview: p, importError: err, busy, ready, skipped, single, read, locate, openOnly, confirm, openErrorInEditor } = useWorkspaceImport()
@@ -18,10 +20,13 @@ const kindOf = (r: ImportRow) => r.project?.kind || r.detected?.kind || ''
 function detected(r: ImportRow): string {
   if (r.state === 'missing') return 'Folder not found'
   if (r.state === 'unsupported') return r.path.startsWith('\\\\') ? 'Inside WSL, not supported yet' : 'Remote folder, not supported'
+  if (r.state === 'duplicate') return `Same folder as ${p.value?.rows.find((x) => x !== r && samePath(x.path, r.path))?.name ?? 'above'}`
   if (r.state === 'editor') return 'Editor only'
   return [kindOf(r), r.project?.command || r.detected?.command].filter(Boolean).join(' · ')
 }
 const names = (rows: ImportRow[]) => rows.map((r) => r.name).join(', ')
+const moving = computed(() => p.value?.rows.filter((r) => r.movesFrom).length ?? 0)
+const projectsText = (n: number) => `${n} project${n === 1 ? '' : 's'}`
 const many = (n: number) => `${n} folder${n === 1 ? '' : 's'}`
 </script>
 
@@ -29,6 +34,7 @@ const many = (n: number) => `${n} folder${n === 1 ? '' : 's'}`
   <UiModal :open="!!p" title="Import workspace" :size="single ? 'md' : 'xl'" :subtitle="p ? `${p.source} · ${many(p.rows.length)}` : ''" @close="p = null">
     <template #badge><UiChip tone="accent">Preview</UiChip></template>
     <template v-if="p">
+      <UiBanner v-if="p.changed" tone="warn" title="Projects changed while this was open">Nothing was imported. The list below is up to date; check it and import again.</UiBanner>
       <div class="wi-scroll">
         <table class="wi-table">
           <thead><tr><th colspan="2">Folder</th><th>Detected</th><th>In Kova</th></tr></thead>
@@ -45,7 +51,7 @@ const many = (n: number) => `${n} folder${n === 1 ? '' : 's'}`
                 <template v-if="r.state === 'link'"><span class="wi-mono">Link: {{ r.project?.name }}</span><span v-if="r.movesFrom && !single" class="wi-path">Moves from {{ r.movesFrom }}</span></template>
                 <span v-else-if="r.state === 'new'" class="wi-mono">New project</span>
                 <span v-else-if="r.state === 'editor'">Not a project</span>
-                <UiChip v-else-if="r.state === 'unsupported'">Skipped</UiChip>
+                <UiChip v-else-if="r.state === 'unsupported' || r.state === 'duplicate'">Skipped</UiChip>
                 <span v-else class="wi-locate"><UiButton @click="locate(r)">Locate…</UiButton>Skipped</span>
               </td>
             </tr>
@@ -64,7 +70,9 @@ const many = (n: number) => `${n} folder${n === 1 ? '' : 's'}`
     </template>
     <template #footer>
       <span class="wi-foot" role="status">
-        <template v-if="p?.updates">Updates the {{ p.updates }} group. </template>
+        <template v-if="p?.updates && !single">Updates the {{ p.updates }} group. </template>
+        <template v-if="moving && !single">{{ projectsText(moving) }} will move from another group. </template>
+        <template v-if="p?.staying.length && !single">{{ projectsText(p.staying.length) }} not in this file will stay in the group: {{ p.staying.map((x) => x.name).join(', ') }}. </template>
         <template v-if="skipped.length">{{ many(skipped.length) }} will be skipped: {{ names(skipped) }}</template>
       </span>
       <UiButton size="md" @click="p = null">Cancel</UiButton>

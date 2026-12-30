@@ -12,8 +12,9 @@ export interface Detected { name: string; port: number; kind: string; command: s
  * - `new`: jenisnya dikenali, jadi project baru.
  * - `editor`: jenisnya tidak dikenali, hanya dibuka di Kova Editor.
  * - `missing`, `unsupported`: dilewati.
+ * - `duplicate`: folder yang sama sudah ada di baris sebelumnya.
  */
-export type RowState = 'link' | 'new' | 'editor' | 'missing' | 'unsupported'
+export type RowState = 'link' | 'new' | 'editor' | 'missing' | 'unsupported' | 'duplicate'
 export interface ImportRow {
   name: string
   path: string
@@ -41,14 +42,51 @@ export function groupFrom(source: string, groups: ProjectGroup[]): ProjectGroup 
   return groups.find((g) => !!g.source && samePath(g.source, source)) ?? null
 }
 
-/** Hanya satu folder di file: tetap project tunggal, tanpa grup (W9). */
-export const isSingle = (rows: ImportRow[]): boolean => rows.length === 1
+/** Folder yang ditulis dua kali hanya dipakai sekali: id dan path project tetap unik. */
+export function dedupe(rows: ImportRow[]): ImportRow[] {
+  return rows.map((r, i) => (usable(r) && rows.slice(0, i).some((x) => usable(x) && samePath(x.path, r.path)) ? { ...r, state: 'duplicate', project: null, movesFrom: '' } : r))
+}
+
+/** Hanya satu folder di file: tetap project tunggal, tanpa grup (W9). Folder ganda tidak dihitung. */
+export const isSingle = (rows: ImportRow[]): boolean => rows.filter((r) => r.state !== 'duplicate').length === 1
+
+/** File yang diimpor. `groupId`: grup yang akan diperbarui menurut pratinjau. */
+export interface ImportFile { name: string; source: string; groupId: string | null; /** Id anggota grup yang tetap tinggal. */ staying: string[] }
+
+export const folderOf = (r: ImportRow): WsFolder => ({
+  name: r.name, path: r.path, written: r.written, exists: r.state !== 'missing', unsupported: r.state === 'unsupported' ? r.state : null,
+})
+
+/** Baris yang sama menurut config sekarang. */
+export function resolveRows(rows: ImportRow[], source: string, projects: Project[], groups: ProjectGroup[]): ImportRow[] {
+  const target = groupFrom(source, groups)?.id ?? null
+  return dedupe(rows.map((r) => rowOf(folderOf(r), r.detected, projects, groups, target)))
+}
+
+/** Yang diputuskan pengguna dari pratinjau: bila berbeda, pratinjau harus dilihat lagi. */
+const decisions = (rows: ImportRow[], groupId: string | null, staying: string[]): string =>
+  JSON.stringify([groupId, staying, rows.map((r) => [r.path, r.state, r.project?.id ?? null, r.movesFrom])])
+
+/** Anggota grup yang tidak ada di file. Import tidak mengeluarkannya. */
+export function stayingIn(groupId: string | null, rows: ImportRow[], projects: Project[]): Project[] {
+  return groupId ? projects.filter((p) => p.groupId === groupId && !rows.some((r) => r.project?.id === p.id)) : []
+}
 
 export interface ImportPlan { projects: Project[]; groups: ProjectGroup[]; groupId: string | null; projectId: string | null }
 
-/** Config baru setelah import. Baris yang tidak bisa dipakai dilewati. */
-export function planImport(rows: ImportRow[], file: { name: string; source: string }, projects: Project[], groups: ProjectGroup[], newId: () => string): ImportPlan {
+/**
+ * Config baru setelah import. Selalu dihitung dari `projects` dan `groups` yang
+ * terbaru, bukan dari salinan di `preview`. `null`: config berubah sejak pratinjau
+ * dibuat sehingga hasilnya akan berbeda dari yang dilihat pengguna.
+ */
+export function planImport(preview: ImportRow[], file: ImportFile, projects: Project[], groups: ProjectGroup[], newId: () => string): ImportPlan | null {
+  const rows = resolveRows(preview, file.source, projects, groups)
+  const old = groupFrom(file.source, groups)
+  const staying = stayingIn(old?.id ?? null, rows, projects).map((p) => p.id)
+  if (decisions(preview, file.groupId, file.staying) !== decisions(rows, old?.id ?? null, staying)) return null
   const list = rows.filter(usable)
+  const ports = new Set(projects.map((p) => p.port).filter(Boolean))
+  if (list.some((r) => r.state === 'new' && ports.has(r.detected?.port))) return null
   const create = (r: ImportRow): Project => ({ id: newId(), name: r.detected?.name || r.name, path: r.path, kind: r.detected?.kind, command: r.detected?.command, port: r.detected?.port })
   if (isSingle(rows)) {
     const r = list[0]
@@ -56,7 +94,6 @@ export function planImport(rows: ImportRow[], file: { name: string; source: stri
     const p = { ...(r.project ?? create(r)), workspaceFile: file.source }
     return { projects: r.project ? projects.map((x) => (x.id === p.id ? p : x)) : [...projects, p], groups, groupId: null, projectId: p.id }
   }
-  const old = groupFrom(file.source, groups)
   const group: ProjectGroup = {
     ...(old ?? { id: newId(), name: file.name, collapsed: false }), source: file.source,
     editorFolders: list.filter((r) => r.state === 'editor').map((r) => r.path),

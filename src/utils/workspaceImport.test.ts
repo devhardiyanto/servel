@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { WsFolder } from '@/editor/api'
 import type { Project, ProjectGroup } from '@/types/mise'
-import { planImport, rowOf, usable, type Detected } from './workspaceImport'
+import { isSingle, planImport, resolveRows, rowOf, stayingIn, usable, type Detected, type ImportFile } from './workspaceImport'
 
 const folder = (name: string, over: Partial<WsFolder> = {}): WsFolder => ({ name, path: `C:\\dev\\acme\\${name}`, written: `source-code/${name}`, exists: true, unsupported: null, ...over })
 const laravel: Detected = { name: 'acme-api', port: 8000, kind: 'Laravel', command: 'php artisan serve' }
 const none: Detected = { name: 'acme', port: 3000, kind: '', command: '' }
-const file = { name: 'acme', source: 'C:\\dev\\acme\\acme.code-workspace' }
+const file: ImportFile = { name: 'acme', source: 'C:\\dev\\acme\\acme.code-workspace', groupId: null, staying: [] }
 const project = (id: string, path: string, groupId: string | null = null): Project => ({ id, name: id, path, groupId })
+/** Config tidak berubah sejak pratinjau. */
+const plan = (...a: Parameters<typeof planImport>) => { const r = planImport(...a); if (!r) throw new Error('pratinjau dianggap usang'); return r }
 const ids = () => { let n = 0; return () => `new${++n}` }
 
 describe('baris import (W2)', () => {
@@ -35,7 +37,7 @@ describe('perubahan config', () => {
     rowOf(folder('gone', { exists: false }), null, projects, [], null),
   ]
   it('membuat satu grup berurutan seperti file, tanpa menggandakan project', () => {
-    const p = planImport(rows(old), file, old, [], ids())
+    const p = plan(rows(old), file, old, [], ids())
     expect(p.groups).toEqual([{ id: 'new1', name: 'acme', collapsed: false, source: file.source, editorFolders: ['C:\\dev\\acme\\acme'] }])
     expect(p.projects.map((x) => [x.id, x.groupId ?? null])).toEqual([['other', null], ['new2', 'new1'], ['api', 'new1']])
     expect(p.projects[1]).toMatchObject({ name: 'acme-web', port: 3000, command: 'php artisan serve', kind: 'Laravel' })
@@ -43,20 +45,69 @@ describe('perubahan config', () => {
   })
   it('import ulang memperbarui grup yang sama, termasuk nama yang sudah diubah', () => {
     const groups: ProjectGroup[] = [{ id: 'g', name: 'My acme', collapsed: true, source: file.source.replace(/\\/g, '/'), editorFolders: ['C:\\old'] }]
-    const p = planImport(rows(old), file, old, groups, ids())
+    const p = plan(rows(old), { ...file, groupId: 'g' }, old, groups, ids())
     expect(p.groups).toEqual([{ id: 'g', name: 'My acme', collapsed: true, source: file.source, editorFolders: ['C:\\dev\\acme\\acme'] }])
   })
   it('satu folder: setting ditautkan ke project, tanpa grup (W9)', () => {
-    const one = planImport([rows(old)[2]], file, old, [], ids())
+    const one = plan([rows(old)[2]], file, old, [], ids())
     expect(one).toMatchObject({ groups: [], groupId: null, projectId: 'api' })
     expect(one.projects[1]).toEqual({ ...old[1], workspaceFile: file.source })
-    const fresh = planImport([rowOf(folder('acme-web'), laravel, [], [], null)], file, [], [], ids())
+    const fresh = plan([rowOf(folder('acme-web'), laravel, [], [], null)], file, [], [], ids())
     expect(fresh.projects).toMatchObject([{ id: 'new1', workspaceFile: file.source }])
     expect(fresh.projects[0].groupId).toBeUndefined()
   })
   it('satu folder yang bukan project tidak mengubah config', () => {
-    const p = planImport([rows(old)[0]], file, old, [], ids())
+    const p = plan([rows(old)[0]], file, old, [], ids())
     expect(p).toEqual({ projects: old, groups: [], groupId: null, projectId: null })
     expect(usable(rows(old)[0])).toBe(true)
+  })
+})
+
+describe('config berubah selagi pratinjau terbuka (CR-148-01)', () => {
+  const api = project('api', 'C:\\dev\\acme\\acme-api')
+  const web = rowOf(folder('acme-web'), { ...laravel, name: 'acme-web', port: 3000 }, [], [], null)
+  const preview = [rowOf(folder('acme-api'), null, [{ ...api, port: 8000 }], [], null), web]
+  it('memakai isi project terbaru, bukan salinan di pratinjau', () => {
+    const now = [{ ...api, port: 9000, name: 'API v2' }]
+    expect(plan(preview, file, now, [], ids()).projects[0]).toMatchObject({ id: 'api', port: 9000, name: 'API v2' })
+    expect(plan([preview[0]], file, now, [], ids()).projects).toEqual([{ ...now[0], workspaceFile: file.source }])
+  })
+  it('meminta konfirmasi ulang bila keputusannya berubah', () => {
+    const groups: ProjectGroup[] = [{ id: 'g', name: 'acme', source: file.source }, { id: 'w', name: 'Work' }]
+    expect(planImport(preview, file, [], [], ids()), 'project dihapus').toBeNull()
+    expect(planImport([preview[0]], file, [], [], ids()), 'satu folder').toBeNull()
+    expect(planImport(preview, file, [{ ...api, groupId: 'w' }], [groups[1]], ids()), 'masuk grup lain').toBeNull()
+    expect(planImport(preview, file, [api, project('web', 'C:\\dev\\acme\\acme-web')], [], ids()), 'sudah ditambahkan').toBeNull()
+    expect(planImport(preview, file, [api], [groups[0]], ids()), 'grupnya sudah ada').toBeNull()
+    expect(planImport(preview, file, [api, { ...project('x', 'C:\\dev\\x'), port: 3000 }], [], ids()), 'port dipakai').toBeNull()
+  })
+  it('anggota yang tidak ada di file tetap tinggal dan disebut', () => {
+    const groups: ProjectGroup[] = [{ id: 'g', name: 'acme', source: file.source }]
+    const now = [{ ...api, groupId: 'g' }, project('old', 'C:\\dev\\old', 'g')]
+    const r = resolveRows(preview, file.source, now, groups)
+    const staying = stayingIn('g', r, now).map((p) => p.id)
+    expect(staying).toEqual(['old'])
+    expect(plan(r, { ...file, groupId: 'g', staying }, now, groups, ids()).projects.filter((p) => p.groupId === 'g')).toHaveLength(3)
+    expect(planImport(r, { ...file, groupId: 'g', staying: [] }, now, groups, ids())).toBeNull()
+  })
+})
+
+describe('folder yang sama ditulis dua kali (CR-148-02)', () => {
+  const twice = (projects: Project[]) => resolveRows([rowOf(folder('api'), laravel, projects, [], null), rowOf(folder('api', { written: './api', name: 'API lagi' }), laravel, projects, [], null)], file.source, projects, [])
+  it('hanya baris pertama yang dipakai, dan sisanya satu folder', () => {
+    const rows = twice([])
+    expect(rows.map((r) => r.state)).toEqual(['new', 'duplicate'])
+    expect(isSingle(rows)).toBe(true)
+    expect(plan(rows, file, [], [], ids())).toMatchObject({ groups: [], projects: [{ id: 'new1' }] })
+  })
+  it('project yang sudah ada tidak menjadi dua anggota dengan id yang sama', () => {
+    const now = [project('api', 'C:\\dev\\acme\\api')]
+    const rows = resolveRows([...twice(now), rowOf(folder('docs'), none, now, [], null)], file.source, now, [])
+    expect(rows.map((r) => r.state)).toEqual(['link', 'duplicate', 'editor'])
+    expect(plan(rows, file, now, [], ids()).projects.map((p) => p.id)).toEqual(['api'])
+  })
+  it('baris ganda yang belum ditandai tidak pernah ditulis', () => {
+    const r = rowOf(folder('api'), laravel, [], [], null)
+    expect(planImport([r, { ...r }], file, [], [], ids())).toBeNull()
   })
 })

@@ -8,7 +8,7 @@ import { openEditor, openRecentItem, openWorkspace } from '@/editor/api'
 import { useToast } from '@/composables/useToast'
 import { useConfig } from '@/composables/useConfig'
 import { moveProject } from '@/utils/projectGroups'
-import type { Project } from '@/types/mise'
+import type { Project, ProjectGroup } from '@/types/mise'
 import { samePath } from '@/utils/paths'
 
 export interface RecentItem {
@@ -85,12 +85,12 @@ export function useEditorEntry() {
     await run(() => openEditor(path), path)
   }
 
-  async function openGroup(name: string, folders: string[]): Promise<void> {
+  async function openGroup({ name, source }: ProjectGroup, folders: string[]): Promise<void> {
     if (!folders.length) {
       toast.error(`${name} has no project folders to open.`)
       return
     }
-    await run(() => (folders.length === 1 ? openEditor(folders[0]) : openWorkspace(name, folders)), name)
+    await run(() => (folders.length === 1 && !source ? openEditor(folders[0]) : openWorkspace(name, folders, source ?? '')), name)
   }
 
   async function openRecent(item: RecentItem): Promise<void> {

@@ -34,6 +34,7 @@ export function useEditorWindow(
   let unDrop: (() => void) | null = null
   let unSettings: (() => void) | null = null
   let unOpenAt: (() => void) | null = null
+  let unSource: (() => void) | null = null
   onMounted(async () => {
     window.addEventListener('keydown', onKey)
     // W4: server tanpa file terbuka dihentikan setelah N menit (Settings › Editor).
@@ -72,6 +73,12 @@ export function useEditorWindow(
       const { path, line, origin, note } = ev.payload
       void openFile(path, { line: line ?? undefined, external: true, origin: originOf(origin, note) })
     })
+    // Folder yang sama dibuka dari grup lain: setting-nya mengikuti file asal grup itu.
+    unSource = await getCurrentWebviewWindow().listen('kova-editor-source', async () => {
+      const ws = await editorWorkspace().catch(() => null)
+      wsName.value = ws && !ws.single ? ws.name : ''
+      void loadApplied()
+    })
     // Hot exit: menutup jendela tidak bertanya. Isi yang belum disimpan
     // ditulis ke cadangan dulu dan kembali saat folder ini dibuka lagi.
     unClose = await win.onCloseRequested(async (e) => {
@@ -100,6 +107,7 @@ export function useEditorWindow(
     unDrop?.()
     unSettings?.()
     unOpenAt?.()
+    unSource?.()
 
 
     for (const g of groups.value) g.view?.destroy()

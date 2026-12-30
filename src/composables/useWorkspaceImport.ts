@@ -3,12 +3,13 @@
 import { computed, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { open as openDialog } from '@tauri-apps/plugin-dialog'
-import { codeWorkspaceSettings, openEditor, openWorkspace, readCodeWorkspace, type AppliedSettings, type WsFolder } from '@/editor/api'
+import { codeWorkspaceSettings, openEditor, openWorkspace, readCodeWorkspace, realPaths, type AppliedSettings, type WsFolder } from '@/editor/api'
 import { useConfig } from '@/composables/useConfig'
 import { useEditorEntry } from '@/composables/useEditorEntry'
 import { useProjectActions } from '@/composables/useProjectActions'
 import { useToast } from '@/composables/useToast'
-import { groupFrom, isSingle, planImport, rowOf, usable, type Detected, type ImportRow } from '@/utils/workspaceImport'
+import { samePath } from '@/utils/paths'
+import { dedupe, folderOf, groupFrom, isSingle, planImport, rowOf, stayingIn, usable, type Detected, type ImportRow } from '@/utils/workspaceImport'
 
 export interface WorkspacePreview {
   name: string
@@ -18,7 +19,12 @@ export interface WorkspacePreview {
   applied: AppliedSettings | null
   hasTasks: boolean
   /** Grup yang sudah berasal dari file ini. */
+  groupId: string | null
   updates: string
+  /** Anggota grup itu yang tidak ada di file. */
+  staying: { id: string; name: string }[]
+  /** Config berubah selagi pratinjau terbuka, jadi isinya diperbarui. */
+  changed: boolean
 }
 
 /** W3: file yang gagal dibaca, dengan baris dan kolomnya. */
@@ -48,7 +54,7 @@ const importError = ref<ImportError | null>(null)
 const busy = ref(false)
 
 export function useWorkspaceImport() {
-  const { config, setProjects } = useConfig()
+  const { config, changeProjects } = useConfig()
   const toast = useToast()
   const entry = useEditorEntry()
   const actions = useProjectActions()
@@ -61,22 +67,34 @@ export function useWorkspaceImport() {
       return null
     }
   }
-  /** Satu per satu: port usulan harus berbeda antar folder. */
-  async function rowsFor(folders: WsFolder[], source: string, others: ImportRow[] = []): Promise<ImportRow[]> {
+  /**
+   * Baris menurut config sekarang. Folder dikenali dari path sebenarnya, jadi symlink
+   * ke project yang sudah ada tidak menjadi project kedua. Deteksi satu per satu:
+   * port usulan harus berbeda antar folder.
+   */
+  async function lookUp(folders: WsFolder[], source: string): Promise<Pick<WorkspacePreview, 'rows' | 'groupId' | 'updates' | 'staying'>> {
     const { projects } = config.value
     const groups = config.value.groups ?? []
-    const target = groupFrom(source, groups)?.id ?? null
-    const taken = [...projects.map((p) => p.port ?? 0), ...others.map((r) => (r.state === 'new' ? r.detected?.port ?? 0 : 0))].filter((n) => n > 0)
+    const group = groupFrom(source, groups)
+    const asked = [...folders.map((f) => (f.exists ? f.path : '')), ...projects.map((p) => p.path)]
+    const real = await realPaths(asked).catch(() => asked)
+    const at = (i: number) => {
+      const known = real[i] ? projects.find((_, n) => samePath(real[folders.length + n], real[i])) : undefined
+      return known?.path || real[i] || folders[i].path
+    }
+    const taken = projects.map((p) => p.port ?? 0).filter((n) => n > 0)
     const rows: ImportRow[] = []
-    for (const f of folders) {
-      const known = rowOf(f, null, projects, groups, target)
-      if (known.state !== 'editor') { rows.push(known); continue }
+    for (const [i, folder] of folders.entries()) {
+      const f = { ...folder, path: at(i) }
+      const known = rowOf(f, null, projects, groups, group?.id ?? null)
+      if (known.state !== 'editor' || rows.some((r) => usable(r) && samePath(r.path, f.path))) { rows.push(known); continue }
       const found = await detect(f.path, taken)
-      const row = rowOf(f, found, projects, groups, target)
+      const row = rowOf(f, found, projects, groups, group?.id ?? null)
       if (row.state === 'new' && found) taken.push(found.port)
       rows.push(row)
     }
-    return rows
+    const list = dedupe(rows)
+    return { rows: list, groupId: group?.id ?? null, updates: group?.name ?? '', staying: stayingIn(group?.id ?? null, list, projects).map(({ id, name }) => ({ id, name })) }
   }
 
   /** Pilih file, lalu tampilkan pratinjau. */
@@ -95,11 +113,8 @@ export function useWorkspaceImport() {
     try {
       const cw = await readCodeWorkspace(file)
       if (!cw.folders.length) throw new Error('This file lists no folders.')
-      const [rows, applied] = await Promise.all([rowsFor(cw.folders, file), codeWorkspaceSettings(file).catch(() => null)])
-      preview.value = {
-        name: cw.name, source: file, rows, applied, hasTasks: cw.ignored.includes('tasks'),
-        updates: groupFrom(file, config.value.groups ?? [])?.name ?? '',
-      }
+      const [found, applied] = await Promise.all([lookUp(cw.folders, file), codeWorkspaceSettings(file).catch(() => null)])
+      preview.value = { name: cw.name, source: file, applied, hasTasks: cw.ignored.includes('tasks'), changed: false, ...found }
     } catch (e) {
       importError.value = parseImportError(file, e instanceof Error ? e.message : String(e))
     }
@@ -110,8 +125,9 @@ export function useWorkspaceImport() {
     if (!p) return
     const picked = await openDialog({ directory: true, multiple: false, title: `Locate ${row.name}` }).catch(() => null)
     if (typeof picked !== 'string') return
-    const [next] = await rowsFor([{ name: row.name, path: picked, exists: true, unsupported: null, written: row.written }], p.source, p.rows)
-    if (preview.value === p) p.rows = p.rows.map((r) => (r === row ? next : r))
+    const folders = p.rows.map((r) => (r === row ? { ...folderOf(r), path: picked, exists: true } : folderOf(r)))
+    const found = await lookUp(folders, p.source)
+    if (preview.value === p) Object.assign(p, found)
   }
 
   const ready = computed(() => preview.value?.rows.filter(usable) ?? [])
@@ -131,12 +147,20 @@ export function useWorkspaceImport() {
     busy.value = true
     try {
       const n = ready.value.length
-      const plan = planImport(p.rows, p, config.value.projects, config.value.groups ?? [], () => crypto.randomUUID())
-      if (!plan.groupId && !plan.projectId) return await openOnly()
-      await setProjects(plan.projects, plan.groups)
+      const file = { ...p, staying: p.staying.map((x) => x.id) }
+      let plan: ReturnType<typeof planImport> = null
+      // Dihitung di dalam antrean tulis, dari config yang benar-benar akan diganti.
+      await changeProjects((projects, groups) => (plan = planImport(p.rows, file, projects, groups, () => crypto.randomUUID())))
+      const done = plan as ReturnType<typeof planImport>
+      if (!done) {
+        const found = await lookUp(p.rows.map(folderOf), p.source)
+        if (preview.value === p) Object.assign(p, found, { changed: true })
+        return
+      }
+      if (!done.groupId && !done.projectId) return await openOnly()
       preview.value = null
-      actions.selectRequest.value = plan.groupId ? `group:${plan.groupId}` : plan.projectId
-      toast.show(plan.groupId ? `${p.updates ? 'Updated' : 'Imported'} ${p.updates || p.name} with ${n} folder${n === 1 ? '' : 's'}.` : `Kova Editor uses the settings from ${p.name}.code-workspace for this project.`)
+      actions.selectRequest.value = done.groupId ? `group:${done.groupId}` : done.projectId
+      toast.show(done.groupId ? `${p.updates ? 'Updated' : 'Imported'} ${p.updates || p.name} with ${n} folder${n === 1 ? '' : 's'}.` : `Kova Editor uses the settings from ${p.name}.code-workspace for this project.`)
     } catch (e) {
       toast.error(`Could not import ${p.name}: ${String(e)}`)
     } finally {

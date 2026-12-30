@@ -80,7 +80,7 @@ fn linked_workspace_file_is_found_by_its_folders() {
         projects: vec![project(&api, Some("g")), project(&web, Some("g")), Project { workspace_file: Some(s(&one)), ..project(&solo, None) }],
         ..Default::default()
     };
-    let find = |f: &[&PathBuf]| kova::linked_source(&cfg, &f.iter().map(|p| (*p).clone()).collect::<Vec<_>>());
+    let find = |f: &[&PathBuf]| linked::linked_source(&cfg, &f.iter().map(|p| (*p).clone()).collect::<Vec<_>>());
     assert_eq!(find(&[&web, &root, &api]), Some(ws.clone()), "urutan tidak berpengaruh");
     assert_eq!(find(&[&web, &api]), None, "folder harus lengkap");
     assert_eq!(find(&[&solo]), Some(one.clone()));
@@ -88,8 +88,36 @@ fn linked_workspace_file_is_found_by_its_folders() {
     let mut one_left = cfg.clone();
     one_left.projects.retain(|p| p.path == s(&api));
     one_left.groups[0].editor_folders.clear();
-    assert_eq!(kova::linked_source(&one_left, std::slice::from_ref(&api)), Some(ws.clone()), "grup yang tersisa satu folder");
+    assert_eq!(linked::linked_source(&one_left, std::slice::from_ref(&api)), Some(ws.clone()), "grup yang tersisa satu folder");
+    // CR-148-03: dua file untuk folder yang sama.
+    let two = d.join("other.code-workspace");
+    std::fs::write(&two, "{}").unwrap();
+    let mut both = cfg.clone();
+    both.groups.push(ProjectGroup { id: "h".into(), source: Some(s(&two)), editor_folders: vec![s(&root), s(&api), s(&web)], ..Default::default() });
+    let all = [api.clone(), web.clone(), root.clone()];
+    assert_eq!(linked::linked_source(&both, &all), None, "dua kandidat tidak ditebak");
+    std::fs::remove_file(&ws).unwrap();
+    assert_eq!(linked::linked_source(&both, &all), Some(two.clone()), "file yang hilang tidak menutupi yang masih ada");
     std::fs::remove_file(&one).unwrap();
     assert_eq!(find(&[&solo]), None, "file yang dihapus mengembalikan setting biasa");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+/// CR-148-02: folder yang sama lewat symlink dan ejaan lain dikenali. CR-148-04: folder
+/// yang hilang tidak ikut dibandingkan dengan jendela yang terbuka.
+#[cfg(unix)]
+#[test]
+fn same_folder_is_recognised_by_its_real_path() {
+    let d = std::fs::canonicalize(std::env::temp_dir()).unwrap().join(format!("kova-real-{}", std::process::id()));
+    std::fs::create_dir_all(d.join("api")).unwrap();
+    std::os::unix::fs::symlink(d.join("api"), d.join("link")).unwrap();
+    let s = |n: &str| d.join(n).to_string_lossy().to_string();
+    let real = kova::editor_real_paths(vec![s("api"), s("link"), s("./api/../api"), s("gone")]);
+    assert_eq!(real, [s("api"), s("api"), s("api"), s("gone")]);
+    let dirs = window_id::existing_dirs(&[s("link"), s("gone"), s("api")]);
+    assert_eq!(dirs, [d.join("api")]);
+    let ws = Workspace { name: "acme".into(), folders: vec![d.join("api")], single: true, source: None };
+    assert!(ws.same_folders(&dirs));
+    assert!(!ws.same_folders(std::slice::from_ref(&d)));
     let _ = std::fs::remove_dir_all(&d);
 }

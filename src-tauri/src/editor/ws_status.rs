@@ -4,7 +4,7 @@
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
-use super::{fs::display_path, recent::key_of, EditorRoots};
+use super::{window_id::existing_dirs, EditorRoots};
 
 #[derive(Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -18,14 +18,15 @@ pub struct WorkspaceStatus {
 
 #[tauri::command]
 pub async fn editor_workspace_status(app: AppHandle, folders: Vec<String>, project_ids: Vec<String>) -> Result<WorkspaceStatus, String> {
-    let key = key_of(&folders);
+    // Folder yang hilang tidak ikut dibuka, jadi juga tidak ikut dibandingkan.
+    let dirs = existing_dirs(&folders);
     let label = app
         .state::<EditorRoots>()
         .0
         .lock()
         .unwrap()
         .iter()
-        .find(|(_, w)| key_of(&w.folders.iter().map(|f| display_path(f)).collect::<Vec<_>>()) == key)
+        .find(|(_, w)| w.same_folders(&dirs))
         .map(|(l, _)| l.clone());
     let servers = label.as_deref().map(|l| super::lsp::window_pids(&app, l)).unwrap_or_default();
     let dev = crate::sites::process::pids_of(&app, &project_ids);

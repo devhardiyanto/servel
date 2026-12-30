@@ -25,7 +25,7 @@ import type { Project, ProjectGroup } from '@/types/mise'
 const props = defineProps<{ selectedId?: string | null; query?: string; detailsOpen?: boolean }>()
 const emit = defineEmits<{ select: [id: string]; 'clear-search': [] }>()
 
-const { config, createGroup, renameGroup, deleteGroup, setGroupCollapsed, setProjects } = useConfig()
+const { config, createGroup, renameGroup, deleteGroup, setGroupCollapsed, changeProjects } = useConfig()
 const { stateOf, infoOf } = useProjectRuntime()
 const actions = useProjectActions()
 const entry = useEditorEntry()
@@ -125,7 +125,7 @@ async function onGroupMenu(s: Section, id: string): Promise<void> {
   if (!g) return
   if (id === 'rename') startRename(g)
   else if (id === 'stop') actions.stopGroup(g.id)
-  else if (id === 'unlink') await setProjects(config.value.projects, groups.value.map((x) => (x.id === g.id ? { ...x, source: null } : x)))
+  else if (id === 'unlink') await changeProjects((projects, all) => ({ projects, groups: all.map((x) => (x.id === g.id ? { ...x, source: null } : x)) }))
   else if (id === 'delete') {
     await deleteGroup(g.id)
     toast.show(s.total.length ? `Deleted ${g.name}. Its projects are in Ungrouped.` : `Deleted ${g.name}.`)
@@ -281,7 +281,7 @@ defineExpose({ startNewGroup })
           variant="quiet"
           :aria-label="`${groupWindowOpen(s) ? 'Show the Kova Editor window for' : 'Open in Kova Editor as a workspace:'} ${s.group.name}`"
           :title="groupWindowOpen(s) ? 'The workspace is already open; bring its window to the front' : `Open the ${foldersOf(s).length} folders in one Kova Editor window`"
-          @click="entry.openGroup(s.group.name, foldersOf(s))"
+          @click="entry.openGroup(s.group, foldersOf(s))"
         >{{ groupWindowOpen(s) ? 'Show window' : 'Open' }}</UiButton>
         <UiMenu v-if="s.group" :items="groupMenu(s)" :label="`Actions for group ${s.group.name}`" @select="onGroupMenu(s, $event)" />
       </header>

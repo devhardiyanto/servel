@@ -225,10 +225,17 @@ export function useConfig() {
     scheduleSave()
   }
 
-  async function setProjects(projects: Project[], groups?: ProjectGroup[]): Promise<void> {
+  async function setProjects(projects: Project[]): Promise<void> {
+    await commit(() => (config.value.projects = projects))
+  }
+
+  /** Ubah project dan grup dari isi terbaru. `null` dari `change` = tidak ada yang ditulis. */
+  async function changeProjects(change: (projects: Project[], groups: ProjectGroup[]) => { projects: Project[]; groups: ProjectGroup[] } | null): Promise<void> {
     await commit(() => {
-      config.value.projects = projects
-      if (groups) config.value.groups = groups
+      const next = change(config.value.projects, config.value.groups ?? [])
+      if (!next) return
+      config.value.projects = next.projects
+      config.value.groups = next.groups
     })
   }
 
@@ -359,6 +366,7 @@ export function useConfig() {
     deleteGroup,
     setGroupCollapsed,
     setProjects,
+    changeProjects,
     updateSelectedServices,
     applySelection,
     createProfile,

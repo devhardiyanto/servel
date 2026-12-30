@@ -110,7 +110,7 @@ export function useEditorPanels(model: EditorModel, views: EditorViews, files: E
   }
 
   // Workspace dan Kova (MVP 4)
-  interface WsPreview { title: string; name: string; source: string; folders: WsFolder[]; ignored: string[] }
+  interface WsPreview { title: string; name: string; source: string; folders: WsFolder[]; ignored: string[]; file: string | null }
   const wsPreview = ref<WsPreview | null>(null)
   const usableFolders = computed(() => wsPreview.value?.folders.filter((f) => f.exists && !f.unsupported) ?? [])
   async function openGroup(): Promise<void> {
@@ -122,7 +122,7 @@ export function useEditorPanels(model: EditorModel, views: EditorViews, files: E
     }
     const it = await pick(groups.map((g) => ({ label: g.name, detail: `${g.folders.length} project${g.folders.length === 1 ? '' : 's'}`, id: g.id })), 'Select a project group', 'Project groups')
     const g = groups.find((x) => x.id === it?.id)
-    if (g) wsPreview.value = { title: `Open ${g.name} as a workspace`, name: g.name, source: 'Kova project group', folders: g.folders, ignored: [] }
+    if (g) wsPreview.value = { title: `Open ${g.name} as a workspace`, name: g.name, source: 'Kova project group', folders: g.folders, ignored: [], file: g.source ?? '' }
   }
 
   // W1/W10: setting dari .vscode/settings.json dan .code-workspace
@@ -204,7 +204,7 @@ export function useEditorPanels(model: EditorModel, views: EditorViews, files: E
     if (!file) return
     try {
       const cw = await readCodeWorkspace(file)
-      wsPreview.value = { title: `Import ${cw.name}.code-workspace`, name: cw.name, source: file, folders: cw.folders, ignored: cw.ignored }
+      wsPreview.value = { title: `Import ${cw.name}.code-workspace`, name: cw.name, source: file, folders: cw.folders, ignored: cw.ignored, file }
     } catch (e) {
       // W3: error JSONC membawa baris dan kolom; tawarkan membuka file di baris itu.
       const raw = errorText(e)
@@ -218,7 +218,7 @@ export function useEditorPanels(model: EditorModel, views: EditorViews, files: E
     wsPreview.value = null
     if (!w) return
     try {
-      await openWorkspace(w.name, usableFolders.value.map((f) => f.path), w.source === 'Kova project group' ? null : w.source)
+      await openWorkspace(w.name, usableFolders.value.map((f) => f.path), w.file)
     } catch (e) {
       toast(`Couldn't open the workspace: ${errorText(e)}`)
     }

@@ -1051,8 +1051,8 @@ Keputusan pemilik 25 Desember 2026: didahulukan dari Source Control, yang mundur
 - [x] **v3.40.4** Kova Editor: gaya bersama jendela editor. [Rincian AW-01 sampai AW-09](docs/tasks/v3.40.4-kova-editor-shell.md).
 - [x] **v3.40.5** Keamanan data: menyimpan file di Kova Editor, pilihan kolom di Export, daftar koneksi project, dan tes editor di CI. [Rincian DS-01 sampai DS-32](docs/tasks/v3.40.5-data-safety.md).
 - [x] **v3.40.6** Integritas data dan keandalan editor: Infinity dan NaN, Search, hard link, dan Trash di Linux. [Rincian DI-01 sampai DI-20](docs/tasks/v3.40.6-data-integrity.md).
-- [x] **v3.40.7** Kova Editor: import `.code-workspace`, panel workspace, halaman Settings Editor, dan Open Recent. [Rincian EW-01 sampai EW-14](docs/tasks/v3.40.7-editor-workspace.md).
-- [ ] **v3.40.8** Uji integrasi dengan database sungguhan, Export dengan cursor atau snapshot, dan hasil yang konsisten saat data berubah selama Export. Juga CR-147-08: Explain dari Inspector memakai teks float dari sisi PHP, karena `precision` PHP membulatkan binding (1.234567890123456 menjadi 1.2345678901235).
+- [x] **v3.40.7** Kova Editor: import `.code-workspace`, panel workspace, halaman Settings Editor, dan Open Recent. [Rincian EW-01 sampai EW-20](docs/tasks/v3.40.7-editor-workspace.md).
+- [ ] **v3.40.8** Uji integrasi dengan database sungguhan, Export dengan cursor atau snapshot, dan hasil yang konsisten saat data berubah selama Export. Juga CR-147-08: Explain dari Inspector memakai teks float dari sisi PHP, karena `precision` PHP membulatkan binding (1.234567890123456 menjadi 1.2345678901235). Dan CR-148-05: kunci Recent dan jendela editor di Linux membedakan huruf besar.
 - [ ] **QA otomatis** (menunggu keputusan): Playwright dengan IPC tiruan, lalu tauri-driver, lalu aplikasi terpasang. Isolasi data harus ada lebih dulu.
 
 ### BE · v3.41: Kova Editor KE2, Source Control

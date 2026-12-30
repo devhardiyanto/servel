@@ -66,7 +66,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KE · Kova Editor, gaya jendela | 13 | 0 | 0 | v3.40.4 |
 | DS · Keamanan data | 17 | 0 | 0 | v3.40.5 |
 | DI · Integritas data | 10 | 0 | 0 | v3.40.6 |
-| EW · Workspace dan Settings Editor | 9 | 0 | 0 | v3.40.7 |
+| EW · Workspace dan Settings Editor | 12 | 0 | 0 | v3.40.7 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -1122,3 +1122,6 @@ Server uji: lihat bagian SQL Server di atas.
 | TC-EW7 | Klik nama grup, buka di Kova Editor, buka satu file PHP dan satu file TypeScript, lalu jalankan dev server. | Panel menyebut jendela terbuka, jumlah language server, dan memori yang masuk akal dibanding Task Manager. | ⬜ | ⬜ | | v3.40.7 |
 | TC-EW8 | Kova Editor: tekan Ctrl R, pilih folder lain. Hapus satu folder dari disk lalu ulangi. | Folder terbuka di jendelanya. Yang dihapus tampil Folder not found, dan Enter menghapusnya dari daftar. | ⬜ | ⬜ | | v3.40.7 |
 | TC-EW9 | Hapus file dari Explorer dengan Don't ask again. Hapus file lain, lalu hapus file yang punya perubahan belum disimpan. Nyalakan lagi di Settings › Editor. | File kedua dihapus tanpa pertanyaan. File yang belum disimpan tetap ditanya. Setelah dinyalakan, pertanyaannya kembali. | ⬜ | ⬜ | | v3.40.7 |
+| TC-EW10 | Tulis folder yang sama dua kali di .code-workspace (`api` dan `./api`), lalu import. | Baris kedua tertulis Same folder as … dan Skipped. Hanya satu project yang dibuat. | ⬜ | ⬜ | | v3.40.7 |
+| TC-EW11 | Buat dua .code-workspace dengan folder yang sama tetapi editor.tabSize 2 dan 4, import keduanya, lalu buka grup kedua. Tanpa menutup jendelanya, buka grup pertama. | Tab size 4, lalu berganti menjadi 2 di jendela yang sama. | ⬜ | ⬜ | | v3.40.7 |
+| TC-EW12 | Pindahkan satu folder dari grup hasil import, buka grupnya di Kova Editor, lalu lihat panel grup. | Folder lain tetap terbuka, dan panel menulis Open in one window. | ⬜ | ⬜ | | v3.40.7 |
