@@ -144,7 +144,7 @@ async fn postgres_explain_uses_the_current_bindings() {
     use serde_json::json;
     let s = session(DbKind::Postgres, "KOVA_TEST_POSTGRES_PORT", "SET statement_timeout = '20s'").await.unwrap();
     s.execute_raw("DROP TABLE IF EXISTS kova_plan").await.unwrap();
-    s.execute_raw("CREATE TABLE kova_plan (id int PRIMARY KEY, score float8, note text, ok bool)").await.unwrap();
+    s.execute_raw("CREATE TABLE kova_plan (id int PRIMARY KEY, score float8, note text, ok bool, flag int, j jsonb)").await.unwrap();
     // Sisakan satu koneksi fisik, supaya semua Explain memakai cache statement yang sama.
     let Pool::Pg(pool) = &s.pool else { panic!("pool Postgres") };
     let _held = [pool.acquire().await.unwrap(), pool.acquire().await.unwrap(), pool.acquire().await.unwrap()];
@@ -158,10 +158,14 @@ async fn postgres_explain_uses_the_current_bindings() {
             }
         }
     }
-    // Teks dengan kutip dan garis miring, boolean, dan array.
+    // Teks dengan kutip dan garis miring, dan array. Sisanya (CR-147-07) jalan lewat PDO dan
+    // gagal bila angkanya diberi tipe int8 atau ditulis tanpa kutip.
     for (sql, value, shown) in [
         ("SELECT * FROM kova_plan WHERE note = $1", json!("it's \\ ok"), "it''s"), ("SELECT * FROM kova_plan WHERE ok = $1", json!(false), "NOT"),
         ("SELECT * FROM kova_plan WHERE id = ANY($1)", json!("{1,2}"), "{1,2}"), ("SELECT * FROM kova_plan WHERE id = 5 -$1", json!(-3), "= 8"),
+        ("SELECT * FROM kova_plan WHERE left(note, $1) = 'a'", json!(2), "(kova_plan.note, 2)"), ("SELECT * FROM kova_plan WHERE j -> ? IS NULL", json!(1), "-> '1'::text"),
+        ("SELECT * FROM kova_plan WHERE ok = ?", json!(1), "kova_plan.ok"), ("SELECT * FROM kova_plan WHERE flag = ?", json!(true), "flag = 1"),
+        ("SELECT * FROM kova_plan WHERE note = ?", json!(5), "note = '5'::text"), ("SELECT * FROM kova_plan WHERE score = 5 / $1", json!(2.0), "score = '2'"),
     ] {
         match explain(&s, sql, vec![value]).await {
             Ok(plan) if plan.raw.contains(shown) => {}

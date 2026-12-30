@@ -4,16 +4,24 @@
 use super::*;
 use crate::db::{session::Pool, sql::render_literal};
 
-/// Binding PostgreSQL sebagai literal, karena parameter punya dua masalah di sini: sqlx
-/// memakai ulang prepared statement dengan jenis yang lama (lihat `sql/pg.rs`), dan teks
-/// atau NULL ditolak di kolom angka. Tanda kurung menjaga angka negatif (`5 -$1`) dan
-/// placeholder yang menempel pada kata berikutnya.
+/// Binding PostgreSQL sebagai literal berkutip tanpa tipe, sama dengan yang dikirim PDO:
+/// teks dengan jenis yang ditentukan server dari konteksnya. Tipe eksplisit membuat query
+/// yang jalan di aplikasi gagal di sini, misalnya `left(note, 2::int8)` dan `json -> 1::int8`.
+/// Literal juga mencegah sqlx memakai ulang statement berjenis lain (lihat `sql/pg.rs`).
+/// Tanda kurung menjaga placeholder yang menempel pada kata di sebelahnya.
 fn pg_literal(p: &Param) -> String {
-    match p {
-        // `E''` membaca garis miring dengan cara yang sama di semua pengaturan server.
-        Param::Text(s) if s.contains('\\') => format!("(E{})", render_literal(Dialect::Postgres, &Param::Text(s.replace('\\', r"\\")))),
-        p => format!("({})", render_literal(Dialect::Postgres, p)),
-    }
+    let text = match p {
+        Param::Null => return "(NULL)".into(),
+        // Laravel mengubah bool menjadi 1 atau 0 sebelum mengikatnya.
+        Param::Bool(b) => i32::from(*b).to_string(),
+        Param::Int(n) => n.to_string(),
+        Param::Float(f) => f.to_string(),
+        Param::Text(s) => s.clone(),
+        Param::Bytes(b) => format!("\\x{}", hex::encode(b)),
+    };
+    // `E''` membaca garis miring dengan cara yang sama di semua pengaturan server.
+    let prefix = if text.contains('\\') { "E" } else { "" };
+    format!("({prefix}'{}')", text.replace('\\', r"\\").replace('\'', "''"))
 }
 
 pub(super) fn explain_statement(

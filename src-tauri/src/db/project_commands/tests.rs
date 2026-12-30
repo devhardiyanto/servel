@@ -4,12 +4,13 @@ use super::*;
 fn explain_memisahkan_parameter_dan_mempertahankan_sql_asli() {
     let sql = "SELECT '?' AS kelurahan, ? -- ?\nWHERE id = ?";
     let statement = explain_statement(Dialect::Postgres, sql, vec![serde_json::json!("value'"), serde_json::json!(37)]).unwrap();
-    assert!(statement.sql.ends_with("SELECT '?' AS kelurahan, ('value''') -- ?\nWHERE id = (37)"), "{}", statement.sql);
+    assert!(statement.sql.ends_with("SELECT '?' AS kelurahan, ('value''') -- ?\nWHERE id = ('37')"), "{}", statement.sql);
     assert!(statement.params.is_empty());
     assert!(explain_statement(Dialect::Sqlite, "SELECT ?; DELETE FROM data", vec![serde_json::json!(1)]).is_err());
 }
 
 /// CR-147-06: SQL yang sama dengan jenis binding berbeda tidak boleh berbagi prepared statement.
+/// CR-147-07: tanpa tipe, karena server harus menentukannya seperti untuk aplikasi.
 #[test]
 fn explain_postgres_menulis_nilai_di_sql() {
     use serde_json::json;
@@ -19,13 +20,13 @@ fn explain_postgres_menulis_nilai_di_sql() {
         s.sql.trim_start_matches("EXPLAIN (VERBOSE, FORMAT JSON) ").to_string()
     };
     for sql in ["SELECT 1 WHERE a = ?", "SELECT 1 WHERE a = $1"] {
-        for (value, literal) in [(json!(1.5), "(1.5)"), (json!(2), "(2)"), (json!("2"), "('2')"), (json!(null), "(NULL)"), (json!(true), "(TRUE)"), (json!(-4), "(-4)")] {
+        for (value, literal) in [(json!(1.5), "('1.5')"), (json!(2), "('2')"), (json!(2.0), "('2')"), (json!("2"), "('2')"), (json!(null), "(NULL)"), (json!(true), "('1')"), (json!(-4), "('-4')")] {
             assert_eq!(bound(sql, vec![value]), format!("SELECT 1 WHERE a = {literal}"));
         }
     }
     // Placeholder berulang, cast, string, identifier, dan komentar.
     let sql = r#"SELECT $2, $1::int, $2, '$1', "$2" -- $1"#;
-    assert_eq!(bound(sql, vec![json!(7), json!(r"é'\")]), r#"SELECT (E'é''\\'), (7)::int, (E'é''\\'), '$1', "$2" -- $1"#);
+    assert_eq!(bound(sql, vec![json!(7), json!(r"é'\")]), r#"SELECT (E'é''\\'), ('7')::int, (E'é''\\'), '$1', "$2" -- $1"#);
     assert!(explain_statement(Dialect::Postgres, "SELECT $1, $3", vec![json!(1), json!(2)]).is_err());
     assert!(explain_statement(Dialect::Postgres, "SELECT $1", vec![json!(1), json!(2)]).is_err());
     // SQLite dan MySQL mengirim jenisnya di setiap eksekusi.
