@@ -19,7 +19,7 @@ Diperbarui 26 Desember 2026.
 
 | Area | Fitur | Milestone |
 |---|---|---|
-| Jendela | Satu folder satu jendela; workspace multi-root dari grup Kova; import `.code-workspace` sebagai Preview; pulih saat proses WebView2 mati dengan cadangan file belum disimpan; hot exit; file dari Windows Explorer dibuka lewat drop | AI, AK, AL, AO |
+| Jendela | Satu folder satu jendela; workspace multi-root dari grup Kova; import `.code-workspace` menjadi grup (v3.40.7), dengan setting-nya dipakai editor; pulih saat proses WebView2 mati dengan cadangan file belum disimpan; hot exit; file dari Windows Explorer dibuka lewat drop | AI, AK, AL, AO |
 | File | Explorer, buat, rename, pindah, hapus ke Recycle Bin dengan undo, watcher, simpan atomik dengan deteksi konflik, encoding selain UTF-8, Save as, Keep both / Replace saat nama bentrok | AI, AL, audit 008 |
 | Buka dan cari | Quick Open (`@simbol`, `:baris`, `%` teks, `k ` aksi Kova), palet perintah, search seluruh workspace dengan ripgrep, split dua grup, breadcrumbs simbol | AM, K2 |
 | Bahasa | LSP lewat jembatan stdio di Rust: Phpactor atau Intelephense (PHP), vtsls (TS/JS), vue_ls + vtsls digabung (Vue), gopls (Go); diagnostics, completion, hover, F12, Problems, rename dengan pratinjau, code action, format on save (PHP: Pint, lalu PHP-CS-Fixer, lalu phpcbf dari project), supervisor server | AJ, AN |

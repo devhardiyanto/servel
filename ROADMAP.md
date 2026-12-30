@@ -787,7 +787,7 @@ Disepakati 1 Desember 2026 setelah UAT v3.29.0.
 
 ## Status per 24 November 2026
 
-Versi terbaru: **v3.40.6**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
+Versi terbaru: **v3.40.7**. Semua milestone fitur A–S selesai di kode. Yang terbuka di bawah ini adalah uji di perangkat, keputusan pemilik, dan selisih kecil dengan canvas yang ditemukan di audit 22 November.
 
 ### Uji di perangkat (prioritas tinggi)
 
@@ -1051,8 +1051,8 @@ Keputusan pemilik 25 Desember 2026: didahulukan dari Source Control, yang mundur
 - [x] **v3.40.4** Kova Editor: gaya bersama jendela editor. [Rincian AW-01 sampai AW-09](docs/tasks/v3.40.4-kova-editor-shell.md).
 - [x] **v3.40.5** Keamanan data: menyimpan file di Kova Editor, pilihan kolom di Export, daftar koneksi project, dan tes editor di CI. [Rincian DS-01 sampai DS-32](docs/tasks/v3.40.5-data-safety.md).
 - [x] **v3.40.6** Integritas data dan keandalan editor: Infinity dan NaN, Search, hard link, dan Trash di Linux. [Rincian DI-01 sampai DI-20](docs/tasks/v3.40.6-data-integrity.md).
-- [ ] **v3.40.7** Kova Editor: Open Recent, halaman Settings Editor, layar workspace (W1, W2, W3, W9, W10), dan kesesuaian artboard.
-- [ ] **v3.40.8** Uji integrasi dengan database sungguhan, Export dengan cursor atau snapshot, dan hasil yang konsisten saat data berubah selama Export.
+- [x] **v3.40.7** Kova Editor: import `.code-workspace`, panel workspace, halaman Settings Editor, dan Open Recent. [Rincian EW-01 sampai EW-14](docs/tasks/v3.40.7-editor-workspace.md).
+- [ ] **v3.40.8** Uji integrasi dengan database sungguhan, Export dengan cursor atau snapshot, dan hasil yang konsisten saat data berubah selama Export. Juga CR-147-08: Explain dari Inspector memakai teks float dari sisi PHP, karena `precision` PHP membulatkan binding (1.234567890123456 menjadi 1.2345678901235).
 - [ ] **QA otomatis** (menunggu keputusan): Playwright dengan IPC tiruan, lalu tauri-driver, lalu aplikasi terpasang. Isolasi data harus ada lebih dulu.
 
 ### BE · v3.41: Kova Editor KE2, Source Control

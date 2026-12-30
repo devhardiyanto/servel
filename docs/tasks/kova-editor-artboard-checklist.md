@@ -1,6 +1,6 @@
 # Checklist artboard Kova Editor
 
-Dibandingkan 26 Desember 2026 terhadap v3.40.2: tiap artboard `WS-*` digambar di samping aplikasi (Playwright, backend tiruan, 1200x760), lalu beberapa layar di 900x600. Ini audit pertama. Bug AV-01 sampai AV-11 diperbaiki di [v3.40.3](v3.40.3-kova-editor-fixes.md); Statusnya dibandingkan ulang 26 Desember 2026 terhadap v3.40.4, dengan artboard yang sudah diperbarui.
+Dibandingkan 26 Desember 2026 terhadap v3.40.2: tiap artboard `WS-*` digambar di samping aplikasi (Playwright, backend tiruan, 1200x760), lalu beberapa layar di 900x600. Ini audit pertama. Bug AV-01 sampai AV-11 diperbaiki di [v3.40.3](v3.40.3-kova-editor-fixes.md); Statusnya dibandingkan ulang 26 Desember 2026 terhadap v3.40.4, dengan artboard yang sudah diperbarui. S3, F3, W1 sampai W4, W9, dan W10 dibandingkan ulang 30 Desember 2026 terhadap v3.40.7.
 
 Status: ✅ isi dan susunan sama · 🔵 berbeda karena keputusan atau bukan layar · 🟡 ada selisih · ⬜ belum dibangun.
 
@@ -14,12 +14,12 @@ Kolom **Dicek**: versi aplikasi saat layar terakhir dibandingkan dengan artboard
 |---|---|---|---|---|---|
 | Shell dan panel Kova (K) | 8 | 2 | 1 | 3 | 2 |
 | Editor (E) | 10 | 4 | 0 | 6 | 0 |
-| File dan simpan (F) | 10 | 8 | 0 | 2 | 0 |
+| File dan simpan (F) | 10 | 9 | 0 | 1 | 0 |
 | Language server (L) | 2 | 1 | 0 | 1 | 0 |
 | Aksesibilitas (A) | 1 | 0 | 0 | 1 | 0 |
-| Titik masuk (S) | 7 | 2 | 0 | 5 | 0 |
-| Workspace di jendela utama (W) | 10 | 0 | 1 | 6 | 3 |
-| **Total** | **48** | **17** | **2** | **24** | **5** |
+| Titik masuk (S) | 7 | 3 | 0 | 4 | 0 |
+| Workspace di jendela utama (W) | 10 | 4 | 1 | 2 | 3 |
+| **Total** | **48** | **23** | **2** | **18** | **5** |
 
 ## Bug (terlepas dari desain), diperbaiki di v3.40.3
 
@@ -75,7 +75,7 @@ AV-01 sampai AV-03, AV-05, AV-09, dan AV-11 dipastikan lewat kode dan gambar. Pe
 |---|---|---|---|---|
 | WS-F1 | New file | ✅ | Sesuai | v3.40.4 |
 | WS-F2 | Rename | ✅ | Pesan nama tidak sah tampil di tempat yang sama | v3.40.4 |
-| WS-F3 | Hapus file | 🟡 | Tidak ada "Don't ask again" beserta pengaturannya | v3.40.4 |
+| WS-F3 | Hapus file | ✅ | Sesuai | v3.40.7 |
 | WS-F4 | Undo hapus | ✅ | Sesuai | v3.40.4 |
 | WS-F5 | Pindah, nama bentrok | ✅ | Sesuai | v3.40.4 |
 | WS-F6 | Tutup tab | ✅ | Lokasi file tidak disebut di dialog | v3.40.4 |
@@ -104,7 +104,7 @@ AV-01 sampai AV-03, AV-05, AV-09, dan AV-11 dipastikan lewat kode dan gambar. Pe
 | WS-S0 | Peluncuran pertama | ✅ | Sesuai. Artboard kini memuat Add project dan New project | v3.40.4 |
 | WS-S1 | Buka folder/workspace | 🟡 | Tombol Open… tanpa bingkai dan ikon; menu tanpa ikon dan judul Recent | v3.40.4 |
 | WS-S2 | Satu folder | ✅ | Sesuai | v3.40.4 |
-| WS-S3 | Folder luar Kova, Recent | 🟡 | Tidak ada Open Recent di jendela editor (hanya di jendela utama) | v3.40.4 |
+| WS-S3 | Folder luar Kova, Recent | ✅ | Sesuai | v3.40.7 |
 | WS-S4 | Tambah folder | 🟡 | Stack hasil deteksi tidak tampil; tidak ada "Remove folder from workspace" | v3.40.4 |
 | WS-S5 | Show window | 🟡 | Tombolnya ada di grup dan panel project; baris "Editor: Open in the ... window" tidak ada | v3.40.4 |
 | WS-S6 | Menutup editor | 🟡 | Pemberitahuan "2 unsaved files are kept" di Kova tidak ada | v3.40.4 |
@@ -113,20 +113,20 @@ AV-01 sampai AV-03, AV-05, AV-09, dan AV-11 dipastikan lewat kode dan gambar. Pe
 
 | Artboard | Isi | Status | Selisih | Dicek |
 |---|---|---|---|---|
-| WS-W1 | Workspace di Projects | 🟡 | Workspace tidak punya panel sendiri (sumber, language server, memori); yang tampil selalu project | v3.40.2 |
-| WS-W2 | Import .code-workspace | 🟡 | Daftar biasa, bukan tabel; tidak ada hasil deteksi, status di Kova, Locate, dan Tasks | v3.40.2 |
-| WS-W3 | Import gagal | 🟡 | Nomor baris dan kolom tidak ditulis di pesan; kartu error polos; "Import without it" untuk WSL tidak ada | v3.40.2 |
-| WS-W4 | Settings, Editor | 🟡 | Tidak punya halaman sendiri, digabung di General; Confirm before Recycle Bin, Open last files, dan Large files tidak ada | v3.40.2 |
+| WS-W1 | Workspace di Projects | 🟡 | Tab Language tools dan Tasks ikut W5 dan W6; memori editor tidak dipisah karena WebView2 dipakai bersama | v3.40.7 |
+| WS-W2 | Import .code-workspace | 🟡 | Baris Tasks ikut W6. Ada tambahan Open only, untuk membuka tanpa mengubah Projects | v3.40.7 |
+| WS-W3 | Import gagal | ✅ | Sesuai. Folder WSL tampil sebagai baris Skipped di tabel W2, bukan kartu | v3.40.7 |
+| WS-W4 | Settings, Editor | ✅ | Sesuai, ditambah Tab size, Indent with spaces, Word wrap, dan Reset to defaults | v3.40.7 |
 | WS-W5 | Language tools | ⬜ | Tidak ada layar pasang dan status alat; yang ada hanya "Copy install command" di status bar | v3.40.2 |
 | WS-W6 | Tasks | ⬜ | Tidak ada tab Tasks; task bisa dijalankan dari palet editor | v3.40.2 |
 | WS-W7 | Memori | ⬜ | RAM hanya teks di status bar, tidak bisa dibuka | v3.40.2 |
 | WS-W8 | Target RAM | 🔵 | Papan rencana spike, bukan layar | v3.40.2 |
-| WS-W9 | Workspace satu folder | 🟡 | Isi sama, tampilan ikut W2 | v3.40.2 |
-| WS-W10 | What was applied | 🟡 | Ada di dalam pratinjau dan jendela editor; belum ada tautan dari Overview dan bentuknya bukan tabel | v3.40.2 |
+| WS-W9 | Workspace satu folder | ✅ | Sesuai, ditambah rincian setting | v3.40.7 |
+| WS-W10 | What was applied | ✅ | Sesuai | v3.40.7 |
 
 ## Usulan pembagian
 
 1. **v3.40.3**: AV-01 sampai AV-11 (selesai).
 2. **v3.40.4**: gaya bersama jendela editor (kartu pesan dengan judul, tab panel, ikon file di tab, popup completion dan hover, Quick Open, Search per folder, Problems) (selesai).
-3. **v3.40.7**: layar workspace di jendela utama (W1, W2, W3, W9, W10), halaman Settings Editor (W4), Open Recent (S3).
+3. **v3.40.7**: layar workspace di jendela utama (W1, W2, W3, W9, W10), halaman Settings Editor (W4), Open Recent (S3) (selesai).
 4. Keputusan pemilik, karena berupa fitur baru: Logs dan Dumps di panel (E6, K1), Captured (K5), Language tools (W5), Tasks (W6), memori (W7), file tanpa nama (F9).

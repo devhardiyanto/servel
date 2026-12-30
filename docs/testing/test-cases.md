@@ -66,6 +66,7 @@ Kolom **W** = Windows, **L** = Linux. Bukti: `evidence/<versi>/<ID>-<W|L>.<ext>`
 | KE · Kova Editor, gaya jendela | 13 | 0 | 0 | v3.40.4 |
 | DS · Keamanan data | 17 | 0 | 0 | v3.40.5 |
 | DI · Integritas data | 10 | 0 | 0 | v3.40.6 |
+| EW · Workspace dan Settings Editor | 9 | 0 | 0 | v3.40.7 |
 | W · Khusus Windows | 12 | 0 | ➖ | v3.10.x, v3.16.2, v3.17.0, v3.21.2, v3.24.0 |
 | L · Khusus Linux | 13 | ➖ | 0 | v3.12.0, v3.15.2, v3.15.3, v3.25.1, v3.26.2 |
 
@@ -1107,3 +1108,17 @@ Server uji: lihat bagian SQL Server di atas.
 | TC-DI8 | PostgreSQL: di tabel dengan kolom double precision, ubah satu baris menjadi 1.5 dan baris lain menjadi 2, lalu Save sekaligus. Refresh. | Nilainya 1.5 dan 2. | ⬜ | ⬜ | | v3.40.6 |
 | TC-DI9 | SQLite: di kolom REAL, isi satu baris dengan teks (`'Infinity'`) dan satu dengan `9e999`. Pilih masing-masing sel, lalu pakai menu header Equals. | Hanya baris yang dipilih yang tampil. Kotak WHERE memakai kutip hanya untuk yang teks. | ⬜ | ⬜ | | v3.40.6 |
 | TC-DI10 | Project Laravel dengan PostgreSQL: buka Inspector, lalu klik Explain di dua query lambat yang sama dengan nilai binding berbeda, misalnya 1.5 lalu 2. | Rencana kedua menyebut nilai 2, bukan angka yang sangat kecil. | ⬜ | ⬜ | | v3.40.6 |
+
+## EW · Workspace dan Settings Editor (v3.40.7)
+
+| ID | Langkah | Hasil yang diharapkan | Windows | Linux | Catatan | Versi |
+|---|---|---|---|---|---|---|
+| TC-EW1 | Projects › Open… › Import .code-workspace…, pilih file dengan beberapa folder: project yang sudah ada, project baru, folder biasa, dan folder yang sudah dihapus. | Tabel menyebut Link, New project, Not a project, dan Folder not found. Belum ada yang berubah sebelum Import ditekan. | ⬜ | ⬜ | | v3.40.7 |
+| TC-EW2 | Di dialog itu klik Locate… untuk folder yang hilang, lalu Import. | Folder itu ikut diimpor. Grup baru berisi semua project dengan urutan seperti di file, dan folder biasa tampil Editor only. | ⬜ | ⬜ | | v3.40.7 |
+| TC-EW3 | Ubah nama grup itu, lalu import file yang sama lagi. | Kaki dialog menyebut grup yang diperbarui. Grup tidak menjadi dua, dan namanya tetap. | ⬜ | ⬜ | | v3.40.7 |
+| TC-EW4 | Import file dengan satu folder yang sudah menjadi project, klik Use settings. Buka Overview project itu. | Tidak ada grup baru. Baris Editor menyebut nama file, dengan What was applied dan Stop using. | ⬜ | ⬜ | | v3.40.7 |
+| TC-EW5 | Taruh editor.tabSize 8 di file itu, buka project di Kova Editor, tutup, lalu buka lagi dari Recent dan dari tautan di Logs. | Tab size 8 dipakai setiap kali. | ⬜ | ⬜ | | v3.40.7 |
+| TC-EW6 | Rusak file .code-workspace (hapus satu nilai), lalu import. | Pesan menyebut baris dan kolom. Open in Kova Editor membuka baris itu, dan Try again berhasil setelah diperbaiki. | ⬜ | ⬜ | | v3.40.7 |
+| TC-EW7 | Klik nama grup, buka di Kova Editor, buka satu file PHP dan satu file TypeScript, lalu jalankan dev server. | Panel menyebut jendela terbuka, jumlah language server, dan memori yang masuk akal dibanding Task Manager. | ⬜ | ⬜ | | v3.40.7 |
+| TC-EW8 | Kova Editor: tekan Ctrl R, pilih folder lain. Hapus satu folder dari disk lalu ulangi. | Folder terbuka di jendelanya. Yang dihapus tampil Folder not found, dan Enter menghapusnya dari daftar. | ⬜ | ⬜ | | v3.40.7 |
+| TC-EW9 | Hapus file dari Explorer dengan Don't ask again. Hapus file lain, lalu hapus file yang punya perubahan belum disimpan. Nyalakan lagi di Settings › Editor. | File kedua dihapus tanpa pertanyaan. File yang belum disimpan tetap ditanya. Setelah dinyalakan, pertanyaannya kembali. | ⬜ | ⬜ | | v3.40.7 |
