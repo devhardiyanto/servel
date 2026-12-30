@@ -135,3 +135,40 @@ async fn postgres_edits_with_mixed_number_types_keep_their_value() {
     assert_eq!(got, ["1.5 1.50", "2 7", "2.5 NaN", "Infinity 0.25"]);
     s.execute_raw("DROP TABLE kova_mix").await.unwrap();
 }
+
+/// CR-147-06: Explain memakai nilai dan jenis binding yang sekarang, bukan milik Explain sebelumnya.
+#[tokio::test]
+#[ignore = "butuh PostgreSQL sementara pada KOVA_TEST_POSTGRES_PORT"]
+async fn postgres_explain_uses_the_current_bindings() {
+    use crate::db::commands::project_commands::explain;
+    use serde_json::json;
+    let s = session(DbKind::Postgres, "KOVA_TEST_POSTGRES_PORT", "SET statement_timeout = '20s'").await.unwrap();
+    s.execute_raw("DROP TABLE IF EXISTS kova_plan").await.unwrap();
+    s.execute_raw("CREATE TABLE kova_plan (id int PRIMARY KEY, score float8, note text, ok bool)").await.unwrap();
+    // Sisakan satu koneksi fisik, supaya semua Explain memakai cache statement yang sama.
+    let Pool::Pg(pool) = &s.pool else { panic!("pool Postgres") };
+    let _held = [pool.acquire().await.unwrap(), pool.acquire().await.unwrap(), pool.acquire().await.unwrap()];
+    let mut wrong = vec![];
+    for sql in ["SELECT * FROM kova_plan WHERE score = ? AND note <> '?' -- ?", "SELECT * FROM kova_plan WHERE score = $1 OR score > $1", "UPDATE kova_plan SET note = 'a' WHERE score = $1::float8"] {
+        for (value, shown) in [(json!(1.5), "'1.5'"), (json!(2), "'2'"), (json!("3.5"), "'3.5'"), (json!(-4), "'-4'"), (json!(null), "One-Time Filter"), (json!(6.25), "'6.25'")] {
+            match explain(&s, sql, vec![value.clone()]).await {
+                Ok(plan) if plan.raw.contains(shown) => {}
+                Ok(plan) => wrong.push(format!("{sql} [{value}]: {}", plan.raw.split("Filter").nth(1).unwrap_or(&plan.raw).chars().take(90).collect::<String>())),
+                Err(e) => wrong.push(format!("{sql} [{value}]: {}", e.message)),
+            }
+        }
+    }
+    // Teks dengan kutip dan garis miring, boolean, dan array.
+    for (sql, value, shown) in [
+        ("SELECT * FROM kova_plan WHERE note = $1", json!("it's \\ ok"), "it''s"), ("SELECT * FROM kova_plan WHERE ok = $1", json!(false), "NOT"),
+        ("SELECT * FROM kova_plan WHERE id = ANY($1)", json!("{1,2}"), "{1,2}"), ("SELECT * FROM kova_plan WHERE id = 5 -$1", json!(-3), "= 8"),
+    ] {
+        match explain(&s, sql, vec![value]).await {
+            Ok(plan) if plan.raw.contains(shown) => {}
+            Ok(plan) => wrong.push(format!("{sql}: {}", plan.raw)),
+            Err(e) => wrong.push(format!("{sql}: {}", e.message)),
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    s.execute_raw("DROP TABLE kova_plan").await.unwrap();
+}
