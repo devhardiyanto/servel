@@ -46,6 +46,9 @@ export const showLaravelLog = (file: string) => invoke<void>('editor_show_larave
 export interface WorkspaceInfo { name: string; folders: string[]; single: boolean }
 export const editorWorkspace = () => invoke<WorkspaceInfo>('editor_workspace')
 export const openWorkspace = (name: string, folders: string[], source: string | null = null) => invoke<string>('editor_open_workspace', { name, folders, source })
+/** Item Recent: dengan `source`, setting dari file `.code-workspace` tetap dipakai. */
+export const openRecentItem = (r: { name: string; folders: string[]; workspace: boolean; source: string | null }) =>
+  r.workspace || r.source ? openWorkspace(r.name, r.folders, r.source) : openEditor(r.folders[0])
 /** W10: setting yang dipakai dan tidak dipakai, dengan alasannya. */
 export interface SettingItem { key: string; value: string; reason: string }
 export interface AppliedSettings { sources: string[]; used: SettingItem[]; notUsed: SettingItem[]; overrides: Record<string, unknown> }

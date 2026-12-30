@@ -130,7 +130,7 @@ pub async fn editor_open_workspace(app: AppHandle, name: String, folders: Vec<St
 }
 
 async fn open_window(app: AppHandle, ws: Workspace, at: Option<OpenAt>) -> Result<String, String> {
-    recent::record(&app, &ws.name, &ws.folders, !ws.single);
+    recent::record(&app, &ws);
     let mut label = label_for_folders(&ws.folders);
     // S5: satu folder satu jendela. Folder yang sudah jadi anggota jendela
     // workspace dibuka lewat jendela itu, bukan jendela kedua.

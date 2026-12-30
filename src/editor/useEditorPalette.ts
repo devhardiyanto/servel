@@ -18,7 +18,7 @@ import type { EditorPanels } from './useEditorPanels'
 
 export function useEditorPalette(
   model: EditorModel, views: EditorViews, files: EditorFiles, tools: EditorTools,
-  persistence: EditorSave, tabs: EditorTabs, panels: EditorPanels,
+  persistence: EditorSave, tabs: EditorTabs, panels: EditorPanels, openRecent: () => Promise<void>,
 ) {
   const {
     roots, multi, rootOf, relOf, explorer, fg, focused, current, recentPaths, activeOf, indexStale, side, searchPanel,
@@ -45,6 +45,7 @@ export function useEditorPalette(
     { label: 'File: Save As…', keys: 'Ctrl Shift S', run: () => { const t = current.value; if (t) void saveAs(t) } },
     { label: 'File: Save All', keys: 'Ctrl K S', run: saveAll },
     { label: 'File: New File…', run: () => explorer.value?.newFile() },
+    { label: 'File: Open Recent…', keys: 'Ctrl R', run: () => openRecent() },
     { label: 'File: New Folder…', run: () => explorer.value?.newFolder() },
     { label: 'File: Reopen with Encoding', run: () => chooseEncoding('reopen') },
     { label: 'File: Save with Encoding', run: () => chooseEncoding('save') },

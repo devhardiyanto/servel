@@ -2,6 +2,7 @@ import { onBeforeUnmount, watch } from 'vue'
 import { backupList } from './api'
 import { dropBackup, dropObsolete, holdBackup, putBackup, type BackupFailure } from './backups'
 import { baseName } from './paths'
+import { editorSettings } from './settings'
 import type { EditorModel } from './useEditorModel'
 import type { EditorViews } from './useEditorViews'
 import type { EditorFiles } from './useEditorFiles'
@@ -87,7 +88,7 @@ export function useEditorSession(model: EditorModel, views: EditorViews, files: 
     let s: Session | null = null
     try { s = JSON.parse(localStorage.getItem(sessionKey()) ?? 'null') } catch { s = null }
     const recent = (s?.recent ?? []).filter((p) => typeof p === 'string')
-    if (!s?.groups?.length) {
+    if (!s?.groups?.length || !editorSettings.openLastFiles) {
       recentPaths.value = recent
       return
     }

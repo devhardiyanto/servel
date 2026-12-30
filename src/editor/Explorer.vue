@@ -5,6 +5,7 @@ import ContextMenu, { type MenuItem } from './ContextMenu.vue'
 import { baseName, dirName, isInside, relPath, rootFor, samePath } from './paths'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import FileIcon from './FileIcon.vue'
+import { setEditorSetting } from './settings'
 import { useExplorerTree, type Row } from './useExplorerTree'
 import { useExplorerOperations, type ExplorerEvents } from './useExplorerOperations'
 
@@ -37,6 +38,12 @@ function dirLabel(dir: string): string {
 const isActive = (r: Row): boolean => !!props.activePath && samePath(props.activePath, r.e.path)
 // Baris file yang aktif selalu terlihat, kecuali sedang mengetik nama.
 watch(() => props.activePath, (p) => { if (p && !edit.value) void reveal(p, true) })
+const dontAsk = ref(false)
+watch(confirmDel, (d) => { if (d) dontAsk.value = false })
+function confirmedDelete(): void {
+  if (dontAsk.value) setEditorSetting('confirmDelete', false)
+  void doDelete()
+}
 /** File terbuka di dalam yang akan dihapus dan belum disimpan. */
 const dirtyInDel = computed(() => {
   const d = confirmDel.value
@@ -249,8 +256,9 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
         </div>
         <p>You can restore it from the Recycle Bin, or press Ctrl Z in the Explorer right after.</p>
         <div class="acts">
+          <label class="kx-ask"><input v-model="dontAsk" type="checkbox" />Don't ask again</label>
           <button type="button" class="ke-btn" @click="confirmDel = null; focusRow()">Cancel</button>
-          <button v-focus type="button" class="ke-btn pri" @click="doDelete">Move to Recycle Bin</button>
+          <button v-focus type="button" class="ke-btn pri" @click="confirmedDelete">Move to Recycle Bin</button>
         </div>
       </div>
     </div>
@@ -312,6 +320,8 @@ defineExpose({ init, refresh, reveal, focus: focusRow, newFile: () => startNew('
 .kx-hint { padding: 8px 14px; color: var(--muted); margin: 0; font-size: 12px; }
 .kx-ghost { position: fixed; z-index: 80; padding: 3px 8px; border-radius: 4px; background: var(--surface3); border: 1px solid var(--border-strong); font-size: 12px; pointer-events: none; white-space: nowrap; }
 /* .ke-modal p memakai dua kelas; aturan di sini harus menang tanpa !important. */
+.kx-ask { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; color: var(--muted); font-size: 12px; cursor: pointer; }
+.kx-ask input { margin: 0; accent-color: var(--accent); }
 .ke-modal .kx-warn { display: flex; gap: 10px; margin: 4px 0 12px; padding: 10px 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent); background: color-mix(in srgb, var(--amber) 8%, transparent); }
 .kx-warn svg { flex: none; margin-top: 1px; color: var(--amber); }
 .kx-warn b { font-weight: 600; }

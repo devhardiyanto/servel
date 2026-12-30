@@ -38,6 +38,7 @@ import { useEditorTools } from './useEditorTools'
 import { useEditorSave } from './useEditorSave'
 import { useEditorTabs } from './useEditorTabs'
 import { useEditorClose } from './useEditorClose'
+import { useEditorRecent } from './useEditorRecent'
 import { useEditorNotices } from './useEditorNotices'
 import { useEditorPanels } from './useEditorPanels'
 import { useEditorPalette } from './useEditorPalette'
@@ -68,8 +69,9 @@ const persistence = useEditorSave(model, views, files, session, tools)
 const tabs = useEditorTabs(model, views, persistence)
 const notices = useEditorNotices(model, persistence, { closeTab: tabs.closeTab, showInLaravelLog: files.showInLaravelLog })
 const panels = useEditorPanels(model, views, files)
-const palette = useEditorPalette(model, views, files, tools, persistence, tabs, panels)
-const keys = useEditorKeys(model, views, tools, persistence, tabs, panels, palette)
+const { openRecent } = useEditorRecent(model)
+const palette = useEditorPalette(model, views, files, tools, persistence, tabs, panels, openRecent)
+const keys = useEditorKeys(model, views, tools, persistence, tabs, panels, palette, openRecent)
 const closing = useEditorClose(model, session, persistence)
 useEditorWindow(model, files, session, tools, persistence, panels, keys, closing.mayClose)
 

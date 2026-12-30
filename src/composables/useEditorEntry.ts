@@ -4,7 +4,7 @@
 import { ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { open as openDialog } from '@tauri-apps/plugin-dialog'
-import { codeWorkspaceSettings, openEditor, openWorkspace, readCodeWorkspace, type AppliedSettings, type WsFolder } from '@/editor/api'
+import { codeWorkspaceSettings, openEditor, openRecentItem, openWorkspace, readCodeWorkspace, type AppliedSettings, type WsFolder } from '@/editor/api'
 import { useToast } from '@/composables/useToast'
 import { useConfig } from '@/composables/useConfig'
 import { moveProject } from '@/utils/projectGroups'
@@ -19,6 +19,8 @@ export interface RecentItem {
   exists: boolean
   inKova: boolean
   open: boolean
+  /** `.code-workspace` asalnya. */
+  source: string | null
 }
 
 export interface OpenWindow {
@@ -178,7 +180,7 @@ export function useEditorEntry() {
       })
       return
     }
-    await run(() => (item.workspace ? openWorkspace(item.name, item.folders) : openEditor(item.folders[0])), item.name)
+    await run(() => openRecentItem(item), item.name)
   }
 
   async function removeRecent(item: RecentItem): Promise<void> {

@@ -5,6 +5,7 @@ import { readFile, writeFile, showLaravelLog, errorText } from './api'
 import { langFor } from './languages'
 import { lspFor } from './lsp'
 import { baseName, isInside } from './paths'
+import { editorSettings } from './settings'
 import { applyTextEdits, lineEditsToTextEdits, toOffsets, type LineEdit, type TextEdit } from './edits'
 import type { Origin, Tab } from './editorTypes'
 import type { EditorModel } from './useEditorModel'
@@ -38,16 +39,17 @@ export function useEditorFiles(model: EditorModel, views: EditorViews, callbacks
 
   async function newTab(path: string, ft: Awaited<ReturnType<typeof readFile>>, preview: boolean): Promise<Tab> {
     const name = baseName(path)
-    const lang = ft.large ? null : langFor(name)
+    const large = ft.size > editorSettings.largeFileMb * 1024 * 1024
+    const lang = large ? null : langFor(name)
     const langExt = lang ? await lang.load() : []
     // File besar tanpa language server (canvas E7).
-    const lsp = ft.large ? { ext: [], server: null } : lspFor(path, name)
+    const lsp = large ? { ext: [], server: null } : lspFor(path, name)
     const state = EditorState.create({ doc: ft.text, extensions: extensions(langExt, ft.readonly, lsp.ext) })
     return {
       path, name, rel: relOf(path), state: markRaw(state), saved: markRaw(state.doc), mtime: ft.mtime,
-      eol: ft.eol, bom: ft.bom, encoding: ft.encoding, large: ft.large, readonly: ft.readonly, lang: lang?.name ?? 'Plain text',
+      eol: ft.eol, bom: ft.bom, encoding: ft.encoding, large, readonly: ft.readonly, lang: lang?.name ?? 'Plain text',
       preview, dirty: false, server: lsp.server,
-      banner: ft.large ? { kind: 'large', title: `${name} is ${Math.round(ft.size / 1024 / 1024)} MB`, text: 'Opened as plain text without highlighting and language servers, so the window stays fast.' } : null,
+      banner: large ? { kind: 'large', title: `${name} is ${Math.round(ft.size / 1024 / 1024)} MB`, text: 'Opened as plain text without highlighting and language servers, so the window stays fast.' } : null,
     }
   }
 
