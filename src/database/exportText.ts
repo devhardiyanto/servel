@@ -1,10 +1,12 @@
 // Export halaman grid ke clipboard (KD-D4). Export ke file ditulis backend
 // (`dbExport`); di sini hanya baris yang sudah ada di layar. XLSX hanya ke file.
-import type { CellValue, Column, CsvOptions, ExportFormat } from './api'
+import type { CellValue, Column, CsvOptions, DbKind, ExportFormat } from './api'
+import { isNonFinite } from './cells'
 
 function plain(v: CellValue): string | number | boolean | null {
   if (v === null || typeof v !== 'object') return v
   if ('binary' in v) return null
+  if (isNonFinite(v)) return v.float
   return v.truncated
 }
 
@@ -46,7 +48,9 @@ export function toJson(columns: Column[], rows: CellValue[][]): string {
   return `[\n${rows.map(row).join(',\n')}\n]`
 }
 
-function sqlLiteral(v: CellValue): string {
+function sqlLiteral(v: CellValue, kind: DbKind): string {
+  // Sama dengan `float::literal` di Rust: SQLite menyimpan teks 'Infinity' sebagai TEXT.
+  if (isNonFinite(v) && kind === 'sqlite') return v.float === 'NaN' ? 'NULL' : v.float.replace('Infinity', '9e999')
   const p = plain(v)
   if (p === null) return 'NULL'
   if (typeof p === 'number') return String(p)
@@ -55,10 +59,11 @@ function sqlLiteral(v: CellValue): string {
 }
 
 /** Satu INSERT per baris. Identifier diberi tanda kutip sesuai dialek. */
-export function toInsert(table: string, columns: Column[], rows: CellValue[][], quote: '`' | '"' = '`'): string {
+export function toInsert(table: string, columns: Column[], rows: CellValue[][], kind: DbKind): string {
+  const quote = kind === 'mysql' || kind === 'mariadb' ? '`' : '"'
   const q = (s: string) => `${quote}${s.split(quote).join(quote + quote)}${quote}`
   const cols = uniqueNames(columns.map((c) => c.name)).map(q).join(', ')
-  return rows.map((r) => `INSERT INTO ${q(table)} (${cols}) VALUES (${r.map(sqlLiteral).join(', ')});`).join('\n')
+  return rows.map((r) => `INSERT INTO ${q(table)} (${cols}) VALUES (${r.map((v) => sqlLiteral(v, kind)).join(', ')});`).join('\n')
 }
 
 function mdField(v: CellValue): string {
@@ -80,7 +85,7 @@ export function pageRowIndices(selected: number[], insertCount: number): number[
 
 /** Baris berisi nilai yang tidak lengkap (biner, terpotong): export file memuat nilai penuh. */
 export function hasPartialValues(rows: CellValue[][]): boolean {
-  return rows.some((r) => r.some((v) => v !== null && typeof v === 'object'))
+  return rows.some((r) => r.some((v) => v !== null && typeof v === 'object' && !isNonFinite(v)))
 }
 
 export const CSV_DEFAULTS: CsvOptions = { delimiter: ',', header: true, nullAs: '' }
@@ -90,11 +95,11 @@ export function validDelimiter(d: string): boolean {
   return [...d].length === 1 && !/["\r\n]/.test(d)
 }
 
-export function formatPage(format: ExportFormat, table: string, columns: Column[], rows: CellValue[][], quote: '`' | '"', csv: CsvOptions = CSV_DEFAULTS): string {
+export function formatPage(format: ExportFormat, table: string, columns: Column[], rows: CellValue[][], kind: DbKind, csv: CsvOptions = CSV_DEFAULTS): string {
   if (format === 'csv') return toCsv(columns, rows, csv.delimiter, csv.header, csv.nullAs)
   if (format === 'json') return toJson(columns, rows)
   if (format === 'markdown') return toMarkdown(columns, rows)
-  return toInsert(table, columns, rows, quote)
+  return toInsert(table, columns, rows, kind)
 }
 
 export function fileExtension(format: ExportFormat): string {

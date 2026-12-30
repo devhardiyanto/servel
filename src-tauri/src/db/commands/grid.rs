@@ -150,7 +150,7 @@ pub async fn cell_full(s: &Session, table: &TableRef, key: &Key, column: &str) -
         Some(sql::Param::Bytes(b)) => CellFull { length: b.len() as u64, base64: Some(base64::engine::general_purpose::STANDARD.encode(&b)), text: None },
         Some(sql::Param::Text(t)) => CellFull { length: t.chars().count() as u64, text: Some(t), base64: None },
         Some(sql::Param::Int(n)) => text_full(n.to_string()),
-        Some(sql::Param::Float(f)) => text_full(f.to_string()),
+        Some(sql::Param::Float(f)) => text_full(sql::float::text(f)),
         Some(sql::Param::Bool(b)) => text_full(b.to_string()),
     })
 }

@@ -2,7 +2,7 @@
 //! kosong `acme_shop` dan user `dev` tanpa password.
 use super::*;
 
-async fn session(kind: DbKind, port: &str, init: &str) -> DbResult<Session> {
+pub(super) async fn session(kind: DbKind, port: &str, init: &str) -> DbResult<Session> {
     let port = std::env::var(port).expect("port server uji").parse().unwrap();
     let input = ConnectionInput {
         project_id: None, id: None, name: "acme-shop".into(), kind, host: "127.0.0.1".into(), port: Some(port), user: "dev".into(),

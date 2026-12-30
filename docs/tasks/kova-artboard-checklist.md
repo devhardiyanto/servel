@@ -6,6 +6,8 @@ Status: ✅ isi dan susunan sama · 🔵 berbeda karena keputusan · 🟡 masih 
 
 "Sesuai" bukan berarti sama per piksel. Semua layar punya bagian yang lebih baru dari desain: tab tambahan di panel project, New group, New project, Open…, dan tombol Commands. Canvas sudah diperbarui mengikutinya pada 26 Desember 2026, sehingga 10 layar yang tadinya "berbeda karena keputusan" kini sesuai. Papan `C-*` diperiksa lewat token dan kode, bukan digambar ulang.
 
+Kolom **Dicek**: versi aplikasi saat layar terakhir dibandingkan dengan artboard-nya. Alur di aplikasi sungguhan dicatat terpisah di [test-cases.md](../testing/test-cases.md), lewat kolom Windows dan Linux.
+
 ## Ringkasan
 
 | Kelompok | Artboard | ✅ | 🔵 | 🟡 | ⬜ |
@@ -67,234 +69,234 @@ Status: ✅ isi dan susunan sama · 🔵 berbeda karena keputusan · 🟡 masih 
 
 ## Alur A: instal pertama
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| FA1 | First launch: checking engine | ✅ sesuai |  |
-| FA2 | Engine ready | ✅ sesuai |  |
-| FA3 | Runtimes: mise not installed | ✅ sesuai |  |
-| FA4 | Installing mise | ✅ sesuai |  |
-| FA5 | mise installed | ✅ sesuai |  |
-| FA6 | First project | ✅ sesuai |  |
-| FA7 | Detection result | ✅ sesuai |  |
-| FA8 | Projects: starting | ✅ sesuai |  |
-| FA9 | Projects: running | ✅ sesuai |  |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| FA1 | First launch: checking engine | ✅ sesuai |  | v3.40.2 |
+| FA2 | Engine ready | ✅ sesuai |  | v3.40.2 |
+| FA3 | Runtimes: mise not installed | ✅ sesuai |  | v3.40.2 |
+| FA4 | Installing mise | ✅ sesuai |  | v3.40.2 |
+| FA5 | mise installed | ✅ sesuai |  | v3.40.2 |
+| FA6 | First project | ✅ sesuai |  | v3.40.2 |
+| FA7 | Detection result | ✅ sesuai |  | v3.40.2 |
+| FA8 | Projects: starting | ✅ sesuai |  | v3.40.2 |
+| FA9 | Projects: running | ✅ sesuai |  | v3.40.2 |
 
 ## Alur B: project
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| FB1 | Projects | ✅ sesuai |  |
-| FB2 | Choose folder | 🔵 disengaja | Dialog folder milik sistem operasi. |
-| FB3 | Detecting | ✅ sesuai |  |
-| FB4 | Detection result | ✅ sesuai |  |
-| FB5 | Starting | ✅ sesuai |  |
-| FB6 | Running | ✅ sesuai |  |
-| FB7 | Opened in browser | ⬜ belum dicek | Browser dibuka di luar Kova. |
-| FB8 | Framework detected | ✅ sesuai |  |
-| FB9 | Project groups | ✅ sesuai |  |
-| FB10 | New group | ✅ sesuai |  |
-| FB11 | Reorder by drag | ✅ sesuai |  |
-| FB12 | Click again to hide details | ✅ sesuai |  |
-| FB13 | Folder already in Kova | 🟡 sisa kecil | Memakai dialog sendiri, bukan kartu di dalam Add project. |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| FB1 | Projects | ✅ sesuai |  | v3.40.2 |
+| FB2 | Choose folder | 🔵 disengaja | Dialog folder milik sistem operasi. | v3.40.2 |
+| FB3 | Detecting | ✅ sesuai |  | v3.40.2 |
+| FB4 | Detection result | ✅ sesuai |  | v3.40.2 |
+| FB5 | Starting | ✅ sesuai |  | v3.40.2 |
+| FB6 | Running | ✅ sesuai |  | v3.40.2 |
+| FB7 | Opened in browser | ⬜ belum dicek | Browser dibuka di luar Kova. | v3.40.2 |
+| FB8 | Framework detected | ✅ sesuai |  | v3.40.2 |
+| FB9 | Project groups | ✅ sesuai |  | v3.40.2 |
+| FB10 | New group | ✅ sesuai |  | v3.40.2 |
+| FB11 | Reorder by drag | ✅ sesuai |  | v3.40.2 |
+| FB12 | Click again to hide details | ✅ sesuai |  | v3.40.2 |
+| FB13 | Folder already in Kova | 🟡 sisa kecil | Memakai dialog sendiri, bukan kartu di dalam Add project. | v3.40.2 |
 
 ## Alur C: gagal start
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| FC1 | Project failed | ✅ sesuai |  |
-| FC2 | See the error | ✅ sesuai |  |
-| FC3 | View log | ✅ sesuai |  |
-| FC4 | Fix environment | ✅ sesuai |  |
-| FC5 | Restarting | ✅ sesuai |  |
-| FC6 | Running again | ✅ sesuai |  |
-| FC7 | Ended without listening | ✅ sesuai |  |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| FC1 | Project failed | ✅ sesuai |  | v3.40.2 |
+| FC2 | See the error | ✅ sesuai |  | v3.40.2 |
+| FC3 | View log | ✅ sesuai |  | v3.40.2 |
+| FC4 | Fix environment | ✅ sesuai |  | v3.40.2 |
+| FC5 | Restarting | ✅ sesuai |  | v3.40.2 |
+| FC6 | Running again | ✅ sesuai |  | v3.40.2 |
+| FC7 | Ended without listening | ✅ sesuai |  | v3.40.2 |
 
 ## Alur D: services
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| FD1 | Services: all | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tabel dengan saklar. |
-| FD2 | Profile Acme | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tabel dengan saklar. |
-| FD3 | Services starting | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tabel dengan saklar. |
-| FD4 | Connect panel | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tabel dengan saklar. |
-| FD5 | Copied | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tabel dengan saklar. |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| FD1 | Services: all | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tabel dengan saklar. | v3.40.2 |
+| FD2 | Profile Acme | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tabel dengan saklar. | v3.40.2 |
+| FD3 | Services starting | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tabel dengan saklar. | v3.40.2 |
+| FD4 | Connect panel | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tabel dengan saklar. | v3.40.2 |
+| FD5 | Copied | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tabel dengan saklar. | v3.40.2 |
 
 ## Alur E: runtimes
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| FE1 | Runtimes: PHP | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. |
-| FE2 | Installing | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. |
-| FE3 | Installed | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. |
-| FE4 | Version menu | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. |
-| FE5 | Use in project | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. |
-| FE6 | Enable intl | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. |
-| FE7 | Checking xdebug | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. |
-| FE8 | Rolled back | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| FE1 | Runtimes: PHP | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. | v3.40.2 |
+| FE2 | Installing | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. | v3.40.2 |
+| FE3 | Installed | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. | v3.40.2 |
+| FE4 | Version menu | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. | v3.40.2 |
+| FE5 | Use in project | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. | v3.40.2 |
+| FE6 | Enable intl | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. | v3.40.2 |
+| FE7 | Checking xdebug | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. | v3.40.2 |
+| FE8 | Rolled back | 🟡 sisa kecil | Daftar versi berupa tabel, dan panel extension berupa kartu. | v3.40.2 |
 
 ## Alur F: update
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| FF1 | Update available | ✅ sesuai |  |
-| FF2 | Downloading | ✅ sesuai |  |
-| FF3 | Ready to restart | ✅ sesuai |  |
-| FF4 | Updated | ✅ sesuai |  |
-| FF5 | Update failed | ✅ sesuai |  |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| FF1 | Update available | ✅ sesuai |  | v3.40.2 |
+| FF2 | Downloading | ✅ sesuai |  | v3.40.2 |
+| FF3 | Ready to restart | ✅ sesuai |  | v3.40.2 |
+| FF4 | Updated | ✅ sesuai |  | v3.40.2 |
+| FF5 | Update failed | ✅ sesuai |  | v3.40.2 |
 
 ## Alur G: logs
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| FG1 | Logs: all sources | ✅ sesuai |  |
-| FG2 | One source | ✅ sesuai |  |
-| FG3 | Errors & warnings | ✅ sesuai |  |
-| FG4 | Text filter & copy | ✅ sesuai |  |
-| FG5 | Clear one source | ✅ sesuai |  |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| FG1 | Logs: all sources | ✅ sesuai |  | v3.40.2 |
+| FG2 | One source | ✅ sesuai |  | v3.40.2 |
+| FG3 | Errors & warnings | ✅ sesuai |  | v3.40.2 |
+| FG4 | Text filter & copy | ✅ sesuai |  | v3.40.2 |
+| FG5 | Clear one source | ✅ sesuai |  | v3.40.2 |
 
 ## Alur H: environment
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| FH1 | Environments | ✅ sesuai |  |
-| FH2 | New environment | ✅ sesuai |  |
-| FH3 | Override per tenant | ✅ sesuai |  |
-| FH4 | Paste bulk / Edit as .env | ✅ sesuai |  |
-| FH5 | Switch while running | ✅ sesuai |  |
-| FH6 | Running with tenant-b | ✅ sesuai |  |
-| FH7 | Unsaved changes | ✅ sesuai |  |
-| FH8 | Help behind ? | ✅ sesuai |  |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| FH1 | Environments | ✅ sesuai |  | v3.40.2 |
+| FH2 | New environment | ✅ sesuai |  | v3.40.2 |
+| FH3 | Override per tenant | ✅ sesuai |  | v3.40.2 |
+| FH4 | Paste bulk / Edit as .env | ✅ sesuai |  | v3.40.2 |
+| FH5 | Switch while running | ✅ sesuai |  | v3.40.2 |
+| FH6 | Running with tenant-b | ✅ sesuai |  | v3.40.2 |
+| FH7 | Unsaved changes | ✅ sesuai |  | v3.40.2 |
+| FH8 | Help behind ? | ✅ sesuai |  | v3.40.2 |
 
 ## Alur I: port
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| FI-Port | Port (11 layar I1-I11) | 🟡 sisa kecil | Waktu mulai program, pratinjau nilai koneksi, dan keterangan di bawah Terminal here. |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| FI-Port | Port (11 layar I1-I11) | 🟡 sisa kecil | Waktu mulai program, pratinjau nilai koneksi, dan keterangan di bawah Terminal here. | v3.40.2 |
 
 ## Alur J: custom service
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| FJ-Services | Custom service dan menu ⋯ (8 layar J1-J8) | 🟡 sisa kecil | Ukuran volume. Form Add service masih perlu digulir. |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| FJ-Services | Custom service dan menu ⋯ (8 layar J1-J8) | 🟡 sisa kecil | Ukuran volume. Form Add service masih perlu digulir. | v3.40.2 |
 
 ## Alur K: container
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| FK-Container | Project container mode (7 layar K1-K7) | 🟡 sisa kecil | Rebuild, saklar rebuild, tombol di tab Logs, dan kartu Use Kova's. |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| FK-Container | Project container mode (7 layar K1-K7) | 🟡 sisa kecil | Rebuild, saklar rebuild, tombol di tab Logs, dan kartu Use Kova's. | v3.40.2 |
 
 ## Alur L: WSL dan tool
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| FL-Wsl | Runtimes di WSL (8 layar L1-L8) | 🟡 sisa kecil | Panel kartu, Version manager di bawah, dan pilihan Both. |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| FL-Wsl | Runtimes di WSL (8 layar L1-L8) | 🟡 sisa kecil | Panel kartu, Version manager di bawah, dan pilihan Both. | v3.40.2 |
 
 ## Layar dan keadaan
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| S-Projects | Projects, 6 keadaan | 🟡 sisa kecil | Kartu config rusak sempit; kerangka memuat tanpa panel. |
-| S-Services | Services, 6 keadaan | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tabel dengan saklar. |
-| S-Runtimes | Runtimes, 6 keadaan | 🟡 sisa kecil | Keadaan kosong tidak memuat isian versi; tab hilang saat mise belum ada. |
-| S-Logs | Logs, 4 keadaan | ✅ sesuai | Artboard digambar ulang 26 Des 2026: keadaan memuat diganti satu project. |
-| S-Settings | Settings, 4 keadaan | 🟡 sisa kecil | Lebih banyak bagian daripada desain; tidak ada kerangka memuat. |
-| S-Onboarding | Onboarding, 6 keadaan | 🟡 sisa kecil | Keluaran winget saat gagal. |
-| S-Overlays | Modal, menu, drawer, palet (8 keadaan) | 🟡 sisa kecil | Nama program pemilik port di Add project. |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| S-Projects | Projects, 6 keadaan | 🟡 sisa kecil | Kartu config rusak sempit; kerangka memuat tanpa panel. | v3.40.2 |
+| S-Services | Services, 6 keadaan | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tabel dengan saklar. | v3.40.2 |
+| S-Runtimes | Runtimes, 6 keadaan | 🟡 sisa kecil | Keadaan kosong tidak memuat isian versi; tab hilang saat mise belum ada. | v3.40.2 |
+| S-Logs | Logs, 4 keadaan | ✅ sesuai | Artboard digambar ulang 26 Des 2026: keadaan memuat diganti satu project. | v3.40.2 |
+| S-Settings | Settings, 4 keadaan | 🟡 sisa kecil | Lebih banyak bagian daripada desain; tidak ada kerangka memuat. | v3.40.2 |
+| S-Onboarding | Onboarding, 6 keadaan | 🟡 sisa kecil | Keluaran winget saat gagal. | v3.40.2 |
+| S-Overlays | Modal, menu, drawer, palet (8 keadaan) | 🟡 sisa kecil | Nama program pemilik port di Add project. | v3.40.2 |
 
 ## Komponen UI
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| C-Tokens | Tokens | ✅ sesuai |  |
-| C-Controls | Controls | ✅ sesuai |  |
-| C-Patterns | Patterns | ✅ sesuai |  |
-| C-A11y | Tray, title bar & accessibility | 🟡 sisa kecil | Cincin fokus navigasi di dalam tombol. |
-| C-TrayPlan | Tray popup v3.15 | 🟡 sisa kecil | Judul grup dan kolom pencarian di tray. |
-| C-KovaNew | Komponen fitur Kova | 🟡 sisa kecil | Explain sebagai alur, dan ukuran langkah bernomor. |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| C-Tokens | Tokens | ✅ sesuai |  | v3.40.2 |
+| C-Controls | Controls | ✅ sesuai |  | v3.40.2 |
+| C-Patterns | Patterns | ✅ sesuai |  | v3.40.2 |
+| C-A11y | Tray, title bar & accessibility | 🟡 sisa kecil | Cincin fokus navigasi di dalam tombol. | v3.40.2 |
+| C-TrayPlan | Tray popup v3.15 | 🟡 sisa kecil | Judul grup dan kolom pencarian di tray. | v3.40.2 |
+| C-KovaNew | Komponen fitur Kova | 🟡 sisa kecil | Explain sebagai alur, dan ukuran langkah bernomor. | v3.40.2 |
 
 ## Fitur: dev server dan project baru
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| N-A1 | New project: Laravel dengan starter kit | 🟡 sisa kecil | Isian masih satu kolom dan perlu digulir. |
-| N-A2 | Project dibuat, perintah dev: php artisan dev | 🟡 sisa kecil | Hasil tampil di dialog, bukan di panel project. |
-| N-A3 | Start on open | 🟡 sisa kecil | Saklar Start on open per project. |
-| N-A4 | Self-healing: restart otomatis | 🟡 sisa kecil | Restart after a crash berada di tab Data. |
-| N-A5 | Port bentrok dan Health check | 🟡 sisa kecil | Health check berada di bawah data project. |
-| N-A6 | State: memuat, gagal, batas restart, offline | 🟡 sisa kecil | Kalimat tentang hitungan yang direset. |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| N-A1 | New project: Laravel dengan starter kit | 🟡 sisa kecil | Isian masih satu kolom dan perlu digulir. | v3.40.2 |
+| N-A2 | Project dibuat, perintah dev: php artisan dev | 🟡 sisa kecil | Hasil tampil di dialog, bukan di panel project. | v3.40.2 |
+| N-A3 | Start on open | 🟡 sisa kecil | Saklar Start on open per project. | v3.40.2 |
+| N-A4 | Self-healing: restart otomatis | 🟡 sisa kecil | Restart after a crash berada di tab Data. | v3.40.2 |
+| N-A5 | Port bentrok dan Health check | 🟡 sisa kecil | Health check berada di bawah data project. | v3.40.2 |
+| N-A6 | State: memuat, gagal, batas restart, offline | 🟡 sisa kecil | Kalimat tentang hitungan yang direset. | v3.40.2 |
 
 ## Fitur: Inspector
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| N-B1 | Inspector: query lambat, duplikat, N+1 | ✅ sesuai |  |
-| N-B2 | Only slow + tab Views | 🟡 sisa kecil | Waktu render per view tidak diukur. |
-| N-B3 | Request timeline, Replay, Copy as curl | ✅ sesuai |  |
-| N-B4 | Replay POST: konfirmasi dulu | ✅ sesuai |  |
-| N-B5 | State Inspector | ✅ sesuai |  |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| N-B1 | Inspector: query lambat, duplikat, N+1 | ✅ sesuai |  | v3.40.2 |
+| N-B2 | Only slow + tab Views | 🟡 sisa kecil | Waktu render per view tidak diukur. | v3.40.2 |
+| N-B3 | Request timeline, Replay, Copy as curl | ✅ sesuai |  | v3.40.2 |
+| N-B4 | Replay POST: konfirmasi dulu | ✅ sesuai |  | v3.40.2 |
+| N-B5 | State Inspector | ✅ sesuai |  | v3.40.2 |
 
 ## Fitur: Laravel log
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| N-C1 | Logs: sumber Laravel log | 🟡 sisa kecil | URL request dan jumlah error di chip. |
-| N-C2 | Error page Laravel: link file membuka Kova | ⬜ belum dicek | Halaman error Laravel di browser. |
-| N-C3 | Kova Editor terbuka di baris error | 🟡 sisa kecil | Berada di Kova Editor (v3.40.3). |
-| N-C4 | State: log belum ada, besar, link ditolak | ✅ sesuai |  |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| N-C1 | Logs: sumber Laravel log | 🟡 sisa kecil | URL request dan jumlah error di chip. | v3.40.2 |
+| N-C2 | Error page Laravel: link file membuka Kova | ⬜ belum dicek | Halaman error Laravel di browser. | v3.40.2 |
+| N-C3 | Kova Editor terbuka di baris error | 🟡 sisa kecil | Berada di Kova Editor (v3.40.3). | v3.40.2 |
+| N-C4 | State: log belum ada, besar, link ditolak | ✅ sesuai |  | v3.40.2 |
 
 ## Fitur: Artisan, Routes, Queue
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| N-D1 | Artisan di command palette | ✅ sesuai |  |
-| N-D2 | Form Artisan dari signature | ✅ sesuai |  |
-| N-D3 | Route explorer | ✅ sesuai | Artboard digambar ulang 26 Des 2026 mengikuti K-UX14. |
-| N-D4 | Queue & Schedule | 🟡 sisa kecil | Pending, Last run, dan scheduler. |
-| N-D5 | State: artisan, boot gagal, antrean kosong, sync | 🟡 sisa kecil | Tombol sync hanya membuka Environment. |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| N-D1 | Artisan di command palette | ✅ sesuai |  | v3.40.2 |
+| N-D2 | Form Artisan dari signature | ✅ sesuai |  | v3.40.2 |
+| N-D3 | Route explorer | ✅ sesuai | Artboard digambar ulang 26 Des 2026 mengikuti K-UX14. | v3.40.2 |
+| N-D4 | Queue & Schedule | 🟡 sisa kecil | Pending, Last run, dan scheduler. | v3.40.2 |
+| N-D5 | State: artisan, boot gagal, antrean kosong, sync | 🟡 sisa kecil | Tombol sync hanya membuka Environment. | v3.40.2 |
 
 ## Fitur: Profile
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| N-E1 | Profile request: rekam satu request | 🟡 sisa kecil | Daftar extension PHP. |
-| N-E2 | Hasil profile: fungsi teratas | ✅ sesuai |  |
-| N-E3 | State Profile | 🟡 sisa kecil | Kemajuan pemasangan dan pilihan versi PHP lain. |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| N-E1 | Profile request: rekam satu request | 🟡 sisa kecil | Daftar extension PHP. | v3.40.2 |
+| N-E2 | Hasil profile: fungsi teratas | ✅ sesuai |  | v3.40.2 |
+| N-E3 | State Profile | 🟡 sisa kecil | Kemajuan pemasangan dan pilihan versi PHP lain. | v3.40.2 |
 
 ## Fitur: tab Database
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| N-F1 | Database: koneksi tertaut dan data tabel | 🟡 sisa kecil | Panel tidak selebar layar; filter belum berupa chip. |
-| N-F2 | Edit langsung, review SQL | 🟡 sisa kecil | Kata di dialog dan Undo last apply. |
-| N-F3 | Query: tab per project, autocomplete | 🟡 sisa kecil | Tab query bernama dan menu Export. |
-| N-F4 | EXPLAIN dari query Inspector | 🟡 sisa kecil | Alur kiri ke kanan, asal request, dan baris index. |
-| N-F5 | Structure: perubahan skema jadi migration | 🟡 sisa kecil | Pratinjau migration di samping form. |
-| N-F6 | Redis: key, tipe, TTL | 🟡 sisa kecil | Ukuran dan TTL di daftar, saran cache:clear. |
-| N-F7 | MongoDB: dokumen dengan filter JSON | 🟡 sisa kecil | Daftar koleksi di kiri dan kartu dokumen ringkas. |
-| N-F8 | Keadaan Database | 🟡 sisa kecil | Dialog query tulis dan sel yang gagal. |
-| N-F9 | Pindah koneksi dan menu ⋯ | ✅ sesuai | Daftar semua koneksi kembali di v3.40.5. Di v3.40.2 sempat menjadi dropdown dan keliru ditandai sesuai. |
-| N-F10 | Database remote: baca saja sampai diizinkan | ✅ sesuai |  |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| N-F1 | Database: koneksi tertaut dan data tabel | 🟡 sisa kecil | Panel tidak selebar layar; filter belum berupa chip. | v3.40.5 |
+| N-F2 | Edit langsung, review SQL | 🟡 sisa kecil | Kata di dialog dan Undo last apply. | v3.40.2 |
+| N-F3 | Query: tab per project, autocomplete | 🟡 sisa kecil | Tab query bernama dan menu Export. | v3.40.2 |
+| N-F4 | EXPLAIN dari query Inspector | 🟡 sisa kecil | Alur kiri ke kanan, asal request, dan baris index. | v3.40.2 |
+| N-F5 | Structure: perubahan skema jadi migration | 🟡 sisa kecil | Pratinjau migration di samping form. | v3.40.2 |
+| N-F6 | Redis: key, tipe, TTL | 🟡 sisa kecil | Ukuran dan TTL di daftar, saran cache:clear. | v3.40.2 |
+| N-F7 | MongoDB: dokumen dengan filter JSON | 🟡 sisa kecil | Daftar koleksi di kiri dan kartu dokumen ringkas. | v3.40.2 |
+| N-F8 | Keadaan Database | 🟡 sisa kecil | Dialog query tulis dan sel yang gagal. | v3.40.2 |
+| N-F9 | Pindah koneksi dan menu ⋯ | ✅ sesuai | Daftar semua koneksi kembali di v3.40.5. Di v3.40.2 sempat menjadi dropdown dan keliru ditandai sesuai. | v3.40.5 |
+| N-F10 | Database remote: baca saja sampai diizinkan | ✅ sesuai |  | v3.40.2 |
 
 ## UX recovery
 
-| Artboard | Isi | Status | Sisa selisih |
-|---|---|---|---|
-| K-UX01 | Save & start | ✅ sesuai |  |
-| K-UX02 | Onboarding · Retry | ✅ sesuai |  |
-| K-UX03 | Open localhost | ✅ sesuai |  |
-| K-UX04 | Service · Change port | ✅ sesuai |  |
-| K-UX05 | Project group · Search | ✅ sesuai | Artboard digambar ulang 26 Des 2026: Stop all di menu titik tiga. |
-| K-UX06 | Onboarding · Copy | ✅ sesuai |  |
-| K-UX07 | View log · Service | ✅ sesuai |  |
-| K-UX08 | Open project · Recovery | ✅ sesuai |  |
-| K-UX09 | Auto-restart · Limit | ✅ sesuai |  |
-| K-UX10 | New project · Background | 🟡 sisa kecil | Retry setelah gagal. |
-| K-UX11 | Tray & Projects | ✅ sesuai |  |
-| K-UX12 | Laravel · Large logs | ✅ sesuai |  |
-| K-UX13 | Projects · Narrow detail panel | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tombol di baris sendiri. |
-| K-UX14 | Projects · Routes list | ✅ sesuai |  |
-| K-UX15 | Kova Database · Redis databases | ✅ sesuai |  |
-| K-UX16 | Kova Database · Column filter | ✅ sesuai |  |
+| Artboard | Isi | Status | Sisa selisih | Dicek |
+|---|---|---|---|---|
+| K-UX01 | Save & start | ✅ sesuai |  | v3.40.2 |
+| K-UX02 | Onboarding · Retry | ✅ sesuai |  | v3.40.2 |
+| K-UX03 | Open localhost | ✅ sesuai |  | v3.40.2 |
+| K-UX04 | Service · Change port | ✅ sesuai |  | v3.40.2 |
+| K-UX05 | Project group · Search | ✅ sesuai | Artboard digambar ulang 26 Des 2026: Stop all di menu titik tiga. | v3.40.2 |
+| K-UX06 | Onboarding · Copy | ✅ sesuai |  | v3.40.2 |
+| K-UX07 | View log · Service | ✅ sesuai |  | v3.40.2 |
+| K-UX08 | Open project · Recovery | ✅ sesuai |  | v3.40.2 |
+| K-UX09 | Auto-restart · Limit | ✅ sesuai |  | v3.40.2 |
+| K-UX10 | New project · Background | 🟡 sisa kecil | Retry setelah gagal. | v3.40.2 |
+| K-UX11 | Tray & Projects | ✅ sesuai |  | v3.40.2 |
+| K-UX12 | Laravel · Large logs | ✅ sesuai |  | v3.40.2 |
+| K-UX13 | Projects · Narrow detail panel | ✅ sesuai | Artboard digambar ulang 26 Des 2026: tombol di baris sendiri. | v3.40.2 |
+| K-UX14 | Projects · Routes list | ✅ sesuai |  | v3.40.2 |
+| K-UX15 | Kova Database · Redis databases | ✅ sesuai |  | v3.40.2 |
+| K-UX16 | Kova Database · Column filter | ✅ sesuai |  | v3.40.2 |
 
 ## Komponen yang diukur (v3.39.21)
 

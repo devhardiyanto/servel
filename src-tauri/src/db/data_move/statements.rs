@@ -5,12 +5,13 @@ use crate::db::{
     types::*,
 };
 
-fn append_value(buf: &mut SqlBuf, d: Dialect, column: &ColumnMeta, value: &Option<Param>) {
+fn append_value(buf: &mut SqlBuf, d: Dialect, column: &ColumnMeta, value: &Option<Param>) -> DbResult<()> {
     if let Some(value) = value {
-        sql::value_param(buf, d, column, value.clone());
+        sql::value_param(buf, d, column, value.clone())?;
     } else {
         buf.raw("NULL");
     }
+    Ok(())
 }
 
 pub fn insert(
@@ -43,7 +44,7 @@ pub fn insert(
         if i > 0 {
             b.raw(", ");
         }
-        append_value(&mut b, d, column, value);
+        append_value(&mut b, d, column, value)?;
     }
     if guarded {
         if keys.is_empty() {
@@ -65,7 +66,7 @@ pub fn insert(
                     )
                 })?;
             b.raw(&format!("{} = ", d.quote(&key.name)));
-            append_value(&mut b, d, key, value);
+            append_value(&mut b, d, key, value)?;
         }
         b.raw(")");
         if identity { b.raw(&format!("; SET IDENTITY_INSERT {table} OFF")); }
@@ -114,22 +115,22 @@ fn mssql_update(b: &mut SqlBuf, table: &str, values: &[(&ColumnMeta, &Option<Par
     for (i, (column, value)) in fields.iter().enumerate() {
         if i > 0 { b.raw(", "); }
         b.raw(&format!("{} = ", d.quote(&column.name)));
-        append_value(b, d, column, value);
+        append_value(b, d, column, value)?;
     }
     b.raw(" WHERE ");
     for (i, key) in keys.iter().enumerate() {
         if i > 0 { b.raw(" AND "); }
         let value = values.iter().find(|(c, _)| c.name == key.name).map(|(_, v)| *v).unwrap_or(&None);
         b.raw(&format!("{} = ", d.quote(&key.name)));
-        append_value(b, d, key, value);
+        append_value(b, d, key, value)?;
     }
     b.raw("; ");
     Ok(())
 }
 
-fn key_clause(b: &mut SqlBuf, d: Dialect, key: &ColumnMeta, value: &Option<Param>) {
+fn key_clause(b: &mut SqlBuf, d: Dialect, key: &ColumnMeta, value: &Option<Param>) -> DbResult<()> {
     b.raw(&format!(" WHERE {} = ", d.quote(&key.name)));
-    append_value(b, d, key, value);
+    append_value(b, d, key, value)
 }
 
 pub(super) fn sync_stmt(
@@ -137,7 +138,7 @@ pub(super) fn sync_stmt(
     t: &TableRef,
     key: (&ColumnMeta, &Option<Param>),
     values: &[(&ColumnMeta, &Option<Param>)],
-) -> Stmt {
+) -> DbResult<Stmt> {
     let mut b = SqlBuf::new(d);
     if values.is_empty() {
         b.raw(&format!("DELETE FROM {}", d.table(t)));
@@ -148,11 +149,11 @@ pub(super) fn sync_stmt(
                 b.raw(", ");
             }
             b.raw(&format!("{} = ", d.quote(&column.name)));
-            append_value(&mut b, d, column, value);
+            append_value(&mut b, d, column, value)?;
         }
     }
-    key_clause(&mut b, d, key.0, key.1);
-    b.finish()
+    key_clause(&mut b, d, key.0, key.1)?;
+    Ok(b.finish())
 }
 
 #[cfg(test)]

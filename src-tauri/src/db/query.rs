@@ -286,10 +286,7 @@ impl QueryConnection {
                                 let values = (0..row.len()).map(|i| {
                                     let ty = row.column(i).type_info().name().to_ascii_uppercase();
                                     let binary = matches!(ty.as_str(), "BLOB" | "TINYBLOB" | "MEDIUMBLOB" | "LONGBLOB" | "BINARY" | "VARBINARY" | "BYTEA");
-                                    $dec(&row, i, binary.then_some(ValueClass::Binary)).map(|value| match value {
-                                        Param::Float(f) if !f.is_finite() => Param::Text(f.to_string()),
-                                        other => other,
-                                    })
+                                    $dec(&row, i, binary.then_some(ValueClass::Binary))
                                 }).collect();
                                 out.row(values)?;
                             }

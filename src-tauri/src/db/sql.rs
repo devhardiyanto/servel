@@ -134,7 +134,7 @@ pub fn classify_type(d: Dialect, base: &str, full: &str) -> ValueClass {
 pub enum Param {
     Null,
     Int(i64),
-    Float(f64),
+    Float(#[serde(with = "float::json")] f64),
     Bool(bool),
     Text(String),
     Bytes(Vec<u8>),
@@ -143,13 +143,17 @@ pub enum Param {
 /// Literal untuk tampilan (preview, Copy SQL) dan rencana SQL Server yang hanya
 /// disusun. Tidak pernah dijalankan.
 pub fn render_literal(d: Dialect, p: &Param) -> String {
+    if let Param::Float(f) = p {
+        if let Some(n) = NonFinite::of(*f) {
+            return float::literal(d, n);
+        }
+    }
     match p {
         Param::Null => "NULL".into(),
         Param::Int(n) => n.to_string(),
         // Tanpa eksponen, SQL Server membacanya sebagai decimal (paling banyak 38 digit).
         Param::Float(f) if d == Dialect::Mssql && *f != 0.0 && !(1e-6..1e15).contains(&f.abs()) => format!("{:e}", f),
-        Param::Float(f) if f.is_finite() => format!("{}", f),
-        Param::Float(f) => format!("'{}'", f),
+        Param::Float(f) => format!("{}", f),
         Param::Bool(b) => match d {
             Dialect::Sqlite | Dialect::Mssql => if *b { "1".into() } else { "0".into() },
             _ => if *b { "TRUE".into() } else { "FALSE".into() },
@@ -197,7 +201,7 @@ impl SqlBuf {
         let lit = render_literal(self.d, &p);
         self.s.params.push(p);
         let ph = match self.d {
-            Dialect::Postgres => format!("${}", self.s.params.len()),
+            Dialect::Postgres => format!("${}{}", self.s.params.len(), pg_param_type(self.s.params.last())),
             Dialect::Mssql => format!("@P{}", self.s.params.len()),
             _ => "?".to_string(),
         };
@@ -216,19 +220,6 @@ impl SqlBuf {
     pub fn finish(self) -> Stmt {
         self.s
     }
-}
-
-/// Tipe untuk CAST parameter di Postgres; `None` bila nilai sudah cocok.
-fn pg_cast<'a>(col: &'a ColumnMeta, p: &Param) -> Option<&'a str> {
-    let fits = matches!(
-        (col.class, p),
-        (ValueClass::Text, Param::Text(_))
-            | (ValueClass::Int, Param::Int(_))
-            | (ValueClass::Float, Param::Float(_) | Param::Int(_))
-            | (ValueClass::Bool, Param::Bool(_))
-            | (ValueClass::Binary, Param::Bytes(_))
-    );
-    if fits { None } else { Some(col.full_type.as_str()) }
 }
 
 fn err_sql(msg: impl Into<String>) -> DbError {
@@ -251,6 +242,9 @@ pub fn like_escape(v: &str) -> String {
     out
 }
 
+pub mod float;
+mod pg;
+use pg::{param_type as pg_param_type, pg_cast};
 mod selection;
 pub use selection::*;
 
@@ -263,6 +257,7 @@ pub fn cell_param(v: &CellValue) -> DbResult<Option<Param>> {
         CellValue::Bool(b) => Some(Param::Bool(*b)),
         CellValue::Int(n) => Some(Param::Int(*n)),
         CellValue::Float(f) => Some(Param::Float(*f)),
+        CellValue::NonFinite { float } => Some(Param::Float(float.value())),
         CellValue::Text(s) => Some(Param::Text(s.clone())),
         CellValue::Binary { .. } => return Err(err_sql("Binary values cannot be edited in the grid.")),
         CellValue::Truncated { .. } => return Err(err_sql("A shortened value cannot be used; open the full value first.")),
@@ -270,7 +265,10 @@ pub fn cell_param(v: &CellValue) -> DbResult<Option<Param>> {
 }
 
 /// Parameter dengan konversi kecil per dialek (bool di MySQL/SQLite = 0/1).
-pub(super) fn value_param(b: &mut SqlBuf, d: Dialect, col: &ColumnMeta, p: Param) {
+pub(super) fn value_param(b: &mut SqlBuf, d: Dialect, col: &ColumnMeta, p: Param) -> DbResult<()> {
+    if let Param::Float(f) = p {
+        float::check(d, f).map_err(|e| err_sql(format!("{}: {}", col.name, e)))?;
+    }
     let p = match (d, p) {
         (Dialect::Mysql | Dialect::Sqlite, Param::Bool(x)) => Param::Int(x as i64),
         (Dialect::Mssql, Param::Text(s)) => Param::Text(mssql::write_text(&col.base, s)),
@@ -278,6 +276,7 @@ pub(super) fn value_param(b: &mut SqlBuf, d: Dialect, col: &ColumnMeta, p: Param
     };
     let cast = if d == Dialect::Postgres { pg_cast(col, &p) } else { None };
     b.param(p, cast);
+    Ok(())
 }
 
 fn push_key(b: &mut SqlBuf, d: Dialect, cols: &[ColumnMeta], key: &Key) -> DbResult<()> {
@@ -296,7 +295,7 @@ fn push_key(b: &mut SqlBuf, d: Dialect, cols: &[ColumnMeta], key: &Key) -> DbRes
             }
             Some(p) => {
                 b.raw(&format!("{} = ", d.quote(&col.name)));
-                value_param(b, d, col, p);
+                value_param(b, d, col, p)?;
             }
         }
     }
@@ -322,7 +321,7 @@ pub fn change_stmt(d: Dialect, t: &TableRef, cols: &[ColumnMeta], ch: &Change) -
                     None => {
                         b.raw("NULL");
                     }
-                    Some(p) => value_param(&mut b, d, col, p),
+                    Some(p) => value_param(&mut b, d, col, p)?,
                 }
             }
             push_key(&mut b, d, cols, key)?;
@@ -348,7 +347,7 @@ pub fn change_stmt(d: Dialect, t: &TableRef, cols: &[ColumnMeta], ch: &Change) -
                         None => {
                             b.raw("NULL");
                         }
-                        Some(p) => value_param(&mut b, d, col, p),
+                        Some(p) => value_param(&mut b, d, col, p)?,
                     }
                 }
                 b.raw(")");

@@ -1,13 +1,25 @@
 // Format nilai sel grid (KD-D1, D3): teks tampilan, NULL, biner, teks
 // terpotong, dan mengubah input pengguna kembali ke CellValue.
-import type { CellValue, Column } from './api'
+import type { CellValue, Column, NonFinite } from './api'
 
 export type CellKind = 'null' | 'text' | 'number' | 'bool' | 'binary' | 'truncated'
+
+export function isNonFinite(v: CellValue): v is { float: NonFinite } {
+  return v !== null && typeof v === 'object' && 'float' in v
+}
+
+/** `inf`, `Infinity`, `-inf`, `NaN`, tanpa membedakan huruf besar. Sama dengan `NonFinite::parse` di Rust. */
+export function nonFinite(text: string): NonFinite | null {
+  const s = text.trim().toLowerCase()
+  if (s === 'nan') return 'NaN'
+  if (/^\+?inf(inity)?$/.test(s)) return 'Infinity'
+  return /^-inf(inity)?$/.test(s) ? '-Infinity' : null
+}
 
 export function cellKind(v: CellValue): CellKind {
   if (v === null) return 'null'
   if (typeof v === 'string') return 'text'
-  if (typeof v === 'number') return 'number'
+  if (typeof v === 'number' || isNonFinite(v)) return 'number'
   if (typeof v === 'boolean') return 'bool'
   if ('binary' in v) return 'binary'
   return 'truncated'
@@ -27,7 +39,7 @@ export function cellText(v: CellValue): string {
   switch (cellKind(v)) {
     case 'null': return 'NULL'
     case 'bool': return v ? 'true' : 'false'
-    case 'number': return String(v)
+    case 'number': return editText(v)
     case 'binary': return `binary · ${formatBytes((v as { binary: number }).binary)}`
     case 'truncated': return oneLine((v as { truncated: string }).truncated) + '…'
     default: return oneLine(v as string)
@@ -60,7 +72,7 @@ export function isBoolType(type: string): boolean {
 
 /** Rata kanan di grid. NULL di kolom angka ikut rata kanan supaya kolomnya tetap lurus. */
 export function alignRight(type: string, v: CellValue): boolean {
-  return typeof v === 'number' || (isNumericType(type) && !isBoolType(type))
+  return cellKind(v) === 'number' || (isNumericType(type) && !isBoolType(type))
 }
 
 const PLAIN_NUMBER = /^-?\d+(\.\d+)?$/
@@ -88,6 +100,7 @@ export function displayText(v: CellValue, type: string): string {
 /** Teks awal editor sel. NULL menjadi kosong (tombol Set NULL terpisah). */
 export function editText(v: CellValue): string {
   if (v === null) return ''
+  if (isNonFinite(v)) return v.float
   if (typeof v === 'object') return 'truncated' in v ? v.truncated : ''
   return String(v)
 }
@@ -95,8 +108,11 @@ export function editText(v: CellValue): string {
 /**
  * Teks dari editor menjadi CellValue sesuai tipe kolom. Angka bulat yang
  * aman dikirim sebagai number; decimal tetap string supaya presisi terjaga.
+ * Teks yang tidak berubah mengembalikan `current` apa adanya: `Infinity` bisa berupa
+ * float atau teks, dan hanya nilai aslinya yang tahu.
  */
-export function parseInput(text: string, column: Pick<Column, 'type'>): CellValue {
+export function parseInput(text: string, column: Pick<Column, 'type'>, current: CellValue = null): CellValue {
+  if (current !== null && cellKind(current) !== 'binary' && cellKind(current) !== 'truncated' && editText(current) === text) return current
   const t = column.type.trim()
   const s = text.trim()
   if (isBoolType(t)) {
@@ -108,7 +124,13 @@ export function parseInput(text: string, column: Pick<Column, 'type'>): CellValu
     const n = Number(s)
     return Number.isSafeInteger(n) ? n : s
   }
-  if (FLOAT.test(t) && s !== '' && /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)) return Number(s)
+  const special = FLOAT.test(t) || DECIMAL.test(t) ? nonFinite(s) : null
+  if (special) return { float: special }
+  if (FLOAT.test(t) && s !== '' && /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s)) {
+    const n = Number(s)
+    // `1e999` di luar jangkauan: sebagai number ia menjadi null di JSON. Database yang memutuskan.
+    return Number.isFinite(n) ? n : s
+  }
   return text
 }
 

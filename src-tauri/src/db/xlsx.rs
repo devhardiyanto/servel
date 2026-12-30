@@ -112,7 +112,7 @@ impl<W: Write + Seek> XlsxWriter<W> {
                 None | Some(Param::Null) => {}
                 Some(Param::Int(n)) => cells.push_str(&format!(r#"<c r="{reference}"><v>{n}</v></c>"#)),
                 Some(Param::Float(f)) if f.is_finite() => cells.push_str(&format!(r#"<c r="{reference}"><v>{f}</v></c>"#)),
-                Some(Param::Float(f)) => cells.push_str(&text_cell(&reference, &f.to_string())),
+                Some(Param::Float(f)) => cells.push_str(&text_cell(&reference, &crate::db::sql::float::text(*f))),
                 Some(Param::Bool(b)) => cells.push_str(&format!(r#"<c r="{reference}" t="b"><v>{}</v></c>"#, u8::from(*b))),
                 Some(Param::Text(s)) => cells.push_str(&text_cell(&reference, s)),
                 Some(Param::Bytes(b)) => cells.push_str(&text_cell(&reference, &base64::engine::general_purpose::STANDARD.encode(b))),

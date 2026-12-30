@@ -1,6 +1,6 @@
 # Status artboard ketiga aplikasi
 
-Satu halaman untuk melihat seberapa jauh aplikasi mengikuti desain. Rincian per layar ada di checklist masing-masing. Diperbarui 26 Desember 2026, sesudah v3.40.4 dan sesudah canvas diperbarui.
+Satu halaman untuk melihat seberapa jauh aplikasi mengikuti desain. Rincian per layar ada di checklist masing-masing. Diperbarui 29 Desember 2026, sesudah v3.40.6. Versi per layar ada di kolom Dicek (Kova Database: kolom Audit).
 
 Status: ✅ isi dan susunan sama · 🔵 berbeda karena keputusan atau bukan layar · 🟡 masih ada selisih · ⬜ belum dibangun atau belum bisa dicek.
 

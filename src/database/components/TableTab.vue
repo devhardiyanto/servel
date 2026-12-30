@@ -17,7 +17,7 @@ import ErrorState from './ErrorState.vue'
 import Icon from './Icon.vue'
 import RowFilterDialog from './RowFilterDialog.vue'
 import { type ApplyResult, type CellValue, type Filter } from '../api'
-import { editText } from '../cells'
+import { editText, isNonFinite } from '../cells'
 import {
   addInsert, emptyBuffer, isDeleted, keyId, markDeleted, removeInsert, rowKey, setCell, setInsertCell, summaryText, toChanges, toggleDelete, changesLabel,
 } from '../editBuffer'
@@ -151,12 +151,14 @@ function headerMenu(column: string, x: number, y: number): void {
     const ci = columns.value.findIndex((c) => c.name === column)
     if (vr && ci >= 0) value = grid.value?.cellValue(a.row, ci)
   }
-  const has = value !== undefined && value !== null && typeof value !== 'object'
-  const v = has ? String(value) : ''
+  const has = value !== undefined && value !== null && (typeof value !== 'object' || 'float' in value)
+  const v = has ? editText(value!) : ''
   const shown = has ? (v.length > 24 ? v.slice(0, 24) + '…' : v) : '…'
-  const q = (s: string) => quoteValue(s)
+  const special = has && isNonFinite(value!)
+  const q = (s: string) => (special ? s : quoteValue(s))
   const filterOr = (op: Filter['op']) => {
-    if (has) setFilters(withFilter(filters.value, { column, op, value: v }))
+    // Teks 'Infinity' dan float Infinity bisa ada di satu kolom SQLite.
+    if (has) setFilters(withFilter(filters.value, { column, op, value: v, ...(special ? { float: true } : {}) }))
     else chosenFilter.value = { column, op, value: '' }
   }
   const items: MenuItem[] = [

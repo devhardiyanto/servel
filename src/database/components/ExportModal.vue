@@ -80,8 +80,7 @@ async function run(): Promise<void> {
 
 function copy(): void {
   const at = pickedColumns.value
-  const quote = props.kind === 'mysql' || props.kind === 'mariadb' ? '`' : '"'
-  const text = formatPage(format.value, props.table.name, at.map((i) => props.columns[i]), shown.value.map((r) => at.map((i) => r[i])), quote, csv)
+  const text = formatPage(format.value, props.table.name, at.map((i) => props.columns[i]), shown.value.map((r) => at.map((i) => r[i])), props.kind, csv)
   void copyText(text, `Copied ${shown.value.length} rows as ${FORMATS.find((f) => f.id === format.value)?.label}.`)
 }
 </script>

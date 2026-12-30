@@ -65,7 +65,7 @@ function copy(): void {
   void copyText(mode.value === 'hex' ? hex.value : shown.value, 'Cell value copied.')
 }
 function apply(): void {
-  emit('apply', draftNull.value ? null : parseInput(mode.value === 'json' ? (prettyJson(draft.value) ? JSON.stringify(JSON.parse(draft.value)) : draft.value) : draft.value, props.column))
+  emit('apply', draftNull.value ? null : parseInput(mode.value === 'json' ? (prettyJson(draft.value) ? JSON.stringify(JSON.parse(draft.value)) : draft.value) : draft.value, props.column, props.value))
 }
 </script>
 

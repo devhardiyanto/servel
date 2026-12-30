@@ -96,9 +96,9 @@ async fn sqlite_end_to_end() {
     let b = page.rows.iter().find(|r| r[0] == CellValue::Int(2)).unwrap();
     assert!(matches!(&b[4], CellValue::Truncated { length: 3000, .. }));
     assert_eq!(page.rows[0][2], CellValue::Float(9.5));
-    let f = rows_page(&s, &users(), &q(vec![Filter { column: "email".into(), op: FilterOp::Starts, value: Some("c,".into()) }], vec![])).await.unwrap();
+    let f = rows_page(&s, &users(), &q(vec![Filter { column: "email".into(), op: FilterOp::Starts, value: Some("c,".into()), float: false }], vec![])).await.unwrap();
     assert_eq!(f.total, Some(1));
-    let f = rows_page(&s, &users(), &q(vec![Filter { column: "score".into(), op: FilterOp::Ge, value: Some("7".into()) }], vec![])).await.unwrap();
+    let f = rows_page(&s, &users(), &q(vec![Filter { column: "score".into(), op: FilterOp::Ge, value: Some("7".into()), float: false }], vec![])).await.unwrap();
     assert_eq!(f.total, Some(2));
     let logs = rows_page(&s, &TableRef { name: "logs".into(), ..users() }, &q(vec![], vec![])).await.unwrap();
     assert!(logs.read_only_reason.is_some());
@@ -230,6 +230,7 @@ async fn closed_port_is_network_error() {
 }
 
 mod export;
+mod non_finite;
 mod migration;
 
 #[tokio::test]
@@ -252,7 +253,7 @@ async fn sqlite_grid_and_database_search() {
     use super::{find_data::{scan, FindRequest, MatchMode}, query::Stop};
     use std::sync::Arc;
     let (mut s, dir) = setup().await;
-    let mut query = q(vec![Filter { column: "score".into(), op: FilterOp::Ge, value: Some("7".into()) }], vec![]);
+    let mut query = q(vec![Filter { column: "score".into(), op: FilterOp::Ge, value: Some("7".into()), float: false }], vec![]);
     query.search = Some(RowSearch {
         text: "^a $test, =3, >=7 ^c".into(), columns: vec!["email".into(), "score".into()], key: None,
     });

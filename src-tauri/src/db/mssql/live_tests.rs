@@ -73,7 +73,7 @@ async fn grid_pages_filters_and_edits() {
     assert!(matches!(&page.rows[0][4], CellValue::Text(t) if t == "3125.00"));
     let second = rows_page(&s, &invoices(), &q(vec![], vec![], 50)).await.unwrap();
     assert!(matches!(second.rows[0][0], CellValue::Int(51)));
-    let f = rows_page(&s, &invoices(), &q(vec![Filter { column: "number".into(), op: FilterOp::Starts, value: Some("INV-00".into()) }], vec![], 0)).await.unwrap();
+    let f = rows_page(&s, &invoices(), &q(vec![Filter { column: "number".into(), op: FilterOp::Starts, value: Some("INV-00".into()), float: false }], vec![], 0)).await.unwrap();
     assert_eq!(f.total, Some(99));
     let mut found = q(vec![], vec![], 0);
     found.search = Some(RowSearch { text: "INV-012".into(), columns: vec![], key: None });

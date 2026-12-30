@@ -73,8 +73,16 @@ pub fn create(root: &Path, path: &str, dir: bool) -> Result<String, String> {
 }
 
 /// Dua path untuk satu file: hanya berbeda huruf besar, dan disknya tidak membedakannya.
+/// Bila kedua nama ada di daftar isi folder, keduanya file sendiri (juga hard link).
 fn same_file(a: &Path, b: &Path) -> bool {
     if a.to_string_lossy().to_lowercase() != b.to_string_lossy().to_lowercase() {
+        return false;
+    }
+    let listed = |p: &Path| {
+        let entries = p.parent().and_then(|d| std::fs::read_dir(d).ok());
+        entries.is_some_and(|mut d| d.any(|e| e.is_ok_and(|e| Some(e.file_name().as_os_str()) == p.file_name())))
+    };
+    if listed(a) && listed(b) {
         return false;
     }
     #[cfg(unix)]
@@ -261,18 +269,24 @@ pub async fn editor_untrash(window: tauri::WebviewWindow, roots: tauri::State<'_
     tokio::task::spawn_blocking(move || restore(&want)).await.map_err(|e| e.to_string())?
 }
 
+/// Item Trash terbaru untuk `want`. Tanpa `ignore_case`, `notes.ts` dan `Notes.ts` dua file.
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+fn newest(items: &[(PathBuf, i64)], want: &Path, ignore_case: bool) -> Option<usize> {
+    let same = |p: &Path| p == want || ignore_case && p.to_string_lossy().to_lowercase() == want.to_string_lossy().to_lowercase();
+    items.iter().enumerate().filter(|(_, (p, _))| same(p)).max_by_key(|(_, (_, at))| *at).map(|(i, _)| i)
+}
+
 #[cfg(any(windows, all(unix, not(target_os = "macos"))))]
 fn restore(want: &[PathBuf]) -> Result<(), String> {
     let items = trash::os_limited::list().map_err(|e| format!("trash: {}", e))?;
-    let same = |a: &Path, b: &Path| a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase();
+    let known: Vec<(PathBuf, i64)> = items.iter().map(|i| (i.original_path(), i.time_deleted)).collect();
     let mut picked = Vec::new();
     for w in want {
         if exists(w) {
             return Err(format!("exists: {} already exists again", display_path(w)));
         }
-        let best = items.iter().filter(|i| same(&i.original_path(), w)).max_by_key(|i| i.time_deleted).cloned();
-        match best {
-            Some(i) => picked.push(i),
+        match newest(&known, w, cfg!(windows)) {
+            Some(i) => picked.push(items[i].clone()),
             None => return Err(format!("missing: {} is not in the Recycle Bin anymore", display_path(w))),
         }
     }
@@ -285,100 +299,4 @@ fn restore(_want: &[PathBuf]) -> Result<(), String> {
 }
 
 #[cfg(test)]
-mod tests {
-    #[test]
-    fn keep_both_names_count_up() {
-        let d = std::env::temp_dir().join(format!("kova-keepboth-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(&d).unwrap();
-        std::fs::write(d.join("web.php"), "").unwrap();
-        assert!(keep_both_name(&d, "web.php", false).ends_with("web (1).php"));
-        std::fs::write(d.join("web (1).php"), "").unwrap();
-        assert!(keep_both_name(&d, "web.php", false).ends_with("web (2).php"));
-        assert!(keep_both_name(&d, "app.v2", true).ends_with("app.v2 (1)"));
-        assert!(keep_both_name(&d, ".env", false).ends_with(".env (1)"));
-        let _ = std::fs::remove_dir_all(&d);
-    }
-
-    use super::*;
-
-    fn tmp(tag: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("kova-ops-{}-{}", tag, std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::canonicalize(&dir).unwrap()
-    }
-
-    /// Di Linux keduanya dua file; rename tidak boleh menimpa yang sudah ada.
-    #[test]
-    fn rename_that_only_changes_case_never_replaces_another_file() {
-        let root = tmp("case");
-        let (lower, upper) = (root.join("notes.ts"), root.join("Notes.ts"));
-        let s = |p: &Path| p.to_string_lossy().to_string();
-        std::fs::write(&lower, "lower").unwrap();
-        rename(&root, &s(&lower), &s(&upper)).unwrap();
-        assert_eq!(std::fs::read_to_string(&upper).unwrap(), "lower");
-        std::fs::write(&lower, "second").unwrap();
-        // Disk yang tidak membedakan huruf besar: hanya ada satu file.
-        if std::fs::read_dir(&root).unwrap().count() == 2 {
-            assert!(rename(&root, &s(&lower), &s(&upper)).unwrap_err().starts_with("exists:"));
-            assert_eq!(std::fs::read_to_string(&upper).unwrap(), "lower");
-        }
-        let _ = std::fs::remove_dir_all(&root);
-    }
-
-    #[test]
-    fn create_rename_copy() {
-        let root = tmp("crc");
-        let s = |p: &Path| p.to_string_lossy().to_string();
-        let f = create(&root, &s(&root.join("a.txt")), false).unwrap();
-        assert!(create(&root, &f, false).unwrap_err().starts_with("exists:"));
-        let d = create(&root, "src", true).unwrap();
-        let moved = rename(&root, &f, &s(&root.join("src/b.txt"))).unwrap();
-        assert!(Path::new(&moved).is_file());
-        assert!(rename(&root, &d, &s(&root.join("src/inner"))).unwrap_err().contains("into itself"));
-        let c1 = copy(&root, &moved, &d).unwrap();
-        let c2 = copy(&root, &moved, &d).unwrap();
-        assert!(c1.ends_with("b copy.txt") && c2.ends_with("b copy 2.txt"), "{} {}", c1, c2);
-        let dc = copy(&root, &d, &s(&root)).unwrap();
-        assert!(Path::new(&dc).join("b.txt").is_file());
-        let _ = std::fs::remove_dir_all(&root);
-    }
-
-    #[test]
-    fn stays_inside_root() {
-        let root = tmp("in");
-        assert!(create(&root, "../escape.txt", false).is_err());
-        assert!(rename(&root, &root.to_string_lossy(), "x").is_err());
-        assert!(resolve_entry(&root, "a/../../x").is_err());
-        let _ = std::fs::remove_dir_all(&root);
-    }
-
-    /// Hapus ke trash lalu undo. Dilewati bila sistem tidak punya trash.
-    #[test]
-    fn trash_and_restore() {
-        let root = tmp("trash");
-        let f = root.join("gone.txt");
-        std::fs::write(&f, "keep me").unwrap();
-        if trash::delete(&f).is_err() {
-            let _ = std::fs::remove_dir_all(&root);
-            return;
-        }
-        assert!(!f.exists());
-        restore(std::slice::from_ref(&f)).unwrap();
-        assert_eq!(std::fs::read_to_string(&f).unwrap(), "keep me");
-        let _ = std::fs::remove_dir_all(&root);
-    }
-
-    #[test]
-    fn names() {
-        assert!(check_name("").is_err());
-        assert!(check_name("..").is_err());
-        assert!(check_name("a/b").is_err());
-        assert!(check_name("ok.php").is_ok());
-        if cfg!(windows) {
-            assert!(check_name("a?.txt").is_err());
-            assert!(check_name("a.").is_err());
-        }
-    }
-}
+mod tests;

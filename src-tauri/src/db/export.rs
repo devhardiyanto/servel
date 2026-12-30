@@ -1,7 +1,7 @@
 //! Export baris ke CSV (RFC 4180), JSON (array objek), INSERT, tabel
 //! Markdown, atau XLSX. Ditulis bertahap (streaming), satu baris per panggilan.
 
-use super::sql::{render_literal, Dialect, Param};
+use super::sql::{float, render_literal, Dialect, Param};
 use super::types::{CsvOptions, ExportFormat};
 use super::xlsx::XlsxWriter;
 use base64::Engine;
@@ -93,7 +93,7 @@ impl<W: Write> Exporter<W> {
                     .map(|v| match v {
                         None | Some(Param::Null) => self.csv.null_as.clone(),
                         Some(Param::Int(n)) => csv_field(&n.to_string(), &self.csv),
-                        Some(Param::Float(f)) => csv_field(&f.to_string(), &self.csv),
+                        Some(Param::Float(f)) => csv_field(&float::text(*f), &self.csv),
                         Some(Param::Bool(b)) => b.to_string(),
                         Some(Param::Text(s)) => csv_field(s, &self.csv),
                         Some(Param::Bytes(b)) => b64(b),
@@ -107,7 +107,7 @@ impl<W: Write> Exporter<W> {
                     let j: serde_json::Value = match v {
                         None | Some(Param::Null) => serde_json::Value::Null,
                         Some(Param::Int(n)) => (*n).into(),
-                        Some(Param::Float(f)) => serde_json::Number::from_f64(*f).map(serde_json::Value::Number).unwrap_or_else(|| f.to_string().into()),
+                        Some(Param::Float(f)) => serde_json::Number::from_f64(*f).map(serde_json::Value::Number).unwrap_or_else(|| float::text(*f).into()),
                         Some(Param::Bool(b)) => (*b).into(),
                         Some(Param::Text(s)) => s.clone().into(),
                         Some(Param::Bytes(b)) => b64(b).into(),
@@ -135,7 +135,7 @@ impl<W: Write> Exporter<W> {
                     .map(|v| match v {
                         None | Some(Param::Null) => "NULL".to_string(),
                         Some(Param::Int(n)) => n.to_string(),
-                        Some(Param::Float(f)) => f.to_string(),
+                        Some(Param::Float(f)) => float::text(*f),
                         Some(Param::Bool(b)) => b.to_string(),
                         Some(Param::Text(s)) => md_field(s),
                         Some(Param::Bytes(b)) => b64(b),

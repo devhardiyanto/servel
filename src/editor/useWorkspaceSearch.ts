@@ -7,8 +7,13 @@ import { searchError } from './searchText'
 /** `shown`: jumlah baris yang digambar; `off`: indeks baris yang tidak ikut Replace; `skip`: seluruh file tidak ikut. */
 export interface FileRes { path: string; rel: string; root: string; hits: SearchHit[]; shown: number; open: boolean; off: Set<number>; skip: boolean }
 export interface ReplaceFile { path: string; edits: LineEdit[] }
-/** `unseen`: kecocokan yang ikut tetapi barisnya belum ditampilkan. */
+/** `unseen`: kecocokan yang ikut tetapi belum terlihat: file atau folder dilipat, setelah Show more, atau di luar potongan baris. */
 export interface ReplacePlan { files: ReplaceFile[]; matches: number; unseen: number }
+
+/** Kecocokan yang tidak utuh di potongan baris (`PREVIEW` di search.rs). */
+export function cutOff(h: SearchHit): number {
+  return h.ranges.filter(([, e]) => e - h.offset > h.preview.length).length
+}
 
 /** Baris yang digambar per file; sisanya lewat Show more. */
 export const HITS_PAGE = 200
@@ -33,6 +38,8 @@ export function useWorkspaceSearch(host: Host) {
   // referensi yang sama tidak digambar ulang walau isinya diubah.
   const results = shallowRef<FileRes[]>([])
   const state = ref<'idle' | 'searching' | 'done' | 'error'>('idle')
+  /** Folder workspace yang dilipat. */
+  const closedRoots = shallowRef<ReadonlySet<string>>(new Set())
   const summary = ref('')
   const error = ref('')
   /** Query berubah dan hasilnya belum dicari ulang. */
@@ -141,6 +148,16 @@ export function useWorkspaceSearch(host: Host) {
   function toggleFile(f: FileRes): void {
     patch(f, { open: !f.open })
   }
+  function toggleRoot(root: string): void {
+    const next = new Set(closedRoots.value)
+    if (!next.delete(root)) next.add(root)
+    closedRoots.value = next
+  }
+  const folded = computed(() => closedRoots.value.size > 0 || results.value.some((f) => !f.open))
+  function expandAll(): void {
+    closedRoots.value = new Set()
+    results.value = results.value.map((f) => (f.open ? f : { ...f, open: true }))
+  }
   function dismissFile(f: FileRes): void {
     results.value = results.value.filter((x) => x !== f)
   }
@@ -150,11 +167,12 @@ export function useWorkspaceSearch(host: Host) {
     const out: ReplacePlan = { files: [], matches: 0, unseen: 0 }
     for (const f of results.value) {
       if (f.skip) continue
+      const visible = f.open && !closedRoots.value.has(f.root)
       const edits: LineEdit[] = []
       f.hits.forEach((h, i) => {
         if (f.off.has(i) || !h.replaced) return
         h.ranges.forEach(([s, e], k) => edits.push({ line: h.line, from: s, to: e, found: h.found[k], text: h.replaced![k] }))
-        if (i >= f.shown) out.unseen += h.ranges.length
+        out.unseen += visible && i < f.shown ? cutOff(h) : h.ranges.length
       })
       if (edits.length) out.files.push({ path: f.path, edits })
       out.matches += edits.length
@@ -172,6 +190,6 @@ export function useWorkspaceSearch(host: Host) {
   }
 
   return {
-    q, replaceOn, results, state, summary, error, total, ready, plan, canReplace, confirm, run, stop, setFile, setHit, showMore, toggleFile, dismissFile, askReplace, dispose,
+    q, replaceOn, results, state, summary, error, total, ready, plan, canReplace, confirm, run, stop, setFile, setHit, showMore, toggleFile, closedRoots, toggleRoot, folded, expandAll, dismissFile, askReplace, dispose,
   }
 }

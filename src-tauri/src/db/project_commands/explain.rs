@@ -4,6 +4,26 @@
 use super::*;
 use crate::db::{session::Pool, sql::render_literal};
 
+/// Binding PostgreSQL sebagai literal berkutip tanpa tipe, sama dengan yang dikirim PDO:
+/// teks dengan jenis yang ditentukan server dari konteksnya. Tipe eksplisit membuat query
+/// yang jalan di aplikasi gagal di sini, misalnya `left(note, 2::int8)` dan `json -> 1::int8`.
+/// Literal juga mencegah sqlx memakai ulang statement berjenis lain (lihat `sql/pg.rs`).
+/// Tanda kurung menjaga placeholder yang menempel pada kata di sebelahnya.
+fn pg_literal(p: &Param) -> String {
+    let text = match p {
+        Param::Null => return "(NULL)".into(),
+        // Laravel mengubah bool menjadi 1 atau 0 sebelum mengikatnya.
+        Param::Bool(b) => i32::from(*b).to_string(),
+        Param::Int(n) => n.to_string(),
+        Param::Float(f) => f.to_string(),
+        Param::Text(s) => s.clone(),
+        Param::Bytes(b) => format!("\\x{}", hex::encode(b)),
+    };
+    // `E''` membaca garis miring dengan cara yang sama di semua pengaturan server.
+    let prefix = if text.contains('\\') { "E" } else { "" };
+    format!("({prefix}'{}')", text.replace('\\', r"\\").replace('\'', "''"))
+}
+
 pub(super) fn explain_statement(
     dialect: Dialect,
     sql: &str,
@@ -57,7 +77,7 @@ pub(super) fn explain_statement(
         })
         .collect::<DbResult<Vec<_>>>()?;
     let mut statement = sql.to_owned();
-    if matches!(dialect, Dialect::Postgres | Dialect::Mssql) && positional {
+    if matches!(dialect, Dialect::Postgres | Dialect::Mssql) {
         let lines = sql
             .split_inclusive('\n')
             .scan(0, |offset, line| {
@@ -68,7 +88,7 @@ pub(super) fn explain_statement(
             .collect::<Vec<_>>();
         // Replace only the original placeholder spans. Quoted strings and
         // comments keep their exact original spelling.
-        for (index, (_, location)) in placeholders.iter().enumerate().rev() {
+        for (at, (value, location)) in placeholders.iter().enumerate().rev() {
             let (offset, line) = lines
                 .get(location.line.saturating_sub(1) as usize)
                 .ok_or_else(invalid)?;
@@ -77,18 +97,19 @@ pub(super) fn explain_statement(
                 .nth(location.column.saturating_sub(1) as usize)
                 .ok_or_else(invalid)?
                 .0;
-            let byte = offset + column;
-            if sql.as_bytes().get(byte) != Some(&b'?') {
+            let span = offset + column..offset + column + value.len();
+            if sql.get(span.clone()) != Some(*value) {
                 return Err(invalid());
             }
-            // Showplan tidak menerima parameter. Statement ini hanya disusun
-            // rencananya, tidak pernah dijalankan, jadi binding ditulis sebagai literal.
-            let bound = if dialect == Dialect::Mssql {
-                render_literal(dialect, params.get(index).ok_or_else(invalid)?)
-            } else {
-                format!("${}", index + 1)
+            let index = match value.strip_prefix('$') {
+                Some(n) => n.parse::<usize>().ok().and_then(|n| n.checked_sub(1)).ok_or_else(invalid)?,
+                None => at,
             };
-            statement.replace_range(byte..byte + 1, &bound);
+            // Statement ini hanya disusun rencananya, tidak pernah dijalankan.
+            // Showplan SQL Server juga tidak menerima parameter.
+            let param = params.get(index).ok_or_else(invalid)?;
+            let bound = if dialect == Dialect::Mssql { render_literal(dialect, param) } else { pg_literal(param) };
+            statement.replace_range(span, &bound);
         }
     }
     let expected = if dialect == Dialect::Postgres && !positional {
@@ -124,7 +145,7 @@ pub(super) fn explain_statement(
     };
     Ok(Stmt {
         sql: format!("{prefix} {statement}"),
-        params,
+        params: if dialect == Dialect::Postgres { vec![] } else { params },
         display: String::new(),
     })
 }

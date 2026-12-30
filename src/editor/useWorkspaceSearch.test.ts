@@ -194,3 +194,38 @@ describe('baris yang belum tampil (CR-145-06)', () => {
     expect(s.plan.value).toMatchObject({ matches: 1, unseen: 0 })
   })
 })
+
+describe('kecocokan yang tidak terlihat (CR-145-07, CR-145-08)', () => {
+  it('file yang dilipat dihitung sampai Expand all', async () => {
+    const s = await searched({ '/p/a': 2, '/p/b': 3 })
+    s.toggleFile(s.results.value[1])
+    expect(s.plan.value).toMatchObject({ matches: 5, unseen: 3 })
+    expect(s.folded.value).toBe(true)
+    s.expandAll()
+    expect(s.plan.value).toMatchObject({ matches: 5, unseen: 0 })
+    expect(s.folded.value).toBe(false)
+  })
+  it('folder workspace yang dilipat juga dihitung', async () => {
+    const s = await searched({ '/p/a': 2 })
+    s.toggleRoot('/p')
+    expect(s.plan.value.unseen).toBe(2)
+    s.expandAll()
+    expect(s.plan.value.unseen).toBe(0)
+  })
+  it('hasil besar yang terlipat sendiri disebut semuanya', async () => {
+    const s = await searched(Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`/p/${i}`, 1])))
+    s.askReplace()
+    expect(s.confirm.value).toMatchObject({ matches: 51, unseen: 51 })
+  })
+  it('kecocokan di luar potongan baris panjang dihitung, termasuk yang terpotong', async () => {
+    const s = await searched({})
+    s.run()
+    const long: SearchHit = { line: 0, ranges: [[60, 63], [258, 261], [259, 262], [900, 903]], found: ['foo', 'foo', 'foo', 'foo'], replaced: ['b', 'b', 'b', 'b'], preview: 'x'.repeat(240), offset: 20 }
+    last().send({ file: '/p/min.js', hits: [long] })
+    last().send({ done: true, files: 1, matches: 4, truncated: false, cancelled: false })
+    // Potongan berakhir di kolom 260.
+    expect(s.plan.value).toMatchObject({ matches: 4, unseen: 3 })
+    s.setHit(s.results.value[0], 0, false)
+    expect(s.plan.value).toMatchObject({ matches: 0, unseen: 0 })
+  })
+})

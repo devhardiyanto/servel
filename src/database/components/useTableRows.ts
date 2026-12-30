@@ -5,6 +5,7 @@ import {
   asDbError, dbQueryCancel, dbStructure, dbRows, type DbError, type RowsPage, type RowsQuery,
   type Sort, type TableRef, type Filter,
 } from '../api'
+import { nonFinite } from '../cells'
 import { emptyBuffer, summarize } from '../editBuffer'
 import { formatOrderBy, formatWhere, parseOrderBy, parseWhere, withFilter } from '../filterText'
 import { confirm, connById, db, toast, writesLocked, type Tab } from '../store'
@@ -21,7 +22,11 @@ export function useTableRows(props: { tab: Tab }) {
   const filters = ref<Filter[]>(props.tab.foundFilters ?? [])
   const chosenFilter = ref<{ column: string; op: Filter['op']; value: string } | null>(null)
   function applyFilter(): void {
-    if (chosenFilter.value) setFilters(withFilter(filters.value, { ...chosenFilter.value, value: chosenFilter.value.op === 'null' || chosenFilter.value.op === 'notNull' ? null : chosenFilter.value.value }))
+    const f = chosenFilter.value
+    if (f) {
+      const value = f.op === 'null' || f.op === 'notNull' ? null : f.value
+      setFilters(withFilter(filters.value, { ...f, value, ...(value !== null && nonFinite(value) ? { float: true } : {}) }))
+    }
     chosenFilter.value = null
   }
   const whereText = ref(formatWhere(filters.value))

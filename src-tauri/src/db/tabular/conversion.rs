@@ -1,4 +1,4 @@
-use crate::db::{sql::{ColumnMeta, Param, ValueClass}, types::ImportOptions};
+use crate::db::{sql::{float, ColumnMeta, Dialect, Param, ValueClass}, types::ImportOptions};
 
 pub fn decimal(value: &str, format: &str) -> Result<String, &'static str> {
     let (decimal, group) = match format {
@@ -87,6 +87,7 @@ fn normalized_time(s: &str) -> Result<&str, &'static str> {
 }
 
 pub(super) fn convert(
+    d: Dialect,
     c: &ColumnMeta,
     value: &str,
     opt: &ImportOptions,
@@ -98,6 +99,9 @@ pub(super) fn convert(
         } else {
             Err("This column does not allow an empty value.")
         };
+    }
+    if let Some(f) = float::import_value(d, c, s)? {
+        return Ok(Some(Param::Float(f)));
     }
     let ty = c.base.to_ascii_lowercase();
     let value = match c.class {

@@ -1,4 +1,4 @@
-use super::{find, like_escape, pg_cast, ColumnMeta, Dialect, Param, SqlBuf, Stmt, ValueClass};
+use super::{find, float, like_escape, pg_cast, value_param, ColumnMeta, Dialect, Param, SqlBuf, Stmt, ValueClass};
 use crate::db::types::*;
 
 /// WHERE dari filter grid. `prefix` mis. `t.` untuk SELECT beralias.
@@ -10,10 +10,14 @@ pub fn push_where(b: &mut SqlBuf, d: Dialect, cols: &[ColumnMeta], filters: &[Fi
         first = false;
         let qc = format!("{}{}", prefix, d.quote(&col.name));
         let val = f.value.clone().unwrap_or_default();
-        let text_param = |b: &mut SqlBuf, v: String| {
+        let text_param = |b: &mut SqlBuf, v: String, special: bool| -> DbResult<()> {
+            if let Some(f) = float::filter_value(d, col, &v, special) {
+                return value_param(b, d, col, Param::Float(f));
+            }
             let p = Param::Text(v);
             let cast = if d == Dialect::Postgres { pg_cast(col, &p) } else { None };
             b.param(p, cast);
+            Ok(())
         };
         match f.op {
             FilterOp::Null => {
@@ -32,7 +36,7 @@ pub fn push_where(b: &mut SqlBuf, d: Dialect, cols: &[ColumnMeta], filters: &[Fi
                     _ => ">=",
                 };
                 b.raw(&format!("{} {} ", qc, op));
-                text_param(b, val);
+                text_param(b, val, f.float)?;
             }
             FilterOp::Contains | FilterOp::NotContains | FilterOp::Starts | FilterOp::Ends => {
                 let e = like_escape(&val);
@@ -60,27 +64,30 @@ pub fn push_where(b: &mut SqlBuf, d: Dialect, cols: &[ColumnMeta], filters: &[Fi
                 }
             }
             FilterOp::In => {
-                // UI mengirim array JSON string (`["1","b"]`); teks biasa dipisah koma.
-                let items: Vec<String> = match serde_json::from_str::<Vec<serde_json::Value>>(&val) {
+                // UI mengirim array JSON (`["1", {"float": "NaN"}]`); teks biasa dipisah koma.
+                let items: Vec<(String, bool)> = match serde_json::from_str::<Vec<serde_json::Value>>(&val) {
                     Ok(arr) => arr
                         .into_iter()
                         .map(|v| match v {
-                            serde_json::Value::String(s) => s,
-                            other => other.to_string(),
+                            serde_json::Value::String(s) => (s, false),
+                            other => match other.get("float").and_then(|x| x.as_str()) {
+                                Some(s) => (s.to_string(), true),
+                                None => (other.to_string(), false),
+                            },
                         })
                         .collect(),
-                    Err(_) => val.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect(),
+                    Err(_) => val.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).map(|s| (s, f.float)).collect(),
                 };
                 if items.is_empty() {
                     b.raw("1 = 0");
                     continue;
                 }
                 b.raw(&format!("{} IN (", qc));
-                for (i, it) in items.into_iter().enumerate() {
+                for (i, (it, special)) in items.into_iter().enumerate() {
                     if i > 0 {
                         b.raw(", ");
                     }
-                    text_param(b, it);
+                    text_param(b, it, special)?;
                 }
                 b.raw(")");
             }

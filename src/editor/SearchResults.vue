@@ -5,9 +5,9 @@ import UiIcon from '@/components/ui/UiIcon.vue'
 import FileIcon from './FileIcon.vue'
 import type { SearchHit } from './api'
 import { baseName } from './paths'
-import { FILE_LINES_MAX, HITS_PAGE, type FileRes } from './useWorkspaceSearch'
+import { cutOff, FILE_LINES_MAX, HITS_PAGE, type FileRes } from './useWorkspaceSearch'
 
-const props = defineProps<{ results: FileRes[]; multi: boolean; replacing: boolean }>()
+const props = defineProps<{ results: FileRes[]; multi: boolean; replacing: boolean; closed: ReadonlySet<string> }>()
 const emit = defineEmits<{
   open: [file: FileRes, hit: SearchHit]
   file: [file: FileRes, on: boolean]
@@ -15,6 +15,7 @@ const emit = defineEmits<{
   more: [file: FileRes]
   toggle: [file: FileRes]
   dismiss: [file: FileRes]
+  root: [root: string]
 }>()
 /** Per folder workspace; satu kelompok tanpa judul bila hanya satu folder. */
 const groups = computed(() => {
@@ -23,11 +24,6 @@ const groups = computed(() => {
   for (const f of props.results) map.set(f.root, [...(map.get(f.root) ?? []), f])
   return [...map].map(([root, files]) => ({ root, files }))
 })
-const closed = ref(new Set<string>())
-function toggleRoot(root: string): void {
-  if (closed.value.has(root)) closed.value.delete(root)
-  else closed.value.add(root)
-}
 /** Folder file tanpa nama folder workspace, yang sudah menjadi judul. */
 function dirOf(f: FileRes): string {
   return f.rel.split('/').slice(props.multi ? 1 : 0, -1).join('/')
@@ -41,6 +37,7 @@ async function more(f: FileRes, ev: MouseEvent): Promise<void> {
   box?.querySelectorAll<HTMLElement>('.ks-hb')[f.shown]?.focus()
 }
 
+const LEAD = 16
 /** Potongan pratinjau: teks biasa dan bagian yang cocok. */
 function segments(h: SearchHit): { t: string; m?: number }[] {
   const out: { t: string; m?: number }[] = []
@@ -54,6 +51,9 @@ function segments(h: SearchHit): { t: string; m?: number }[] {
     at = Math.min(b, h.preview.length)
   })
   out.push({ t: h.preview.slice(at) })
+  // Panelnya sempit: kecocokan pertama harus terlihat, jadi teks di depannya dipendekkan.
+  const lead = out[0]
+  if (lead.m === undefined && lead.t.length > LEAD) lead.t = `…${lead.t.slice(-LEAD)}`
   return out
 }
 
@@ -70,7 +70,7 @@ function listKey(e: KeyboardEvent): void {
 <template>
   <div ref="listEl" class="ks-list" role="tree" aria-label="Search results" @keydown="listKey">
     <template v-for="g in groups" :key="g.root">
-    <button v-if="g.root" type="button" class="ks-root" data-nav :aria-expanded="!closed.has(g.root)" :title="g.root" @click="toggleRoot(g.root)">
+    <button v-if="g.root" type="button" class="ks-root" data-nav :aria-expanded="!closed.has(g.root)" :title="g.root" @click="emit('root', g.root)">
       <UiIcon name="chevron" class="ks-caret" :class="{ open: !closed.has(g.root) }" />{{ baseName(g.root) }}
     </button>
     <template v-if="!closed.has(g.root)">
@@ -92,6 +92,7 @@ function listKey(e: KeyboardEvent): void {
           <button type="button" class="ks-hb" data-nav :title="`Line ${h.line + 1}`" @click="emit('open', f, h)">
             <span class="ks-ln">{{ h.line + 1 }}</span>
             <span class="ks-pv"><template v-for="(s, k) in segments(h)" :key="k"><template v-if="s.m === undefined">{{ s.t }}</template><template v-else-if="replacing && h.replaced"><del>{{ s.t }}</del><ins>{{ h.replaced[s.m] }}</ins></template><mark v-else>{{ s.t }}</mark></template></span>
+            <span v-if="cutOff(h)" class="ks-n" :title="`${cutOff(h)} more on this line, past the preview`">+{{ cutOff(h) }}<span class="sr-only"> more on this line</span></span>
           </button>
         </div>
         <button v-if="f.hits.length > f.shown" type="button" class="ks-more" data-nav @click="more(f, $event)">Show {{ Math.min(HITS_PAGE, f.hits.length - f.shown) }} more of {{ (f.hits.length - f.shown).toLocaleString('en-US') }} lines</button>
@@ -106,6 +107,8 @@ function listKey(e: KeyboardEvent): void {
 <style scoped>
 .ks-more:focus-visible, .ks-root:focus-visible, .ks-fb:focus-visible, .ks-hb:focus-visible, .ks-x:focus-visible, .ks-cb:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .ks-list { flex: 1; min-height: 0; overflow: auto; padding-bottom: 12px; }
+/* Expand all bisa membuka puluhan ribu baris; yang di luar layar tidak digambar. */
+.ks-file { content-visibility: auto; contain-intrinsic-size: auto 200px; }
 .ks-fh, .ks-hit { display: flex; align-items: center; padding-left: 6px; }
 .ks-fh:hover, .ks-hit:hover { background: var(--surface2); }
 .ks-cb { flex: none; margin: 0 4px 0 0; accent-color: var(--accent); }
