@@ -9,6 +9,10 @@ export function pathKey(p: string): string {
   return caseInsensitive && !wsl ? n.toLowerCase() : n
 }
 
+export function baseName(p: string): string {
+  return p.split(/[\\/]/).filter(Boolean).pop() ?? p
+}
+
 export function samePath(a: string, b: string): boolean {
   return !!a && !!b && pathKey(a) === pathKey(b)
 }

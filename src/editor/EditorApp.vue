@@ -264,7 +264,7 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
       <div class="ke-modal ke-set" role="dialog" aria-modal="true" aria-labelledby="ke-set-t" @keydown.esc="settingsOpen = false">
         <h2 id="ke-set-t">Editor settings</h2>
         <p>Also in Kova › Settings › Editor. Changes apply right away.</p>
-        <EditorSettingsForm />
+        <div class="ke-set-body"><EditorSettingsForm /></div>
         <div class="acts"><button v-focus type="button" class="ke-btn pri" @click="settingsOpen = false; focused.view?.focus()">Done</button></div>
       </div>
     </div>

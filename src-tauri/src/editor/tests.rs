@@ -59,3 +59,37 @@ fn nested_folders_belong_to_the_deepest_root() {
 fn query_is_encoded() {
     assert_eq!(encode_query("C:\\dev\\a b"), "C%3A%5Cdev%5Ca%20b");
 }
+
+/// W1, W9: setting dari `.code-workspace` ditemukan dari foldernya, dari mana pun editor dibuka.
+#[test]
+fn linked_workspace_file_is_found_by_its_folders() {
+    use crate::commands::config::{ConfigState, Project, ProjectGroup};
+    let d = std::fs::canonicalize(std::env::temp_dir()).unwrap().join(format!("kova-linked-{}", std::process::id()));
+    let dir = |n: &str| {
+        std::fs::create_dir_all(d.join(n)).unwrap();
+        d.join(n)
+    };
+    let (api, web, root, solo) = (dir("api"), dir("web"), dir("root"), dir("solo"));
+    let s = |p: &PathBuf| p.to_string_lossy().to_string();
+    let (ws, one) = (d.join("acme.code-workspace"), d.join("solo.code-workspace"));
+    std::fs::write(&ws, "{}").unwrap();
+    std::fs::write(&one, "{}").unwrap();
+    let project = |p: &PathBuf, group: Option<&str>| Project { path: s(p), group_id: group.map(Into::into), ..Default::default() };
+    let cfg = ConfigState {
+        groups: vec![ProjectGroup { id: "g".into(), source: Some(s(&ws)), editor_folders: vec![s(&root)], ..Default::default() }],
+        projects: vec![project(&api, Some("g")), project(&web, Some("g")), Project { workspace_file: Some(s(&one)), ..project(&solo, None) }],
+        ..Default::default()
+    };
+    let find = |f: &[&PathBuf]| kova::linked_source(&cfg, &f.iter().map(|p| (*p).clone()).collect::<Vec<_>>());
+    assert_eq!(find(&[&web, &root, &api]), Some(ws.clone()), "urutan tidak berpengaruh");
+    assert_eq!(find(&[&web, &api]), None, "folder harus lengkap");
+    assert_eq!(find(&[&solo]), Some(one.clone()));
+    assert_eq!(find(&[&api]), None);
+    let mut one_left = cfg.clone();
+    one_left.projects.retain(|p| p.path == s(&api));
+    one_left.groups[0].editor_folders.clear();
+    assert_eq!(kova::linked_source(&one_left, std::slice::from_ref(&api)), Some(ws.clone()), "grup yang tersisa satu folder");
+    std::fs::remove_file(&one).unwrap();
+    assert_eq!(find(&[&solo]), None, "file yang dihapus mengembalikan setting biasa");
+    let _ = std::fs::remove_dir_all(&d);
+}

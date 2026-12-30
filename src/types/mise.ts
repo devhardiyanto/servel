@@ -48,6 +48,8 @@ export interface Project {
   startServices?: boolean
   /** Kelompok di layar Projects; kosong atau id yang sudah dihapus = Ungrouped. */
   groupId?: string | null
+  /** `.code-workspace` satu folder yang setting-nya dipakai project ini. */
+  workspaceFile?: string | null
   /** Windows, folder di distro WSL: jalankan command di dalam distro. */
   wsl?: boolean
   /** Run with: command (default), Dockerfile, atau compose. */
@@ -94,6 +96,10 @@ export interface ProjectGroup {
   id: string
   name: string
   collapsed?: boolean
+  /** Grup hasil import: file `.code-workspace` asalnya. */
+  source?: string | null
+  /** Folder di file itu yang bukan project; hanya dibuka di Kova Editor. */
+  editorFolders?: string[]
 }
 
 export interface MiseContext {

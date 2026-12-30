@@ -16,6 +16,9 @@ pub struct Folder {
     pub exists: bool,
     /// Folder di WSL atau URI remote: belum didukung (Windows native dulu).
     pub unsupported: Option<String>,
+    /// Path seperti tertulis di `.code-workspace`; kosong di luar import.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub written: String,
 }
 
 #[derive(Serialize)]
@@ -24,6 +27,34 @@ pub struct Group {
     pub id: String,
     pub name: String,
     pub folders: Vec<Folder>,
+}
+
+const WSL: &str = "WSL folders are not supported yet";
+
+fn name_of(p: &Path) -> String {
+    p.file_name().map_or_else(|| display_path(p), |n| n.to_string_lossy().to_string())
+}
+
+/// `.code-workspace` yang terhubung dengan folder-folder ini: project tunggal (W9) atau
+/// grup hasil import (W1). Dicari di sini supaya setting-nya dipakai dari mana pun editor
+/// dibuka: Projects, Logs, Recent, atau link.
+pub fn linked_source(cfg: &crate::commands::config::ConfigState, folders: &[PathBuf]) -> Option<PathBuf> {
+    let real = |p: &str| std::fs::canonicalize(p).ok();
+    let project = match folders {
+        [one] => cfg.projects.iter().find(|p| p.workspace_file.is_some() && real(&p.path).as_ref() == Some(one)),
+        _ => None,
+    };
+    let file = if let Some(p) = project {
+        p.workspace_file.clone()
+    } else {
+        let same = |g: &&crate::commands::config::ProjectGroup| {
+            let members = cfg.projects.iter().filter(|p| p.group_id.as_deref() == Some(g.id.as_str())).map(|p| p.path.as_str());
+            let all: std::collections::HashSet<PathBuf> = members.chain(g.editor_folders.iter().map(String::as_str)).filter_map(real).collect();
+            all.len() == folders.len() && folders.iter().all(|f| all.contains(f))
+        };
+        cfg.groups.iter().filter(|g| g.source.is_some()).find(same)?.source.clone()
+    };
+    file.map(PathBuf::from).filter(|p| p.is_file())
 }
 
 fn is_wsl_path(p: &str) -> bool {
@@ -45,9 +76,18 @@ pub fn editor_kova_groups(app: tauri::AppHandle) -> Result<Vec<Group>, String> {
                 name: p.name.clone(),
                 path: p.path.clone(),
                 exists: Path::new(&p.path).is_dir(),
-                unsupported: (p.wsl || is_wsl_path(&p.path)).then(|| "WSL folders are not supported yet".to_string()),
+                unsupported: (p.wsl || is_wsl_path(&p.path)).then(|| WSL.to_string()),
+                written: String::new(),
             })
             .collect();
+        // Folder yang bukan project ikut dibuka, di depan seperti di file asalnya.
+        let mut all: Vec<Folder> = g
+            .editor_folders
+            .iter()
+            .map(|f| Folder { name: name_of(Path::new(f)), path: f.clone(), exists: Path::new(f).is_dir(), unsupported: None, written: String::new() })
+            .collect();
+        all.extend(folders);
+        let folders = all;
         if !folders.is_empty() {
             out.push(Group { id: g.id.clone(), name: g.name.clone(), folders });
         }
@@ -253,13 +293,14 @@ pub fn parse_code_workspace(file: &Path, text: &str) -> Result<CodeWorkspace, St
             let path = display_path(&full);
             let wsl = is_wsl_path(&path);
             folders.push(Folder {
-                name: name.unwrap_or_else(|| full.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| path.clone())),
+                name: name.unwrap_or_else(|| name_of(&full)),
                 exists: full.is_dir(),
-                unsupported: wsl.then(|| "WSL folders are not supported yet".to_string()),
+                unsupported: wsl.then(|| WSL.to_string()),
                 path,
+                written: p.to_string(),
             });
         } else if let Some(u) = f.get("uri").and_then(|u| u.as_str()) {
-            folders.push(Folder { name: name.unwrap_or_else(|| u.to_string()), path: u.to_string(), exists: false, unsupported: Some("remote folders are not supported".into()) });
+            folders.push(Folder { name: name.unwrap_or_else(|| u.to_string()), path: u.to_string(), exists: false, unsupported: Some("remote folders are not supported".into()), written: u.to_string() });
         }
     }
     let ignored = ["settings", "extensions", "launch", "tasks"].iter().filter(|k| v.get(**k).is_some()).map(|k| k.to_string()).collect();

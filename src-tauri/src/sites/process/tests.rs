@@ -77,6 +77,7 @@ fn site(path: &str, command: &str, port: u16) -> Project {
         active_env: None,
         start_services: false,
         group_id: None,
+        workspace_file: None,
         wsl: false,
         run_mode: Default::default(),
         container: None,

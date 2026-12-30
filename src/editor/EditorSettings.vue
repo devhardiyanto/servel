@@ -90,7 +90,7 @@ function reset(): void {
 
 <style scoped>
 .es { grid-column: 1 / -1; width: 100%; max-width: 860px; display: flex; flex-direction: column; gap: var(--space-6); }
-:global(.settings-content--cards) .es { gap: calc(var(--space-8) + var(--space-2)); }
+.settings-content--cards .es { gap: calc(var(--space-8) + var(--space-2)); }
 .es-foot { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
 .es-foot p { flex: 1 1 260px; margin: 0; color: var(--muted); font-size: var(--text-xs); }
 .es-step { display: inline-flex; align-items: center; gap: var(--space-2); }

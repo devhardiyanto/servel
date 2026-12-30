@@ -62,7 +62,9 @@ export function appliedText(a: AppliedSettings): string {
   for (const i of a.notUsed) lines.push(`  ${i.key} = ${i.value}  (${i.reason})`)
   return lines.join('\n')
 }
-export interface WsFolder { name: string; path: string; exists: boolean; unsupported: string | null }
+export interface WsFolder { name: string; path: string; exists: boolean; unsupported: string | null; /** Path seperti di file `.code-workspace`. */ written?: string }
+export interface WorkspaceStatus { open: boolean; languageServers: number; languageServersMb: number; devServersMb: number }
+export const workspaceStatus = (folders: string[], projectIds: string[]) => invoke<WorkspaceStatus>('editor_workspace_status', { folders, projectIds })
 export const kovaGroups = () => invoke<{ id: string; name: string; folders: WsFolder[] }[]>('editor_kova_groups')
 export const readCodeWorkspace = (path: string) => invoke<{ name: string; folders: WsFolder[]; ignored: string[] }>('editor_read_code_workspace', { path })
 export interface Task { label: string; detail: string; command: string; cwd: string; source: string }

@@ -22,6 +22,7 @@ pub mod search;
 pub mod term;
 pub mod tinker;
 pub mod watch;
+pub mod ws_status;
 pub mod wsettings;
 
 mod window_id;
@@ -107,7 +108,9 @@ pub async fn editor_open(
     let name = root.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| fs::display_path(&root));
     let origin = origin.filter(|o| o == "link" || o == "laravel-log");
     let at = file.map(|path| OpenAt { path, line, origin, note: note.map(|n| n.chars().take(300).collect()) });
-    open_window(app, Workspace { name, folders: vec![root], single: true, source: None }, at).await
+    let folders = vec![root];
+    let source = linked(&app, &folders);
+    open_window(app, Workspace { name, folders, single: true, source }, at).await
 }
 
 /// Buka beberapa folder sebagai satu workspace (grup project Kova atau
@@ -126,7 +129,12 @@ pub async fn editor_open_workspace(app: AppHandle, name: String, folders: Vec<St
         return Err("none of the folders exist on this PC".to_string());
     }
     let name = if name.trim().is_empty() { "Workspace".to_string() } else { name.trim().to_string() };
-    open_window(app, Workspace { name, single: list.len() == 1, folders: list, source: source.map(PathBuf::from).filter(|p| p.is_file()) }, None).await
+    let source = source.map(PathBuf::from).filter(|p| p.is_file()).or_else(|| linked(&app, &list));
+    open_window(app, Workspace { name, single: list.len() == 1, folders: list, source }, None).await
+}
+
+fn linked(app: &AppHandle, folders: &[PathBuf]) -> Option<PathBuf> {
+    kova::linked_source(&crate::commands::config::load_config(app).ok()?, folders)
 }
 
 async fn open_window(app: AppHandle, ws: Workspace, at: Option<OpenAt>) -> Result<String, String> {

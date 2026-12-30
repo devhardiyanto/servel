@@ -1,10 +1,10 @@
 // Pintu masuk Kova Editor dari jendela utama (canvas S0, S1, S3, S5, W1):
-// Open folder…, Open .code-workspace…, Recent, Open grup sebagai workspace,
+// Open folder…, Recent, Open grup sebagai workspace (import: useWorkspaceImport),
 // dan status jendela editor yang terbuka (tombol Open menjadi Show window).
 import { ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { open as openDialog } from '@tauri-apps/plugin-dialog'
-import { codeWorkspaceSettings, openEditor, openRecentItem, openWorkspace, readCodeWorkspace, type AppliedSettings, type WsFolder } from '@/editor/api'
+import { openEditor, openRecentItem, openWorkspace } from '@/editor/api'
 import { useToast } from '@/composables/useToast'
 import { useConfig } from '@/composables/useConfig'
 import { moveProject } from '@/utils/projectGroups'
@@ -29,42 +29,8 @@ export interface OpenWindow {
   single: boolean
 }
 
-/** Pratinjau sebelum workspace dibuka (W2): folder yang ada dan yang tidak. */
-export interface WorkspacePreview {
-  name: string
-  source: string
-  folders: WsFolder[]
-  ignored: string[]
-  /** W9/W10: setting di file itu, dipakai dan tidak. */
-  applied: AppliedSettings | null
-}
-
 const recent = ref<RecentItem[]>([])
 const windows = ref<OpenWindow[]>([])
-const preview = ref<WorkspacePreview | null>(null)
-
-/** W3: .code-workspace yang gagal dibaca, dengan baris dan kolomnya. */
-export interface ImportError {
-  file: string
-  line: number | null
-  column: number | null
-  message: string
-  /** [nomor baris, isi] di sekitar error. */
-  snippet: [number, string][]
-}
-const importError = ref<ImportError | null>(null)
-
-/** Pecah error `jsonc:<baris>:<kolom>:<pesan>\n<n>|<isi>…` dari Rust. */
-export function parseImportError(file: string, raw: string): ImportError {
-  const [head, ...rest] = raw.split('\n')
-  const m = /^jsonc:(\d+):(\d+):(.*)$/.exec(head)
-  if (!m) return { file, line: null, column: null, message: raw, snippet: [] }
-  const snippet = rest
-    .map((l) => /^(\d+)\|(.*)$/.exec(l))
-    .filter((x): x is RegExpExecArray => !!x)
-    .map((x) => [Number(x[1]), x[2]] as [number, string])
-  return { file, line: Number(m[1]), column: Number(m[2]), message: m[3], snippet }
-}
 
 export function useEditorEntry() {
   const toast = useToast()
@@ -117,51 +83,6 @@ export function useEditorEntry() {
 
   async function openFolderPath(path: string): Promise<void> {
     await run(() => openEditor(path), path)
-  }
-
-  /** W2: baca `.code-workspace`, tampilkan pratinjau dulu. */
-  async function openCodeWorkspace(): Promise<void> {
-    let file: string | string[] | null = null
-    try {
-      file = await openDialog({
-        multiple: false,
-        title: 'Open .code-workspace',
-        filters: [{ name: 'VS Code workspace', extensions: ['code-workspace'] }],
-      })
-    } catch (e) {
-      toast.error(`Could not open the file picker: ${String(e)}`)
-      return
-    }
-    if (typeof file !== 'string') return
-    await readWorkspaceFile(file)
-  }
-
-  async function readWorkspaceFile(file: string): Promise<void> {
-    importError.value = null
-    try {
-      const cw = await readCodeWorkspace(file)
-      const applied = await codeWorkspaceSettings(file).catch(() => null)
-      preview.value = { name: cw.name, source: file, folders: cw.folders, ignored: cw.ignored, applied }
-    } catch (e) {
-      importError.value = parseImportError(file, String(e))
-    }
-  }
-
-  /** Buka file .code-workspace di Kova Editor pada baris error. */
-  async function openImportErrorInEditor(): Promise<void> {
-    const err = importError.value
-    if (!err) return
-    const dir = err.file.replace(/[\\/][^\\/]*$/, '')
-    await run(() => openEditor(dir, err.file, err.line), err.file)
-  }
-
-  async function confirmPreview(): Promise<void> {
-    const p = preview.value
-    preview.value = null
-    if (!p) return
-    const folders = p.folders.filter((f) => f.exists && !f.unsupported).map((f) => f.path)
-    // Satu folder (W9): dibuka seperti folder biasa, tanpa grup; setting file tetap dipakai.
-    await run(() => openWorkspace(p.name, folders, p.source), p.name)
   }
 
   async function openGroup(name: string, folders: string[]): Promise<void> {
@@ -225,17 +146,12 @@ export function useEditorEntry() {
     makeWorkspace,
     recent,
     windows,
-    preview,
-    importError,
-    readWorkspaceFile,
-    openImportErrorInEditor,
     refresh,
     windowFor,
     workspaceWindow,
     openFolder,
     openFolderPath,
-    openCodeWorkspace,
-    confirmPreview,
+    run,
     openGroup,
     openRecent,
     removeRecent,

@@ -20,6 +20,13 @@ pub struct ProjectGroup {
     pub name: String,
     #[serde(default)]
     pub collapsed: bool,
+    /// Grup hasil import: file `.code-workspace` asalnya. Setting di file itu dipakai
+    /// Kova Editor; Kova tidak pernah menulisnya.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    /// Folder di file itu yang bukan project: hanya dibuka di Kova Editor.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub editor_folders: Vec<String>,
 }
 
 /// Folder project yang dikelola Kova. Versi PHP/Node di project di-resolve
@@ -70,6 +77,9 @@ pub struct Project {
     /// Ungrouped. Urutan project = urutan di `projects`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group_id: Option<String>,
+    /// `.code-workspace` satu folder yang setting-nya dipakai untuk project ini (W9).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workspace_file: Option<String>,
     /// Windows, folder `\\wsl.localhost\<distro>\…`: jalankan command di
     /// dalam distro itu (lihat `wsl.rs`), bukan dengan tool Windows.
     #[serde(default)]

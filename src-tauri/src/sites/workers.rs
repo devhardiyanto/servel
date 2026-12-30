@@ -115,6 +115,11 @@ pub fn running_pids<R: Runtime>(app: &AppHandle<R>) -> Vec<u32> {
     app.state::<Workers>().entries.lock_or_recover().values().filter_map(|e| e.pid).collect()
 }
 
+pub fn pids_of<R: Runtime>(app: &AppHandle<R>, ids: &[String]) -> Vec<u32> {
+    let owned = |k: &str| ids.iter().any(|id| id == split_key(k).0);
+    app.state::<Workers>().entries.lock_or_recover().iter().filter(|(k, _)| owned(k)).filter_map(|(_, e)| e.pid).collect()
+}
+
 /// Nama proses: huruf, angka, `-`, `_`, `.`, `:`; 1–24 karakter. Sama dengan
 /// prefiks yang dikenali chip proses di Logs.
 pub fn validate_name(name: &str) -> Result<(), String> {

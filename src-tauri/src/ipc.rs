@@ -246,6 +246,7 @@ pub(super) fn register(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<ta
             editor::recent::editor_recent,
             editor::recent::editor_recent_remove,
             editor::recent::editor_open_windows,
+            editor::ws_status::editor_workspace_status,
             editor::wsettings::editor_applied_settings,
             editor::wsettings::editor_code_workspace_settings,
             editor::recent::editor_not_in_kova,

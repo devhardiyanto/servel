@@ -225,8 +225,11 @@ export function useConfig() {
     scheduleSave()
   }
 
-  async function setProjects(projects: Project[]): Promise<void> {
-    await commit(() => (config.value.projects = projects))
+  async function setProjects(projects: Project[], groups?: ProjectGroup[]): Promise<void> {
+    await commit(() => {
+      config.value.projects = projects
+      if (groups) config.value.groups = groups
+    })
   }
 
   async function setProjectProfile(projectId: string, profileId: string | null): Promise<void> {

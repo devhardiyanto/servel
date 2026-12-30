@@ -205,6 +205,7 @@ fn test_write_config_atomic_roundtrip() {
             active_env: None,
             start_services: true,
             group_id: None,
+            workspace_file: None,
             wsl: false,
             run_mode: Default::default(),
             container: None,
