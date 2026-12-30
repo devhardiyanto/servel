@@ -3,7 +3,7 @@ import type { Column, Connection, TestResult } from './api'
 import {
   cleanAdvanced, connectionUrl, filterTypes, groupConnections, groupNames, isRemote, matchesConnection, parseConnectionUrl, recentConnections, validateAdvanced, validateInput, blankInput,
 } from './connections'
-import { base64ToHex, cellText, formatBytes, needsViewer, parseInput, prettyJson, sameValue } from './cells'
+import { base64ToHex, cellText, formatBytes, needsViewer, parseInput, prettyJson, sameValue, nonFinite } from './cells'
 import {
   addInsert, emptyBuffer, isDeleted, pendingValue, removeInsert, setCell, setInsertCell, summarize, summaryText, toChanges, toggleDelete,
 } from './editBuffer'
@@ -34,9 +34,20 @@ describe('filter Infinity dan NaN (CR-147-02)', () => {
     expect(formatWhere(text)).toBe("score = 'Infinity' AND score != 'NaN'")
     for (const f of [float, text]) expect(parseWhere(formatWhere(f))).toEqual({ ok: true, value: f })
   })
+  it('semua ejaan yang dikenali nonFinite bisa dibaca lagi dari WHERE (CR-147-05)', () => {
+    for (const value of ['inf', 'Infinity', '+inf', '+Infinity', '+INF', '-inf', '-Infinity', 'nan', 'NaN']) {
+      expect(nonFinite(value)).not.toBeNull()
+      const filters = [
+        { column: 'score', op: 'ge' as const, value, float: true },
+        { column: 'other', op: 'in' as const, value: JSON.stringify([{ float: value }, '1']) },
+      ]
+      expect(parseWhere(formatWhere(filters))).toEqual({ ok: true, value: filters })
+    }
+  })
   it('angka negatif dan kata biasa tidak berubah', () => {
     expect(parseWhere('a = -1.5 AND b = open')).toEqual({ ok: true, value: [{ column: 'a', op: 'eq', value: '-1.5' }, { column: 'b', op: 'eq', value: 'open' }] })
     expect(parseWhere('a = -info').ok).toBe(false)
+    expect(parseWhere('a = +info').ok).toBe(false)
   })
 })
 

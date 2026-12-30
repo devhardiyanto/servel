@@ -157,3 +157,22 @@ async fn exported_csv_imports_back() {
     assert!(plan.review.issues.iter().all(|i| i.message.contains("SQLite stores NaN as NULL")));
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// CR-147-04: kolom teks yang namanya memuat DECIMAL tetap menerima kata yang sama sebagai teks.
+#[tokio::test]
+async fn imported_words_stay_text_in_text_columns() {
+    use crate::db::{commands::compare_commands::prepared, sql::Stmt};
+    let (s, dir) = setup().await;
+    s.execute_raw("CREATE TABLE words (id INTEGER PRIMARY KEY, a DECIMAL TEXT, b VARCHAR(20))").await.unwrap();
+    let path = dir.join("w.csv").to_string_lossy().into_owned();
+    std::fs::write(&path, "id,a,b\n1,Infinity,NaN\n2,inf,-inf\n").unwrap();
+    let t = TableRef { name: "words".into(), ..users() };
+    let opt = ImportOptions { path, sheet: None, header: true, date_format: "iso".into(), decimal_format: "dot".into(), mapping: vec![] };
+    let plan = prepared(&s, t, opt).await.unwrap();
+    assert!(plan.review.issues.is_empty(), "{:?}", plan.review.issues);
+    s.transaction(&plan.statements).await.unwrap();
+    let stmt = Stmt { sql: "SELECT a, b, typeof(a) || typeof(b) FROM words ORDER BY id".into(), ..Default::default() };
+    let row = |v: [&str; 3]| v.map(|x| Some(x.to_string())).to_vec();
+    assert_eq!(s.query_text(&stmt).await.unwrap(), [row(["Infinity", "NaN", "texttext"]), row(["inf", "-inf", "texttext"])]);
+    let _ = std::fs::remove_dir_all(dir);
+}

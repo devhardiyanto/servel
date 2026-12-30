@@ -43,7 +43,7 @@ function tokenize(text: string): Tok[] | string {
     if (c === ',') { out.push({ t: 'comma', v: c }); i++; continue }
     const num = /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(text.slice(i))
     if (num && (c === '-' || /\d|\./.test(c))) { out.push({ t: 'num', v: num[0] }); i += num[0].length; continue }
-    const word = /^(?:-inf(?:inity)?\b|[A-Za-z_][\w$.]*)/i.exec(text.slice(i))
+    const word = /^(?:[+-]inf(?:inity)?\b|[A-Za-z_][\w$.]*)/i.exec(text.slice(i))
     if (word) { out.push({ t: 'word', v: word[0] }); i += word[0].length; continue }
     return `Kova can't read "${text.slice(i, i + 12)}". ${HELP}`
   }

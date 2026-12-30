@@ -61,3 +61,16 @@ fn validates_dates_and_decimal_grouping() {
     assert!(decimal("1.200,50", "dot").is_err());
     assert!(decimal("1.20,50", "comma").is_err());
 }
+
+/// CR-147-04: `enum` memuat "num", tetapi isinya teks.
+#[test]
+fn enum_mysql_menerima_nan_sebagai_teks() {
+    use super::conversion::convert;
+    use crate::db::sql::{Param, ValueClass};
+    let col = |full: &str| ColumnMeta { name: "state".into(), full_type: full.into(), base: full.split('(').next().unwrap().into(), nullable: true, primary_key: false, auto_increment: false, default: None, class: ValueClass::Text };
+    let opt = ImportOptions { path: String::new(), sheet: None, header: true, date_format: "iso".into(), decimal_format: "dot".into(), mapping: vec![] };
+    let state = col("enum('NaN','Infinity')");
+    assert_eq!(convert(Dialect::Mysql, &state, "NaN", &opt), Ok(Some(Param::Text("NaN".into()))));
+    assert_eq!(convert(Dialect::Mysql, &state, "inf", &opt), Err("This value is not in the enum."));
+    assert!(convert(Dialect::Mysql, &col("decimal(10,2)"), "NaN", &opt).unwrap_err().contains("do not support"));
+}

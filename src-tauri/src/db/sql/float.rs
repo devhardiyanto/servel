@@ -31,32 +31,38 @@ pub fn literal(d: Dialect, n: NonFinite) -> String {
     }
 }
 
-/// `numeric`, `decimal`, dan variasinya di SQLite, yang kelas nilainya teks.
-fn is_decimal(col: &ColumnMeta) -> bool {
+/// Afinitas TEXT di SQLite: angka yang ditulis ke sana menjadi teks.
+fn text_affinity(d: Dialect, col: &ColumnMeta) -> bool {
     let base = col.base.to_ascii_lowercase();
-    base.contains("num") || base.contains("dec")
+    d == Dialect::Sqlite && col.class == ValueClass::Text && ["char", "clob", "text"].iter().any(|t| base.contains(t))
+}
+
+/// `numeric`, `decimal`, dan variasinya, yang kelas nilainya teks. Dicocokkan per kata:
+/// `enum` juga memuat "num", dan `DECIMAL TEXT` di SQLite adalah teks.
+fn is_decimal(d: Dialect, col: &ColumnMeta) -> bool {
+    let base = col.base.to_ascii_lowercase();
+    let mut words = base.split(|c: char| !c.is_ascii_alphanumeric() && c != '_');
+    words.any(|w| matches!(w, "numeric" | "decimal") || d == Dialect::Sqlite && matches!(w, "number" | "dec")) && !text_affinity(d, col)
 }
 
 /// Nilai filter sebagai float, atau `None` bila tetap teks. `special`: pengguna memilih
 /// angkanya, bukan teks yang sama. Hanya SQLite yang bisa menyimpan keduanya di satu kolom.
 pub fn filter_value(d: Dialect, col: &ColumnMeta, value: &str, special: bool) -> Option<f64> {
-    use ValueClass::{Float, Int, Text, UInt};
-    let base = col.base.to_ascii_lowercase();
+    use ValueClass::{Float, Int, UInt};
     let numeric = match d {
-        // Afinitas TEXT mengubah angka menjadi teks, jadi di sana tidak ada float.
-        Dialect::Sqlite => special && !(col.class == Text && ["char", "clob", "text"].iter().any(|t| base.contains(t))),
+        Dialect::Sqlite => special && !text_affinity(d, col),
         Dialect::Postgres => col.class == Float,
         // Ditolak `check`: MySQL membandingkan teksnya sebagai 0.
-        Dialect::Mysql | Dialect::Mssql => matches!(col.class, Float | Int | UInt) || is_decimal(col),
+        Dialect::Mysql | Dialect::Mssql => matches!(col.class, Float | Int | UInt) || is_decimal(d, col),
     };
     if numeric { NonFinite::parse(value).map(NonFinite::value) } else { None }
 }
 
 /// Teks dari file import. CSV tidak menyimpan tipe, jadi di kolom pecahan selalu angka.
 pub fn import_value(d: Dialect, col: &ColumnMeta, text: &str) -> Result<Option<f64>, &'static str> {
-    let Some(n) = NonFinite::parse(text).filter(|_| col.class == ValueClass::Float || is_decimal(col)) else { return Ok(None) };
+    let Some(n) = NonFinite::parse(text).filter(|_| col.class == ValueClass::Float || is_decimal(d, col)) else { return Ok(None) };
     check(d, n.value())?;
-    if d == Dialect::Postgres && n != NonFinite::NaN && is_decimal(col) && col.full_type.contains('(') {
+    if d == Dialect::Postgres && n != NonFinite::NaN && is_decimal(d, col) && col.full_type.contains('(') {
         return Err("A numeric column with a precision cannot store Infinity. Use a number or NULL.");
     }
     Ok(Some(n.value()))
@@ -139,6 +145,31 @@ mod tests {
         assert_eq!(lit(Dialect::Postgres, f64::NEG_INFINITY), "'-Infinity'");
         assert_eq!(lit(Dialect::Postgres, f64::NAN), "'NaN'");
         assert_eq!(lit(Dialect::Mssql, f64::INFINITY), "'Infinity'");
+    }
+
+    fn col(d: Dialect, full: &str) -> ColumnMeta {
+        let base = full.split('(').next().unwrap().trim().to_ascii_lowercase();
+        ColumnMeta { name: "v".into(), full_type: full.into(), class: crate::db::sql::classify_type(d, &base, full), base, nullable: true, primary_key: false, auto_increment: false, default: None }
+    }
+
+    /// CR-147-04: `enum` memuat "num", dan `DECIMAL TEXT` di SQLite adalah teks.
+    #[test]
+    fn only_real_number_columns_read_the_text_as_a_number() {
+        use Dialect::*;
+        for (d, ty) in [(Mysql, "enum('NaN','Infinity')"), (Mysql, "varchar(20)"), (Postgres, "order_num"), (Postgres, "text"), (Mssql, "nvarchar(20)"),
+            (Sqlite, "DECIMAL TEXT"), (Sqlite, "NUMERIC VARCHAR(9)"), (Sqlite, "ENUM('NaN')"), (Sqlite, "TEXT"), (Sqlite, "DATETIME")] {
+            assert_eq!(import_value(d, &col(d, ty), "Infinity"), Ok(None), "{d:?} {ty}");
+            if d != Sqlite || !matches!(ty, "ENUM('NaN')" | "DATETIME") {
+                assert_eq!(filter_value(d, &col(d, ty), "Infinity", true), None, "{d:?} {ty}");
+            }
+        }
+        for (d, ty) in [(Postgres, "numeric"), (Postgres, "double precision"), (Sqlite, "DECIMAL(10,2)"), (Sqlite, "NUMBER"), (Sqlite, "DEC(4)"), (Sqlite, "REAL")] {
+            assert_eq!(import_value(d, &col(d, ty), "Infinity"), Ok(Some(f64::INFINITY)), "{d:?} {ty}");
+        }
+        for (d, ty) in [(Mysql, "decimal(10,2)"), (Mysql, "double"), (Mssql, "numeric(9,2)"), (Mssql, "float")] {
+            assert!(import_value(d, &col(d, ty), "Infinity").is_err(), "{d:?} {ty}");
+            assert_eq!(filter_value(d, &col(d, ty), "Infinity", false), Some(f64::INFINITY), "{d:?} {ty}");
+        }
     }
 
     #[test]
