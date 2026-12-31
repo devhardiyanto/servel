@@ -286,6 +286,18 @@ pub fn running_pids(app: &AppHandle) -> Vec<u32> {
         .collect()
 }
 
+/// Pid tiap language server milik satu jendela, satu daftar per server.
+pub fn window_pids(app: &AppHandle, label: &str) -> Vec<Vec<u32>> {
+    let Some(sessions) = app.try_state::<LspSessions>() else { return Vec::new() };
+    let list: Vec<Arc<Session>> = sessions.map.lock().unwrap().values().filter(|s| s.window == label).cloned().collect();
+    list.iter()
+        .map(|s| {
+            let st = s.state.lock().unwrap();
+            [Some(&st.primary), st.secondary.as_ref()].into_iter().flatten().filter_map(|p| p.pid).collect()
+        })
+        .collect()
+}
+
 /// Hentikan semua server milik jendela yang ditutup.
 pub fn stop_window(app: &AppHandle, label: &str) {
     let Some(sessions) = app.try_state::<LspSessions>() else { return };

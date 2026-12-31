@@ -10,7 +10,8 @@ import AddProjectModal from '@/components/AddProjectModal.vue'
 import NewProjectModal from '@/components/NewProjectModal.vue'
 import ScaffoldJobRow from '@/components/ScaffoldJobRow.vue'
 import EditorOpenMenu from '@/components/EditorOpenMenu.vue'
-import WorkspacePreviewModal from '@/components/WorkspacePreviewModal.vue'
+import WorkspaceDetail from '@/components/WorkspaceDetail.vue'
+import WorkspaceImportModal from '@/components/WorkspaceImportModal.vue'
 import { editorSpike } from '@/editor/api'
 import UiInput from '@/components/ui/UiInput.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
@@ -108,13 +109,16 @@ function newGroup(): void {
   actions.draftGroup.value = { projectId: null }
 }
 const selected = computed(() => config.value.projects.find((p) => p.id === selectedId.value) ?? null)
-watch(selectedId, (id) => { actions.selectedProjectId.value = id }, { immediate: true })
+/** Grup dipilih dengan id `group:<id>` (W1). */
+const selectedGroup = computed(() => config.value.groups?.find((g) => `group:${g.id}` === selectedId.value) ?? null)
+const selectedName = computed(() => selected.value?.name ?? selectedGroup.value?.name ?? '')
+watch(selected, (p) => { actions.selectedProjectId.value = p?.id ?? null }, { immediate: true })
 
 // Tanpa pilihan (awal, atau project terpilih dihapus): pilih project pertama.
 watch(
-  () => config.value.projects.map((p) => p.id).join(','),
+  () => [...config.value.projects, ...(config.value.groups ?? [])].map((x) => x.id).join(','),
   () => {
-    if (selected.value) return
+    if (selected.value || selectedGroup.value) return
     selectedId.value = config.value.projects[0]?.id ?? null
   },
   { immediate: true },
@@ -201,6 +205,7 @@ watch(selectedId, () => (actions.detailTab.value = 'overview'))
         />
         <aside id="pv-detail" class="pv-detail" aria-label="Project details" :style="{ width: `${panelWidth}px` }">
           <ProjectDetail v-if="selected" :key="selected.id" :project="selected" />
+          <WorkspaceDetail v-else-if="selectedGroup" :key="selectedGroup.id" :group="selectedGroup" />
           <p v-else class="pv-empty">Select a project to see its status, environment and output.</p>
         </aside>
       </template>
@@ -209,18 +214,18 @@ watch(selectedId, () => (actions.detailTab.value = 'overview'))
         class="pv-reopen"
         aria-controls="pv-detail"
         aria-expanded="false"
-        :title="selected ? `Show ${selected.name} details` : 'Show project details'"
+        :title="selectedName ? `Show ${selectedName} details` : 'Show project details'"
         @click="panel.collapsed.value = false"
       >
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 4L6 8l4 4" /></svg>
-        <span class="sr-only">{{ selected ? `Show ${selected.name} details` : 'Show project details' }}</span>
+        <span class="sr-only">{{ selectedName ? `Show ${selectedName} details` : 'Show project details' }}</span>
       </button>
     </template>
     </div>
     <ProjectDialogs />
     <AddProjectModal @added="actions.selectRequest.value = $event" />
     <NewProjectModal @added="actions.selectRequest.value = $event" />
-    <WorkspacePreviewModal />
+    <WorkspaceImportModal />
   </div>
 </template>
 

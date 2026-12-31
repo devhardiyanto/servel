@@ -10,7 +10,7 @@ import type { EditorPalette } from './useEditorPalette'
 
 export function useEditorKeys(
   model: EditorModel, views: EditorViews, tools: EditorTools, persistence: EditorSave,
-  tabs: EditorTabs, panels: EditorPanels, palette: EditorPalette,
+  tabs: EditorTabs, panels: EditorPanels, palette: EditorPalette, openRecent: () => Promise<void>,
 ) {
   const {
     groups, fg, focused, current, activeOf, side, panelOpen, togglePanel, toggleTerminal, newTerminal,
@@ -39,6 +39,7 @@ export function useEditorKeys(
     const map: Record<string, () => void> = {
       'Ctrl+S': () => void save(),
       'Ctrl+Shift+S': () => { if (current.value) void saveAs(current.value) },
+      'Ctrl+R': () => void openRecent(),
       'Ctrl+P': () => openQuick(),
       'Ctrl+Shift+P': () => openQuick('>'),
       'F1': () => openQuick('>'),

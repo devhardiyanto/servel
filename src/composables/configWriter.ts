@@ -8,9 +8,12 @@ export interface ConfigIo<T> {
   write: (value: T) => Promise<void>
 }
 
+/** Dikembalikan `mutate` yang tidak jadi mengubah apa pun: langkah itu tidak menulis ke disk. */
+export const CANCEL = Symbol('cancel')
+
 export interface ConfigWriter<T> {
   /** Ubah lalu tulis sebagai satu langkah antrean. Gagal = perubahan ini dibatalkan, error diteruskan. */
-  commit: (mutate: () => void) => Promise<void>
+  commit: (mutate: () => unknown) => Promise<void>
   /** Tulis isi saat ini. Gagal = error diteruskan, memori tidak diubah. */
   flush: () => Promise<void>
   /** Simpan tertunda. Gagal = key yang tidak berubah sejak itu kembali ke isi tersimpan. */
@@ -64,7 +67,7 @@ export function createConfigWriter<T>(io: ConfigIo<T>): ConfigWriter<T> {
   return {
     commit: (mutate) => enqueue(async () => {
       const before = clone(io.get())
-      mutate()
+      if (mutate() === CANCEL) return
       const after = clone(io.get())
       try {
         await writeCurrent()

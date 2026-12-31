@@ -29,6 +29,7 @@ import DebugSection from '@/components/DebugSection.vue'
 import SpeedSection from '@/components/SpeedSection.vue'
 import RestartOnCrash from '@/components/RestartOnCrash.vue'
 import { useEditorEntry } from '@/composables/useEditorEntry'
+import WorkspaceFileRow from '@/components/WorkspaceFileRow.vue'
 import DoctorSection from '@/components/DoctorSection.vue'
 import { useServices } from '@/composables/useServices'
 import { useProjectRuntime } from '@/composables/useProjectRuntime'
@@ -197,6 +198,7 @@ async function launchDatabase(): Promise<void> {
         <dd class="pd-mono">{{ (p.port ?? 0) > 0 ? `localhost:${p.port}` : 'Not set' }}</dd>
         <dt>Folder</dt>
         <dd class="pd-mono pd-wrap pd-muted">{{ p.path || 'Not chosen yet' }}</dd>
+        <template v-if="p.workspaceFile && editorSpike"><dt>Editor</dt><dd class="pd-rt"><WorkspaceFileRow :project-id="p.id" :file="p.workspaceFile" /></dd></template>
         <template v-if="containerLabel">
           <dt>Runs in</dt>
           <dd>{{ containerLabel }}</dd>

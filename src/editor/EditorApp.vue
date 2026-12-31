@@ -38,6 +38,7 @@ import { useEditorTools } from './useEditorTools'
 import { useEditorSave } from './useEditorSave'
 import { useEditorTabs } from './useEditorTabs'
 import { useEditorClose } from './useEditorClose'
+import { useEditorRecent } from './useEditorRecent'
 import { useEditorNotices } from './useEditorNotices'
 import { useEditorPanels } from './useEditorPanels'
 import { useEditorPalette } from './useEditorPalette'
@@ -68,8 +69,9 @@ const persistence = useEditorSave(model, views, files, session, tools)
 const tabs = useEditorTabs(model, views, persistence)
 const notices = useEditorNotices(model, persistence, { closeTab: tabs.closeTab, showInLaravelLog: files.showInLaravelLog })
 const panels = useEditorPanels(model, views, files)
-const palette = useEditorPalette(model, views, files, tools, persistence, tabs, panels)
-const keys = useEditorKeys(model, views, tools, persistence, tabs, panels, palette)
+const { openRecent } = useEditorRecent(model)
+const palette = useEditorPalette(model, views, files, tools, persistence, tabs, panels, openRecent)
+const keys = useEditorKeys(model, views, tools, persistence, tabs, panels, palette, openRecent)
 const closing = useEditorClose(model, session, persistence)
 useEditorWindow(model, files, session, tools, persistence, panels, keys, closing.mayClose)
 
@@ -262,7 +264,7 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus() }
       <div class="ke-modal ke-set" role="dialog" aria-modal="true" aria-labelledby="ke-set-t" @keydown.esc="settingsOpen = false">
         <h2 id="ke-set-t">Editor settings</h2>
         <p>Also in Kova › Settings › Editor. Changes apply right away.</p>
-        <EditorSettingsForm />
+        <div class="ke-set-body"><EditorSettingsForm /></div>
         <div class="acts"><button v-focus type="button" class="ke-btn pri" @click="settingsOpen = false; focused.view?.focus()">Done</button></div>
       </div>
     </div>

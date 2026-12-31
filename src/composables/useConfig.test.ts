@@ -25,3 +25,23 @@ it('CR-01: addProject yang gagal tidak menghapus project lain yang tersimpan ses
   expect(cfg.config.value.projects.map((p) => p.name)).toEqual(['acme-shop'])
   expect(last.config.projects.map((p) => p.name)).toEqual(['acme-shop'])
 })
+
+it('CR-148-09: perubahan yang dibatalkan tidak menulis, dan simpan tertunda setting lain tetap jalan', async () => {
+  const cfg = useConfig()
+  const written: { groups: { collapsed?: boolean }[] }[] = []
+  vi.mocked(invoke).mockImplementation(async (cmd, args) => {
+    if (cmd === 'config_read') return { version: 7, projects: [], profiles: [], groups: [{ id: 'g', name: 'acme' }] } as never
+    if (cmd === 'config_write') written.push(JSON.parse(JSON.stringify((args as { config: unknown }).config)))
+    return undefined as never
+  })
+  await cfg.load()
+  await cfg.changeProjects(() => null)
+  expect(written).toHaveLength(0)
+  vi.useFakeTimers()
+  cfg.setGroupCollapsed('g', true)
+  await cfg.changeProjects(() => null)
+  expect(written).toHaveLength(0)
+  await vi.advanceTimersByTimeAsync(600)
+  vi.useRealTimers()
+  expect(written.map((w) => w.groups[0].collapsed)).toEqual([true])
+})

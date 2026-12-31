@@ -16,6 +16,9 @@ pub struct Folder {
     pub exists: bool,
     /// Folder di WSL atau URI remote: belum didukung (Windows native dulu).
     pub unsupported: Option<String>,
+    /// Path seperti tertulis di `.code-workspace`; kosong di luar import.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub written: String,
 }
 
 #[derive(Serialize)]
@@ -24,6 +27,14 @@ pub struct Group {
     pub id: String,
     pub name: String,
     pub folders: Vec<Folder>,
+    /// `.code-workspace` asal grup ini.
+    pub source: Option<String>,
+}
+
+const WSL: &str = "WSL folders are not supported yet";
+
+fn name_of(p: &Path) -> String {
+    p.file_name().map_or_else(|| display_path(p), |n| n.to_string_lossy().to_string())
 }
 
 fn is_wsl_path(p: &str) -> bool {
@@ -45,11 +56,20 @@ pub fn editor_kova_groups(app: tauri::AppHandle) -> Result<Vec<Group>, String> {
                 name: p.name.clone(),
                 path: p.path.clone(),
                 exists: Path::new(&p.path).is_dir(),
-                unsupported: (p.wsl || is_wsl_path(&p.path)).then(|| "WSL folders are not supported yet".to_string()),
+                unsupported: (p.wsl || is_wsl_path(&p.path)).then(|| WSL.to_string()),
+                written: String::new(),
             })
             .collect();
+        // Folder yang bukan project ikut dibuka, di depan seperti di file asalnya.
+        let mut all: Vec<Folder> = g
+            .editor_folders
+            .iter()
+            .map(|f| Folder { name: name_of(Path::new(f)), path: f.clone(), exists: Path::new(f).is_dir(), unsupported: None, written: String::new() })
+            .collect();
+        all.extend(folders);
+        let folders = all;
         if !folders.is_empty() {
-            out.push(Group { id: g.id.clone(), name: g.name.clone(), folders });
+            out.push(Group { id: g.id.clone(), name: g.name.clone(), folders, source: g.source.clone() });
         }
     }
     Ok(out)
@@ -253,18 +273,26 @@ pub fn parse_code_workspace(file: &Path, text: &str) -> Result<CodeWorkspace, St
             let path = display_path(&full);
             let wsl = is_wsl_path(&path);
             folders.push(Folder {
-                name: name.unwrap_or_else(|| full.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| path.clone())),
+                name: name.unwrap_or_else(|| name_of(&full)),
                 exists: full.is_dir(),
-                unsupported: wsl.then(|| "WSL folders are not supported yet".to_string()),
+                unsupported: wsl.then(|| WSL.to_string()),
                 path,
+                written: p.to_string(),
             });
         } else if let Some(u) = f.get("uri").and_then(|u| u.as_str()) {
-            folders.push(Folder { name: name.unwrap_or_else(|| u.to_string()), path: u.to_string(), exists: false, unsupported: Some("remote folders are not supported".into()) });
+            folders.push(Folder { name: name.unwrap_or_else(|| u.to_string()), path: u.to_string(), exists: false, unsupported: Some("remote folders are not supported".into()), written: u.to_string() });
         }
     }
     let ignored = ["settings", "extensions", "launch", "tasks"].iter().filter(|k| v.get(**k).is_some()).map(|k| k.to_string()).collect();
     let name = file.file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "Workspace".into());
     Ok(CodeWorkspace { name, folders, ignored })
+}
+
+/// Path sebenarnya tiap folder (symlink dan ejaan huruf diselesaikan), untuk mengenali
+/// folder yang sama saat import. `None`: folder tidak ada atau tidak bisa dibaca.
+#[tauri::command]
+pub fn editor_real_paths(paths: Vec<String>) -> Vec<Option<String>> {
+    paths.iter().map(|p| std::fs::canonicalize(p).ok().map(|r| display_path(&r))).collect()
 }
 
 /// Baca `.code-workspace` (dipilih pengguna lewat dialog) untuk Preview.

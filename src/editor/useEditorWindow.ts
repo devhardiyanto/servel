@@ -17,14 +17,14 @@ export function useEditorWindow(
   persistence: EditorSave, panels: EditorPanels, keys: EditorKeys, mayClose: () => Promise<boolean>,
 ) {
   const {
-    win, root, roots, wsName, multi, rootName, sep, loadError, explorer, groups, focused, current,
+    win, root, roots, sep, loadError, explorer, groups, focused, current,
     tabByPath, toast,
   } = model
   const { openFile, originOf, dropped } = files
   const { restoreBackups, saveSession, restoreSession } = session
   const { applyWorkspaceEdit } = tools
   const { checkDisk, onDiskChange, saveOnFocusChange } = persistence
-  const { focusTree, loadApplied, refreshKovaMembership } = panels
+  const { focusTree, refreshWorkspace, refreshKovaMembership } = panels
   const { onKey } = keys
 
   let idleTimer: number | undefined
@@ -34,22 +34,24 @@ export function useEditorWindow(
   let unDrop: (() => void) | null = null
   let unSettings: (() => void) | null = null
   let unOpenAt: (() => void) | null = null
+  let unSource: (() => void) | null = null
   onMounted(async () => {
     window.addEventListener('keydown', onKey)
     // W4: server tanpa file terbuka dihentikan setelah N menit (Settings › Editor).
     idleTimer = window.setInterval(() => checkIdle(editorSettings.stopIdleMinutes), 60_000)
+    // Folder yang sama dibuka dari grup lain: nama dan setting mengikuti file asal grup itu.
+    // Dipasang sebelum pembacaan pertama supaya pergantian selama memuat tidak terlewat.
+    unSource = await getCurrentWebviewWindow().listen('kova-editor-source', () => void refreshWorkspace()).catch(() => null)
     try {
       root.value = await editorRoot()
       const ws = await editorWorkspace().catch(() => null)
       roots.value = ws?.folders.length ? ws.folders : [root.value]
-      wsName.value = ws && !ws.single ? ws.name : ''
       void refreshKovaMembership()
-      void loadApplied()
+      void refreshWorkspace()
     } catch (e) {
       loadError.value = errorText(e)
       return
     }
-    document.title = multi.value ? `${rootName.value} (Workspace) · Kova Editor` : `${rootName.value} · Kova Editor`
     // F12 ke file lain: buka sebagai tab biasa, lalu kembalikan view-nya.
     setupLsp(root.value, {
       display: async (uri) => {
@@ -100,7 +102,7 @@ export function useEditorWindow(
     unDrop?.()
     unSettings?.()
     unOpenAt?.()
-
+    unSource?.()
 
     for (const g of groups.value) g.view?.destroy()
   })

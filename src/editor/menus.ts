@@ -12,6 +12,7 @@ export const MENUS: MenuDef[] = [
     id: 'file', label: 'File', mnemonic: 'f',
     items: [
       'File: New File…', 'File: New Folder…', '-',
+      'File: Open Recent…', '-',
       'File: Save', 'File: Save All', 'File: Revert File', '-',
       'File: Reopen with Encoding', 'File: Save with Encoding', '-',
       'Workspaces: Add Folder to Workspace…', 'Workspaces: Open Kova Project Group…', 'Workspaces: Import .code-workspace (Preview)…', '-',

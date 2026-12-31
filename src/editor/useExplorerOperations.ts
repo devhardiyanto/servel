@@ -1,7 +1,8 @@
 import { computed, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { createEntry, renameEntry, copyEntry, trashEntries, untrashEntries, errorCode, errorText } from './api'
-import { baseName, dirName, joinPath, samePath, splitNewName } from './paths'
+import { baseName, dirName, isInside, joinPath, samePath, splitNewName } from './paths'
+import { editorSettings } from './settings'
 import type { ExplorerTree, Row } from './useExplorerTree'
 
 export interface ExplorerEvents {
@@ -15,7 +16,7 @@ export interface ExplorerEvents {
 
 type Emit = <K extends keyof ExplorerEvents>(event: K, ...args: ExplorerEvents[K]) => void
 
-export function useExplorerOperations(props: { roots: string[] }, tree: ExplorerTree, emit: Emit) {
+export function useExplorerOperations(props: { roots: string[]; dirty: string[] }, tree: ExplorerTree, emit: Emit) {
   const { expand, reloadDir, rows, focusedIndex, focusRow, focusPath, reveal } = tree
   type Op = { kind: 'move'; from: string; to: string } | { kind: 'trash'; paths: string[] } | { kind: 'create'; path: string }
   interface Edit { kind: 'file' | 'folder' | 'rename'; dir: string; path?: string; value: string }
@@ -99,6 +100,8 @@ export function useExplorerOperations(props: { roots: string[] }, tree: Explorer
   function askDelete(r: Row | undefined = rows.value[focusedIndex.value]): void {
     if (!r || r.root) return
     confirmDel.value = { path: r.e.path, name: r.e.name }
+    // Perubahan yang belum disimpan selalu ditanyakan.
+    if (!editorSettings.confirmDelete && !props.dirty.some((p) => isInside(p, r.e.path))) void doDelete()
   }
   async function doDelete(): Promise<void> {
     const d = confirmDel.value

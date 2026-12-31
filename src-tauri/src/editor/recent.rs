@@ -23,6 +23,9 @@ pub struct Entry {
     pub workspace: bool,
     /// Detik sejak epoch.
     pub opened_at: u64,
+    /// `.code-workspace` asalnya, supaya setting di file itu tetap dipakai.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
 }
 
 impl Entry {
@@ -71,7 +74,7 @@ fn save(app: &AppHandle, list: &[Entry]) {
 }
 
 /// Dicatat setiap jendela editor dibuka.
-pub fn record(app: &AppHandle, name: &str, folders: &[PathBuf], workspace: bool) {
+pub fn record(app: &AppHandle, ws: &super::Workspace) {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
@@ -80,10 +83,11 @@ pub fn record(app: &AppHandle, name: &str, folders: &[PathBuf], workspace: bool)
     push(
         &mut list,
         Entry {
-            name: name.to_string(),
-            folders: folders.iter().map(|f| fs::display_path(f)).collect(),
-            workspace,
+            name: ws.name.clone(),
+            folders: ws.folders.iter().map(|f| fs::display_path(f)).collect(),
+            workspace: !ws.single,
             opened_at: now,
+            source: ws.source.as_deref().map(fs::display_path),
         },
     );
     save(app, &list);
@@ -102,6 +106,7 @@ pub struct RecentView {
     pub in_kova: bool,
     /// Jendela editor untuk item ini sedang terbuka.
     pub open: bool,
+    pub source: Option<String>,
 }
 
 fn same_path(a: &str, b: &str) -> bool {
@@ -125,6 +130,8 @@ pub fn editor_recent(app: AppHandle) -> Vec<RecentView> {
             name: e.name,
             folders: e.folders,
             workspace: e.workspace,
+            // File yang sudah dihapus: file asalnya dicari lagi dari folder saat dibuka.
+            source: e.source.filter(|s| Path::new(s).is_file()),
         })
         .collect()
 }
@@ -181,7 +188,7 @@ mod tests {
     use super::*;
 
     fn e(name: &str, folders: &[&str]) -> Entry {
-        Entry { name: name.into(), folders: folders.iter().map(|s| s.to_string()).collect(), workspace: folders.len() > 1, opened_at: 0 }
+        Entry { name: name.into(), folders: folders.iter().map(|s| s.to_string()).collect(), workspace: folders.len() > 1, opened_at: 0, source: None }
     }
 
     #[test]
@@ -196,6 +203,13 @@ mod tests {
         push(&mut l, e("acme", &["/dev/b", "/dev/a"]));
         assert_eq!(l.len(), 2);
         assert_eq!(l[0].name, "acme");
+    }
+
+    #[test]
+    fn older_entries_without_a_source_are_read() {
+        let old: Entry = serde_json::from_str(r#"{"name":"acme","folders":["/dev/a"],"workspace":false,"openedAt":1}"#).unwrap();
+        assert_eq!(old.source, None);
+        assert!(!serde_json::to_string(&old).unwrap().contains("source"));
     }
 
     #[test]

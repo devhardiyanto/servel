@@ -26,13 +26,17 @@ export type IconName =
   | 'up'
   | 'down'
   | 'sliders'
+  | 'layers'
+  | 'warning'
 
 withDefaults(defineProps<{ name: IconName; size?: 14 | 16 }>(), { size: 14 })
 </script>
 
 <template>
   <svg class="ui-icon" :class="{ 'ui-icon--dots': name === 'more' }" :width="size" :height="size" viewBox="0 0 16 16" aria-hidden="true">
-    <path v-if="name === 'plus'" d="M8 3v10M3 8h10" />
+    <path v-if="name === 'layers'" d="M8 2l6 3-6 3-6-3zM2 8l6 3 6-3M2 11l6 3 6-3" />
+    <path v-else-if="name === 'warning'" d="M8 2.2 14.4 13.4H1.6zM8 6.4v3.4M8 11.4v.4" />
+    <path v-else-if="name === 'plus'" d="M8 3v10M3 8h10" />
     <path v-else-if="name === 'play'" d="M5 3.5v9l7-4.5z" />
     <rect v-else-if="name === 'stop'" x="4" y="4" width="8" height="8" rx="1.5" />
     <path v-else-if="name === 'restart'" d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5V5h-2.5" />

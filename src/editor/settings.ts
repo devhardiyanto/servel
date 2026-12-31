@@ -11,25 +11,39 @@ export interface EditorSettings {
   autoSave: AutoSave
   wordWrap: boolean
   /** W4: hentikan language server tanpa file terbuka setelah N menit; 0 = Never. */
-  stopIdleMinutes: 0 | 10 | 30 | 60
+  stopIdleMinutes: IdleMinutes
+  /** Tanya sebelum memindah ke Recycle Bin (mati lewat "Don't ask again"). */
+  confirmDelete: boolean
+  /** Buka lagi tab dari terakhir kali folder ini dibuka. */
+  openLastFiles: boolean
+  /** File di atas ukuran ini dibuka tanpa warna dan language server. */
+  largeFileMb: number
 }
+export type IdleMinutes = 0 | 15 | 30 | 60
+export const LARGE_FILE_MB = [2, 5, 10, 20]
 
 const KEY = 'kova.editor.settings'
-export const DEFAULTS: EditorSettings = { fontSize: 13, tabSize: 4, insertSpaces: true, formatOnSave: false, autoSave: 'off', wordWrap: false, stopIdleMinutes: 30 }
+export const DEFAULTS: EditorSettings = { fontSize: 13, tabSize: 4, insertSpaces: true, formatOnSave: false, autoSave: 'off', wordWrap: false, stopIdleMinutes: 30, confirmDelete: true, openLastFiles: true, largeFileMb: 5 }
 
 /** Nilai tersimpan → pengaturan sah (nilai aneh kembali ke default). */
 export function parseSettings(raw: string | null): EditorSettings {
   let v: Partial<EditorSettings> = {}
   try { v = JSON.parse(raw ?? '{}') ?? {} } catch { v = {} }
+  const bool = (x: unknown, d: boolean) => (typeof x === 'boolean' ? x : d)
+  const idle = v.stopIdleMinutes as number | undefined
   const num = (x: unknown, min: number, max: number, d: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(max, Math.max(min, Math.round(x))) : d)
   return {
     fontSize: num(v.fontSize, 8, 32, DEFAULTS.fontSize),
     tabSize: num(v.tabSize, 1, 8, DEFAULTS.tabSize),
-    insertSpaces: typeof v.insertSpaces === 'boolean' ? v.insertSpaces : DEFAULTS.insertSpaces,
-    formatOnSave: typeof v.formatOnSave === 'boolean' ? v.formatOnSave : DEFAULTS.formatOnSave,
+    insertSpaces: bool(v.insertSpaces, DEFAULTS.insertSpaces),
+    formatOnSave: bool(v.formatOnSave, DEFAULTS.formatOnSave),
     autoSave: v.autoSave === 'afterDelay' || v.autoSave === 'onFocusChange' ? v.autoSave : 'off',
-    wordWrap: typeof v.wordWrap === 'boolean' ? v.wordWrap : DEFAULTS.wordWrap,
-    stopIdleMinutes: v.stopIdleMinutes === 0 || v.stopIdleMinutes === 10 || v.stopIdleMinutes === 60 ? v.stopIdleMinutes : DEFAULTS.stopIdleMinutes,
+    wordWrap: bool(v.wordWrap, DEFAULTS.wordWrap),
+    // Sampai v3.40.6 pilihannya 10 menit, sekarang 15.
+    stopIdleMinutes: idle === 0 || idle === 15 || idle === 60 ? idle : idle === 10 ? 15 : DEFAULTS.stopIdleMinutes,
+    confirmDelete: bool(v.confirmDelete, DEFAULTS.confirmDelete),
+    openLastFiles: bool(v.openLastFiles, DEFAULTS.openLastFiles),
+    largeFileMb: LARGE_FILE_MB.includes(v.largeFileMb as number) ? (v.largeFileMb as number) : DEFAULTS.largeFileMb,
   }
 }
 
@@ -46,12 +60,13 @@ export const editorSettings = reactive<EditorSettings>(read())
 let windowOverrides: Partial<EditorSettings> = {}
 export function applyWindowOverrides(o: Partial<EditorSettings>): void {
   windowOverrides = { ...o }
-  Object.assign(editorSettings, windowOverrides)
+  Object.assign(editorSettings, read(), windowOverrides)
 }
 
 export function setEditorSetting<K extends keyof EditorSettings>(key: K, value: EditorSettings[K]): void {
   editorSettings[key] = value
-  try { localStorage.setItem(KEY, JSON.stringify(editorSettings)) } catch { /* tanpa storage: hanya sesi ini */ }
+  // Hanya yang diubah: nilai dari file project (`windowOverrides`) tidak menjadi default.
+  try { localStorage.setItem(KEY, JSON.stringify({ ...read(), [key]: value })) } catch { /* tanpa storage: hanya sesi ini */ }
 }
 
 /** Ikuti perubahan dari jendela lain (Settings di jendela utama). */

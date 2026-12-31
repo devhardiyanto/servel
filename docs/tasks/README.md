@@ -51,8 +51,8 @@ Setiap versi mengikuti checklist masing-masing, batas 400 baris, pengujian dan d
 | v3.40.3 | Kova Editor: perbaikan bug hasil audit | [Rincian AV](v3.40.3-kova-editor-fixes.md) | selesai | v3.40.2 |
 | v3.40.4 | Kova Editor: gaya bersama jendela editor | [Rincian AW](v3.40.4-kova-editor-shell.md) | selesai | v3.40.3 |
 | v3.40.5 | Keamanan data: simpan, Export, daftar koneksi, CI | [Rincian DS](v3.40.5-data-safety.md) | selesai | v3.40.4 |
-| v3.40.6 | Integritas data dan keandalan editor | [Rincian DI](v3.40.6-data-integrity.md) | Menunggu review | v3.40.5 |
-| v3.40.7 | Kova Editor: Open Recent, Settings Editor, layar workspace | [checklist](kova-editor-artboard-checklist.md) | menunggu | v3.40.6 |
+| v3.40.6 | Integritas data dan keandalan editor | [Rincian DI](v3.40.6-data-integrity.md) | selesai | v3.40.5 |
+| v3.40.7 | Kova Editor: Open Recent, Settings Editor, layar workspace | [Rincian EW](v3.40.7-editor-workspace.md) | Menunggu review | v3.40.6 |
 | v3.40.8 | Uji integrasi database sungguhan, Export dengan cursor atau snapshot | [Rincian DS](v3.40.5-data-safety.md) | menunggu | v3.40.7 |
 | - | Ringkasan status ketiga checklist | [artboard-status.md](artboard-status.md) | acuan | - |
 | - | Checklist artboard Kova (jendela utama) | [kova-artboard-checklist.md](kova-artboard-checklist.md) | acuan | - |

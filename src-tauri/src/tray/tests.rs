@@ -70,7 +70,7 @@ fn active_projects_first_and_the_rest_in_more() {
 
 #[test]
 fn projects_follow_group_order_and_the_rest_goes_into_group_submenus() {
-    let g = |id: &str, name: &str| ProjectGroup { id: id.into(), name: name.into(), collapsed: true };
+    let g = |id: &str, name: &str| ProjectGroup { id: id.into(), name: name.into(), collapsed: true, ..Default::default() };
     let groups = vec![g("g-shop", "Shop"), g("g-acme", "Acme")];
     let p = |id: &str, group: Option<&str>| Project { id: id.into(), name: id.into(), group_id: group.map(Into::into), ..Default::default() };
     let projects = vec![

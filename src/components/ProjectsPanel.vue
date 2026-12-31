@@ -14,27 +14,28 @@ import { useConfig } from '@/composables/useConfig'
 import { isActive, useProjectRuntime } from '@/composables/useProjectRuntime'
 import { canRun, useProjectActions } from '@/composables/useProjectActions'
 import { useToast } from '@/composables/useToast'
-import { groupIdOf } from '@/utils/projectGroups'
+import { groupFolders, groupIdOf } from '@/utils/projectGroups'
+import { baseName } from '@/utils/paths'
 import { wslDistro, wslLinuxPath } from '@/utils/wsl'
 import { editorSpike } from '@/editor/api'
 import { useEditorEntry } from '@/composables/useEditorEntry'
+import { useWorkspaceImport } from '@/composables/useWorkspaceImport'
 import type { Project, ProjectGroup } from '@/types/mise'
 
 const props = defineProps<{ selectedId?: string | null; query?: string; detailsOpen?: boolean }>()
 const emit = defineEmits<{ select: [id: string]; 'clear-search': [] }>()
 
-const { config, createGroup, renameGroup, deleteGroup, setGroupCollapsed } = useConfig()
+const { config, createGroup, renameGroup, deleteGroup, setGroupCollapsed, changeProjects } = useConfig()
 const { stateOf, infoOf } = useProjectRuntime()
 const actions = useProjectActions()
 const entry = useEditorEntry()
+const { pickFile } = useWorkspaceImport()
 void entry.refresh()
 
 /** W1/S5: grup dibuka sebagai workspace; bila jendelanya sudah ada, tombolnya Show window. */
-function groupFolders(s: Section): string[] {
-  return s.total.map((p) => p.path).filter((p) => !!p && !p.startsWith('\\\\'))
-}
+const foldersOf = (s: Section) => groupFolders(s.group, s.total)
 function groupWindowOpen(s: Section): boolean {
-  return !!entry.workspaceWindow(groupFolders(s))
+  return !!entry.workspaceWindow(foldersOf(s))
 }
 const toast = useToast()
 
@@ -102,6 +103,7 @@ function upIn(s: Section): number {
   return s.total.filter((p) => ['running', 'unresponsive'].includes(stateOf(p.id))).length
 }
 function metaOf(s: Section): string {
+  if (s.group?.source) return `Workspace · ${baseName(s.group.source)} · ${foldersOf(s).length} folders`
   if (!s.total.length) return 'empty'
   const r = upIn(s)
   return `${s.total.length}${s.group || r ? ` · ${r} running` : ''}`
@@ -114,6 +116,7 @@ function groupMenu(s: Section): MenuItem[] {
   return [
     { id: 'rename', label: 'Rename', icon: 'edit' },
     { id: 'stop', label: actionLabel(s, 'Stop'), icon: 'stop', disabled: targets(s, 'Stop').length === 0 },
+    ...(s.group?.source ? [{ id: 'unlink', label: `Stop using ${baseName(s.group.source)}`, icon: 'close', hint: 'the file stays' } as MenuItem] : []),
     { id: 'delete', label: 'Delete group', icon: 'trash', separator: true, danger: true, hint: s.total.length ? 'projects move to Ungrouped' : undefined },
   ]
 }
@@ -122,6 +125,7 @@ async function onGroupMenu(s: Section, id: string): Promise<void> {
   if (!g) return
   if (id === 'rename') startRename(g)
   else if (id === 'stop') actions.stopGroup(g.id)
+  else if (id === 'unlink') await changeProjects((projects, all) => ({ projects, groups: all.map((x) => (x.id === g.id ? { ...x, source: null } : x)) }))
   else if (id === 'delete') {
     await deleteGroup(g.id)
     toast.show(s.total.length ? `Deleted ${g.name}. Its projects are in Ungrouped.` : `Deleted ${g.name}.`)
@@ -216,7 +220,7 @@ defineExpose({ startNewGroup })
       <UiButton variant="primary" size="md" @click="actions.adding.value = true">Add project</UiButton>
       <UiButton size="md" @click="actions.creating.value = true">New project</UiButton>
       <UiButton v-if="editorSpike" size="md" title="Open any folder in Kova Editor; it is not added to Projects" @click="entry.openFolder()">Open folder…</UiButton>
-      <UiButton v-if="editorSpike" size="md" @click="entry.openCodeWorkspace()">Import .code-workspace…</UiButton>
+      <UiButton v-if="editorSpike" size="md" @click="pickFile()">Import .code-workspace…</UiButton>
       <UiButton variant="quiet" size="md" @click="howDetection">How detection works</UiButton>
     </template>
   </EmptyState>
@@ -237,7 +241,7 @@ defineExpose({ startNewGroup })
       :data-sec="s.key"
       :aria-label="hasGroups ? (s.group?.name ?? 'Ungrouped') : undefined"
     >
-      <header v-if="hasGroups" class="pl-gh">
+      <header v-if="hasGroups" class="pl-gh" :class="{ 'pl-gh--ws': !!s.group?.source }">
         <button
           type="button"
           class="pl-caret"
@@ -260,21 +264,34 @@ defineExpose({ startNewGroup })
           @keydown.esc.prevent.stop="cancelName"
           @blur="commitName"
         />
-        <h2 v-else class="pl-gname">{{ s.group?.name ?? 'Ungrouped' }}</h2>
-        <span class="pl-gmeta">{{ metaOf(s) }}</span>
+        <div v-else class="pl-ghead">
+        <h2 class="pl-gname">
+          <button
+            v-if="s.group" type="button" class="pl-gsel" :class="{ on: detailsOpen && selectedId === `group:${s.group.id}` }"
+            :aria-pressed="detailsOpen && selectedId === `group:${s.group.id}` ? 'true' : 'false'" :title="`Show ${s.group.name} details`" @click="emit('select', `group:${s.group.id}`)"
+          >{{ s.group.name }}</button>
+          <template v-else>Ungrouped</template>
+        </h2>
+        <span class="pl-gmeta" :title="s.group?.source ?? undefined">{{ metaOf(s) }}</span>
+        </div>
         <span class="pl-sp"></span>
         <UiButton v-if="s.group && canStartAll(s)" variant="quiet" :aria-label="`${actionLabel(s, 'Start')} in ${s.group.name}`" @click="actions.startGroup(s.group.id)"><UiIcon name="play" />{{ actionLabel(s, 'Start') }}</UiButton>
         <UiButton
-          v-if="editorSpike && s.group && groupFolders(s).length"
+          v-if="editorSpike && s.group && foldersOf(s).length"
           variant="quiet"
           :aria-label="`${groupWindowOpen(s) ? 'Show the Kova Editor window for' : 'Open in Kova Editor as a workspace:'} ${s.group.name}`"
-          :title="groupWindowOpen(s) ? 'The workspace is already open; bring its window to the front' : `Open the ${groupFolders(s).length} folders in one Kova Editor window`"
-          @click="entry.openGroup(s.group.name, groupFolders(s))"
+          :title="groupWindowOpen(s) ? 'The workspace is already open; bring its window to the front' : `Open the ${foldersOf(s).length} folders in one Kova Editor window`"
+          @click="entry.openGroup(s.group, foldersOf(s))"
         >{{ groupWindowOpen(s) ? 'Show window' : 'Open' }}</UiButton>
         <UiMenu v-if="s.group" :items="groupMenu(s)" :label="`Actions for group ${s.group.name}`" @select="onGroupMenu(s, $event)" />
       </header>
 
       <ul v-if="expanded(s)" :id="`pl-g-${s.key}`" class="pl" :aria-label="hasGroups ? `Projects in ${s.group?.name ?? 'Ungrouped'}` : 'Projects'">
+        <li v-for="f in searching ? [] : s.group?.editorFolders ?? []" :key="f" class="pl-extra">
+          <UiIcon name="folder" />
+          <span class="pl-main"><span class="pl-name">{{ baseName(f) }}</span><span class="pl-path" :title="f">{{ f }}</span></span>
+          <span class="pl-state">Editor only</span>
+        </li>
         <template v-for="p in s.projects" :key="p.id">
           <li v-if="dropBefore(s.key, p.id)" class="pl-drop" aria-hidden="true"></li>
           <li
@@ -319,7 +336,7 @@ defineExpose({ startNewGroup })
           </li>
         </template>
         <li v-if="dropBefore(s.key, null)" class="pl-drop" aria-hidden="true"></li>
-        <li v-if="!s.total.length && s.group" class="pl-hint">Drag projects here, or use ⋯ → Move to group.</li>
+        <li v-if="!s.total.length && s.group && !s.group.editorFolders?.length" class="pl-hint">Drag projects here, or use ⋯ → Move to group.</li>
       </ul>
     </section>
 

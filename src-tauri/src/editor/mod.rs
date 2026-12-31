@@ -12,6 +12,7 @@
 pub mod backup;
 pub mod encoding;
 pub mod kova;
+pub mod linked;
 pub mod format;
 pub mod git;
 pub mod fs;
@@ -22,6 +23,7 @@ pub mod search;
 pub mod term;
 pub mod tinker;
 pub mod watch;
+pub mod ws_status;
 pub mod wsettings;
 
 mod window_id;
@@ -48,6 +50,12 @@ pub struct Workspace {
 /// Workspace per jendela editor (label → folder).
 #[derive(Default)]
 pub struct EditorRoots(pub Mutex<HashMap<String, Workspace>>);
+
+impl Workspace {
+    pub fn same_folders(&self, other: &[PathBuf]) -> bool {
+        self.folders.len() == other.len() && other.iter().all(|f| self.folders.contains(f))
+    }
+}
 
 impl EditorRoots {
     pub fn folders(&self, label: &str) -> Result<Vec<PathBuf>, String> {
@@ -107,30 +115,55 @@ pub async fn editor_open(
     let name = root.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| fs::display_path(&root));
     let origin = origin.filter(|o| o == "link" || o == "laravel-log");
     let at = file.map(|path| OpenAt { path, line, origin, note: note.map(|n| n.chars().take(300).collect()) });
-    open_window(app, Workspace { name, folders: vec![root], single: true, source: None }, at).await
+    let folders = vec![root];
+    let source = linked(&app, &folders);
+    open_window(app, Workspace { name, folders, single: true, source }, at, false).await
 }
 
 /// Buka beberapa folder sebagai satu workspace (grup project Kova atau
 /// `.code-workspace`). Folder yang tidak ada dilewati; minimal satu harus ada.
+/// `source`: file asal yang sudah diketahui pemanggil, `""` bila memang tidak ada.
+/// Tanpa `source`, file asal dicari dari foldernya.
 #[tauri::command]
 pub async fn editor_open_workspace(app: AppHandle, name: String, folders: Vec<String>, source: Option<String>) -> Result<String, String> {
-    let mut list: Vec<PathBuf> = Vec::new();
-    for f in &folders {
-        if let Ok(p) = canonical_dir(f) {
-            if !list.contains(&p) {
-                list.push(p);
-            }
-        }
-    }
+    let list = window_id::existing_dirs(&folders);
     if list.is_empty() {
         return Err("none of the folders exist on this PC".to_string());
     }
     let name = if name.trim().is_empty() { "Workspace".to_string() } else { name.trim().to_string() };
-    open_window(app, Workspace { name, single: list.len() == 1, folders: list, source: source.map(PathBuf::from).filter(|p| p.is_file()) }, None).await
+    let known = source.is_some();
+    let source = match source {
+        Some(s) => Some(PathBuf::from(s)).filter(|p| p.is_file()),
+        None => linked(&app, &list),
+    };
+    open_window(app, Workspace { name, single: list.len() == 1, folders: list, source }, None, known).await
 }
 
-async fn open_window(app: AppHandle, ws: Workspace, at: Option<OpenAt>) -> Result<String, String> {
-    recent::record(&app, &ws.name, &ws.folders, !ws.single);
+fn linked(app: &AppHandle, folders: &[PathBuf]) -> Option<PathBuf> {
+    linked::linked_source(&crate::commands::config::load_config(app).ok()?, folders)
+}
+
+fn title_of(ws: &Workspace) -> String {
+    if ws.single { format!("{} · Kova Editor", ws.name) } else { format!("{} (Workspace) · Kova Editor", ws.name) }
+}
+
+/// `true` bila file asal jendela `label` berubah. Jendela dengan folder lain dibiarkan.
+fn switch_source(app: &AppHandle, label: &str, ws: &Workspace) -> bool {
+    let roots = app.state::<EditorRoots>();
+    let mut map = roots.0.lock().unwrap();
+    match map.get_mut(label) {
+        Some(w) if w.same_folders(&ws.folders) && w.source != ws.source => {
+            w.source = ws.source.clone();
+            w.name = ws.name.clone();
+            true
+        }
+        _ => false,
+    }
+}
+
+/// `switch`: jendela yang sudah terbuka untuk folder yang sama pindah ke file asal `ws`.
+async fn open_window(app: AppHandle, ws: Workspace, at: Option<OpenAt>, switch: bool) -> Result<String, String> {
+    recent::record(&app, &ws);
     let mut label = label_for_folders(&ws.folders);
     // S5: satu folder satu jendela. Folder yang sudah jadi anggota jendela
     // workspace dibuka lewat jendela itu, bukan jendela kedua.
@@ -148,6 +181,10 @@ async fn open_window(app: AppHandle, ws: Workspace, at: Option<OpenAt>) -> Resul
         }
     }
     if let Some(w) = app.get_webview_window(&label) {
+        if switch && switch_source(&app, &label, &ws) {
+            let _ = w.set_title(&title_of(&ws));
+            let _ = app.emit_to(label.as_str(), "kova-editor-source", ());
+        }
         let _ = w.unminimize();
         let _ = w.show();
         let _ = w.set_focus();
@@ -157,7 +194,6 @@ async fn open_window(app: AppHandle, ws: Workspace, at: Option<OpenAt>) -> Resul
         return Ok(label);
     }
     let display = fs::display_path(&ws.folders[0]);
-    let title = if ws.single { format!("{} · Kova Editor", ws.name) } else { format!("{} (Workspace) · Kova Editor", ws.name) };
     app.state::<EditorRoots>().0.lock().unwrap().insert(label.clone(), ws.clone());
 
     let mut url = format!("index.html?view=editor&root={}", encode_query(&display));
@@ -174,7 +210,7 @@ async fn open_window(app: AppHandle, ws: Workspace, at: Option<OpenAt>) -> Resul
         }
     }
     let built = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App(url.into()))
-        .title(title)
+        .title(title_of(&ws))
         .inner_size(1200.0, 780.0)
         .min_inner_size(640.0, 400.0)
         .background_color(tauri::window::Color(0x15, 0x17, 0x1b, 0xff))
@@ -329,11 +365,13 @@ fn watch_crashes(win: &tauri::WebviewWindow, ws: Workspace) {
             } else if kind == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED {
                 let (app, label, ws) = (app.clone(), label.clone(), ws.clone());
                 tauri::async_runtime::spawn(async move {
+                    // File asal bisa berganti sejak jendela dibuka.
+                    let ws = app.state::<EditorRoots>().0.lock().unwrap().get(&label).cloned().unwrap_or(ws);
                     if let Some(w) = app.get_webview_window(&label) {
                         let _ = w.destroy();
                     }
                     tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-                    let _ = open_window(app, ws, None).await;
+                    let _ = open_window(app, ws, None, false).await;
                 });
             }
             Ok(())

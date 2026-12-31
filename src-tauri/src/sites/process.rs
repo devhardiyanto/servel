@@ -310,5 +310,12 @@ pub fn running_pids<R: Runtime>(app: &AppHandle<R>) -> Vec<u32> {
     pids
 }
 
+/// Pid dev server dan proses pendamping milik project-project ini.
+pub fn pids_of<R: Runtime>(app: &AppHandle<R>, ids: &[String]) -> Vec<u32> {
+    let mut pids: Vec<u32> = app.state::<SiteProcs>().entries.lock_or_recover().iter().filter(|(id, _)| ids.contains(id)).filter_map(|(_, e)| e.pid).collect();
+    pids.extend(super::workers::pids_of(app, ids));
+    pids
+}
+
 #[cfg(test)]
 mod tests;

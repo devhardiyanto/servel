@@ -27,6 +27,11 @@ export function projectSections(projects: Project[], groups: ProjectGroup[]): Pr
   return out
 }
 
+/** Folder grup untuk Kova Editor: yang bukan project dulu, seperti di file asalnya. Tanpa folder WSL. */
+export function groupFolders(group: ProjectGroup | null, projects: Project[]): string[] {
+  return [...(group?.editorFolders ?? []), ...projects.map((p) => p.path)].filter((p) => !!p && !p.startsWith('\\\\'))
+}
+
 export function orderedProjects(projects: Project[], groups: ProjectGroup[]): Project[] {
   return projectSections(projects, groups).flatMap((s) => s.projects)
 }

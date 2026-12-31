@@ -27,7 +27,7 @@ import CommandLineSettings from '@/components/settings/CommandLineSettings.vue'
 import AboutSettings from '@/components/settings/AboutSettings.vue'
 import RuntimeSettings from '@/components/settings/RuntimeSettings.vue'
 
-type SettingsNav = 'general' | 'services' | 'sites' | 'php_node' | 'about'
+type SettingsNav = 'general' | 'services' | 'sites' | 'php_node' | 'editor' | 'about'
 
 const setView = inject(SetViewKey)!
 
@@ -138,6 +138,13 @@ onMounted(async () => {
           @click="activeNav = 'services'"
         >Services</button>
         <button
+          v-if="editorSpike"
+          class="snav-item"
+          :class="{ 'snav-item--active': activeNav === 'editor' }"
+          :aria-current="activeNav === 'editor' ? 'page' : undefined"
+          @click="activeNav = 'editor'"
+        >Editor</button>
+        <button
           class="snav-item"
           :class="{ 'snav-item--active': activeNav === 'about' }"
           :aria-current="activeNav === 'about' ? 'page' : undefined"
@@ -236,7 +243,7 @@ onMounted(async () => {
 
           <div class="section-block">
             <h2 class="section-title">Development tools</h2>
-            <SettingRow label="Kova Editor" desc="Adds an Open in Kova Editor button to each project.">
+            <SettingRow label="Kova Editor" desc="Adds an Open in Kova Editor button to each project. Its options are in Editor.">
               <UiToggle label="Kova Editor" :on="editorSpike" @click="setEditorSpike(!editorSpike)" />
             </SettingRow>
             <SettingRow label="Dumps" desc="Catches dump() and dd() from PHP projects Kova runs and shows them in a Dumps tab. Restart running projects after changing this.">
@@ -250,15 +257,11 @@ onMounted(async () => {
           <EngineSettings :state="engineSettings" />
           <CommandLineSettings :platform="platform" :integration="integration" />
 
-          <div v-if="editorSpike" class="section-block">
-            <h2 class="section-title">Editor</h2>
-            <KovaEditorSettings />
-          </div>
-
           <ResetSettings />
           </div>
         </template>
         <ServiceSettings v-else-if="activeNav === 'services'" :state="serviceSettings" />
+        <KovaEditorSettings v-else-if="activeNav === 'editor'" />
         <RuntimeSettings v-else-if="activeNav === 'php_node'" />
         <AboutSettings v-else-if="activeNav === 'about'" :version="version" :data-dir="dataDir" />
       </main>

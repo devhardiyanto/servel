@@ -6,7 +6,7 @@ import type { EnginePreference } from '@/types/prereq'
 import type { Project, ProjectGroup } from '@/types/mise'
 
 import { DEFAULT_CONFIG, type ConfigState } from '@/types/config'
-import { createConfigWriter } from './configWriter'
+import { CANCEL, createConfigWriter } from './configWriter'
 export type { ConfigState, Profile } from '@/types/config'
 
 const config = ref<ConfigState>(structuredClone(DEFAULT_CONFIG))
@@ -229,6 +229,18 @@ export function useConfig() {
     await commit(() => (config.value.projects = projects))
   }
 
+  /** Ubah project dan grup dari isi terbaru. `null` dari `change` = tidak ada yang ditulis. */
+  async function changeProjects(change: (projects: Project[], groups: ProjectGroup[]) => { projects: Project[]; groups: ProjectGroup[] } | null): Promise<void> {
+    await writer.commit(() => {
+      const next = change(config.value.projects, config.value.groups ?? [])
+      if (!next) return CANCEL
+      // Baru di sini: bila dibatalkan, simpan tertunda milik setting lain tetap jalan.
+      cancelScheduled()
+      config.value.projects = next.projects
+      config.value.groups = next.groups
+    })
+  }
+
   async function setProjectProfile(projectId: string, profileId: string | null): Promise<void> {
     await commit(() => (config.value.projects = config.value.projects.map((p) => (p.id === projectId ? { ...p, profileId } : p))))
   }
@@ -356,6 +368,7 @@ export function useConfig() {
     deleteGroup,
     setGroupCollapsed,
     setProjects,
+    changeProjects,
     updateSelectedServices,
     applySelection,
     createProfile,

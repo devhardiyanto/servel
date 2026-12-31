@@ -33,6 +33,17 @@ pub(super) fn encode_query(s: &str) -> String {
     out
 }
 
+/// Folder yang masih ada, kanonik, tanpa ganda: yang benar-benar dibuka di jendela.
+pub(super) fn existing_dirs(folders: &[String]) -> Vec<PathBuf> {
+    let mut list: Vec<PathBuf> = Vec::new();
+    for p in folders.iter().filter_map(|f| canonical_dir(f).ok()) {
+        if !list.contains(&p) {
+            list.push(p);
+        }
+    }
+    list
+}
+
 pub(super) fn canonical_dir(folder: &str) -> Result<PathBuf, String> {
     let root = std::fs::canonicalize(folder).map_err(|e| format!("{}: {}", folder, e))?;
     if !root.is_dir() {

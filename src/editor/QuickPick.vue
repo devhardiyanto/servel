@@ -2,11 +2,11 @@
 // Kotak Quick Open / palet / pilihan (encoding, task, code action).
 // Induk menghitung daftar dari teks; komponen ini hanya tampilan dan keyboard.
 import { nextTick, onMounted, ref, watch } from 'vue'
-import UiIcon from '@/components/ui/UiIcon.vue'
+import UiIcon, { type IconName } from '@/components/ui/UiIcon.vue'
 import FileIcon from './FileIcon.vue'
 
 /** `file`: nama file untuk ikon; `group`: judul kelompok di atas item pertamanya. */
-export interface PickItem { file?: string; group?: string; label: string; detail?: string; keys?: string; id?: string; kind?: string; run?: () => void | Promise<void> }
+export interface PickItem { file?: string; group?: string; label: string; detail?: string; keys?: string; id?: string; kind?: string; icon?: IconName; /** Item yang tidak bisa dibuka. */ muted?: boolean; run?: () => void | Promise<void> }
 
 const props = defineProps<{ items: PickItem[]; placeholder: string; label: string; busy?: boolean; empty: string; hint?: boolean }>()
 const text = defineModel<string>({ required: true })
@@ -44,9 +44,10 @@ defineExpose({ focus: () => input.value?.focus() })
         <li v-if="it.group && it.group !== items[i - 1]?.group" class="qp-g" role="presentation">{{ it.group }}</li>
         <li
           :id="`qp-o-${i}`" role="option" :aria-selected="i === sel"
-          :class="{ on: i === sel }" @mousedown.prevent="emit('pick', it)" @mousemove="sel = i"
+          :class="{ on: i === sel, off: it.muted }" @mousedown.prevent="emit('pick', it)" @mousemove="sel = i"
         >
           <span v-if="it.kind" class="kd">{{ it.kind }}</span>
+          <UiIcon v-if="it.icon" :name="it.icon" />
           <FileIcon v-if="it.file" :name="it.file" />
           <span class="l">{{ it.label }}</span><span v-if="it.detail" class="d">{{ it.detail }}</span><span v-if="it.keys" class="k">{{ it.keys }}</span>
         </li>
@@ -74,6 +75,8 @@ defineExpose({ focus: () => input.value?.focus() })
 .qp-l li.on .d { color: var(--muted); }
 .qp-l .k { flex: none; margin-left: auto; color: var(--faint); font: 12px var(--font-mono); }
 .qp-l .d + .k { margin-left: 0; }
+.qp-l li.off .l { color: var(--faint); }
+.qp-l li.off :deep(svg) { color: var(--amber); }
 .qp-l li.none { color: var(--muted); cursor: default; white-space: normal; height: auto; padding: 8px; }
 .qp-h { margin: 0; padding: 6px 8px 4px; color: var(--muted); font-size: 12px; }
 .qp-h kbd { padding: 0 4px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--bg); font: 11px var(--font-mono); }
