@@ -24,6 +24,7 @@ const detection = (path: string, taken: number[]) => {
 }
 
 beforeEach(async () => {
+  disk[at('alias')] = at('api')
   writes = []
   hooks = {}
   folders = ['api', 'web']
@@ -80,6 +81,25 @@ describe('CR-148-07: project lewat symlink ditambahkan selagi pratinjau terbuka'
     await w.confirm()
     expect(w.preview.value).toBeNull()
     expect(projects().map((p) => p.port)).toEqual([8000, 8001, 8002])
+  })
+  it('CR-148-11: symlink milik project berpindah target sesudah pratinjau', async () => {
+    const w = useWorkspaceImport()
+    await add('mine', at('alias'), 9000)
+    await w.read(source())
+    expect(states()).toEqual([['api', 'link', 'mine'], ['web', 'new', null]])
+    writes = []
+    disk[at('alias')] = at('other')
+    await w.confirm()
+    expect(writes).toHaveLength(0)
+    expect(w.preview.value?.changed).toBe(true)
+    expect(w.preview.value?.rows.map((r) => [r.path, r.state])).toEqual([[at('api'), 'new'], [at('web'), 'new']])
+    // Kembali ke target semula: project yang sama dikenali lagi.
+    disk[at('alias')] = at('api')
+    await w.confirm()
+    expect(states()?.[0]).toEqual(['api', 'link', 'mine'])
+    disk[at('alias')] = at('other')
+    await w.confirm(); await w.confirm()
+    expect(projects().map((p) => [p.path, !!p.groupId])).toEqual([[at('alias'), false], [at('api'), true], [at('web'), true]])
   })
   it('path yang tidak bisa diperiksa menghentikan import, bukan memakai path mentah', async () => {
     const w = useWorkspaceImport()

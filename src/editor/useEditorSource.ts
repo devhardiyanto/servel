@@ -25,6 +25,8 @@ export function useEditorSource({ wsName, multi, rootName, toast }: Pick<EditorM
   /** Nama dan setting menurut keadaan jendela sekarang. */
   async function refreshWorkspace(): Promise<void> {
     const mine = ++workspaceRound
+    // Setting yang sedang dimuat milik keadaan sebelumnya: jawabannya tidak dipakai lagi.
+    settingsRound++
     const ws = await editorWorkspace().catch(() => null)
     if (mine !== workspaceRound) return
     wsName.value = ws && !ws.single ? ws.name : ''

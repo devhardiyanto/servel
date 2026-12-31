@@ -37,6 +37,18 @@ describe('CR-148-08: file asal berganti selagi setting dimuat', () => {
     expect(editorSettings).toMatchObject({ formatOnSave: true, tabSize: DEFAULTS.tabSize })
     expect(toast).not.toHaveBeenCalled()
   })
+  it('CR-148-12: setting A tidak aktif sebentar pun setelah pergantian ke B dimulai', async () => {
+    const s = make()
+    void s.refreshWorkspace(); calls.editor_workspace[0].ok(ws('A')); await tick()
+    void s.refreshWorkspace()
+    applied(0).ok(settings({ formatOnSave: true, tabSize: 8 })); await tick()
+    expect(editorSettings.tabSize).not.toBe(8)
+    expect(s.applied.value).toBeNull()
+    calls.editor_workspace[1].ok(ws('B')); await tick()
+    applied(1).ok(B); await tick()
+    expect(editorSettings).toMatchObject({ formatOnSave: false, tabSize: 2 })
+    expect(wsName.value).toBe('B')
+  })
   it('nama workspace mengikuti aturan yang sama', async () => {
     const s = make()
     void s.refreshWorkspace(); void s.refreshWorkspace()

@@ -17,7 +17,10 @@ export interface Detected { name: string; port: number; kind: string; command: s
 export type RowState = 'link' | 'new' | 'editor' | 'missing' | 'unsupported' | 'duplicate'
 export interface ImportRow {
   name: string
+  /** Yang dipakai dan ditampilkan; ejaan path milik project bila sudah ada di Kova. */
   path: string
+  /** Folder yang diminta file. Pemeriksaan ulang selalu mulai dari sini, bukan dari `path`. */
+  asked: string
   written: string
   state: RowState
   detected: Detected | null
@@ -28,7 +31,7 @@ export interface ImportRow {
 
 export function rowOf(f: WsFolder, detected: Detected | null, projects: Project[], groups: ProjectGroup[], targetGroup: string | null): ImportRow {
   const project = projects.find((p) => samePath(p.path, f.path)) ?? null
-  const base = { name: f.name, path: f.path, written: f.written || f.path, detected, project: null, movesFrom: '' }
+  const base = { name: f.name, path: f.path, asked: f.path, written: f.written || f.path, detected, project: null, movesFrom: '' }
   if (f.unsupported) return { ...base, state: 'unsupported' }
   if (!f.exists) return { ...base, state: 'missing' }
   if (project) return { ...base, state: 'link', project, movesFrom: project.groupId === targetGroup ? '' : groupNameOf(project, groups) }
@@ -56,14 +59,15 @@ export interface ImportFile { name: string; source: string; groupId: string | nu
 /** Project dan foldernya. Selama ini sama, hasil pemeriksaan path sebenarnya (symlink) masih berlaku. */
 export const projectKeys = (projects: Project[]): string => JSON.stringify(projects.map((p) => [p.id, p.path]).sort())
 
+/** Folder seperti diminta file, untuk diperiksa lagi. */
 export const folderOf = (r: ImportRow): WsFolder => ({
-  name: r.name, path: r.path, written: r.written, exists: r.state !== 'missing', unsupported: r.state === 'unsupported' ? r.state : null,
+  name: r.name, path: r.asked, written: r.written, exists: r.state !== 'missing', unsupported: r.state === 'unsupported' ? r.state : null,
 })
 
 /** Baris yang sama menurut config sekarang. */
 export function resolveRows(rows: ImportRow[], source: string, projects: Project[], groups: ProjectGroup[]): ImportRow[] {
   const target = groupFrom(source, groups)?.id ?? null
-  return dedupe(rows.map((r) => rowOf(folderOf(r), r.detected, projects, groups, target)))
+  return dedupe(rows.map((r) => ({ ...rowOf({ ...folderOf(r), path: r.path }, r.detected, projects, groups, target), asked: r.asked })))
 }
 
 /** Yang dilihat dan diputuskan pengguna di pratinjau: bila berbeda, pratinjau harus dilihat lagi. */

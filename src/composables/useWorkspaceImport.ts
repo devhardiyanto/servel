@@ -101,10 +101,10 @@ export function useWorkspaceImport() {
     const rows: ImportRow[] = []
     for (const [i, folder] of folders.entries()) {
       const f = at(folder, i)
-      const first = rowOf(f, null, projects, groups, group?.id ?? null)
+      const first = { ...rowOf(f, null, projects, groups, group?.id ?? null), asked: folder.path }
       if (first.state !== 'editor' || rows.some((r) => usable(r) && samePath(r.path, f.path))) { rows.push(first); continue }
       const found = await detect(f.path, taken)
-      const row = rowOf(f, found, projects, groups, group?.id ?? null)
+      const row = { ...rowOf(f, found, projects, groups, group?.id ?? null), asked: folder.path }
       if (row.state === 'new' && found) taken.push(found.port)
       rows.push(row)
     }
