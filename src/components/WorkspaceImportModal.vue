@@ -84,7 +84,7 @@ const many = (n: number) => `${n} folder${n === 1 ? '' : 's'}`
   </UiModal>
   <UiModal :open="!!err" title="Import workspace" :subtitle="err?.file" @close="err = null">
     <template v-if="err">
-      <UiBanner tone="err" title="The file could not be read">{{ err.message }}</UiBanner>
+      <UiBanner tone="err" :title="err.title">{{ err.message }}</UiBanner>
       <pre v-if="err.snippet.length" class="wi-snip" aria-label="Lines around the error"><span v-for="[n, l] in err.snippet" :key="n" :class="{ on: n === err.line }"><span class="wi-ln">{{ n }}</span>{{ l }}
 </span></pre>
     </template>

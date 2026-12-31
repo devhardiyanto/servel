@@ -5,11 +5,11 @@ import { invoke } from '@tauri-apps/api/core'
 import { useKova } from './kovaStore'
 import { hideTinker, openTinker, tinkerStop, tinkerTab } from './tinker'
 import {
-  errorText, editorInfo, openWorkspace, kovaGroups, readCodeWorkspace, listTasks, appliedSettings,
-  appliedText, type WsFolder, type AppliedSettings,
+  errorText, editorInfo, openWorkspace, kovaGroups, readCodeWorkspace, listTasks,
+  appliedText, type WsFolder,
 } from './api'
 import { INSTALL, status as lspStatus } from './lsp'
-import { applyWindowOverrides, type EditorSettings } from './settings'
+import { useEditorSource } from './useEditorSource'
 import { baseName, samePath } from './paths'
 import { flatten, type FlatSym, type Sym } from './symbols'
 import type { EditorModel } from './useEditorModel'
@@ -126,16 +126,8 @@ export function useEditorPanels(model: EditorModel, views: EditorViews, files: E
   }
 
   // W1/W10: setting dari .vscode/settings.json dan .code-workspace
-  const applied = ref<AppliedSettings | null>(null)
+  const { applied, loadApplied, refreshWorkspace } = useEditorSource(model)
   const showApplied = ref(false)
-  async function loadApplied(): Promise<void> {
-    try {
-      applied.value = await appliedSettings()
-      applyWindowOverrides(applied.value.overrides as Partial<EditorSettings>)
-    } catch {
-      applied.value = null
-    }
-  }
   async function copyApplied(): Promise<void> {
     if (!applied.value) return
     try {
@@ -242,7 +234,7 @@ export function useEditorPanels(model: EditorModel, views: EditorViews, files: E
   return {
     revealCrumb, goSymbol, quickSyms, quickSymsBusy, loadQuickSymbols, focusTree,
     showOutline, outline, outlineInstall, showSearch, openTinkerHere, closeTinker, openHit, about,
-    wsPreview, usableFolders, openGroup, applied, showApplied, loadApplied, copyApplied, notInKova,
+    wsPreview, usableFolders, openGroup, applied, showApplied, loadApplied, refreshWorkspace, copyApplied, notInKova,
     kovaHintDismissed, makeWs, refreshKovaMembership, addToKova, addFolderToWorkspace,
     confirmMakeWorkspace, importCodeWorkspace, openPreviewWorkspace, runTask,
   }

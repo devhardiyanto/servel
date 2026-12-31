@@ -67,8 +67,8 @@ export interface WsFolder { name: string; path: string; exists: boolean; unsuppo
 export interface WorkspaceStatus { open: boolean; languageServers: number; languageServersMb: number; devServersMb: number }
 export const workspaceStatus = (folders: string[], projectIds: string[]) => invoke<WorkspaceStatus>('editor_workspace_status', { folders, projectIds })
 export const kovaGroups = () => invoke<{ id: string; name: string; folders: WsFolder[]; source: string | null }[]>('editor_kova_groups')
-/** Path sebenarnya: symlink dan ejaan huruf diselesaikan. */
-export const realPaths = (paths: string[]) => invoke<string[]>('editor_real_paths', { paths })
+/** Path sebenarnya: symlink dan ejaan huruf diselesaikan. `null`: tidak ada atau tidak bisa dibaca. */
+export const realPaths = (paths: string[]) => invoke<(string | null)[]>('editor_real_paths', { paths })
 export const readCodeWorkspace = (path: string) => invoke<{ name: string; folders: WsFolder[]; ignored: string[] }>('editor_read_code_workspace', { path })
 export interface Task { label: string; detail: string; command: string; cwd: string; source: string }
 export const listTasks = () => invoke<Task[]>('editor_tasks')

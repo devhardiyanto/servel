@@ -51,7 +51,10 @@ export function dedupe(rows: ImportRow[]): ImportRow[] {
 export const isSingle = (rows: ImportRow[]): boolean => rows.filter((r) => r.state !== 'duplicate').length === 1
 
 /** File yang diimpor. `groupId`: grup yang akan diperbarui menurut pratinjau. */
-export interface ImportFile { name: string; source: string; groupId: string | null; /** Id anggota grup yang tetap tinggal. */ staying: string[] }
+export interface ImportFile { name: string; source: string; groupId: string | null; /** Id anggota grup yang tetap tinggal. */ staying: string[]; /** `projectKeys` saat path sebenarnya diperiksa. */ known: string }
+
+/** Project dan foldernya. Selama ini sama, hasil pemeriksaan path sebenarnya (symlink) masih berlaku. */
+export const projectKeys = (projects: Project[]): string => JSON.stringify(projects.map((p) => [p.id, p.path]).sort())
 
 export const folderOf = (r: ImportRow): WsFolder => ({
   name: r.name, path: r.path, written: r.written, exists: r.state !== 'missing', unsupported: r.state === 'unsupported' ? r.state : null,
@@ -63,9 +66,9 @@ export function resolveRows(rows: ImportRow[], source: string, projects: Project
   return dedupe(rows.map((r) => rowOf(folderOf(r), r.detected, projects, groups, target)))
 }
 
-/** Yang diputuskan pengguna dari pratinjau: bila berbeda, pratinjau harus dilihat lagi. */
-const decisions = (rows: ImportRow[], groupId: string | null, staying: string[]): string =>
-  JSON.stringify([groupId, staying, rows.map((r) => [r.path, r.state, r.project?.id ?? null, r.movesFrom])])
+/** Yang dilihat dan diputuskan pengguna di pratinjau: bila berbeda, pratinjau harus dilihat lagi. */
+export const decisions = (rows: ImportRow[], groupId: string | null, staying: string[]): string =>
+  JSON.stringify([groupId, staying, rows.map((r) => [r.path, r.state, r.project?.id ?? null, r.movesFrom, r.state === 'new' ? r.detected?.command : null])])
 
 /** Anggota grup yang tidak ada di file. Import tidak mengeluarkannya. */
 export function stayingIn(groupId: string | null, rows: ImportRow[], projects: Project[]): Project[] {
@@ -80,6 +83,8 @@ export interface ImportPlan { projects: Project[]; groups: ProjectGroup[]; group
  * dibuat sehingga hasilnya akan berbeda dari yang dilihat pengguna.
  */
 export function planImport(preview: ImportRow[], file: ImportFile, projects: Project[], groups: ProjectGroup[], newId: () => string): ImportPlan | null {
+  // `samePath` tidak mengenali symlink. Project yang berubah sejak pemeriksaan harus diperiksa lagi.
+  if (projectKeys(projects) !== file.known) return null
   const rows = resolveRows(preview, file.source, projects, groups)
   const old = groupFrom(file.source, groups)
   const staying = stayingIn(old?.id ?? null, rows, projects).map((p) => p.id)

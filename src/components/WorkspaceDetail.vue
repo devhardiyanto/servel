@@ -6,11 +6,12 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiIcon from '@/components/ui/UiIcon.vue'
 import StatusDot from '@/components/ui/StatusDot.vue'
 import AppliedSettingsModal from '@/components/AppliedSettingsModal.vue'
-import { editorSpike, workspaceStatus, type WorkspaceStatus } from '@/editor/api'
+import { editorSpike } from '@/editor/api'
 import { useConfig } from '@/composables/useConfig'
 import { useEditorEntry } from '@/composables/useEditorEntry'
 import { canRun, useProjectActions } from '@/composables/useProjectActions'
 import { isActive, useProjectRuntime } from '@/composables/useProjectRuntime'
+import { useWorkspaceStatus } from '@/composables/useWorkspaceStatus'
 import type { ProjectGroup } from '@/types/mise'
 import { formatMb } from '@/utils/formatMb'
 import { baseName } from '@/utils/paths'
@@ -27,21 +28,10 @@ const folders = computed(() => groupFolders(props.group, members.value))
 const runnable = computed(() => members.value.filter(canRun))
 const running = computed(() => members.value.filter((p) => isActive(stateOf(p.id))).length)
 
-const status = ref<WorkspaceStatus | null>(null)
+const { status, refresh, dispose } = useWorkspaceStatus(() => folders.value, () => members.value.map((p) => p.id))
 const showApplied = ref(false)
-let timer = 0
-/** Putaran terakhir yang berhak menulis hasil dan menjadwalkan berikutnya. */
-let round = 0
-async function poll(): Promise<void> {
-  const mine = ++round
-  window.clearTimeout(timer)
-  const next = document.hidden ? status.value : await workspaceStatus(folders.value, members.value.map((p) => p.id)).catch(() => null)
-  if (mine !== round) return
-  status.value = next
-  timer = window.setTimeout(() => void poll(), 5000)
-}
-onMounted(() => void poll())
-onBeforeUnmount(() => { round++; window.clearTimeout(timer) })
+onMounted(() => void refresh())
+onBeforeUnmount(dispose)
 
 const memory = computed(() => {
   const s = status.value
@@ -50,7 +40,7 @@ const memory = computed(() => {
 })
 async function open(): Promise<void> {
   await entry.openGroup(props.group, folders.value)
-  void poll()
+  void refresh()
 }
 </script>
 

@@ -113,7 +113,7 @@ fn same_folder_is_recognised_by_its_real_path() {
     std::os::unix::fs::symlink(d.join("api"), d.join("link")).unwrap();
     let s = |n: &str| d.join(n).to_string_lossy().to_string();
     let real = kova::editor_real_paths(vec![s("api"), s("link"), s("./api/../api"), s("gone")]);
-    assert_eq!(real, [s("api"), s("api"), s("api"), s("gone")]);
+    assert_eq!(real, [Some(s("api")), Some(s("api")), Some(s("api")), None]);
     let dirs = window_id::existing_dirs(&[s("link"), s("gone"), s("api")]);
     assert_eq!(dirs, [d.join("api")]);
     let ws = Workspace { name: "acme".into(), folders: vec![d.join("api")], single: true, source: None };

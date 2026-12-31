@@ -289,10 +289,10 @@ pub fn parse_code_workspace(file: &Path, text: &str) -> Result<CodeWorkspace, St
 }
 
 /// Path sebenarnya tiap folder (symlink dan ejaan huruf diselesaikan), untuk mengenali
-/// folder yang sama saat import. Folder yang tidak ada kembali apa adanya.
+/// folder yang sama saat import. `None`: folder tidak ada atau tidak bisa dibaca.
 #[tauri::command]
-pub fn editor_real_paths(paths: Vec<String>) -> Vec<String> {
-    paths.into_iter().map(|p| std::fs::canonicalize(&p).map_or(p, |r| display_path(&r))).collect()
+pub fn editor_real_paths(paths: Vec<String>) -> Vec<Option<String>> {
+    paths.iter().map(|p| std::fs::canonicalize(p).ok().map(|r| display_path(&r))).collect()
 }
 
 /// Baca `.code-workspace` (dipilih pengguna lewat dialog) untuk Preview.
